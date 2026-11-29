@@ -1,0 +1,10 @@
+{
+  "race_id": "sample_run_01",
+  "mode": "template_verification",
+  "fps": 30.0,
+  "frames": 3,
+  "duration_sec": 0.1,
+  "loops_completed": 0,
+  "off_lane_count": 0,
+  "notes": "Schema verification sample for check_docs.py To Do #9 CSV check"
+}
