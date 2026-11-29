@@ -1,0 +1,43 @@
+# Ex4: The Amazing Race — Project TODO Checklist
+
+Track progress across the 11 assignment steps. Tick each checkbox in the **same commit** that completes the task, after verifying `python .claude/skills/lecturer-doc-check/scripts/check_docs.py` passes with 0 errors.
+
+## Step 1: Repository, Problem Statement & Scope
+- [x] Adapt `lecturer-doc-check` skill and create Ex4 documentation & folder skeleton
+- [ ] Fill in `README.md` Problem Statement, Scope summary, and Preliminary Gate overview
+- [ ] Fill in formal Scope of Work in `docs/02-SoW.md` (Objectives, Deliverables `D-1..D-7`, In/Out of Scope, Milestones `M1..M3`, Acceptance Criteria, Risks & Roles)
+
+## Step 2: Software Requirements Specification (SRS) & Use Cases
+- [ ] Define functional requirements (`F0`..`F6`: `REQ-01`..`REQ-69`) and measurable non-functional requirements (`NFR-01`..`NFR-06`) in `docs/03-SRS.md`
+- [ ] Define data dictionary and initial traceability matrix in `docs/03-SRS.md`
+- [ ] Define actors, use-case diagram, detailed use cases (`UC-01`..`UC-06` with alternative/error flows), activity diagrams, and user stories in `docs/04-use-cases.md`
+
+## Steps 3 & 4: Technical Review on Simulations & Optimal FPV Simulation
+- [ ] Evaluate related FPV RC car simulations and run hands-on spikes in `docs/05-simulation-review.md`
+- [ ] Record comparison table, Architecture Decision Records (`ADR-1`..`ADR-n`), and Sim-to-Real risks in `docs/05-simulation-review.md`
+- [ ] Implement/configure the optimal FPV car simulation under `app/sim/` matching the real FPV video and `<wheel, speed>` control nature (Preliminary Gate 2b)
+
+## Steps 5 & 6: Control Loop Framework, Video Overlay & Smartphone Web App
+- [ ] Complete Part A (SDD) and Part B (EDD) in `docs/06-control-and-overlay-design.md` (Component, Deployment, Class, Sequence, and State Machine diagrams)
+- [ ] Implement real-time lane center detection and yellow centerline + Wheel % / Speed % HUD overlay in `app/vision/` (Preliminary Gate 2a)
+- [ ] Implement autonomous real-time control loop (`wheel` %, forward-only `speed` %, no reverse) in `app/control/`
+- [ ] Implement KISS smartphone web application in `app/web/` supporting both manual smartphone driving/play, autonomous 1-minute race control, live FPV overlay viewing, and full race recording
+
+## Step 7: Training Mechanism & Benchmark
+- [ ] Define simulation training mechanism, real FPV video calibration mechanism, Sim-to-Real transfer, and benchmark metrics in `docs/07-training-and-benchmark.md`
+- [ ] Implement calibration/training and automated benchmark runner in `app/training/`
+
+## Step 8: Testing Strategy (STP / STD)
+- [ ] Define Software Test Plan (STP) including unit-test coverage for every design class in `docs/08-STP-STD.md`
+- [ ] Define Software Test Descriptions (`TC-001`..`TC-nnn`) traced to `REQ-nn`, `NFR-nn`, and `UC-nn` in `docs/08-STP-STD.md`
+- [ ] Implement automated unit and integration tests under `app/tests/`
+
+## Step 9: Perform & Record Races (Original Video, Overlay Video, CSV)
+- [ ] Implement synchronized frame-rate recorder in `app/telemetry/` producing `original.mp4`, `overlay.mp4`, and `telemetry.csv` (`<time, frame, wheel, speed>`)
+- [ ] Execute and record simulation and physical RC car races under `races/<race_id>/` and index them in `races/README.md`
+
+## Step 10: Live Class Demo
+- [ ] Complete 10-minute live class demo script, preliminary gate verification, rehearsal log, and backup plan in `docs/10-demo-plan.md`
+
+## Step 11: Conclusion & Framework Results
+- [ ] Summarize final framework benchmark & race results, Plan vs. Actual against `02-SoW.md`, and retrospective in `docs/11-conclusion.md`
