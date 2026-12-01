@@ -133,8 +133,13 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 - **Handoff:**
 
 ### S9: Optuna ⬜ (needs S8b, S8d, S8c)
-- **Goal:** `tune.py` on bypass (≤8 parameters each for PD and for PP, since the S5 PD gains are untuned), `tuned.yaml`, top-k checked in full render, a hold-out report.
-- **Read:** PLAN §1 rows 4 and 9, §4 ControllerConfig, `benchmark.py`, `pd_image.py`.
+- **Goal:** `tune.py` on bypass (≤8 parameters each for PD and for PP, since the S5 PD gains are untuned), `tuned.yaml`, top-k checked in full render, a hold-out report. Objective stays p10 distance (on the centre line, more distance = more laps).
+- **PP fixes before tuning** (lateral-offset review, 2026-12-01: in `s8b_after`, PP drifts ~0.1 W outward mid-bend, oval +3.6 cm mean / +10 cm p90):
+  1. PP `latency_s` = the sim latency (0.1 s), not 0.
+  2. `steer_deadzone` compensates the actuator deadzone (adds it to non-zero commands) instead of zeroing small commands.
+  3. Evaluate a small feedforward or integral term against the steady-state outward drift across randomized cars; keep it only if bend CTE and p10 improve.
+  4. `k_err` slow-down measures the error from the target line, not the road centre.
+- **Read:** PLAN §1 rows 4 and 9, §4 ControllerConfig, `benchmark.py`, `pd_image.py`, `pure_pursuit.py`.
 - **Done:** p10 distance-to-first-exit on hold-out improves measurably over the default config, for full render as well; the report is in `races/sim_*`.
 - **Handoff:**
 
@@ -173,13 +178,13 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 ## Track B: after the car arrives
 
 ### S13: System ID + `RealCar` + capture thread ⏸ (needs the car + lecturer answers L-1..L-3)
-- **Goal:** `real_car.py` (`RealCar(CarInterface)`, capture thread keeping the newest frame only, control channel), `app/training/sysid.py` (steer step → latency, deadzone, speed%→v, coast-down, real FPS/jitter), measured `car.yaml`; camera yaw, pitch and lens distortion for `CameraModel`.
+- **Goal:** `real_car.py` (`RealCar(CarInterface)`, capture thread keeping the newest frame only, control channel), `app/training/sysid.py` (steer step → latency, deadzone, speed%→v, coast-down, real FPS/jitter), measured `car.yaml`; camera yaw, pitch and lens distortion for `CameraModel`; the real minimum turning radius (R_min from wheelbase and steering lock, both directions) against the tightest track bend, to know whether steering saturation is a risk on the real car (sim draws: 15% cannot follow R 0.8 m).
 - **Read:** PLAN "After the Gate" 6a/6b, R-2, R-5, the S1 Handoff (open items), `CarInterface`, `app/run_video.py` (Pipeline).
 - **Done:** `car.yaml` with uncertainty ranges; end-to-end latency measured and documented; `Pipeline.step` drives `RealCar` with a working kill switch. Timebox: 2.5 person-days; past it, split RealCar and sysid.
 - **Handoff:**
 
 ### S14: Sim calibration + retuning + latency compensation ⬜ (needs S13)
-- **Goal:** narrow randomization around the measured `car.yaml`, overnight retuning, latency compensation (predict the pose from the commands sent during the last `latency_s`).
+- **Goal:** narrow randomization around the measured `car.yaml`, overnight retuning, latency compensation (predict the pose from the commands sent during the last `latency_s`); the measured latency and steering deadzone go into PP's `latency_s` and deadzone compensation.
 - **Read:** PLAN 6c/6d, `car.yaml`, `tune.py`, the S9 and S13 Handoffs.
 - **Done:** a new `tuned.yaml` that passes hold-out; compensation gives a measurable benchmark gain (otherwise it stays at `latency_s` = 0 with the reason recorded).
 - **Handoff:**
@@ -215,4 +220,5 @@ Fold each item into the card that writes that document. These are reminders, not
 - **Doc 11 (conclusion):** plan vs actual against the SoW deliverables and milestones; the AI-tool note under the SoW RACI table.
 - **README:** Quick start, Usage, Configuration, Tests, Contribute and License, once the app and simulation exist; set Gate 2b to ✅ when it passes.
 - **Lecturer email (still not sent):** R-13 (VFR video vs the "original frame rate" CSV rule) and R-10 (whether the car must steer around obstacles).
+- **Lateral line offset (racing line):** dropped as a card (2026-12-01 review): max 2.4–4.9% lap gain at ≤20% W, vs. 1.6–1.9× more steering-saturated cars on R 0.8–0.9 m bends, plus curb / single-edge perception risk. The real competition scores laps, not odometer, so revisit only if S13 shows the real car has ample steering-lock headroom (slight inward bias) or is steering-lock limited on the tightest bend (slight outward margin).
 - **Schedule:** ignore for now (user decision, 2026-12-01). No dates or Gantt chart; the three-point estimates stay in the SoW as they are.
