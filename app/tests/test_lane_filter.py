@@ -126,3 +126,17 @@ def test_rejected_frames_do_not_extrapolate_the_velocity():
         out = f.update(meas(2.0, t, **ONE_EDGE), t)      # rejected
     drift = abs(near_x(out) - x0) / W_NEAR
     assert out.fallback_tier == 3 and drift < 0.05, drift
+
+
+def test_default_relocks_on_a_steady_single_edge_within_three_frames():
+    """S8d: with the single-edge centre now on the ground normal, a filter pulled off by a
+    short mislabel must come back on the next three good single-edge frames (default
+    config); the S8b 8-frame delay let PD drive off the road on bends (video s3 PP)."""
+    f = LaneFilter(CFG, FilterConfig())
+    for i in range(10):
+        f.update(meas(0.0, i * 0.04), i * 0.04)
+    t = 0.36
+    for k in range(3):
+        t += 0.04
+        out = f.update(meas(0.8, t, **ONE_EDGE), t)
+    assert out.fallback_tier == 1 and near_x(out) == pytest.approx(near_x(meas(0.8, 0)), abs=1.0)

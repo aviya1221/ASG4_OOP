@@ -11,7 +11,11 @@ videos are variable frame rate):
   single edge line (no centre line, not both edges) needs `max_rejects_weak` in
   a row: one edge alone cannot tell which edge it is, and re-locking on it
   swapped the side on a tight bend in S8 (chicane seed 2 exit). It is a delay,
-  not a block: a lost filter still re-locks on a steady single edge. A rejected
+  not a block: a lost filter still re-locks on a steady single edge. S8d: once the
+  single-edge centre was placed along the ground normal, the 8-frame delay (S8b) cost
+  more than it saved: the filter, pulled off by a short mislabel, kept rejecting good
+  single-edge frames on bends while PD drove off the road (4 PP exits); default 3
+  (= max_rejects), kept as a separate S9 parameter. A rejected
   frame also multiplies the velocity by `reject_v_decay`: the measurement
   disagrees, so the filter's momentum is suspect (S8b: extrapolating it through
   a run of rejections drifted the estimate off the road on s_bend);
@@ -38,7 +42,7 @@ class FilterConfig:
     beta: float = 0.15
     gate: float = 0.4          # lane widths, max |residual| over the three rows
     max_rejects: int = 3
-    max_rejects_weak: int = 8  # same, for single-edge measurements (S8b)
+    max_rejects_weak: int = 3  # same, for single-edge measurements (S8b: 8; S8d: 3, see above)
     reject_v_decay: float = 0.5  # velocity factor per rejected frame (S8b)
     conf_tau: float = 0.4      # s
     hold_s: float = 0.5        # s without measurement before velocity is dropped
