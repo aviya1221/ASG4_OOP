@@ -1,0 +1,43 @@
+{
+  "config_hash": "84e0c91435",
+  "sim_mode": "full",
+  "track_id": "chicane",
+  "seed": 3,
+  "duration_s": 59.989,
+  "distance_to_first_exit_m": 46.657,
+  "distance_total_m": 46.657,
+  "laps": 2,
+  "exits": 0,
+  "first_exit_t": null,
+  "max_abs_cte": 0.2171,
+  "mean_abs_cte": 0.0898,
+  "lap_times": [
+    25.493,
+    24.956
+  ],
+  "proc_ms_p50": 19.7212,
+  "proc_ms_p95": 29.0903,
+  "fps": 24.95,
+  "holdout": false,
+  "lane_w_m": 0.35,
+  "mean_speed_mps": 0.778,
+  "realtime_factor": 1.6,
+  "controller": "pd",
+  "pp_share": 0.0,
+  "car": {
+    "wheelbase_m": 0.26,
+    "track_m": 0.19,
+    "max_steer_deg": 25.0,
+    "steer_rate_dps": 300.0,
+    "steer_deadzone": 3.0,
+    "steer_bias_deg": 0.0,
+    "latency_s": 0.1,
+    "speed_scale": 1.0,
+    "tau_v_s": 0.35,
+    "a_max": 3.0,
+    "a_coast": 1.2,
+    "cam_forward_m": 0.3,
+    "hfov_deg": 120.0,
+    "lane_w_m": 0.35
+  }
+}

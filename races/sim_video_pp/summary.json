@@ -1,0 +1,40 @@
+{
+  "frames": 1476,
+  "duration_s": 59.961,
+  "fps": 24.616,
+  "proc_ms_p50": 32.44,
+  "proc_ms_p95": 47.74,
+  "tier_counts": {
+    "centre": 905,
+    "edges": 229,
+    "one_row": 0,
+    "held": 342,
+    "none": 0
+  },
+  "mode": "sim_full",
+  "track": "video",
+  "seed": 0,
+  "holdout": false,
+  "controller": "pure_pursuit+pd_fallback",
+  "latency_s": 0.1,
+  "randomized_car": false,
+  "wall_s": 71.51,
+  "realtime_factor": 0.84,
+  "score": {
+    "distance_to_first_exit_m": 79.983,
+    "distance_total_m": 79.983,
+    "laps": 6,
+    "exits": 0,
+    "first_exit_t": null,
+    "max_abs_cte": 0.3889,
+    "mean_abs_cte": 0.0864,
+    "lap_times": [
+      9.592,
+      9.843,
+      9.659,
+      10.211,
+      10.509,
+      8.745
+    ]
+  }
+}
