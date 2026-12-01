@@ -112,19 +112,27 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
   **PP + selector (user check):** PP drives (video 80 m vs PD 52 m in 60 s, 0 exits on 4 tracks). Hard switches jumped the wheel (max step near a switch med/p90/max 10/26/71 %) and flipped every 2–3 s → added `blend_s` 0.15 crossfade + `min_pd_s` 0.5 dwell (fallback stays immediate): 5/14/34 %. Sanity check is too strict at bend *entry*: deg-1 parallel test fails 17–26% on straights that see a bend (vs 4–17% mid-bend) → curvature-aware parallelism or `max_angle` as an S9 parameter.
   S9 inputs: BEV bypass (`space="bev"`) still missing (PP only in full mode); filter `max_rejects`/gate and selector thresholds are tuning candidates.
 
-### S8b: Perception stabilization 🔄 (needs S8; before S9, so Optuna does not tune around detector bugs)
+### S8b: Perception stabilization ✅ (needs S8; before S9, so Optuna does not tune around detector bugs)
 - **Goal:** `app/tools/eval_sim.py` (full render vs noise-free truth: wrong-line rate, frames split straight / bend entry / mid-bend, sanity-fail rate per split, handoffs per minute, steering jumps near a switch, PP distance, exits; worst-frame dumps), baseline numbers first. Fix (1) single-edge side mislabel + filter re-lock on a single edge (`chicane --seed 2` exit), (2) wrong-line locks on sustained bends (~28% of oval frames), (3) sanity check: joint quadratic fit (shared shape, per-line offset) instead of straight-line parallelism, guarded by min points / Z span.
 - **Read:** this card, `lane_detector.py`, `lane_filter.py`, `bev.py`, `selector.py`, `pipeline.py`, `sim/bypass.py`, `sim/calibrate_bypass.py`.
 - **Done:** before/after table (wrong-line rate on oval bends, sanity fail at bend entry, handoffs, steering jumps med/p90/max, PP distance, exits on all tracks); `chicane --seed 2` clean; Gate 2a no regression (re-lock rule checked on dashed-line gaps); regression tests for issues 1–3; pytest green apart from the 2 known timing tests (S8c).
+- **Handoff:** `app/tools/eval_sim.py` (Gate 2b runs vs truth projected through the renderer's own camera; `--det/--filt` overrides) + `eval_compare.py`; `races/eval_sim/{baseline,s8b_after}`, table in `races/eval_sim/s8b_before_after.md`. Fixes (each with tests; ablation on the hard set confirmed each): (1) near dash != solid edge (one dash spans 7 near scan rows; solid now needs >= 0.45 lane widths of ground or a one-sided run) — the main win; (2) filter: single-edge re-lock needs 8 frames, rejected frames decay velocity x0.5 (extrapolation drifted off the road); (3) sanity = signed normal distance to a reference curve (arcs pass, swapped side fails); (4) BEV pitch from a ground width model (gaps x cos psi; horizon bias on bends -10 -> 0 px). `side_blur` option exists, off (hurts real frames).
+  **Numbers (50 runs, before -> after):** wrong line raw st/entry/bend PD 12/15/30 -> 4/4/7 %, filtered 7/7/22 -> 1.5/1.4/6 %; sanity fail at bend entry PD 32 -> 19 %, PP 28 -> 17 % (oval s2 alone 27 -> 3 %); PP distance 72.8 -> 78.4 m per 60 s run, switch jump med/p90/max 6/26/87 -> 4/10/90 %; Gate 2a: 16/712 frames differ, held 106 (same), labels median 1.0 % / p95 6.1 % (same). chicane s2 PD clean.
+  **Not met:** exits 4 -> 4 (now s_bend s2 PD; video s0, chicane s0/s2 PP) — all one new mode: single-edge frames on bends, the centre built at edge -/+ w(y) is ~0.2-0.8 lane widths too close to the edge (row offset, not w / cos psi), small enough to pass the gate, so the filter walks off (card S8d). Mid-bend sanity still ~29 %: outer edge points mix the edge line and the curb's white blocks (edge line is typed I/U, curb C). Switches/min unchanged (~45; trust thresholds are an S9 parameter). Seed 1 (sensor noise 6.3) floor-noise runs bias the width vote. pytest 134.
+
+### S8d: Single-edge geometry on tight bends ⬜ (needs S8b; before S9)
+- **Goal:** centre points built from one edge sit one lane width along the ground normal (w / cos psi), robust to sparse edges (an unguarded try in S8b broke real frame labels: max 173 %); edge line vs curb preference on the outer edge (edge line is typed I/U, the curb's white blocks C); then the 4 remaining exits.
+- **Read:** S8b Handoff, `lane_detector.py` (`_finish`, `_scan` typing), `eval_sim.py`, `eval_compare.py`.
+- **Done:** `eval_sim` 5 seeds x PD/PP: 0 exits; labels median <= 1.0 % / p95 <= 6.1 %; Gate 2a no regression.
 - **Handoff:**
 
-### S8c: Detector speed-up + ADR-1 + demo ⬜ (needs S8b)
+### S8c: Detector speed-up + ADR-1 + demo ⬜ (needs S8b; best after S8d)
 - **Goal:** profile + vectorise the detector hot path (golden-output test: same detections), ms/frame by stage and real-time multiplier before/after (target 10x per core); fixes the 2 timing tests. ADR-1 closure in `docs/05` (own sim; donkeycar rejected; residual risks). Verify: pytest, `calibrate_bypass`, `benchmark --mode both` 5 seeds 25/25 clean + gap < 15%, Gate 2a. Demo: `run_sim --show` live view, overlay with edges / sanity / PD-PP + trust / telemetry; recordings `chicane --seed 2` with PD **and** PP, `oval` PP, `video` PP.
 - **Read:** this card, S8b Handoff, `lane_detector.py`, `benchmark.py`, `run_sim.py`, `overlay.py`, `docs/05-simulation-review.md`.
 - **Done:** numbers above in README/card; demo commands + file paths printed.
 - **Handoff:**
 
-### S9: Optuna ⬜ (needs S8b + S8c)
+### S9: Optuna ⬜ (needs S8b, S8d, S8c)
 - **Goal:** `tune.py` on bypass (≤8 parameters each for PD and for PP, since the S5 PD gains are untuned), `tuned.yaml`, top-k checked in full render, a hold-out report.
 - **Read:** PLAN §1 rows 4 and 9, §4 ControllerConfig, `benchmark.py`, `pd_image.py`.
 - **Done:** p10 distance-to-first-exit on hold-out improves measurably over the default config, for full render as well; the report is in `races/sim_*`.
