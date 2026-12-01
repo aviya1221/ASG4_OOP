@@ -38,11 +38,14 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
   Only ~50% of frames show lines on both sides and 11–14% show none, so S4 must steer from one line plus the width model and hold the last estimate. 45 frames in `data/frames/` (15 per video, `split` column in `index.csv`; PNGs gitignored because people are in the room). S4 should report error separately for calibration and hold-out frames.
   Still open: frame categories are heuristics. Lens distortion is not corrected (S13). VFR versus the "native frame rate" CSV contract should go in the lecturer email.
 
-### S2: Docs: README + SoW ⬜ (best after S1)
+### S2: Docs: README + SoW ✅ (best after S1)
 - **Goal:** README (Problem / Scope / Gate), `docs/02-SoW.md` (M1–M3 without dates, risks from PLAN §5).
 - **Read:** `README.md`, `docs/02-SoW.md`, PLAN §1 and §5, the S1 Handoff.
 - **Done:** `check_docs.py` = 0 errors.
-- **Handoff:**
+- **Handoff:** README has Problem / Scope / Preliminary Gate (2a ✅ with the `run_video` command, 2b ⬜); the other README sections (Quick start, tests, contribute, license) are still TODO. SoW is 8/8 sections; `check_docs` 0 errors, 0 warnings.
+  Milestones have **no dates** (ordered by dependency, three-point estimates in hours); the Gantt chart is deferred until the gate/demo dates are known. M1 = D-1, D-2, D-4; M2 = D-3, D-5, D-6; M3 = D-7. The D-1..D-7 table was left unchanged.
+  Risk register R-1..R-12 from PLAN §5 plus **R-13** (VFR video vs the "original frame rate" CSV rule). R-6 and R-9 were rewritten for a solo project and the S5 decision (race mp4s on Drive). RACI: Student / Lecturer / Claude Code.
+  For S3: SRS REQs must trace to these D-n; lap memory and obstacle avoidance are listed as stretch/out of scope, so they should not become REQs.
 
 ### S3: Docs: SRS + Use Cases ⬜ (needs S2)
 - **Goal:** `docs/03-SRS.md`, `docs/04-use-cases.md`.
