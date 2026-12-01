@@ -10,14 +10,14 @@ CFG = DetectorConfig()
 W_NEAR = float(CFG.width_at(CFG.near_row))
 
 
-def meas(x_near_shift: float, t: float, conf: float = 0.9) -> LaneState:
+def meas(x_near_shift: float, t: float, conf: float = 0.9, visible=(True, True, True), tier: int = 0) -> LaneState:
     """A straight centre line towards the VP, shifted at the near row by lane widths."""
     s = x_near_shift * W_NEAR / (CFG.near_row - CFG.vp_y)
     slope = (CFG.cam_x - CFG.vp_x) / (CFG.proc_h - CFG.vp_y) + s
     poly = np.array([0.0, slope, CFG.vp_x - slope * CFG.vp_y])
     return LaneState(t=t, center_poly=poly, left_poly=None, right_poly=None, lane_width=W_NEAR,
                      lateral_err=0.0, heading_err=0.0, curvature_ahead=np.zeros(3),
-                     visible=(True, True, True), fallback_tier=0, confidence=conf)
+                     visible=visible, fallback_tier=tier, confidence=conf)
 
 
 def near_x(state):
@@ -79,3 +79,44 @@ def test_variable_dt_and_prior():
     p = f.prior(0.25)
     assert p is not None
     assert abs(np.polyval(p, CFG.near_row) - near_x(f.last)) < 0.1 * W_NEAR
+
+
+ONE_EDGE = dict(visible=(False, False, True), tier=1)
+
+
+def test_single_edge_jump_does_not_relock_after_three_frames():
+    """S8b, chicane seed 2: on a tight bend only the outer edge was seen and labelled as the
+    other side, a jump of ~2 lane widths; three such frames re-locked the filter onto it."""
+    f = LaneFilter(CFG, FilterConfig(max_rejects=3, max_rejects_weak=8))
+    for i in range(10):
+        f.update(meas(0.0, i * 0.04), i * 0.04)
+    base = near_x(f.last)
+    for i in range(5):
+        out = f.update(meas(2.0, 0.40 + i * 0.04, **ONE_EDGE), 0.40 + i * 0.04)
+        assert out.fallback_tier == 3 and near_x(out) == pytest.approx(base, abs=3.0)
+    out = f.update(meas(0.05, 0.60), 0.60)              # the true line comes back: tracked
+    assert out.fallback_tier == 0 and near_x(out) == pytest.approx(near_x(meas(0.05, 0)), abs=0.05 * W_NEAR)
+
+
+def test_steady_single_edge_still_relocks_a_lost_filter():
+    """A delay, not a trap: a filter that is really off (e.g. after a dashed-line gap on the
+    real video) re-locks once the single-edge measurement has been steady for max_rejects_weak."""
+    f = LaneFilter(CFG, FilterConfig(max_rejects=3, max_rejects_weak=8))
+    for i in range(10):
+        f.update(meas(0.0, i * 0.04), i * 0.04)
+    t = 0.36
+    for k in range(8):
+        t += 0.04
+        out = f.update(meas(1.0, t, **ONE_EDGE), t)
+    assert out.fallback_tier == 1 and near_x(out) == pytest.approx(near_x(meas(1.0, 0)), abs=1.0)
+
+
+def test_relock_needs_rejected_frames_that_agree():
+    f = LaneFilter(CFG, FilterConfig(max_rejects=3))
+    for i in range(10):
+        f.update(meas(0.0, i * 0.04), i * 0.04)
+    t = 0.36
+    for k in range(6):                                  # garbage jumping between both sides
+        t += 0.04
+        out = f.update(meas(1.0 if k % 2 else -1.0, t), t)
+        assert out.fallback_tier == 3

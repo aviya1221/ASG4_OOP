@@ -6,8 +6,12 @@ and the lane width at the near row. Per frame (timestamps are per frame: the
 videos are variable frame rate):
 - predict with the elapsed dt;
 - gate: a measurement that jumps more than `gate` lane widths from the
-  prediction is rejected, unless `max_rejects` arrive in a row (then the filter
-  re-locks onto the new measurement);
+  prediction is rejected, unless `max_rejects` arrive in a row that agree with
+  each other (then the filter re-locks onto the new measurement). A measurement
+  resting on a single edge line (no centre line, not both edges) needs
+  `max_rejects_weak` of them: one edge alone cannot tell which edge it is, and
+  re-locking on it swapped the side on a tight bend in S8 (chicane seed 2 exit).
+  It is a delay, not a block: a lost filter still re-locks on a steady single edge;
 - correct with alpha/beta scaled by the measurement confidence;
 - with no accepted measurement, coast on the prediction and decay confidence
   with time constant `conf_tau`; past `hold_s` without a measurement, velocity
@@ -31,6 +35,7 @@ class FilterConfig:
     beta: float = 0.15
     gate: float = 0.4          # lane widths, max |residual| over the three rows
     max_rejects: int = 3
+    max_rejects_weak: int = 8  # same, for single-edge measurements (S8b)
     conf_tau: float = 0.4      # s
     hold_s: float = 0.5        # s without measurement before velocity is dropped
     width_alpha: float = 0.3
@@ -53,6 +58,7 @@ class LaneFilter:
         self.t = 0.0
         self.since_meas = 0.0
         self.rejects = 0
+        self._cand: np.ndarray | None = None     # last rejected measurement (re-lock candidate)
         self.last: LaneState | None = None
 
     @property
@@ -77,7 +83,7 @@ class LaneFilter:
             self.x = np.polyval(state.center_poly, self.ys)
             self.v[:] = 0.0
             self.width, self.conf, self.t = state.lane_width, state.confidence, t
-            self.since_meas, self.rejects = 0.0, 0
+            self.since_meas, self.rejects, self._cand = 0.0, 0, None
             return self._emit(state, state.fallback_tier)
 
         dt = float(np.clip(t - self.t, 1e-3, c.max_dt))
@@ -87,17 +93,20 @@ class LaneFilter:
         if state is not None:
             z = np.polyval(state.center_poly, self.ys)
             r = z - x_pred
-            jump = np.max(np.abs(r)) / max(self.width, 1.0)
-            if jump > c.gate and self.rejects < c.max_rejects - 1:
-                self.rejects += 1
-            elif jump > c.gate:                   # persistent: re-lock onto the measurement
-                self.x, self.v[:] = z, 0.0
-                self.rejects, accepted = 0, True
+            scale = max(self.width, 1.0)
+            jump = np.max(np.abs(r)) / scale
+            if jump > c.gate:
+                agrees = self._cand is not None and np.max(np.abs(z - self._cand)) / scale <= c.gate
+                self.rejects = self.rejects + 1 if agrees else 1
+                self._cand = z
+                if self.rejects >= (c.max_rejects if self._strong(state) else c.max_rejects_weak):
+                    self.x, self.v[:] = z, 0.0         # persistent and consistent: re-lock
+                    self.rejects, self._cand, accepted = 0, None, True
             else:
                 k = float(np.clip(state.confidence / 0.5, 0.3, 1.0))
                 self.x = x_pred + c.alpha * k * r
                 self.v = self.v + c.beta * k * r / dt
-                self.rejects, accepted = 0, True
+                self.rejects, self._cand, accepted = 0, None, True
         if accepted:
             self.width += c.width_alpha * (state.lane_width - self.width)
             self.conf += c.conf_alpha * (state.confidence - self.conf)
@@ -109,6 +118,11 @@ class LaneFilter:
             self.v[:] = 0.0
         self.conf *= float(np.exp(-dt / c.conf_tau))
         return self._emit(None, 3)
+
+    @staticmethod
+    def _strong(state: LaneState) -> bool:
+        """Evidence that fixes which line is which: the centre line itself, or both edges."""
+        return state.fallback_tier == 0 or (state.visible[0] and state.visible[2])
 
     def _emit(self, state: LaneState | None, tier: int) -> LaneState:
         dc = self.dc
