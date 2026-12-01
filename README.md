@@ -45,9 +45,9 @@ Students also need a simple way to drive the car by hand from a smartphone and t
 
 ## Scope
 
-**In scope:** lane detection and the yellow middle-line overlay with a `wheel` / `speed` display; an FPV car simulation that matches the real camera and the `<wheel, speed>` controls; an autonomous control loop (forward only, no reverse); a calibration, training and benchmark workflow on simulated and real video; a race recorder (`original.mp4`, `overlay.mp4`, `telemetry.csv`); and a KISS smartphone web app for manual driving, starting and stopping 1-minute autonomous races, and recording.
+**In scope:** lane detection and the yellow middle-line overlay with a `wheel` / `speed` display; an FPV car simulation that matches the real camera and the `<wheel, speed>` controls; an autonomous control loop (forward only, no reverse); a calibration, training and benchmark workflow on simulated and real video; a race recorder (`original.mp4`, `overlay.mp4`, `telemetry.csv`); a KISS smartphone web app for manual driving, starting and stopping 1-minute autonomous races, and recording; and a verification suite, recorded race bundles, a live class demo and a final report.
 
-**Out of scope:** reverse driving, racing several cars against each other, native app-store apps, cloud GPUs during a live race, and tuning to one specific track.
+**Out of scope:** reverse driving, racing against or avoiding other cars, native app-store apps, cloud GPUs or any internet service during a live race, tuning to one specific track, and lap memory (stretch goal only).
 
 The deliverables (`D-1`..`D-7`), milestones and acceptance criteria are defined in [docs/02-SoW.md](docs/02-SoW.md).
 
