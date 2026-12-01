@@ -16,14 +16,17 @@ Pipeline per frame (all at proc size, default 640x360):
    runs land where the model expects lines, with matching types, minus runs
    inside a lane, minus distance to the prior beyond one lane width
    (the car normally drives in one lane, off the road centre).
-4. A small dynamic programme picks one candidate per row (or skips the row),
-   with rows tied together by convergence towards the vanishing point.
+4. A small dynamic programme picks one candidate per row (or skips the row).
+   Transitions are second order: a path carries its slope dx/dy and the next
+   row is predicted by extending it, so lines that bend hard on sharp turns
+   are followed; young paths lean on convergence towards the vanishing point.
 5. Lane width in px changes a lot with camera pitch, so before step 3 a vote
    over type-compatible run pairs scales w(y) for this frame; after step 4 the
    width line is re-fitted from rows where two lines were matched, and steps
    3-4 run again with it.
 6. Centre points (the dashed line itself where seen, otherwise edge midpoints
-   or one edge +- w) are fitted with a robust degree<=2 polynomial x(y).
+   or one edge +- w) are fitted with a degree<=2 polynomial x(y), robust by
+   consensus over all minimal point subsets.
 
 The detector returns the raw points as well, so the BEV stage (S7) only adds a
 transform on top. It holds no state: temporal smoothing is in lane_filter.py,
@@ -32,6 +35,8 @@ which feeds its prediction back as `prior`.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from functools import lru_cache
+from itertools import combinations
 from pathlib import Path
 
 import cv2
@@ -55,6 +60,7 @@ TYPE_COMPAT = np.array([
     [0.8, 0.05, 0.8],    # C: curb (red beside it) or a long solid line, so an edge, never the centre
 ])
 W_CENTRE, W_PAIR, W_EDGE = 1.0, 0.8, 0.4   # centre-point weights by evidence
+INLIER_TOL = 0.12                          # fit inlier residual, fraction of w(y)
 
 
 @dataclass(frozen=True)
@@ -92,7 +98,10 @@ class DetectorConfig:
     inside_pen: float = 0.5         # per run lying inside a lane
     prior_gain: float = 0.6         # per lane width beyond prior_free away from the prior (capped)
     prior_free: float = 1.0         # lane widths around the prior with no cost (the car drives in a lane)
-    trans_sigma: float = 0.18       # row-to-row tolerance, fraction of w(y)
+    trans_sigma: float = 0.18       # row-to-row tolerance around the slope-extended prediction, fraction of w(y)
+    young_vp: float = 0.5           # weight of vanishing-point convergence in a path's prediction: young_vp ** (points - 1)
+    slope_sigma: float = 0.35       # tolerance grows with |carried slope| (nearly horizontal lines bend fast)
+    slope_blend: float = 0.5        # carried slope = blend * last step + (1 - blend) * previous slope
     trans_cap: float = 3.0
     skip_pen: float = 0.3
     max_skip: int = 3
@@ -144,6 +153,11 @@ def _runs(on: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return np.flatnonzero(d == 1), np.flatnonzero(d == -1)
 
 
+@lru_cache(maxsize=64)
+def _subsets(n: int, k: int) -> np.ndarray:
+    return np.array(list(combinations(range(n), k)))
+
+
 def _fit(pts: np.ndarray, w_at, vp: tuple[float, float]) -> np.ndarray:
     """Weighted robust polyfit x(y) of degree <= 2; pts is (n, 3) y, x, weight."""
     y, x, wt = pts[:, 0], pts[:, 1], pts[:, 2]
@@ -158,15 +172,26 @@ def _fit(pts: np.ndarray, w_at, vp: tuple[float, float]) -> np.ndarray:
         xm = np.average(x, weights=wt)
         slope = (xm - vx) / (y.mean() - vy)
         return np.array([slope, xm - slope * y.mean()])
-    keep = np.ones(len(pts), bool)
-    p = np.polyfit(y, x, deg, w=np.sqrt(wt))
-    for _ in range(2):
-        res = np.abs(np.polyval(p, y) - x) / w_at(y)
-        new = res < 0.12
-        if new.sum() < deg + 2 or (new == keep).all():
-            break
-        keep = new
-        p = np.polyfit(y[keep], x[keep], deg, w=np.sqrt(wt[keep]))
+    # robust: consensus over every minimal subset (deg + 1 points; at most C(14, 3) = 364), so
+    # a couple of junk points at one end (e.g. a checkered start line that looks like dashes)
+    # cannot bend the fit; then least squares on the inliers
+    w_y = w_at(y)
+    sub = _subsets(len(pts), deg + 1)
+    V = np.vander(y, deg + 1)
+    try:
+        polys = np.linalg.solve(V[sub], x[sub][..., None])[..., 0]   # (S, deg + 1)
+    except np.linalg.LinAlgError:
+        polys = np.array([np.polyfit(y, x, deg)])
+    res = np.abs(polys @ V.T - x[None, :]) / w_y[None, :]      # (S, n)
+    inl = res < INLIER_TOL
+    score = (inl * wt[None, :]).sum(axis=1) - 0.01 * np.where(inl, res, INLIER_TOL).sum(axis=1)
+    keep = inl[int(score.argmax())]
+    if keep.sum() < deg + 2:
+        keep = np.ones(len(pts), bool)
+    p = np.polyfit(y[keep], x[keep], deg, w=np.sqrt(wt[keep]))
+    new = np.abs(np.polyval(p, y) - x) / w_y < INLIER_TOL
+    if new.sum() >= deg + 2 and not (new == keep).all():
+        p = np.polyfit(y[new], x[new], deg, w=np.sqrt(wt[new]))
     return p
 
 
@@ -319,39 +344,70 @@ class LaneDetector:
 
     # ---------- step 4: dynamic programme over rows ----------
     def _choose(self, cands, costs, widths):
+        """Pick one candidate per row (or skip rows) with second-order transitions: each path
+        state carries the slope dx/dy of its recent steps, and the next row is predicted by
+        extending that slope, so a line that bends hard on a sharp turn (far from converging to
+        the vanishing point) is still followed. A young path has an unreliable slope (two noisy
+        points close together can point anywhere), so its prediction is mixed with convergence
+        towards the vanishing point, weight young_vp ** (points - 1); a path's first step uses
+        convergence only. The tolerance grows with the slope, because a nearly horizontal line
+        changes dx/dy fast. A capped step is a jump, not a continuation, so the slope restarts.
+
+        All candidates are flattened; a row's predecessors (the max_skip + 1 rows before it)
+        are then one contiguous slice, so each row is a single vectorised step."""
         c = self.cfg
         n = len(self.rows)
-        best = [np.full(len(cs), np.inf) for cs in cands]
-        back: list[list[tuple[int, int] | None]] = [[None] * len(cs) for cs in cands]
+        sizes = np.array([len(cs) for cs in cands])
+        off = np.concatenate([[0], np.cumsum(sizes)])
+        N = int(off[-1])
+        if N == 0:
+            return []
+        X = np.concatenate(cands).astype(float)
+        row = np.repeat(np.arange(n), sizes)
+        Y = self.rows[row].astype(float)
+        best = np.empty(N)
+        slope = np.zeros(N)
+        npts = np.ones(N)
+        back = np.full(N, -1)
         for i in range(n):
-            if len(cands[i]) == 0:
+            lo_i, hi_i = off[i], off[i + 1]
+            if lo_i == hi_i:
                 continue
-            yi, wi = self.rows[i], widths[i]
-            best[i] = costs[i] + c.skip_pen * i                    # path starts here
-            for j in range(max(0, i - c.max_skip - 1), i):
-                if len(cands[j]) == 0:
-                    continue
-                pred = c.vp_x + (cands[j] - c.vp_x) * (yi - c.vp_y) / (self.rows[j] - c.vp_y)
-                tr = np.minimum(((cands[i][:, None] - pred[None, :]) / (c.trans_sigma * wi)) ** 2, c.trans_cap)
-                tot = best[j][None, :] + tr + c.skip_pen * (i - j - 1)
-                m = tot.argmin(axis=1)
-                via = tot[np.arange(len(m)), m] + costs[i]
-                better = via < best[i]
-                best[i] = np.where(better, via, best[i])
-                for k in np.flatnonzero(better):
-                    back[i][k] = (j, int(m[k]))
-        end_best, end = c.skip_pen * n, None
-        for i in range(n):
-            if len(best[i]) == 0:
+            start = costs[i] + c.skip_pen * i                            # path starts here
+            p0 = off[max(0, i - c.max_skip - 1)]
+            if p0 == lo_i:
+                best[lo_i:hi_i] = start
                 continue
-            k = int(best[i].argmin())
-            tot = best[i][k] + c.skip_pen * (n - 1 - i)
-            if tot < end_best:
-                end_best, end = tot, (i, k)
+            xp, yp, sp, a = X[p0:lo_i], Y[p0:lo_i], slope[p0:lo_i], c.young_vp ** (npts[p0:lo_i] - 1.0)
+            yi, wi = float(self.rows[i]), float(widths[i])
+            dy = yi - yp
+            vp_pred = c.vp_x + (xp - c.vp_x) * (yi - c.vp_y) / (yp - c.vp_y)
+            pred = a * vp_pred + (1.0 - a) * (xp + sp * dy)
+            sig = c.trans_sigma * wi * (1.0 + c.slope_sigma * (1.0 - a) * np.abs(sp))
+            xi = X[lo_i:hi_i]
+            tr = np.minimum(((xi[:, None] - pred[None, :]) / sig[None, :]) ** 2, c.trans_cap)
+            tot = tr + (best[p0:lo_i] + c.skip_pen * (i - row[p0:lo_i] - 1))[None, :]
+            m = tot.argmin(axis=1)
+            k = np.arange(len(m))
+            via = tot[k, m] + costs[i]
+            better = via < start
+            best[lo_i:hi_i] = np.where(better, via, start)
+            q = p0 + m                                                   # chosen predecessor
+            seg = (xi - X[q]) / dy[m]
+            prev = npts[q]
+            new_slope = np.where(prev > 1, c.slope_blend * seg + (1 - c.slope_blend) * slope[q], seg)
+            cont = tr[k, m] < c.trans_cap
+            slope[lo_i:hi_i] = np.where(better, new_slope, 0.0)
+            npts[lo_i:hi_i] = np.where(better & cont, prev + 1, 1.0)
+            back[lo_i:hi_i] = np.where(better, q, -1)
+        total = best + c.skip_pen * (n - 1 - row)
+        e = int(total.argmin())
+        if total[e] >= c.skip_pen * n:
+            return []
         path = []
-        while end is not None:
-            path.append(end)
-            end = back[end[0]][end[1]]
+        while e >= 0:
+            path.append((int(row[e]), int(e - off[row[e]])))
+            e = int(back[e])
         return path[::-1]
 
     def _pass(self, runs, widths, prior_x):
