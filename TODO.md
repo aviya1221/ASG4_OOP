@@ -5,7 +5,7 @@ Track progress across the 11 assignment steps. Tick each checkbox in the **same 
 ## Step 1: Repository, Problem Statement & Scope
 - [x] Adapt `lecturer-doc-check` skill and create Ex4 documentation & folder skeleton
 - [x] Fill in `README.md` Problem Statement, Scope summary, and Preliminary Gate overview
-- [ ] Fill in formal Scope of Work in `docs/02-SoW.md` (Objectives, Deliverables `D-1..D-7`, In/Out of Scope, Milestones `M1..M3`, Acceptance Criteria, Risks & Roles)
+- [x] Fill in formal Scope of Work in `docs/02-SoW.md` (Objectives, Deliverables `D-1..D-7`, In/Out of Scope, Milestones `M1..M3`, Acceptance Criteria, Risks & Roles)
 
 ## Step 2: Software Requirements Specification (SRS) & Use Cases
 - [ ] Define functional requirements (`F0`..`F6`: `REQ-01`..`REQ-69`) and measurable non-functional requirements (`NFR-01`..`NFR-06`) in `docs/03-SRS.md`
