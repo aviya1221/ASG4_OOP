@@ -11,7 +11,10 @@ videos are variable frame rate):
   single edge line (no centre line, not both edges) needs `max_rejects_weak` in
   a row: one edge alone cannot tell which edge it is, and re-locking on it
   swapped the side on a tight bend in S8 (chicane seed 2 exit). It is a delay,
-  not a block: a lost filter still re-locks on a steady single edge;
+  not a block: a lost filter still re-locks on a steady single edge. A rejected
+  frame also multiplies the velocity by `reject_v_decay`: the measurement
+  disagrees, so the filter's momentum is suspect (S8b: extrapolating it through
+  a run of rejections drifted the estimate off the road on s_bend);
 - correct with alpha/beta scaled by the measurement confidence;
 - with no accepted measurement, coast on the prediction and decay confidence
   with time constant `conf_tau`; past `hold_s` without a measurement, velocity
@@ -36,6 +39,7 @@ class FilterConfig:
     gate: float = 0.4          # lane widths, max |residual| over the three rows
     max_rejects: int = 3
     max_rejects_weak: int = 8  # same, for single-edge measurements (S8b)
+    reject_v_decay: float = 0.5  # velocity factor per rejected frame (S8b)
     conf_tau: float = 0.4      # s
     hold_s: float = 0.5        # s without measurement before velocity is dropped
     width_alpha: float = 0.3
@@ -95,6 +99,7 @@ class LaneFilter:
             jump = np.max(np.abs(r)) / max(self.width, 1.0)
             if jump > c.gate:
                 self.rejects += 1
+                self.v *= c.reject_v_decay
                 if self.rejects >= (c.max_rejects if self._strong(state) else c.max_rejects_weak):
                     self.x, self.v[:] = z, 0.0         # persistent: re-lock onto the measurement
                     self.rejects, accepted = 0, True

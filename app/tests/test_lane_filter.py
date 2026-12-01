@@ -110,3 +110,19 @@ def test_steady_single_edge_still_relocks_a_lost_filter():
         out = f.update(meas(1.0, t, **ONE_EDGE), t)
     assert out.fallback_tier == 1 and near_x(out) == pytest.approx(near_x(meas(1.0, 0)), abs=1.0)
 
+
+
+def test_rejected_frames_do_not_extrapolate_the_velocity():
+    """S8b, s_bend seed 0: during a run of rejected single-edge frames the filter kept
+    extrapolating its bend velocity, drifted off the road, and then rejected good frames too."""
+    f = LaneFilter(CFG, FilterConfig(max_rejects_weak=8, reject_v_decay=0.5))
+    t = 0.0
+    for i in range(15):                                  # steady drift: velocity builds up
+        t = i * 0.04
+        f.update(meas(0.02 * i, t), t)
+    x0 = near_x(f.last)
+    for k in range(6):
+        t += 0.04
+        out = f.update(meas(2.0, t, **ONE_EDGE), t)      # rejected
+    drift = abs(near_x(out) - x0) / W_NEAR
+    assert out.fallback_tier == 3 and drift < 0.05, drift
