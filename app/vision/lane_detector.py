@@ -66,6 +66,10 @@ TYPE_COMPAT = np.array([
     [0.6, 0.7, 0.6],     # U: unknown
     [0.8, 0.05, 0.8],    # C: curb (red beside it) or a long solid line, so an edge, never the centre
 ])
+# width vote (_vote_scale): how well a run type fits as left edge / centre / right edge, by type index
+VOTE_LEFT = np.array([1.0, 0.0, 0.0, 0.3, 1.0])
+VOTE_RIGHT = np.array([0.0, 1.0, 0.0, 0.3, 1.0])
+VOTE_MID = np.array([0.0, 0.0, 1.0, 0.3, 0.0])
 W_CENTRE, W_PAIR, W_EDGE = 1.0, 0.8, 0.4   # centre-point weights by evidence
 INLIER_TOL = 0.12                          # fit inlier residual, fraction of w(y)
 
@@ -163,14 +167,15 @@ class Detection:
     ms: float = 0.0
 
 
-def _runs(on: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    d = np.diff(np.concatenate(([0], on.view(np.int8), [0])))
-    return np.flatnonzero(d == 1), np.flatnonzero(d == -1)
-
-
 @lru_cache(maxsize=64)
 def _subsets(n: int, k: int) -> np.ndarray:
     return np.array(list(combinations(range(n), k)))
+
+
+@lru_cache(maxsize=64)
+def _pairs(n: int) -> tuple[np.ndarray, np.ndarray]:
+    """Index pairs a < b in loop order (a outer, b inner)."""
+    return np.triu_indices(n, 1)
 
 
 def fit_degree(y: np.ndarray) -> int:
@@ -256,37 +261,40 @@ class LaneDetector:
             red |= cv2.inRange(hsv_s, lo, hi)
         red = red.reshape(c.n_rows, nb, -1)
         wcount = (white > 0).sum(axis=1)
-        zero = np.zeros((c.n_rows, 1))
-        acum = np.concatenate([zero, np.cumsum((asph > 0).sum(axis=1), axis=1)], axis=1)
-        rcum = np.concatenate([zero, np.cumsum((red > 0).sum(axis=1), axis=1)], axis=1)
+        n, W = c.n_rows, c.proc_w
+        zero = np.zeros((n, 1))
+        acum = np.concatenate([zero, np.cumsum((asph > 0).sum(axis=1), axis=1)], axis=1).ravel()
+        rcum = np.concatenate([zero, np.cumsum((red > 0).sum(axis=1), axis=1)], axis=1).ravel()
         need = max(2, nb // 2)
-        W = c.proc_w
-        out = []
-        for i, w in enumerate(self.widths):
-            s, e = _runs(wcount[i] >= need)
-            width = e - s
-            ok = (width >= c.min_run_px) & (width <= max(c.max_run_frac * w, 4))
-            s, e, width = s[ok], e[ok], width[ok]
-            if len(s) == 0:
-                out.append(np.empty((0, 3)))
-                continue
-            a0, a1 = c.side_win[0] * w, c.side_win[1] * w
+        # all rows at once (S8c): run starts/ends as (row, col) pairs in row-major order
+        on = np.zeros((n, W + 2), np.int8)
+        on[:, 1:-1] = wcount >= need
+        d = np.diff(on, axis=1)
+        row, s = np.nonzero(d == 1)
+        e = np.nonzero(d == -1)[1]
+        w = self.widths[row]
+        width = e - s
+        ok = (width >= c.min_run_px) & (width <= np.maximum(c.max_run_frac * w, 4))
+        row, s, e, width, w = row[ok], s[ok], e[ok], width[ok], w[ok]
+        a0, a1 = c.side_win[0] * w, c.side_win[1] * w
+        base = row * (W + 1)                   # flat index of each run's row in the cumsums
 
-            def frac(lo, hi, cum, i=i):
-                lo, hi = np.clip(lo, 0, W).astype(int), np.clip(hi, 0, W).astype(int)
-                f = (cum[i, hi] - cum[i, lo]) / (nb * np.maximum(hi - lo, 1))
-                return np.where(hi - lo >= 3, f, np.nan)
+        def frac(lo, hi, cum):
+            lo, hi = np.clip(lo, 0, W).astype(int), np.clip(hi, 0, W).astype(int)
+            f = (cum[base + hi] - cum[base + lo]) / (nb * np.maximum(hi - lo, 1))
+            return np.where(hi - lo >= 3, f, np.nan)
 
-            aL, aR = frac(s - a1, s - a0, acum), frac(e + a0, e + a1, acum)
-            rL, rR = frac(s - a1, s, rcum), frac(e, e + a1, rcum)
-            t = np.full(len(s), TYPE_U)
-            hi, lo = c.asphalt_hi_frac, c.asphalt_lo_frac
-            with np.errstate(invalid="ignore"):
-                t[(aL >= hi) & (aR >= hi)] = TYPE_I
-                t[(aR >= hi) & (aL <= lo)] = TYPE_L
-                t[(aL >= hi) & (aR <= lo)] = TYPE_R
-                t[(np.fmax(rL, rR) >= c.curb_red_frac) & (t != TYPE_L) & (t != TYPE_R)] = TYPE_C
-            out.append(np.column_stack([(s + e - 1) / 2.0, width, t]))
+        aL, aR = frac(s - a1, s - a0, acum), frac(e + a0, e + a1, acum)
+        rL, rR = frac(s - a1, s, rcum), frac(e, e + a1, rcum)
+        t = np.full(len(s), TYPE_U)
+        hi, lo = c.asphalt_hi_frac, c.asphalt_lo_frac
+        with np.errstate(invalid="ignore"):
+            t[(aL >= hi) & (aR >= hi)] = TYPE_I
+            t[(aR >= hi) & (aL <= lo)] = TYPE_L
+            t[(aL >= hi) & (aR <= lo)] = TYPE_R
+            t[(np.fmax(rL, rR) >= c.curb_red_frac) & (t != TYPE_L) & (t != TYPE_R)] = TYPE_C
+        allruns = np.column_stack([(s + e - 1) / 2.0, width, t]).astype(float)
+        out = np.split(allruns, np.searchsorted(row, np.arange(1, n)))
         self._mark_solid(out)
         return out
 
@@ -458,11 +466,48 @@ class LaneDetector:
             e = int(back[e])
         return path[::-1]
 
-    def _pass(self, runs, widths, prior_x):
+    def _candidates_all(self, runs: list[np.ndarray], widths: np.ndarray, prior_x: np.ndarray):
+        """`_candidates` for every row in one batch (S8c: the per-row calls were ~30% of the
+        detector, all numpy call overhead). Rows are padded to the longest; a pad run sits far
+        off the image, so it is never a hit, never the nearest run and never inside a lane.
+        Same arithmetic per element as `_candidates`; the final argsort stays per row, so ties
+        are broken exactly as before."""
+        c = self.cfg
+        n = len(runs)
+        lens = np.array([len(r) for r in runs])
+        rm = int(lens.max()) if n else 0
+        if rm == 0:
+            return [np.empty(0)] * n, [np.empty(0)] * n, [np.empty((0, 3), int)] * n
+        x = np.full((n, rm), 1e9)
+        typ = np.zeros((n, rm), int)
+        valid = np.arange(rm)[None, :] < lens[:, None]
+        allr = np.concatenate(runs)
+        x[valid], typ[valid] = allr[:, 0], allr[:, 2].astype(int)
+        w = np.asarray(widths, float)[:, None]                       # (n, 1)
+        tol = c.match_tol * w + c.match_tol_px                       # (n, 1)
+        cand = (x[:, :, None] - OFFSETS[None, None, :] * w[:, :, None]).reshape(n, -1)       # (n, C)
+        expected = cand[:, :, None] + OFFSETS[None, None, :] * w[:, :, None]                 # (n, C, 3)
+        dist = np.abs(x[:, None, None, :] - expected[:, :, :, None])                         # (n, C, 3, R)
+        nearest = dist.argmin(axis=3)
+        dmin = np.take_along_axis(dist, nearest[..., None], axis=3)[..., 0]
+        tol3 = tol[:, :, None]
+        hit = dmin <= tol3
+        compat = TYPE_COMPAT[typ[np.arange(n)[:, None, None], nearest], np.arange(3)[None, None, :]]
+        support = (hit * OFFSET_W[None, None, :] * compat * (1.0 - 0.5 * dmin / tol3)).sum(axis=2)
+        off = np.abs(x[:, None, :] - cand[:, :, None])                                       # (n, C, R)
+        inside = ((off > tol[:, :, None]) & (off < (w - tol)[:, :, None])).sum(axis=2)
+        far = np.clip(np.abs(cand - prior_x[:, None]) / w - c.prior_free, 0.0, 1.5)
+        cost = -support + c.inside_pen * inside + c.prior_gain * far
+        hitn = np.where(hit, nearest, -1)
         cands, costs, matches = [], [], []
-        for i, w in enumerate(widths):
-            cd, co, ma = self._candidates(runs[i], w, prior_x[i])
-            cands.append(cd), costs.append(co), matches.append(ma)
+        for i in range(n):
+            nc = 3 * lens[i]
+            order = np.argsort(cost[i, :nc])[: c.top_k]
+            cands.append(cand[i, order]), costs.append(cost[i, order]), matches.append(hitn[i, order])
+        return cands, costs, matches
+
+    def _pass(self, runs, widths, prior_x):
+        cands, costs, matches = self._candidates_all(runs, widths, prior_x)
         return self._choose(cands, costs, widths), matches
 
     # ---------- step 2b: per-frame width scale by voting ----------
@@ -472,26 +517,26 @@ class LaneDetector:
         in pixels a lot (up to ~40%), so this runs before the row-by-row choice."""
         c = self.cfg
         lo, hi = c.width_slope_range
-        left_ok = {TYPE_L: 1.0, TYPE_C: 1.0, TYPE_U: 0.3}
-        right_ok = {TYPE_R: 1.0, TYPE_C: 1.0, TYPE_U: 0.3}
-        mid_ok = {TYPE_I: 1.0, TYPE_U: 0.3}
+        # S8c: vectorised per row; pairs (a < b) and the two vote kinds keep the old loop order
         ratios, weights = [], []
         for r, w in zip(runs, self.widths):
             n = len(r)
-            for a in range(n):
-                ta = int(r[a, 2])
-                for b in range(a + 1, n):
-                    tb = int(r[b, 2])
-                    d = (r[b, 0] - r[a, 0]) / w
-                    wt = max(left_ok.get(ta, 0) * mid_ok.get(tb, 0), mid_ok.get(ta, 0) * right_ok.get(tb, 0))
-                    if wt > 0 and lo <= d <= hi:
-                        ratios.append(d), weights.append(wt)
-                    wt2 = left_ok.get(ta, 0) * right_ok.get(tb, 0)
-                    if wt2 > 0 and lo <= d / 2 <= hi:
-                        ratios.append(d / 2), weights.append(wt2)
-        if not ratios:
+            if n < 2:
+                continue
+            ia, ib = _pairs(n)
+            ta, tb = r[ia, 2].astype(int), r[ib, 2].astype(int)
+            d = (r[ib, 0] - r[ia, 0]) / w
+            wt = np.maximum(VOTE_LEFT[ta] * VOTE_MID[tb], VOTE_MID[ta] * VOTE_RIGHT[tb])
+            wt2 = VOTE_LEFT[ta] * VOTE_RIGHT[tb]
+            d2 = d / 2
+            rat = np.column_stack([d, d2]).ravel()
+            wts = np.column_stack([wt, wt2]).ravel()
+            keep = np.column_stack([(wt > 0) & (lo <= d) & (d <= hi), (wt2 > 0) & (lo <= d2) & (d2 <= hi)]).ravel()
+            ratios.append(rat[keep]), weights.append(wts[keep])
+        ratios = np.concatenate(ratios) if ratios else np.empty(0)
+        if not len(ratios):
             return 1.0
-        ratios, weights = np.array(ratios), np.array(weights)
+        weights = np.concatenate(weights)
         grid = np.arange(lo, hi + 1e-9, 0.02)
         dens = (weights[None, :] * np.exp(-0.5 * ((grid[:, None] - ratios[None, :]) / 0.04) ** 2)).sum(axis=1)
         k = int(dens.argmax())
