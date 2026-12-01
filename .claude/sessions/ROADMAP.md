@@ -47,11 +47,13 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
   Risk register R-1..R-12 from PLAN §5 plus **R-13** (VFR video vs the "original frame rate" CSV rule). R-6 and R-9 were rewritten for a solo project and the S5 decision (race mp4s on Drive). RACI: Student / Lecturer / Claude Code.
   For S3: SRS REQs must trace to these D-n; lap memory and obstacle avoidance are listed as stretch/out of scope, so they should not become REQs.
 
-### S3: Docs: SRS + Use Cases ⬜ (needs S2)
+### S3: Docs: SRS + Use Cases ✅ (needs S2)
 - **Goal:** `docs/03-SRS.md`, `docs/04-use-cases.md`.
 - **Read:** those two files, `docs/02-SoW.md`, PLAN §4.
 - **Done:** `check_docs.py` = 0 errors; every REQ traces to a D-n.
-- **Handoff:**
+- **Handoff:** SRS has 57 REQs over F0–F6 (each with D-n + MoSCoW) and NFR-01..09 (a Deliverable column was added to the NFR table). Use cases UC-01..06 have numbered error flows and list their REQ/NFR; Mermaid flowchart use-case diagram (include/extend as dashed edges) plus activity diagrams for UC-01 and UC-04; 6 user stories with Given/When/Then.
+  Decisions: safety numbers are emergency stop → speed 0% in 200 ms (NFR-05) and frame watchdog 500 ms (REQ-05); NFR-03 reuses the S4 target (median ≤5%, p95 ≤12%); `wheel` scale lives in the Data Dictionary. Lap memory and obstacle avoidance are not REQs (REQ-44 only places obstacles in the sim).
+  Traceability matrix: Design and Test columns are TBD (filled by doc 06 / doc 08); Status marks what Gate 2a already does. `check_docs`: 0 errors, 1 expected WARN (no TCs yet in doc 08).
 
 ### S4: Ground truth + detector ✅ (needs S1) — timebox: one session (sharp turns split to S4b)
 - **Goal:** `app/tools/label_frames.py`, `data/frames/labels.json` (you label by hand), `lane_detector.py` and `lane_filter.py` in image space, `test_detector_gt.py`.
