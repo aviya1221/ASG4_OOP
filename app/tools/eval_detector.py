@@ -1,13 +1,19 @@
 """Score the lane detector against the hand labels (data/frames/labels.json).
 
 Usage:
-    python -m app.tools.eval_detector [--worst 8]
+    python -m app.tools.eval_detector [--worst 8] [--space image|bev]
 
 Error per labelled row = |detected road centre - labelled centre| / lane width,
 where lane width is the real.yaml model w(y) = k * (y - vp_y) at that row (one
 lane, centre line to edge). A frame where the detector finds nothing scores
 MISS_ERR on each of its rows, so misses are never hidden. Reported separately
-for calibration and hold-out frames, and pooled. Timing is the detector's own
+for calibration and hold-out frames, and pooled.
+
+With --space bev (stage 3b) the same labels are scored through the BEV path:
+the detector's raw centre points are mapped to the ground with the frame's
+CameraModel and fitted there (app/vision/bev.py); the labelled point is mapped
+with the same camera and the error is the lateral BEV distance at its forward
+distance, in lane widths. Timing is the detector's own
 per-frame time on the full-resolution PNGs, resize included.
 """
 from __future__ import annotations
@@ -20,6 +26,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from app.vision.bev import BevProjector
 from app.vision.lane_detector import LaneDetector
 
 FRAMES = Path("data/frames")
@@ -43,10 +50,12 @@ class Report:
                 "max": float(e.max())}
 
 
-def evaluate(labels_path: Path = LABELS, detector: LaneDetector | None = None) -> Report:
+def evaluate(labels_path: Path = LABELS, detector: LaneDetector | None = None,
+             space: str = "image") -> Report:
     labels = json.loads(Path(labels_path).read_text(encoding="utf-8"))
     det = detector or LaneDetector()
     width = det.cfg.width_at
+    bev = BevProjector(det.cfg) if space == "bev" else None
     rep = Report()
     first = True
     for name, lab in labels["frames"].items():
@@ -61,13 +70,21 @@ def evaluate(labels_path: Path = LABELS, detector: LaneDetector | None = None) -
         d = det.detect(img)
         rep.ms.append(d.ms)
         rep.frames += 1
-        if d.state is None:
+        state = d.state if bev is None else bev.from_detection(d)
+        cam = bev.camera_for(d) if bev is not None else None
+        if state is None:
             rep.misses += 1
         for y_str, x in lab["rows"].items():
             if x is None:
                 continue
             y = float(y_str)
-            err = MISS_ERR if d.state is None else abs(d.state.center_x(y) - x) / float(width(y))
+            if state is None:
+                err = MISS_ERR
+            elif cam is None:
+                err = abs(state.center_x(y) - x) / float(width(y))
+            else:
+                X, Z = cam.to_ground(x, y)
+                err = abs(float(np.polyval(state.center_poly, Z)) - float(X)) / cam.lane_width
             rep.errors[lab["split"]].append(err)
             rep.rows.append((name, int(y), err))
     return rep
@@ -76,8 +93,9 @@ def evaluate(labels_path: Path = LABELS, detector: LaneDetector | None = None) -
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--worst", type=int, default=8)
+    ap.add_argument("--space", choices=("image", "bev"), default="image")
     args = ap.parse_args()
-    rep = evaluate()
+    rep = evaluate(space=args.space)
     print(f"{rep.frames} frames, {rep.misses} with no detection")
     for split in ("calibration", "holdout", None):
         s = rep.stats(split)

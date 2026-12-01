@@ -4,7 +4,8 @@ Needs data/frames/labels.json (committed) and the frame PNGs (gitignored,
 regenerate with `python -m app.vision.inspect_video`); skips without them.
 Thresholds (S4 card): median centre error <= 5% and p95 <= 12% of lane width,
 median detector time <= 15 ms per frame. Calibration and hold-out are reported
-separately; the hold-out has the same bar.
+separately; the hold-out has the same bar. Stage 3b (S7): the same labels and
+bars through the BEV path too (raw points -> CameraModel -> ground-plane fit).
 """
 import json
 from pathlib import Path
@@ -27,9 +28,9 @@ def _have_data() -> bool:
 pytestmark = pytest.mark.skipif(not _have_data(), reason="labels.json or frame PNGs missing")
 
 
-@pytest.fixture(scope="module")
-def report():
-    return evaluate(Path(LABELS))
+@pytest.fixture(scope="module", params=["image", "bev"])
+def report(request):
+    return evaluate(Path(LABELS), space=request.param)
 
 
 SPLITS = ["calibration", "holdout", None]
