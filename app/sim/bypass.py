@@ -16,11 +16,14 @@ Per frame, on top of the true geometry (fitted in `noise_model.py` from debug.cs
 - each line must have >= 3 rows in the image and not hidden by an occluder (physics);
 - a Markov chain over (left, centre, right) visibility drops lines like the video does;
 - tier: centre seen -> 0, only edges -> 1, nothing -> 3 (the last state is held);
-- noise in lane widths: slow AR(1) bias + frame noise with outliers + a far-row tilt,
-  and a lane-width error that scales the whole estimate;
+- noise in lane widths: slow AR(1) bias + frame noise with outliers, a far-row tilt
+  (linear in image x, so it does not add curvature) and a lane-width error that scales
+  the whole estimate;
 - decoys (line-coloured obstacles) pull the centre estimate towards themselves without
   lowering the confidence (plan-review-notes §3);
 - confidence is drawn from the video's distribution for that tier.
+Curvature: the quadratic term is scaled by `kappa_gain` (bypass_calib.yaml, fitted by
+app/sim/calibrate_bypass.py against the full render, where the detector flattens bends).
 """
 from __future__ import annotations
 
@@ -29,6 +32,7 @@ from dataclasses import replace
 
 import numpy as np
 
+from app.sim.calibrate_bypass import load_kappa_gain
 from app.sim.noise_model import PATTERNS, NoiseModel
 from app.sim.track_gen import DS, PAD, Track
 from app.sim.vehicle import CarParams, Vehicle
@@ -69,15 +73,23 @@ def describe_quadratic(p: np.ndarray, y_near: float, y_mid: float, y_far: float,
 
 class Bypass:
     def __init__(self, track: Track, car: CarParams, noise: NoiseModel | None,
-                 rng: np.random.Generator, det_cfg: DetectorConfig | None = None, n_rows: int = 12):
+                 rng: np.random.Generator, det_cfg: DetectorConfig | None = None, n_rows: int = 12,
+                 kappa_gain: float | None = None):
+        """`kappa_gain`: curvature scale (None = bypass_calib.yaml; 1.0 = true geometry)."""
         self.track, self.car, self.noise, self.rng = track, car, noise, rng
         c = self.c = det_cfg or DetectorConfig.from_yaml()
+        g = load_kappa_gain() if kappa_gain is None else kappa_gain
+        yn = c.near_row
+        # x = a y^2 + b y + c with a scaled by g about the near row: same x and slope there
+        self._shrink = np.array([[g, 0, 0], [2 * yn * (1 - g), 1, 0], [-yn * yn * (1 - g), 0, 1]])
         self.W = track.lane_w
         self.ys = np.linspace(c.far_row - 40.0, c.proc_h - 4.0, n_rows)
         self.w_rows = c.k_width * (self.ys - c.vp_y)
         f_px = (c.proc_w / 2) / np.tan(np.radians(car.hfov_deg) / 2)
         self.d_rows = f_px * self.W / self.w_rows
         self.frac = (c.near_row - self.ys) / (c.near_row - c.far_row)
+        self.w_far = c.k_width * (c.far_row - c.vp_y)
+        self._zero = np.zeros(len(self.ys))
         self.n_ahead = min(int(self.d_rows.max() * 1.8 / DS), PAD)
         self._pinv: dict[bytes, np.ndarray] = {}
         self._offsets = (-self.W, 0.0, self.W)
@@ -108,13 +120,14 @@ class Bypass:
         return out, s_cam
 
     def _solve(self, rows: np.ndarray) -> np.ndarray:
-        """Least-squares operator x(rows) -> poly coefficients (deg 2, or 1 for 3 rows), cached."""
+        """Least-squares operator x(rows) -> poly coefficients (deg 2, or 1 for 3 rows), cached.
+        Includes the curvature calibration (`kappa_gain`)."""
         key = rows.tobytes()
         P = self._pinv.get(key)
         if P is None:
             deg = 2 if rows.sum() >= 4 else 1
             V = np.vander(self.ys[rows], deg + 1)
-            P = np.vstack([np.zeros((2 - deg, rows.sum())), np.linalg.pinv(V)])
+            P = self._shrink @ np.vstack([np.zeros((2 - deg, rows.sum())), np.linalg.pinv(V)])
             self._pinv[key] = P
         return P
 
@@ -169,15 +182,18 @@ class Bypass:
             white = nm.sigma_near * (2.0 if tier else 1.0) * z[0]
             if rng.random() < nm.p_outlier:
                 white += nm.sigma_outlier * z[1]
-            n_rows = self._bias + white + nm.sigma_far_extra * z[2] * self.frac + pull
+            n_rows = self._bias + white + pull
+            # far-row error as a tilt about the near row, linear in image x (S8: in lane widths
+            # times w(y) it was quadratic in y, i.e. false curvature on every frame)
+            tilt_px = self.w_far * nm.sigma_far_extra * z[2] * self.frac
             conf = nm.sample_conf(tier, rng)
         else:
-            n_rows, conf = pull, 1.0
+            n_rows, tilt_px, conf = pull, self._zero, 1.0
 
         n_rows = np.broadcast_to(n_rows, lat[1].shape)
 
         def fit(k: int, rows: np.ndarray):
-            x = c.cam_x + self.w_rows[rows] * (lat[k, rows] / self.W + n_rows[rows])
+            x = c.cam_x + self.w_rows[rows] * (lat[k, rows] / self.W + n_rows[rows]) + tilt_px[rows]
             return self._solve(rows) @ x
 
         cpoly = fit(1, centre_rows)
