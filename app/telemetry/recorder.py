@@ -27,8 +27,11 @@ DEBUG_HEADER = ["time", "frame", "ms_detect", "ms_filter", "ms_control", "ms_tot
 
 class RaceRecorder:
     def __init__(self, out_dir: Path | str, fps: float, frame_size: tuple[int, int],
-                 original_src: Path | str | None = None, write_overlay: bool = True):
+                 original_src: Path | str | None = None, write_overlay: bool = True,
+                 debug_extra: tuple[str, ...] = ()):
+        """`debug_extra`: more debug.csv columns after DEBUG_HEADER (e.g. the BEV ones)."""
         self.dir = Path(out_dir)
+        self.debug_header = DEBUG_HEADER + [k for k in debug_extra if k not in DEBUG_HEADER]
         self.dir.mkdir(parents=True, exist_ok=True)
         self.fps = float(fps)
         self.size = tuple(int(v) for v in frame_size)
@@ -48,7 +51,7 @@ class RaceRecorder:
         self._tel = csv.writer(self._tel_f)
         self._dbg = csv.writer(self._dbg_f)
         self._tel.writerow(TELEMETRY_HEADER)
-        self._dbg.writerow(DEBUG_HEADER)
+        self._dbg.writerow(self.debug_header)
         self.frames = 0
         self.t0: float | None = None
         self.last_t = 0.0
@@ -71,7 +74,7 @@ class RaceRecorder:
         speed = float(np.clip(speed, 0.0, 100.0))
         self._tel.writerow([f"{rel:.3f}", frame_idx, f"{wheel:.1f}", f"{speed:.1f}"])
         d = debug or {}
-        self._dbg.writerow([f"{rel:.3f}", frame_idx] + [_fmt(d.get(k)) for k in DEBUG_HEADER[2:]])
+        self._dbg.writerow([f"{rel:.3f}", frame_idx] + [_fmt(d.get(k)) for k in self.debug_header[2:]])
         if "ms_total" in d:
             self.ms_total.append(float(d["ms_total"]))
         tier = d.get("tier")
@@ -117,6 +120,8 @@ class RaceRecorder:
 def _fmt(v) -> str:
     if v is None:
         return ""
+    if isinstance(v, str):
+        return v
     if isinstance(v, (bool, np.bool_)):
         return str(int(v))
     if isinstance(v, (int, np.integer)):
