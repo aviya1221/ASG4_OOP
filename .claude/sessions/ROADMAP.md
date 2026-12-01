@@ -82,6 +82,98 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
   Recorder: `time` = per-frame VFR time from the first frame; `original.mp4` = byte copy of the source; `overlay.mp4` is CFR at nominal fps (small drift vs the VFR source). `debug.csv` has stage ms, errors, κ, confidence, tier (S6 noise model). Race `.mp4`s are gitignored (people in frame, 60 MB) → Drive. `check_docs` now checks only `telemetry.csv`.
   Timing: pipeline p50 ~10 ms, p95 15–18 ms (no overlay); 1080p overlay encoding in the same thread raises it to 14/20 ms, so a live loop should encode in another thread (S11/S13).
   Still open: p95 >15 ms on some frames; gains; no `CarInterface` yet (run_video reads the file with cv2 directly).
+
+### S6: Sim core + bypass + benchmark ⬜ (needs S5; can run before S7)
+- **Goal:** `track_gen.py` (straights/arcs, dashed centre line, red curbs; a "like the video" track + 3 fixed + hold-out; obstacles that hide lines **and** ones with line-like colours), `vehicle.py` (bicycle + FIFO latency + steer deadzone + speed% curve + coast-down), `car.yaml` (estimates with wide ranges), `bypass.py`, `benchmark.py` → `BenchmarkResult` JSON.
+- **Read:** PLAN stage 4 and §4 (BenchmarkResult), `docs/assets/plan-review-notes.md` §2–3, `debug.csv` from `races/gate2a_sample_fpv` (noise model), the S1 and S5 Handoffs.
+- **Done:** PD drives in bypass mode at ≥100× real time; JSON results per run plus the p10 aggregate. The bypass emits an **image-space** `LaneState` (lane-width units, + = centre to the right) with injected noise, VFR frame gaps (33–188 ms), line dropouts (~50% both sides, 11–14% none) and tier, all fitted from `debug.csv`. Exit = both front or both rear wheels over the edge line; lap = back at the start.
+- **Handoff:**
+
+### S7: CameraModel + BEV + Pure Pursuit ⬜ (needs S4)
+- **Goal:** `camera_model.py` (pitch from VP y 0.498 H, lane-width units until the physical width is known), BEV fit of the detector points, a `space: "image" | "bev"` field on `LaneState`, `pure_pursuit.py` (`L_d = L0 + k_v·v`, `v_max = sqrt(a_lat/κ)` + coast-down, confidence governor, `latency_s`), `selector.py` (falls back to PD when the BEV sanity check fails).
+- **Read:** PLAN stage 3b and §4, the S1 Handoff (VP, width model 2.47·(y − y_vp)), the S4/S4b detector interface, `docs/assets/plan-review-notes.md` §2.
+- **Done:** the ground-truth test passes through the BEV path too; sanity check passes (parallel lines and constant width on straights) or the selector falls back; pipeline still ≤15 ms median. Per-frame pitch (width changes up to 40%) is handled or recorded as a limit; yaw and lens distortion wait for S13.
+- **Handoff:**
+
+### S8: Full render sim → Gate 2b ⬜ (needs S6 + S7)
+- **Goal:** `render.py` (FPV through the same `CameraModel` + blur/noise/gamma), `CarInterface` + `SimCar` + `VideoFileCar` (`run_video` moves onto it; then regenerate `races/gate2a_sample_fpv` so it uses the S4b detector), 100 ms injected latency, sim races in `races/sim_*` (`telemetry.csv` in git, mp4s on Drive), a donkeycar spike (half a day → ADR-1 notes).
+- **Read:** PLAN stage 4 and §4 (`CarInterface`), `camera_model.py`, `benchmark.py`, `app/run_video.py`.
+- **Done:** 0 lane exits on 3 tracks + hold-out with 100 ms latency; full render ≥10× real time; bypass-vs-full p10 gap ≤15%. README Gate 2b set to ✅; TODO Steps 3–4 sim item ticked. **Gate 2b passed.**
+- **Handoff:**
+
+### S9: Optuna ⬜ (needs S8)
+- **Goal:** `tune.py` on bypass (≤8 parameters each for PD and for PP, since the S5 PD gains are untuned), `tuned.yaml`, top-k checked in full render, a hold-out report.
+- **Read:** PLAN §1 rows 4 and 9, §4 ControllerConfig, `benchmark.py`, `pd_image.py`.
+- **Done:** p10 distance-to-first-exit on hold-out improves measurably over the default config, for full render as well; the report is in `races/sim_*`.
+- **Handoff:**
+
+### S10a: Docs: 05 simulation review ⬜ (after S8; documentation session)
+- **Goal:** `docs/05-simulation-review.md`: comparison table of candidate FPV simulations, the donkeycar spike result, ADR-1..8 (PLAN §3), Sim-to-Real risks.
+- **Read:** `docs/05`, PLAN §3, the S1, S6, S7 and S8 Handoffs, the Backlog "Doc 05" item.
+- **Done:** `check_docs.py` = 0 errors; the D-1 criterion is met (comparison **and** a documented selection ADR); TODO Steps 3–4 doc items ticked.
+- **Handoff:**
+
+### S10b: Docs: 06 control and overlay design ⬜ (after S8; documentation session)
+- **Goal:** `docs/06` SDD + EDD (Vision, Control, Telemetry, Sim, WebApp once S11 exists): component, deployment, class, sequence and state-machine diagrams, written from the code that exists; fill the Design column of the SRS traceability matrix.
+- **Read:** `docs/06`, `docs/03` traceability matrix, the S4–S8 Handoffs, the Backlog "Doc 06 / 07" item.
+- **Done:** `check_docs.py` = 0 errors; every REQ has a Design entry; TODO Steps 5–6 SDD/EDD item ticked.
+- **Handoff:**
+
+### S10c: Docs: 07 training and benchmark ⬜ (after S9; documentation session)
+- **Goal:** `docs/07`: training mechanism, real-video calibration (`real.yaml`, 30-second recalibration), randomization (narrow for the car, wide for the track), the p10 metric and why it was chosen, ≤8 tuned parameters, Sim-to-Real transfer, the S9 results.
+- **Read:** `docs/07`, PLAN §1 rows 3, 4, 9, the S6 and S9 Handoffs, the Backlog "Doc 06 / 07" item.
+- **Done:** `check_docs.py` = 0 errors; TODO Step 7 doc item ticked.
+- **Handoff:**
+
+### S11: Web app ⬜ (needs S8 for `SimCar`; can start on `VideoFileCar` after S5)
+- **Goal:** `app/web/` FastAPI + MJPEG overlay + WebSocket joystick + Start Race 60 s / Kill / Record + bundle download; overlay encoding on its own thread (S5 timing).
+- **Read:** PLAN stage 5, `CarInterface`, `recorder.py`, `docs/03` REQ-05 / NFR-05, the S5 Handoff.
+- **Done:** from the phone: manual driving in the sim, starting a race, recording a bundle; kill → speed 0% within 200 ms; frame watchdog 500 ms. TODO Steps 5–6 web item ticked.
+- **Handoff:**
+
+### S12: STP/STD + tests ⬜ (after S10b)
+- **Goal:** `docs/08-STP-STD.md` (a TC-nnn for every REQ and NFR-01..09) + filling coverage gaps in `app/tests/` (including synthetic obstacle frames, if they are still missing); fill the Test column of the SRS traceability matrix.
+- **Read:** `docs/08`, `docs/03`, the test list, the Backlog "Doc 08" item.
+- **Done:** every TC traces to a REQ/UC; `check_docs` WARN gone; pytest green; TODO Step 8 items ticked.
+- **Handoff:**
+
+---
+
+## Track B: after the car arrives
+
+### S13: System ID + `RealCar` + capture thread ⏸ (needs the car + lecturer answers L-1..L-3)
+- **Goal:** `real_car.py` (`RealCar(CarInterface)`, capture thread keeping the newest frame only, control channel), `app/training/sysid.py` (steer step → latency, deadzone, speed%→v, coast-down, real FPS/jitter), measured `car.yaml`; camera yaw, pitch and lens distortion for `CameraModel`.
+- **Read:** PLAN "After the Gate" 6a/6b, R-2, R-5, the S1 Handoff (open items), `CarInterface`, `app/run_video.py` (Pipeline).
+- **Done:** `car.yaml` with uncertainty ranges; end-to-end latency measured and documented; `Pipeline.step` drives `RealCar` with a working kill switch. Timebox: 2.5 person-days; past it, split RealCar and sysid.
+- **Handoff:**
+
+### S14: Sim calibration + retuning + latency compensation ⬜ (needs S13)
+- **Goal:** narrow randomization around the measured `car.yaml`, overnight retuning, latency compensation (predict the pose from the commands sent during the last `latency_s`).
+- **Read:** PLAN 6c/6d, `car.yaml`, `tune.py`, the S9 and S13 Handoffs.
+- **Done:** a new `tuned.yaml` that passes hold-out; compensation gives a measurable benchmark gain (otherwise it stays at `latency_s` = 0 with the reason recorded).
+- **Handoff:**
+
+### S15: Speed-up on the real track + recorded races ⬜ (needs S14)
+- **Goal:** raise speed step by step on the real track, the 30-second `real.yaml` recalibration script (R-4), real races in `races/real_*` indexed in `races/README.md`, a conservative backup preset for the demo.
+- **Read:** PLAN 6e, R-3, R-4, the S14 Handoff, `races/README.md`.
+- **Done:** consistent p10 and 0 exits over the recorded races; TODO Step 9 races item ticked.
+- **Handoff:**
+
+### S16: Lap memory — stretch, go/no-go ⬜ (needs S15; only if S15 shows time lost to slowdowns)
+- **Goal:** odometry from the speed% curve + κ(s) signature correlation, falling back to the reactive controller when matching fails.
+- **Read:** PLAN §1 row 7, 6f, ADR-7, the κ logs in `debug.csv`, the S15 Handoff.
+- **Done:** a go/no-go decision from the benchmark, recorded in ADR-7. Timebox 3 person-days.
+- **Handoff:**
+
+### S17: Docs 10 + 11 + README ⬜ (after S15; documentation session)
+- **Goal:** `docs/10-demo-plan.md` (10-minute script, gate verification, rehearsal log, backup plan), `docs/11-conclusion.md` (results, plan vs actual against the SoW, retrospective, AI-tool note), the remaining README sections, real-car TC results in `docs/08`.
+- **Read:** `docs/10`, `docs/11`, `docs/02`, `README.md`, the Handoffs from S8 onward, the Backlog "Doc 11" and "README" items.
+- **Done:** `check_docs.py` = 0 errors; TODO Steps 10–11 ticked.
+- **Handoff:**
+
+## Recommended order
+S0 → S1 → S4 → S5 (Gate 2a) → S4b → S6 → S7 → S8 (Gate 2b) → S9 → *car arrives* → S13 → S14 → S15 → (S16). Documentation sessions (S2, S3, S10a–c, S12, S17) and S11 go in between, whenever you want a lighter session.
+
 ---
 
 ## Backlog for later docs and tests (from the S2 review)
