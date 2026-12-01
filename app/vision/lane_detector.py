@@ -1,0 +1,371 @@
+"""Image-space road detector (stage 3a).
+
+Target: the ROAD CENTRE, i.e. the dashed middle line. The whole road between the
+two edge lines is drivable (a lane exit means crossing an edge line), so this is
+the line the controller follows and the overlay draws in yellow.
+
+Pipeline per frame (all at proc size, default 640x360):
+1. Resize, then HSV only on thin bands around N scan rows (fast).
+2. Per row: white runs (line paint) of plausible width, and for each run which
+   side has asphalt: left edge with the road on its right ("L"), right edge with
+   the road on its left ("R"), asphalt on both sides ("I", the dashed centre
+   line) or unknown ("U").
+3. Three-line road model: with road centre c and one lane width w(y) =
+   a*(y - y0), lines sit at c - w (left edge), c (centre) and c + w (right edge).
+   Every run proposes centre candidates; each candidate is scored by how many
+   runs land where the model expects lines, with matching types, minus runs
+   inside a lane, minus distance to the prior.
+4. A small dynamic programme picks one candidate per row (or skips the row),
+   with rows tied together by convergence towards the vanishing point.
+5. The width line w(y) is re-estimated on this frame from rows where two lines
+   were matched, and steps 3-4 run again with it.
+6. Centre points (the dashed line itself where seen, otherwise edge midpoints
+   or one edge +- w) are fitted with a robust degree<=2 polynomial x(y).
+
+The detector returns the raw points as well, so the BEV stage (S7) only adds a
+transform on top. It holds no state: temporal smoothing is in lane_filter.py,
+which feeds its prediction back as `prior`.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import cv2
+import numpy as np
+import yaml
+
+from app.vision.lane_state import LaneState, describe_poly
+
+DEFAULT_CONFIG = Path(__file__).parent / "config" / "real.yaml"
+
+OFFSETS = np.array([-1.0, 0.0, 1.0])     # left edge, centre line, right edge, in lane widths from c
+OFFSET_W = np.array([0.8, 1.0, 0.8])
+TYPE_L, TYPE_R, TYPE_I, TYPE_U = 0, 1, 2, 3
+# compatibility[run type, offset]
+TYPE_COMPAT = np.array([
+    #  left  centre right
+    [1.0, 0.15, 0.15],   # L: asphalt on its right only
+    [0.15, 0.15, 1.0],   # R: asphalt on its left only
+    [0.15, 1.0, 0.15],   # I: asphalt on both sides
+    [0.6, 0.7, 0.6],     # U: unknown
+])
+W_CENTRE, W_PAIR, W_EDGE = 1.0, 0.8, 0.4   # centre-point weights by evidence
+
+
+@dataclass(frozen=True)
+class DetectorConfig:
+    proc_w: int = 640
+    proc_h: int = 360
+    vp_x: float = 0.524 * 640
+    vp_y: float = 0.498 * 360
+    k_width: float = 2.47           # one lane: w(y) = k * (y - vp_y)
+    white_lo: tuple = (0, 0, 147)
+    white_hi: tuple = (179, 57, 255)
+    asphalt_lo: tuple = (95, 30, 27)
+    asphalt_hi: tuple = (131, 129, 90)
+    scan_top: float = 0.575         # fraction of height, far scan row
+    scan_bottom: float = 0.975      # near scan row
+    n_rows: int = 14
+    band: int = 2                   # rows above/below each scan row
+    near_row: float = 335.0         # proc px, where lateral error is measured
+    mid_row: float = 290.0
+    far_row: float = 245.0
+    max_run_frac: float = 0.22      # widest accepted run, fraction of w(y)
+    min_run_px: int = 2
+    match_tol: float = 0.10         # line match tolerance, fraction of w(y) ...
+    match_tol_px: float = 3.0       # ... plus this many px
+    side_win: tuple = (0.05, 0.25)  # asphalt check window beside a run, fraction of w(y)
+    asphalt_hi_frac: float = 0.45
+    asphalt_lo_frac: float = 0.15
+    inside_pen: float = 0.5         # per run lying inside a lane
+    prior_gain: float = 0.4         # per lane width away from the prior (capped)
+    trans_sigma: float = 0.12       # row-to-row tolerance, fraction of w(y)
+    trans_cap: float = 3.0
+    skip_pen: float = 0.5
+    max_skip: int = 3
+    top_k: int = 8
+    width_slope_range: tuple = (0.7, 1.4)   # refined width slope, fraction of k_width
+    width_y0_tol: float = 30.0      # refined width zero row, px from vp_y
+
+    @classmethod
+    def from_yaml(cls, path: Path | str = DEFAULT_CONFIG) -> "DetectorConfig":
+        cfg = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+        w, h = cfg["proc"]["width"], cfg["proc"]["height"]
+        col = cfg["colors_hsv"]
+        kw = dict(
+            proc_w=w, proc_h=h,
+            vp_x=cfg["vanishing_point"]["x_frac"] * w,
+            vp_y=cfg["vanishing_point"]["y_frac"] * h,
+            k_width=cfg["lane_width"]["k"],
+            white_lo=tuple(col["white"]["lo"]), white_hi=tuple(col["white"]["hi"]),
+            asphalt_lo=tuple(col["asphalt"]["lo"]), asphalt_hi=tuple(col["asphalt"]["hi"]),
+        )
+        for key, val in (cfg.get("detector") or {}).items():
+            kw[key] = tuple(val) if isinstance(val, list) else val
+        return cls(**kw)
+
+    def width_at(self, y):
+        return self.k_width * (np.asarray(y, float) - self.vp_y)
+
+    @property
+    def cam_x(self) -> float:
+        return self.proc_w / 2.0
+
+
+@dataclass
+class Detection:
+    """Raw detector output for one frame; `state` is None when nothing usable was found."""
+    rows: np.ndarray                                       # scan rows (proc px), near to far
+    runs: list[np.ndarray]                                 # per row: (n, 3) x, width, type
+    center_pts: np.ndarray = field(default_factory=lambda: np.empty((0, 3)))  # y, x, weight
+    line_pts: tuple = (np.empty((0, 2)),) * 3              # y, x per line: left edge, centre, right edge
+    width_model: tuple[float, float] = (0.0, 0.0)          # w(y) = a * (y - y0), refined on this frame
+    state: LaneState | None = None
+    ms: float = 0.0
+
+
+def _runs(on: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    d = np.diff(np.concatenate(([0], on.view(np.int8), [0])))
+    return np.flatnonzero(d == 1), np.flatnonzero(d == -1)
+
+
+def _fit(pts: np.ndarray, w_at, vp: tuple[float, float]) -> np.ndarray:
+    """Weighted robust polyfit x(y) of degree <= 2; pts is (n, 3) y, x, weight."""
+    y, x, wt = pts[:, 0], pts[:, 1], pts[:, 2]
+    span = np.ptp(y)
+    if len(pts) >= 5 and span >= 60:
+        deg = 2
+    elif len(pts) >= 2 and span >= 15:
+        deg = 1
+    else:
+        # too little: a straight line through the points towards the vanishing point
+        vx, vy = vp
+        xm = np.average(x, weights=wt)
+        slope = (xm - vx) / (y.mean() - vy)
+        return np.array([slope, xm - slope * y.mean()])
+    keep = np.ones(len(pts), bool)
+    p = np.polyfit(y, x, deg, w=np.sqrt(wt))
+    for _ in range(2):
+        res = np.abs(np.polyval(p, y) - x) / w_at(y)
+        new = res < 0.12
+        if new.sum() < deg + 2 or (new == keep).all():
+            break
+        keep = new
+        p = np.polyfit(y[keep], x[keep], deg, w=np.sqrt(wt[keep]))
+    return p
+
+
+class LaneDetector:
+    def __init__(self, cfg: DetectorConfig | None = None):
+        self.cfg = cfg or DetectorConfig.from_yaml()
+        c = self.cfg
+        self.rows = np.linspace(c.scan_bottom * c.proc_h, c.scan_top * c.proc_h, c.n_rows).round().astype(int)
+        self.widths = c.width_at(self.rows)
+        b = c.band
+        self.band_idx = (self.rows[:, None] + np.arange(-b, b + 1)[None, :]).clip(0, c.proc_h - 1)
+        self.white_lo, self.white_hi = np.array(c.white_lo, np.uint8), np.array(c.white_hi, np.uint8)
+        self.asph_lo, self.asph_hi = np.array(c.asphalt_lo, np.uint8), np.array(c.asphalt_hi, np.uint8)
+
+    # ---------- steps 1+2: runs ----------
+    def _scan(self, proc: np.ndarray) -> list[np.ndarray]:
+        c = self.cfg
+        nb = self.band_idx.shape[1]
+        hsv = cv2.cvtColor(proc[self.band_idx.ravel()], cv2.COLOR_BGR2HSV)
+        white = cv2.inRange(hsv, self.white_lo, self.white_hi).reshape(c.n_rows, nb, -1)
+        asph = cv2.inRange(hsv, self.asph_lo, self.asph_hi).reshape(c.n_rows, nb, -1)
+        wcount = (white > 0).sum(axis=1)
+        acum = np.concatenate([np.zeros((c.n_rows, 1)), np.cumsum((asph > 0).sum(axis=1), axis=1)], axis=1)
+        need = max(2, nb // 2)
+        W = c.proc_w
+        out = []
+        for i, w in enumerate(self.widths):
+            s, e = _runs(wcount[i] >= need)
+            width = e - s
+            ok = (width >= c.min_run_px) & (width <= max(c.max_run_frac * w, 4))
+            s, e, width = s[ok], e[ok], width[ok]
+            if len(s) == 0:
+                out.append(np.empty((0, 3)))
+                continue
+            a0, a1 = c.side_win[0] * w, c.side_win[1] * w
+
+            def frac(lo, hi, i=i):
+                lo, hi = np.clip(lo, 0, W).astype(int), np.clip(hi, 0, W).astype(int)
+                f = (acum[i, hi] - acum[i, lo]) / (nb * np.maximum(hi - lo, 1))
+                return np.where(hi - lo >= 3, f, np.nan)
+
+            aL, aR = frac(s - a1, s - a0), frac(e + a0, e + a1)
+            t = np.full(len(s), TYPE_U)
+            hi, lo = c.asphalt_hi_frac, c.asphalt_lo_frac
+            with np.errstate(invalid="ignore"):
+                t[(aL >= hi) & (aR >= hi)] = TYPE_I
+                t[(aR >= hi) & (aL <= lo)] = TYPE_L
+                t[(aL >= hi) & (aR <= lo)] = TYPE_R
+            out.append(np.column_stack([(s + e - 1) / 2.0, width, t]))
+        return out
+
+    # ---------- step 3: candidates ----------
+    def _candidates(self, runs: np.ndarray, w: float, prior_x: float):
+        c = self.cfg
+        if len(runs) == 0:
+            return np.empty(0), np.empty(0), np.empty((0, 3), int)
+        tol = c.match_tol * w + c.match_tol_px
+        x, typ = runs[:, 0], runs[:, 2].astype(int)
+        cand = (x[:, None] - OFFSETS[None, :] * w).ravel()        # every run as every line
+        expected = cand[:, None] + OFFSETS[None, :] * w           # (C, 3)
+        dist = np.abs(x[None, None, :] - expected[:, :, None])     # (C, 3, R)
+        nearest = dist.argmin(axis=2)
+        dmin = dist.min(axis=2)
+        hit = dmin <= tol
+        compat = TYPE_COMPAT[typ[nearest], np.arange(3)[None, :]]
+        support = (hit * OFFSET_W[None, :] * compat * (1.0 - 0.5 * dmin / tol)).sum(axis=1)
+        off = np.abs(x[None, :] - cand[:, None])
+        inside = ((off > tol) & (off < w - tol)).sum(axis=1)
+        cost = -support + c.inside_pen * inside + c.prior_gain * np.minimum(np.abs(cand - prior_x) / w, 1.5)
+        order = np.argsort(cost)[: c.top_k]
+        return cand[order], cost[order], np.where(hit, nearest, -1)[order]
+
+    # ---------- step 4: dynamic programme over rows ----------
+    def _choose(self, cands, costs, widths):
+        c = self.cfg
+        n = len(self.rows)
+        best = [np.full(len(cs), np.inf) for cs in cands]
+        back: list[list[tuple[int, int] | None]] = [[None] * len(cs) for cs in cands]
+        for i in range(n):
+            if len(cands[i]) == 0:
+                continue
+            yi, wi = self.rows[i], widths[i]
+            best[i] = costs[i] + c.skip_pen * i                    # path starts here
+            for j in range(max(0, i - c.max_skip - 1), i):
+                if len(cands[j]) == 0:
+                    continue
+                pred = c.vp_x + (cands[j] - c.vp_x) * (yi - c.vp_y) / (self.rows[j] - c.vp_y)
+                tr = np.minimum(((cands[i][:, None] - pred[None, :]) / (c.trans_sigma * wi)) ** 2, c.trans_cap)
+                tot = best[j][None, :] + tr + c.skip_pen * (i - j - 1)
+                m = tot.argmin(axis=1)
+                via = tot[np.arange(len(m)), m] + costs[i]
+                better = via < best[i]
+                best[i] = np.where(better, via, best[i])
+                for k in np.flatnonzero(better):
+                    back[i][k] = (j, int(m[k]))
+        end_best, end = c.skip_pen * n, None
+        for i in range(n):
+            if len(best[i]) == 0:
+                continue
+            k = int(best[i].argmin())
+            tot = best[i][k] + c.skip_pen * (n - 1 - i)
+            if tot < end_best:
+                end_best, end = tot, (i, k)
+        path = []
+        while end is not None:
+            path.append(end)
+            end = back[end[0]][end[1]]
+        return path[::-1]
+
+    def _pass(self, runs, widths, prior_x):
+        cands, costs, matches = [], [], []
+        for i, w in enumerate(widths):
+            cd, co, ma = self._candidates(runs[i], w, prior_x[i])
+            cands.append(cd), costs.append(co), matches.append(ma)
+        return self._choose(cands, costs, widths), matches
+
+    # ---------- step 5: per-frame width ----------
+    def _refine_width(self, path, matches, runs) -> tuple[float, float] | None:
+        c = self.cfg
+        ys, ws = [], []
+        for i, k in path:
+            m, x = matches[i][k], runs[i][:, 0]
+            if m[0] >= 0 and m[2] >= 0:
+                ys.append(self.rows[i]), ws.append((x[m[2]] - x[m[0]]) / 2)
+            elif m[1] >= 0 and m[0] >= 0:
+                ys.append(self.rows[i]), ws.append(x[m[1]] - x[m[0]])
+            elif m[1] >= 0 and m[2] >= 0:
+                ys.append(self.rows[i]), ws.append(x[m[2]] - x[m[1]])
+        if not ys:
+            return None
+        ys, ws = np.array(ys, float), np.array(ws, float)
+        lo, hi = c.width_slope_range
+        if len(ys) >= 3 and np.ptp(ys) >= 25:
+            a, b = np.polyfit(ys, ws, 1)
+            if lo * c.k_width <= a <= hi * c.k_width and abs(-b / a - c.vp_y) <= c.width_y0_tol:
+                return float(a), float(-b / a)
+        s = float(np.clip(np.median(ws / c.width_at(ys)), lo, hi))
+        return s * c.k_width, c.vp_y
+
+    # ---------- public ----------
+    def preprocess(self, frame: np.ndarray) -> np.ndarray:
+        c = self.cfg
+        if frame.shape[1] != c.proc_w or frame.shape[0] != c.proc_h:
+            frame = cv2.resize(frame, (c.proc_w, c.proc_h), interpolation=cv2.INTER_AREA)
+        return frame
+
+    def detect(self, frame: np.ndarray, t: float = 0.0, prior: np.ndarray | None = None) -> Detection:
+        """`prior` is a centre polynomial x(y) (e.g. the filter's prediction); without one the
+        detector assumes the camera is near the road centre, heading at the vanishing point."""
+        t0 = cv2.getTickCount()
+        c = self.cfg
+        runs = self._scan(self.preprocess(frame))
+        if prior is None:
+            prior_x = c.vp_x + (c.cam_x - c.vp_x) * (self.rows - c.vp_y) / (c.proc_h - c.vp_y)
+        else:
+            prior_x = np.polyval(prior, self.rows)
+        model = (c.k_width, c.vp_y)
+        path, matches = self._pass(runs, self.widths, prior_x)
+        refined = self._refine_width(path, matches, runs) if path else None
+        if refined is not None and refined != model:
+            model = refined
+            path, matches = self._pass(runs, model[0] * (self.rows - model[1]), prior_x)
+        det = Detection(rows=self.rows, runs=runs, width_model=model)
+        if path:
+            self._finish(det, path, matches, t)
+        det.ms = (cv2.getTickCount() - t0) * 1000.0 / cv2.getTickFrequency()
+        return det
+
+    # ---------- step 6: points, fit, LaneState ----------
+    def _finish(self, det: Detection, path, matches, t: float) -> None:
+        c = self.cfg
+        a, y0 = det.width_model
+        w_at = lambda y: a * (np.asarray(y, float) - y0)  # noqa: E731
+        lines: list[list] = [[], [], []]
+        centre = []
+        for i, k in path:
+            y, m, xr = self.rows[i], matches[i][k], det.runs[i][:, 0]
+            w = float(w_at(y))
+            xs = [xr[m[o]] if m[o] >= 0 else None for o in range(3)]
+            for o in range(3):
+                if xs[o] is not None:
+                    lines[o].append((y, xs[o]))
+            if xs[1] is not None:
+                centre.append((y, xs[1], W_CENTRE))
+            elif xs[0] is not None and xs[2] is not None:
+                centre.append((y, (xs[0] + xs[2]) / 2, W_PAIR))
+            elif xs[0] is not None:
+                centre.append((y, xs[0] + w, W_EDGE))
+            elif xs[2] is not None:
+                centre.append((y, xs[2] - w, W_EDGE))
+        det.center_pts = np.array(centre, float).reshape(-1, 3)
+        det.line_pts = tuple(np.array(p, float).reshape(-1, 2) for p in lines)
+        if len(det.center_pts) == 0:
+            return
+        vp = (c.vp_x, c.vp_y)
+        cpoly = _fit(det.center_pts, w_at, vp)
+        edge = [_fit(np.column_stack([p, np.ones(len(p))]), w_at, vp) if len(p) >= 3 else None
+                for p in det.line_pts]
+        wts = det.center_pts[:, 2]
+        n_direct = int((wts == W_CENTRE).sum())
+        if n_direct >= 3:
+            tier = 0
+        elif len(wts) >= 2:
+            tier = 1
+        else:
+            tier = 2
+        y_span = np.ptp(det.center_pts[:, 0]) / (self.rows[0] - self.rows[-1])
+        conf = float(np.clip(wts.sum() / (0.5 * len(self.rows)), 0, 1) * (0.5 + 0.5 * y_span))
+        width_near = float(w_at(c.near_row))
+        lat, head, kap = describe_poly(cpoly, c.near_row, c.mid_row, c.far_row, c.cam_x, width_near, w_at)
+        det.state = LaneState(
+            t=t, center_poly=cpoly, left_poly=edge[0], right_poly=edge[2], lane_width=width_near,
+            lateral_err=lat, heading_err=head, curvature_ahead=kap,
+            visible=tuple(len(p) > 0 for p in det.line_pts),
+            fallback_tier=tier, confidence=conf,
+        )
