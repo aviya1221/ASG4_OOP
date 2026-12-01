@@ -9,16 +9,19 @@ Pipeline per frame (all at proc size, default 640x360):
 2. Per row: white runs (line paint) of plausible width, and for each run which
    side has asphalt: left edge with the road on its right ("L"), right edge with
    the road on its left ("R"), asphalt on both sides ("I", the dashed centre
-   line) or unknown ("U").
+   line), red beside it ("C", a curb, so an edge) or unknown ("U").
 3. Three-line road model: with road centre c and one lane width w(y) =
    a*(y - y0), lines sit at c - w (left edge), c (centre) and c + w (right edge).
    Every run proposes centre candidates; each candidate is scored by how many
    runs land where the model expects lines, with matching types, minus runs
-   inside a lane, minus distance to the prior.
+   inside a lane, minus distance to the prior beyond one lane width
+   (the car normally drives in one lane, off the road centre).
 4. A small dynamic programme picks one candidate per row (or skips the row),
    with rows tied together by convergence towards the vanishing point.
-5. The width line w(y) is re-estimated on this frame from rows where two lines
-   were matched, and steps 3-4 run again with it.
+5. Lane width in px changes a lot with camera pitch, so before step 3 a vote
+   over type-compatible run pairs scales w(y) for this frame; after step 4 the
+   width line is re-fitted from rows where two lines were matched, and steps
+   3-4 run again with it.
 6. Centre points (the dashed line itself where seen, otherwise edge midpoints
    or one edge +- w) are fitted with a robust degree<=2 polynomial x(y).
 
@@ -41,7 +44,7 @@ DEFAULT_CONFIG = Path(__file__).parent / "config" / "real.yaml"
 
 OFFSETS = np.array([-1.0, 0.0, 1.0])     # left edge, centre line, right edge, in lane widths from c
 OFFSET_W = np.array([0.8, 1.0, 0.8])
-TYPE_L, TYPE_R, TYPE_I, TYPE_U = 0, 1, 2, 3
+TYPE_L, TYPE_R, TYPE_I, TYPE_U, TYPE_C = 0, 1, 2, 3, 4
 # compatibility[run type, offset]
 TYPE_COMPAT = np.array([
     #  left  centre right
@@ -49,6 +52,7 @@ TYPE_COMPAT = np.array([
     [0.15, 0.15, 1.0],   # R: asphalt on its left only
     [0.15, 1.0, 0.15],   # I: asphalt on both sides
     [0.6, 0.7, 0.6],     # U: unknown
+    [0.8, 0.05, 0.8],    # C: curb (red beside it) or a long solid line, so an edge, never the centre
 ])
 W_CENTRE, W_PAIR, W_EDGE = 1.0, 0.8, 0.4   # centre-point weights by evidence
 
@@ -64,6 +68,10 @@ class DetectorConfig:
     white_hi: tuple = (179, 57, 255)
     asphalt_lo: tuple = (95, 30, 27)
     asphalt_hi: tuple = (131, 129, 90)
+    red_ranges: tuple = (((0, 110, 90), (8, 255, 255)), ((170, 110, 90), (179, 255, 255)))
+    curb_red_frac: float = 0.12     # red share beside a run that makes it a curb
+    solid_rows: int = 6             # a chain of runs in this many consecutive scan rows is a solid line ...
+    solid_near: int = 5             # ... if it starts within the nearest rows (far dashes blur together)
     scan_top: float = 0.575         # fraction of height, far scan row
     scan_bottom: float = 0.975      # near scan row
     n_rows: int = 14
@@ -79,14 +87,16 @@ class DetectorConfig:
     asphalt_hi_frac: float = 0.45
     asphalt_lo_frac: float = 0.15
     inside_pen: float = 0.5         # per run lying inside a lane
-    prior_gain: float = 0.4         # per lane width away from the prior (capped)
-    trans_sigma: float = 0.12       # row-to-row tolerance, fraction of w(y)
+    prior_gain: float = 0.6         # per lane width beyond prior_free away from the prior (capped)
+    prior_free: float = 1.0         # lane widths around the prior with no cost (the car drives in a lane)
+    trans_sigma: float = 0.18       # row-to-row tolerance, fraction of w(y)
     trans_cap: float = 3.0
-    skip_pen: float = 0.5
+    skip_pen: float = 0.3
     max_skip: int = 3
     top_k: int = 8
-    width_slope_range: tuple = (0.7, 1.4)   # refined width slope, fraction of k_width
-    width_y0_tol: float = 30.0      # refined width zero row, px from vp_y
+    width_slope_range: tuple = (0.5, 1.6)   # refined width slope, fraction of k_width
+    vote_min: float = 1.5           # vote density needed to trust the per-frame width scale
+    width_y0_tol: float = 60.0      # refined width zero row, px from vp_y (pitch moves it)
 
     @classmethod
     def from_yaml(cls, path: Path | str = DEFAULT_CONFIG) -> "DetectorConfig":
@@ -100,6 +110,7 @@ class DetectorConfig:
             k_width=cfg["lane_width"]["k"],
             white_lo=tuple(col["white"]["lo"]), white_hi=tuple(col["white"]["hi"]),
             asphalt_lo=tuple(col["asphalt"]["lo"]), asphalt_hi=tuple(col["asphalt"]["hi"]),
+            red_ranges=tuple((tuple(r["lo"]), tuple(r["hi"])) for r in col["red"]["ranges"]),
         )
         for key, val in (cfg.get("detector") or {}).items():
             kw[key] = tuple(val) if isinstance(val, list) else val
@@ -166,6 +177,7 @@ class LaneDetector:
         self.band_idx = (self.rows[:, None] + np.arange(-b, b + 1)[None, :]).clip(0, c.proc_h - 1)
         self.white_lo, self.white_hi = np.array(c.white_lo, np.uint8), np.array(c.white_hi, np.uint8)
         self.asph_lo, self.asph_hi = np.array(c.asphalt_lo, np.uint8), np.array(c.asphalt_hi, np.uint8)
+        self.red = [(np.array(lo, np.uint8), np.array(hi, np.uint8)) for lo, hi in c.red_ranges]
 
     # ---------- steps 1+2: runs ----------
     def _scan(self, proc: np.ndarray) -> list[np.ndarray]:
@@ -174,8 +186,14 @@ class LaneDetector:
         hsv = cv2.cvtColor(proc[self.band_idx.ravel()], cv2.COLOR_BGR2HSV)
         white = cv2.inRange(hsv, self.white_lo, self.white_hi).reshape(c.n_rows, nb, -1)
         asph = cv2.inRange(hsv, self.asph_lo, self.asph_hi).reshape(c.n_rows, nb, -1)
+        red = np.zeros(hsv.shape[:2], np.uint8)
+        for lo, hi in self.red:
+            red |= cv2.inRange(hsv, lo, hi)
+        red = red.reshape(c.n_rows, nb, -1)
         wcount = (white > 0).sum(axis=1)
-        acum = np.concatenate([np.zeros((c.n_rows, 1)), np.cumsum((asph > 0).sum(axis=1), axis=1)], axis=1)
+        zero = np.zeros((c.n_rows, 1))
+        acum = np.concatenate([zero, np.cumsum((asph > 0).sum(axis=1), axis=1)], axis=1)
+        rcum = np.concatenate([zero, np.cumsum((red > 0).sum(axis=1), axis=1)], axis=1)
         need = max(2, nb // 2)
         W = c.proc_w
         out = []
@@ -189,20 +207,50 @@ class LaneDetector:
                 continue
             a0, a1 = c.side_win[0] * w, c.side_win[1] * w
 
-            def frac(lo, hi, i=i):
+            def frac(lo, hi, cum, i=i):
                 lo, hi = np.clip(lo, 0, W).astype(int), np.clip(hi, 0, W).astype(int)
-                f = (acum[i, hi] - acum[i, lo]) / (nb * np.maximum(hi - lo, 1))
+                f = (cum[i, hi] - cum[i, lo]) / (nb * np.maximum(hi - lo, 1))
                 return np.where(hi - lo >= 3, f, np.nan)
 
-            aL, aR = frac(s - a1, s - a0), frac(e + a0, e + a1)
+            aL, aR = frac(s - a1, s - a0, acum), frac(e + a0, e + a1, acum)
+            rL, rR = frac(s - a1, s, rcum), frac(e, e + a1, rcum)
             t = np.full(len(s), TYPE_U)
             hi, lo = c.asphalt_hi_frac, c.asphalt_lo_frac
             with np.errstate(invalid="ignore"):
                 t[(aL >= hi) & (aR >= hi)] = TYPE_I
                 t[(aR >= hi) & (aL <= lo)] = TYPE_L
                 t[(aL >= hi) & (aR <= lo)] = TYPE_R
+                t[(np.fmax(rL, rR) >= c.curb_red_frac) & (t != TYPE_L) & (t != TYPE_R)] = TYPE_C
             out.append(np.column_stack([(s + e - 1) / 2.0, width, t]))
+        self._mark_solid(out)
         return out
+
+    def _mark_solid(self, runs: list[np.ndarray]) -> None:
+        """The centre line is dashed: a run that is part of a chain over many consecutive
+        rows is a solid line (an edge), so I/U runs on such chains become C."""
+        c = self.cfg
+        chain_id = [np.full(len(r), -1) for r in runs]
+        start, length = [], []
+        for i in range(len(runs)):
+            for k in range(len(runs[i])):
+                cid = -1
+                if i > 0 and len(runs[i - 1]):
+                    prev = runs[i - 1][:, 0]
+                    pred = c.vp_x + (prev - c.vp_x) * (self.rows[i] - c.vp_y) / (self.rows[i - 1] - c.vp_y)
+                    d = np.abs(pred - runs[i][k, 0])
+                    j = int(d.argmin())
+                    if d[j] <= 0.06 * self.widths[i] + 4:
+                        cid = int(chain_id[i - 1][j])
+                if cid < 0:
+                    cid = len(start)
+                    start.append(i), length.append(0)
+                chain_id[i][k] = cid
+                length[cid] += 1
+        for i, r in enumerate(runs):
+            for k in range(len(r)):
+                cid = chain_id[i][k]
+                if length[cid] >= c.solid_rows and start[cid] < c.solid_near and r[k, 2] in (TYPE_I, TYPE_U):
+                    r[k, 2] = TYPE_C
 
     # ---------- step 3: candidates ----------
     def _candidates(self, runs: np.ndarray, w: float, prior_x: float):
@@ -221,7 +269,8 @@ class LaneDetector:
         support = (hit * OFFSET_W[None, :] * compat * (1.0 - 0.5 * dmin / tol)).sum(axis=1)
         off = np.abs(x[None, :] - cand[:, None])
         inside = ((off > tol) & (off < w - tol)).sum(axis=1)
-        cost = -support + c.inside_pen * inside + c.prior_gain * np.minimum(np.abs(cand - prior_x) / w, 1.5)
+        far = np.clip(np.abs(cand - prior_x) / w - c.prior_free, 0.0, 1.5)
+        cost = -support + c.inside_pen * inside + c.prior_gain * far
         order = np.argsort(cost)[: c.top_k]
         return cand[order], cost[order], np.where(hit, nearest, -1)[order]
 
@@ -269,6 +318,41 @@ class LaneDetector:
             cands.append(cd), costs.append(co), matches.append(ma)
         return self._choose(cands, costs, widths), matches
 
+    # ---------- step 2b: per-frame width scale by voting ----------
+    def _vote_scale(self, runs: list[np.ndarray]) -> float:
+        """Pairs of runs whose types fit (edge + centre, or edge + edge over two lanes) vote for
+        distance / model width; the densest ratio wins. Camera pitch and roll change lane width
+        in pixels a lot (up to ~40%), so this runs before the row-by-row choice."""
+        c = self.cfg
+        lo, hi = c.width_slope_range
+        left_ok = {TYPE_L: 1.0, TYPE_C: 1.0, TYPE_U: 0.3}
+        right_ok = {TYPE_R: 1.0, TYPE_C: 1.0, TYPE_U: 0.3}
+        mid_ok = {TYPE_I: 1.0, TYPE_U: 0.3}
+        ratios, weights = [], []
+        for r, w in zip(runs, self.widths):
+            n = len(r)
+            for a in range(n):
+                ta = int(r[a, 2])
+                for b in range(a + 1, n):
+                    tb = int(r[b, 2])
+                    d = (r[b, 0] - r[a, 0]) / w
+                    wt = max(left_ok.get(ta, 0) * mid_ok.get(tb, 0), mid_ok.get(ta, 0) * right_ok.get(tb, 0))
+                    if wt > 0 and lo <= d <= hi:
+                        ratios.append(d), weights.append(wt)
+                    wt2 = left_ok.get(ta, 0) * right_ok.get(tb, 0)
+                    if wt2 > 0 and lo <= d / 2 <= hi:
+                        ratios.append(d / 2), weights.append(wt2)
+        if not ratios:
+            return 1.0
+        ratios, weights = np.array(ratios), np.array(weights)
+        grid = np.arange(lo, hi + 1e-9, 0.02)
+        dens = (weights[None, :] * np.exp(-0.5 * ((grid[:, None] - ratios[None, :]) / 0.04) ** 2)).sum(axis=1)
+        k = int(dens.argmax())
+        if dens[k] < c.vote_min:
+            return 1.0
+        near = np.abs(ratios - grid[k]) < 0.08
+        return float(np.average(ratios[near], weights=weights[near]))
+
     # ---------- step 5: per-frame width ----------
     def _refine_width(self, path, matches, runs) -> tuple[float, float] | None:
         c = self.cfg
@@ -309,8 +393,8 @@ class LaneDetector:
             prior_x = c.vp_x + (c.cam_x - c.vp_x) * (self.rows - c.vp_y) / (c.proc_h - c.vp_y)
         else:
             prior_x = np.polyval(prior, self.rows)
-        model = (c.k_width, c.vp_y)
-        path, matches = self._pass(runs, self.widths, prior_x)
+        model = (c.k_width * self._vote_scale(runs), c.vp_y)
+        path, matches = self._pass(runs, model[0] * (self.rows - model[1]), prior_x)
         refined = self._refine_width(path, matches, runs) if path else None
         if refined is not None and refined != model:
             model = refined
