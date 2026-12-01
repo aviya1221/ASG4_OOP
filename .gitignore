@@ -26,3 +26,6 @@ data/frames/*.png
 # Race videos show people in the room and are 60+ MB: shared via Drive with data/raw.
 # The CSVs and summary.json in races/<id>/ stay tracked.
 races/**/*.mp4
+
+# S6 benchmark outputs (regenerate with python -m app.training.benchmark)
+data/bench/
