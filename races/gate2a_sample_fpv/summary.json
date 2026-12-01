@@ -2,18 +2,18 @@
   "frames": 712,
   "duration_s": 28.462,
   "fps": 25.016,
-  "proc_ms_p50": 14.0,
-  "proc_ms_p95": 20.45,
+  "proc_ms_p50": 9.6,
+  "proc_ms_p95": 15.06,
   "tier_counts": {
-    "centre": 559,
-    "edges": 44,
-    "one_row": 1,
-    "held": 108,
+    "centre": 554,
+    "edges": 50,
+    "one_row": 2,
+    "held": 106,
     "none": 0
   },
   "mode": "video",
   "source": "sample_fpv.mp4",
   "controller": "pd_image",
   "source_fps_nominal": 24.958,
-  "wall_s": 28.51
+  "wall_s": 22.03
 }
