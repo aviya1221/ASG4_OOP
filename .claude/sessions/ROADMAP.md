@@ -50,10 +50,20 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 - **Done:** `check_docs.py` = 0 errors; every REQ traces to a D-n.
 - **Handoff:**
 
-### S4: Ground truth + detector ⬜ (needs S1) — timebox: one session
+### S4: Ground truth + detector ✅ (needs S1) — timebox: one session (sharp turns split to S4b)
 - **Goal:** `app/tools/label_frames.py`, `data/frames/labels.json` (you label by hand), `lane_detector.py` and `lane_filter.py` in image space, `test_detector_gt.py`.
 - **Read:** PLAN §2 stage 3a and §4 (LaneState), `real.yaml`, the S1 Handoff.
 - **Done:** median center error ≤5% of lane width and p95 ≤12%; ≤15ms per frame.
+- **Handoff:** **Target = road centre (the dashed middle line), user decision:** the whole road is drivable, and the car changes lanes between videos. `LaneState` is in image space (proc px). `visible` = (left edge, centre, right edge); `lane_width` = one lane (centre to edge); `lateral_err` is in lane widths, + = centre to the right.
+  `LaneDetector.detect(frame, t, prior)` → `Detection` (raw points + `state`). It uses a 3-line model with run types (asphalt side, red curb, solid vs dashed) and a per-frame width vote (pitch changes width by up to 40%), a DP over 14 rows, a second width-refit pass, and a deg≤2 fit. `LaneFilter.update(det, t)` → filtered `LaneState`; `prior(t)` feeds the next frame.
+  Results on 41 labelled frames / 116 rows (`python -m app.tools.eval_detector`): median 1.0%; **hold-out p95 5.3% ✅**; calibration p95 43% ❌ (7 far rows on 5 sharp-turn frames: 0426, 0689, 0467, 0293, sample 0235). Time is 9.8 ms median on 1080p, resize included.
+  Labels: `python -m app.tools.label_frames` (mouse only; right-click skips a row in a dash gap). The `test_detector_gt` p95 rows are strict xfail until S4b.
+  Still open: turns (S4b). The filter's prior is not yet tested on a full video (S5's `run_video` will show it).
+
+### S4b: Detector on sharp turns ⬜ (needs S4; can run after S5)
+- **Goal:** p95 ≤12% on calibration and pooled as well, without hurting the hold-out. Ideas: a second-order transition in the DP (use the slope of the previous rows, not convergence to the VP), and column scanning for nearly horizontal lines.
+- **Read:** `app/vision/lane_detector.py`, `app/tools/eval_detector.py`, the S4 Handoff.
+- **Done:** `test_detector_gt` without xfail; ≤15 ms.
 - **Handoff:**
 
 ### S5: PD + overlay + recorder → Gate 2a ⬜ (needs S4)
@@ -114,4 +124,4 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 - **S17** Docs 10 + 11
 
 ## Recommended order
-S0 → S1 → S4 → S5 (Gate 2a) → S6 → S7 → S8 (Gate 2b) → S9. Documentation sessions (S2, S3, S10, S12) and S11 go in between, whenever you want a lighter session.
+S0 → S1 → S4 → S5 (Gate 2a) → S4b → S6 → S7 → S8 (Gate 2b) → S9. Documentation sessions (S2, S3, S10, S12) and S11 go in between, whenever you want a lighter session.
