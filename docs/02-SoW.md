@@ -61,13 +61,13 @@ Milestone M1 is the Preliminary Gate required to receive the physical RC mini ca
 
 | ID | Deliverable | Description | Acceptance Criterion |
 |----|-------------|-------------|----------------------|
-| D-1 | Technical Review & Optimal FPV Simulation | Short technical review of related simulations and a runnable FPV car simulation matching the real video and `<wheel, speed>` controls (To Do #3, #4, Guideline 2b) | Simulation runs closed-loop at >= 20 FPS and accepts `<wheel, speed>` commands |
+| D-1 | Technical Review & Optimal FPV Simulation | Short technical review of related simulations and a runnable FPV car simulation matching the real video and `<wheel, speed>` controls (To Do #3, #4, Guideline 2b) | `docs/05-simulation-review.md` compares candidate FPV simulations with a documented selection decision, and the chosen simulation runs closed-loop at >= 20 FPS accepting `<wheel, speed>` commands |
 | D-2 | Real-Time Lane Center & Control Overlay Engine | Vision pipeline computing the lane middle line (yellow) and required `wheel` (%) and `speed` (%) overlay on FPV video frames in real time (To Do #6, Guideline 2a) | Processes sample FPV video in real time (>= 20 FPS) with visible yellow middle line and wheel/speed HUD |
 | D-3 | Autonomous Real-Time Control Loop Framework | Closed-loop controller driving the car autonomously without human intervention, forward only / no reverse (To Do #5, Guideline 4) | Completes >= 1 full track loop in <= 60 seconds with 0 off-lane exits |
 | D-4 | Synchronized Race Video & CSV Telemetry Recorder | Recording pipeline saving Original Video, Overlay Video, and `<time, frame, wheel, speed>` CSV at the original video frame rate (To Do #9) | Every recorded race folder contains `original.mp4`, `overlay.mp4`, and `telemetry.csv` with 1-to-1 frame sync |
 | D-5 | Training Mechanism & Benchmark Suite | Calibration/training workflow and quantitative benchmark evaluated on both simulation and real FPV videos (To Do #7) | Automated benchmark script outputs CTE, FPS, lane-keeping survival rate, and loops/min on sim and real videos |
 | D-6 | KISS Smartphone Web Application | Mobile web UI allowing students to drive/play with the car from a smartphone, launch/stop 1-minute autonomous races, view live overlay, and record races (Requirement #2, To Do #9) | Opens in smartphone browser with 0 app install, drives car in manual or auto mode, and saves full To Do #9 recording bundle |
-| D-7 | Test Suite, Recorded Race Bundles, Live Demo & Report | STP/STD test suite, recorded race sets, 10-minute class demo, and framework results conclusion (To Do #8–#11) | All `TC-nnn` tests executed, `check_docs.py` reports 0 errors, and live class demo completed |
+| D-7 | Test Suite, Recorded Race Bundles, Live Demo & Report | STP/STD test suite, recorded race sets, 10-minute class demo, and framework results conclusion (To Do #8–#11) | All `TC-nnn` tests pass, recorded race bundles exist under `races/`, the final conclusion report is complete, `check_docs.py` reports 0 errors, and the 10-minute live class demo is completed |
 
 ## Scope
 
@@ -77,7 +77,7 @@ Milestone M1 is the Preliminary Gate required to receive the physical RC mini ca
 - An FPV car simulation that renders the real camera view and accepts `<wheel, speed>` commands, with procedurally generated tracks and small obstacles (`D-1`).
 - An autonomous control loop: an image-space PD controller first (Gate 2a), then Pure Pursuit with a physics-based speed profile and a confidence governor that slows the car when the lane is uncertain (`D-3`).
 - A synchronized race recorder that writes `original.mp4`, `overlay.mp4` and `telemetry.csv` (`time,frame,wheel,speed`) for every race (`D-4`).
-- Camera and car calibration, simulation tuning with at most 8 tuned parameters, and a benchmark on simulated and real video (`D-5`).
+- Camera and car calibration, controller tuning in the simulation, and a benchmark on simulated and real video (`D-5`).
 - A smartphone web app for manual driving, 1-minute autonomous races, live overlay view and recording, with no app install (`D-6`).
 - Tests, recorded races, the live class demo and the final report (`D-7`).
 
@@ -112,7 +112,16 @@ Each deliverable is accepted by the criterion in its row of the [Deliverables](#
 - **`M2`**: on the physical car, the controller completes at least 1 loop in 60 s or less with 0 lane exits, and the web app opens in a phone browser and saves a full race bundle.
 - **`M3` Final class race demo**: the car runs a 1-minute autonomous race on the class track, the race is recorded under `races/`, the demo follows `docs/10-demo-plan.md`, and `check_docs.py` reports 0 errors.
 
-## Risks and Roles
+## Assumptions, Risks and Roles
+
+### Assumptions and Constraints
+
+- The physical RC car is handed out only after the Preliminary Gate (`M1`) is accepted, so all work before `M1` uses the sample FPV videos and the simulation.
+- The car chassis and camera are fixed and do not change during the project.
+- The car accepts only `<wheel, speed>` commands, and the race is forward only (no reverse).
+- No internet or cloud service is available or used during a live race.
+- The sample FPV videos have a variable frame rate (about 25 fps on average).
+- The final competition track may differ from the track in the sample videos and may include small obstacles.
 
 ### Risk Register
 
@@ -121,15 +130,15 @@ Likelihood (L) and impact (I) are rated Low / Medium / High (03a slide 13).
 | ID | Risk | L | I | Mitigation |
 |----|------|---|---|------------|
 | R-1 | Bird's-eye-view (BEV) calibration is wrong before the car is available | M | M | The Gate does not depend on it, because the PD controller works in image space. A sanity check falls back to PD when BEV fails. Recalibrate on the physical car in `M2`. |
-| R-2 | Real latency is high (video sent through a phone or Wi-Fi, 100–300 ms) | H | H | Ask the lecturer about the connection early, inject latency in the simulation, and compensate with the controller's `latency_s` parameter. |
+| R-2 | Real latency is high (video sent through a phone or Wi-Fi, 100–300 ms) | H | H | Ask the lecturer about the connection early, inject latency in the simulation, and make the controller compensate for a measured delay. |
 | R-3 | The demo track is new | H | H | Track generator with a hold-out set, the confidence governor, and a conservative preset ready as a backup. |
-| R-4 | Different lighting or floor in the classroom | M | H | Color thresholds normalised to the floor, plus a 30-second calibration script for `real.yaml` at the start of the demo. |
-| R-5 | Sim-to-real gap in the car dynamics | M | H | System identification of the car into `car.yaml`, narrow randomization around it, and checks against real recordings. |
+| R-4 | Different lighting or floor in the classroom | M | H | Color thresholds that adapt to the floor, plus a 30-second on-site camera recalibration at the start of the demo. |
+| R-5 | Sim-to-real gap in the car dynamics | M | H | Measure the car's dynamics once, vary the simulated car only within the measurement error, and check against real recordings. |
 | R-6 | Speed infrastructure eats the time for the documents | M | M | Timeboxes, one roadmap card per session, and the Gate first. |
-| R-7 | The tuner overfits the simulation | M | M | Hold-out tracks, at most 8 tuned parameters, and the 10th percentile instead of the mean as the score. |
+| R-7 | The tuner overfits the simulation | M | M | Hold-out tracks, a small number of tuned parameters, and a score based on the worst runs rather than the average. |
 | R-8 | Dashed lines or motion blur make the detector lose confidence | H | M | Fallback tiers, the lane filter, and automatic slowdown. |
 | R-9 | Race video files are too large for git (about 60 MB each) | H | L | Race `.mp4` files are ignored by git and shared on Drive; `telemetry.csv` stays in the repository. |
-| R-10 | Small obstacles in the final competition | M | H | Obstacles in the simulation from the start, a detector that tolerates hidden lines, and the confidence governor. Steering around obstacles (a side offset for Pure Pursuit) is a stretch goal, pending the lecturer's answer. |
+| R-10 | Small obstacles in the final competition | M | H | Obstacles in the simulation from the start, a detector that tolerates hidden lines, and the confidence governor. Steering around obstacles is a stretch goal, pending the lecturer's answer. |
 | R-11 | Overfitting to the track in the sample video | M | H | All tuning runs on generated tracks; the sample track is only one of them. |
 | R-12 | Fast (bypass) simulation results differ from full rendering | M | M | Recheck the top results with full rendering and track the gap between the two as a gate. |
 | R-13 | The sample video has a variable frame rate, but the CSV contract says "original frame rate" | M | L | Write one row per source frame with its own timestamp, and confirm the rule with the lecturer. |
@@ -138,11 +147,13 @@ Likelihood (L) and impact (I) are rated Low / Medium / High (03a slide 13).
 
 This is a solo project. R = responsible, A = accountable, C = consulted, I = informed.
 
-| Activity | Student (developer) | Lecturer | Claude Code (AI assistant) |
-|----------|---------------------|----------|----------------------------|
-| Documents (SoW to conclusion) | A | I | R |
-| Vision, control and simulation code | A, R | I | R |
-| Preliminary Gate demo | A, R | C (accepts) | I |
-| Physical car calibration and races | A, R | I | C |
-| Smartphone web app | A | I | R |
-| Live class demo | A, R | C (evaluates) | I |
+| Activity | Student (developer) | Lecturer |
+|----------|---------------------|----------|
+| Documents (SoW to conclusion) | A, R | I |
+| Vision, control and simulation code | A, R | I |
+| Preliminary Gate demo | A, R | C (accepts) |
+| Physical car calibration and races | A, R | I |
+| Smartphone web app | A, R | I |
+| Live class demo | A, R | C (evaluates) |
+
+Claude Code (an AI coding assistant) is used as a tool for writing code and documents. The student reviews and is responsible for everything committed.
