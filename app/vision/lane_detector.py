@@ -743,8 +743,8 @@ class LaneDetector:
             return
         vp = (c.vp_x, c.vp_y)
         cpoly = _fit(det.center_pts, w_at, vp)
-        edge = [_fit(np.column_stack([p, np.ones(len(p))]), w_at, vp) if len(p) >= 3 else None
-                for p in det.line_pts]
+        edge = [_fit(np.column_stack([p, np.ones(len(p))]), w_at, vp) if len(p) >= 3 and o != 1 else None
+                for o, p in enumerate(det.line_pts)]     # edges only: the centre line's own fit was unused
         wts = det.center_pts[:, 2]
         n_direct = int((wts == W_CENTRE).sum())
         if n_direct >= 3:
