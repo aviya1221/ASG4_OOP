@@ -80,3 +80,14 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
   Recorder: `time` = per-frame VFR time from the first frame; `original.mp4` = byte copy of the source; `overlay.mp4` is CFR at nominal fps (small drift vs the VFR source). `debug.csv` has stage ms, errors, κ, confidence, tier (S6 noise model). Race `.mp4`s are gitignored (people in frame, 60 MB) → Drive. `check_docs` now checks only `telemetry.csv`.
   Timing: pipeline p50 ~10 ms, p95 15–18 ms (no overlay); 1080p overlay encoding in the same thread raises it to 14/20 ms, so a live loop should encode in another thread (S11/S13).
   Still open: p95 >15 ms on some frames; gains; no `CarInterface` yet (run_video reads the file with cv2 directly).
+---
+
+## Backlog for later docs and tests (from the S2 review)
+Fold each item into the card that writes that document. These are reminders, not cards.
+- **Doc 05 (simulation review):** the D-1 acceptance criterion now requires a comparison of candidate FPV simulations **and** a documented selection decision (ADR).
+- **Doc 06 / 07 (design, training):** design details removed from the SoW go here: `real.yaml` 30-second recalibration, `car.yaml` system ID with narrow randomization, the controller's `latency_s` compensation, ≤8 tuned parameters, the p10 score over tracks×seeds, the BEV sanity check that falls back to PD, and the Pure Pursuit side offset for obstacles (stretch).
+- **Doc 08 (STP/STD):** a `TC-nnn` for each of the 57 REQs and NFR-01..09 (this clears the current `check_docs` WARN). D-7 acceptance now says all TCs must **pass**, not just run.
+- **Doc 11 (conclusion):** plan vs actual against the SoW deliverables and milestones; the AI-tool note under the SoW RACI table.
+- **README:** Quick start, Usage, Configuration, Tests, Contribute and License, once the app and simulation exist; set Gate 2b to ✅ when it passes.
+- **Lecturer email (still not sent):** R-13 (VFR video vs the "original frame rate" CSV rule) and R-10 (whether the car must steer around obstacles).
+- **Schedule:** ignore for now (user decision, 2026-12-01). No dates or Gantt chart; the three-point estimates stay in the SoW as they are.
