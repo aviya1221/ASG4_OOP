@@ -29,11 +29,13 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 - **Done:** `pip install -r requirements.txt` passes; `git status` shows no mp4.
 - **Handoff:** Video is at `data/raw/sample_fpv.mp4` (gitignored, never committed; `races/` is not ignored). `.venv` uses Python 3.12.10; `requirements.txt` is pinned (opencv-python 5.1.0.95, numpy 2.5.5, optuna 5.1.0, pytest 9.2.0, fastapi 0.165.0, uvicorn 0.55.0). The email draft is in `.claude/sessions/lecturer_email_draft.md` and has **not been sent**; the team questions (8, 9) were dropped because this is a solo project. Still open: send the email and share the video via Drive.
 
-### S1: Video analysis ⬜ (needs S0)
+### S1: Video analysis ✅ (needs S0)
 - **Goal:** `app/vision/inspect_video.py`, `docs/assets/video_report.md`, 30–50 frames in `data/frames/`, an initial `app/vision/config/real.yaml`.
 - **Read:** PLAN §2 stage 1.
 - **Done:** the report includes resolution, FPS, color ranges, ROI, lane width per height, and the vanishing point.
-- **Handoff:**
+- **Handoff:** `python -m app.vision.inspect_video` (~20 s) regenerates everything. Video: 1920×1080 H.264, 712 frames / 28.4 s, **variable frame rate** (mean 25 fps, steps 33–87 ms), so use per-frame timestamps. At 640×360: ROI top 0.52 H, vanishing point (0.455 W, 0.508 H), lane width = 2.65·(y − y_vp) px (within ~8% for rows 210–300; lens distortion below that). White = S≤56, V≥146.
+  Only 48% of frames show lines on both sides and 12% show none, so S4 must steer from one line plus the lane-width model and hold the last estimate. 40 frames in `data/frames/` (PNGs gitignored because people are in the room; `index.csv` is tracked); committed annotated images are blurred above the mat.
+  Still open: frame categories are heuristics, not ground truth (S4 labels them). Lens distortion is not corrected (needs the real camera, S13). VFR versus the "native frame rate" CSV contract should go in the lecturer email.
 
 ### S2: Docs: README + SoW ⬜ (best after S1)
 - **Goal:** README (Problem / Scope / Gate), `docs/02-SoW.md` (M1–M3 without dates, risks from PLAN §5).
