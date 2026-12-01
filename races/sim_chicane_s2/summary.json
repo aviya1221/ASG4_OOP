@@ -1,0 +1,36 @@
+{
+  "frames": 1482,
+  "duration_s": 59.97,
+  "fps": 24.713,
+  "proc_ms_p50": 25.1,
+  "proc_ms_p95": 49.95,
+  "tier_counts": {
+    "centre": 1298,
+    "edges": 74,
+    "one_row": 0,
+    "held": 110,
+    "none": 0
+  },
+  "mode": "sim_full",
+  "track": "chicane",
+  "seed": 2,
+  "holdout": false,
+  "controller": "pd_image",
+  "latency_s": 0.1,
+  "randomized_car": false,
+  "wall_s": 76.88,
+  "realtime_factor": 0.78,
+  "score": {
+    "distance_to_first_exit_m": 43.254,
+    "distance_total_m": 43.254,
+    "laps": 2,
+    "exits": 0,
+    "first_exit_t": null,
+    "max_abs_cte": 0.157,
+    "mean_abs_cte": 0.074,
+    "lap_times": [
+      27.689,
+      26.338
+    ]
+  }
+}
