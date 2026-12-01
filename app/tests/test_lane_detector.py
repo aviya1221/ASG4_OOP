@@ -100,3 +100,43 @@ def test_near_dash_is_not_a_solid_edge(det):
             if r[k, 0] < centre(d.rows[i]) - 0.5 * det.cfg.width_at(d.rows[i])]
     assert len(edge) >= 8 and all(t in (TYPE_C, TYPE_L) for t in edge), "the solid left edge lost its type"
     assert d.state is not None and centre_err(det, d.state, centre) < 0.1
+
+
+def _ground_edge(det, side: int, psi_deg: float, z=(0.5, 2.2), n=10):
+    """Image points of a straight edge on the ground at heading psi (deg, + = turning right),
+    seen by the detector's nominal camera, and the true centre x at the same rows:
+    one lane width along the ground normal, on the road side of the edge."""
+    cam = det.cam0
+    t = np.tan(np.radians(psi_deg))
+    Z = np.linspace(*z, n)
+    X = (-1.0 if side == 0 else 1.0) + t * (Z - 1.0)        # edge, 1 lane width beside the centre
+    x, y = cam.to_image(X, Z)
+    # the centre line is the edge shifted by one lane width along its normal: at the same Z
+    # (= same image row) it sits 1 / cos psi lane widths away
+    Xc = X + (1.0 if side == 0 else -1.0) / np.cos(np.radians(psi_deg))
+    xc, _ = cam.to_image(Xc, Z)
+    return np.column_stack([y, x]), xc
+
+
+@pytest.mark.parametrize("side", [0, 2])
+@pytest.mark.parametrize("psi", [-50, -30, 0, 30, 50])
+def test_single_edge_centre_along_the_ground_normal(det, side, psi):
+    """S8d: on a bend the row gap between an edge and the centre is w / cos psi, not w; the
+    old edge +- w(y) put the centre 0.2-0.8 lane widths too close to the edge on tight bends
+    (s_bend s2 PD exit). The normal's side comes from which edge it is."""
+    pts, xc = _ground_edge(det, side, psi)
+    c = det.cfg
+    out = np.array(det._edge_centre(pts, pts, side, (c.k_width, c.vp_y)))
+    assert np.allclose(out[:, 0], pts[:, 0])                     # same rows
+    err = np.abs(out[:, 1] - xc) / c.width_at(pts[:, 0])
+    assert err.max() < 0.03, err
+
+
+def test_single_edge_centre_falls_back_on_a_short_edge(det):
+    """Real frame 0467 (camera rolled ~15 deg): a short zig-zag edge reads as a 60 deg heading
+    and the normal offset threw the centre off by ~3 lane widths. An edge covering less than
+    edge_min_zspan of ground keeps the plain row offset w(y)."""
+    pts, _ = _ground_edge(det, 2, 50, z=(0.4, 0.7), n=6)
+    c = det.cfg
+    out = np.array(det._edge_centre(pts, pts, 2, (c.k_width, c.vp_y)))
+    assert np.allclose(out[:, 1], pts[:, 1] - c.width_at(pts[:, 0]))

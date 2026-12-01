@@ -121,6 +121,8 @@ class DetectorConfig:
     width_slope_range: tuple = (0.5, 1.6)   # refined width slope, fraction of k_width
     vote_min: float = 1.5           # vote density needed to trust the per-frame width scale
     width_y0_tol: float = 60.0      # refined width zero row, px from vp_y (pitch moves it)
+    edge_min_zspan: float = 0.5     # single-edge centre (S8d): ground Z span (lane widths) the edge needs
+    edge_max_slope: float = 1.73    #   for the normal offset; |dX/dZ| cap = tan 60 deg
 
     @classmethod
     def from_yaml(cls, path: Path | str = DEFAULT_CONFIG) -> "DetectorConfig":
@@ -577,6 +579,59 @@ class LaneDetector:
         det.ms = (cv2.getTickCount() - t0) * 1000.0 / cv2.getTickFrequency()
         return det
 
+    # ---------- step 6a: centre points from one edge ----------
+    def _edge_centre(self, pts: np.ndarray, edge: np.ndarray, o: int, model) -> list[tuple]:
+        """Centre points for rows where only edge `o` (0 left, 2 right) was matched.
+        The centre is one lane width from the edge along the GROUND normal (S8d). The old
+        rule, edge +- w(y) along the image row, is right only where the road runs straight
+        ahead; on a bend at heading psi the row gap is w / cos psi, so the centre sat
+        0.2-0.8 lane widths too close to the edge and the filter walked off the road.
+
+        The edge's matched points (all rows) go to the ground with this frame's camera and a
+        robust X(Z) line is fitted (quadratic only with >= 6 points over >= 1 lane width of Z;
+        straight beyond the seen Z range). The centre point is kept ON the same scan row (so it
+        never lands behind the camera or off the image on a near-hairpin): for row distance Zr
+        we look for the edge point Z' whose normal reaches Zr, i.e. Z' - sgn * s / n = Zr
+        (3 fixed-point steps), and the centre is X = Xe + (f(Z') - f(Zr)) + sgn / n, anchored
+        on the measured edge point. For a straight edge this is exactly Xe +- 1 / cos psi.
+        The normal's sign comes from which edge it is, never from the fit: (+1, -s) / n for the
+        left edge (road on its right), (-1, +s) / n for the right one; |s| <= tan 60 deg.
+        Guards fall back to the row offset: < 4 edge points or < edge_min_zspan of Z span
+        (a real frame with ~15 deg camera roll, 0467, has a short zig-zag edge that the
+        flat-ground camera reads as a 60 deg heading)."""
+        c = self.cfg
+        a, y0 = model
+        sgn = 1.0 if o == 0 else -1.0
+        fallback = [(y, x + sgn * a * (y - y0), W_EDGE) for y, x in pts]
+        if len(edge) < 4:
+            return fallback
+        cam = self.cam0.with_width_model(a, y0)
+        X, Z = cam.to_ground(edge[:, 1], edge[:, 0])
+        if not (np.isfinite(X).all() and np.isfinite(Z).all() and (Z > 0).all()) or np.ptp(Z) < c.edge_min_zspan:
+            return fallback
+        deg = 2 if len(Z) >= 6 and np.ptp(Z) >= 1.0 else 1
+        p = robust_polyfit(Z, X, np.ones(len(Z)), deg, np.ones(len(Z)))
+        dp = np.polyder(p)
+        z0, z1 = Z.min(), Z.max()
+
+        def f(z):            # edge X(Z), straight beyond the fitted range
+            zc = np.clip(z, z0, z1)
+            return np.polyval(p, zc) + np.polyval(dp, zc) * (z - zc)
+
+        def slope(z):
+            return np.clip(np.polyval(dp, np.clip(z, z0, z1)), -c.edge_max_slope, c.edge_max_slope)
+
+        Xe, Zr = cam.to_ground(pts[:, 1], pts[:, 0])
+        zq = Zr.copy()
+        for _ in range(3):
+            s = slope(zq)
+            zq = Zr + sgn * s / np.sqrt(1.0 + s * s)
+        s = slope(zq)
+        Xc = Xe + (f(zq) - f(Zr)) + sgn / np.sqrt(1.0 + s * s)
+        xc, _ = cam.to_image(Xc, Zr)
+        return [(y, float(xi), W_EDGE) if np.isfinite(xi) else fb
+                for (y, _x, _w), xi, fb in zip(fallback, xc, fallback)]
+
     # ---------- step 6: points, fit, LaneState ----------
     def _finish(self, det: Detection, path, matches, t: float) -> None:
         c = self.cfg
@@ -584,9 +639,9 @@ class LaneDetector:
         w_at = lambda y: a * (np.asarray(y, float) - y0)  # noqa: E731
         lines: list[list] = [[], [], []]
         centre = []
+        single: list[list] = [[], [], []]       # rows where only this edge was seen
         for i, k in path:
             y, m, xr = self.rows[i], matches[i][k], det.runs[i][:, 0]
-            w = float(w_at(y))
             xs = [xr[m[o]] if m[o] >= 0 else None for o in range(3)]
             for o in range(3):
                 if xs[o] is not None:
@@ -596,11 +651,14 @@ class LaneDetector:
             elif xs[0] is not None and xs[2] is not None:
                 centre.append((y, (xs[0] + xs[2]) / 2, W_PAIR))
             elif xs[0] is not None:
-                centre.append((y, xs[0] + w, W_EDGE))
+                single[0].append((y, xs[0]))
             elif xs[2] is not None:
-                centre.append((y, xs[2] - w, W_EDGE))
-        det.center_pts = np.array(centre, float).reshape(-1, 3)
+                single[2].append((y, xs[2]))
         det.line_pts = tuple(np.array(p, float).reshape(-1, 2) for p in lines)
+        for o in (0, 2):
+            if single[o]:
+                centre += self._edge_centre(np.array(single[o], float), det.line_pts[o], o, det.width_model)
+        det.center_pts = np.array(centre, float).reshape(-1, 3)
         if len(det.center_pts) == 0:
             return
         vp = (c.vp_x, c.vp_y)
