@@ -533,6 +533,9 @@ class LaneDetector:
         """Step 7: gaps * cos(psi), psi = heading of the centre line on the ground at that row,
         with the camera the current model implies; re-fitted, twice."""
         pts = det.center_pts
+        strong = pts[pts[:, 2] > W_EDGE] if len(pts) else pts
+        if len(strong) >= 3:     # S8d: single-edge points were placed with the horizontal-model
+            pts = strong         #   camera (biased horizon on bends); keep them out of the heading
         if len(ys) < 3 or len(pts) < 3:
             return None
         model = det.width_model
