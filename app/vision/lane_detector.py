@@ -27,6 +27,12 @@ Pipeline per frame (all at proc size, default 640x360):
 6. Centre points (the dashed line itself where seen, otherwise edge midpoints
    or one edge +- w) are fitted with a degree<=2 polynomial x(y), robust by
    consensus over all minimal point subsets.
+7. Ground width model (S8b) for the BEV camera's per-frame pitch: the row gaps
+   of step 5 are horizontal, but where the road crosses a row at an angle psi
+   (bends, heading error) the gap is the lane width / cos psi, which biased the
+   pitch on bends (median horizon -10 px in the sim). The gaps are corrected by
+   cos psi of the centre line on the ground and re-fitted. Matching (steps 3-5)
+   keeps the horizontal model, because it matches along rows.
 
 The detector returns the raw points as well, so the BEV stage (S7) only adds a
 transform on top. It holds no state: temporal smoothing is in lane_filter.py,
@@ -148,6 +154,7 @@ class Detection:
     center_pts: np.ndarray = field(default_factory=lambda: np.empty((0, 3)))  # y, x, weight
     line_pts: tuple = (np.empty((0, 2)),) * 3              # y, x per line: left edge, centre, right edge
     width_model: tuple[float, float] = (0.0, 0.0)          # w(y) = a * (y - y0), refined on this frame
+    ground_width_model: tuple[float, float] | None = None  # same, gaps corrected to the ground normal (BEV pitch)
     state: LaneState | None = None
     ms: float = 0.0
 
@@ -485,8 +492,8 @@ class LaneDetector:
         return float(np.average(ratios[near], weights=weights[near]))
 
     # ---------- step 5: per-frame width ----------
-    def _refine_width(self, path, matches, runs) -> tuple[float, float] | None:
-        c = self.cfg
+    def _width_pairs(self, path, matches, runs) -> tuple[np.ndarray, np.ndarray]:
+        """Rows where two lines were matched and the one-lane gap there (horizontal px)."""
         ys, ws = [], []
         for i, k in path:
             m, x = matches[i][k], runs[i][:, 0]
@@ -496,9 +503,12 @@ class LaneDetector:
                 ys.append(self.rows[i]), ws.append(x[m[1]] - x[m[0]])
             elif m[1] >= 0 and m[2] >= 0:
                 ys.append(self.rows[i]), ws.append(x[m[2]] - x[m[1]])
-        if not ys:
+        return np.array(ys, float), np.array(ws, float)
+
+    def _fit_width(self, ys: np.ndarray, ws: np.ndarray) -> tuple[float, float] | None:
+        c = self.cfg
+        if not len(ys):
             return None
-        ys, ws = np.array(ys, float), np.array(ws, float)
         lo, hi = c.width_slope_range
         if len(ys) >= 3 and np.ptp(ys) >= 25:
             a, b = np.polyfit(ys, ws, 1)
@@ -506,6 +516,28 @@ class LaneDetector:
                 return float(a), float(-b / a)
         s = float(np.clip(np.median(ws / c.width_at(ys)), lo, hi))
         return s * c.k_width, c.vp_y
+
+    def _refine_width(self, path, matches, runs) -> tuple[float, float] | None:
+        return self._fit_width(*self._width_pairs(path, matches, runs))
+
+    def _ground_width(self, det: Detection, ys: np.ndarray, ws: np.ndarray, iters: int = 2) -> tuple[float, float] | None:
+        """Step 7: gaps * cos(psi), psi = heading of the centre line on the ground at that row,
+        with the camera the current model implies; re-fitted, twice."""
+        pts = det.center_pts
+        if len(ys) < 3 or len(pts) < 3:
+            return None
+        model = det.width_model
+        for _ in range(iters):
+            cam = self.cam0.with_width_model(*model)
+            X, Z = cam.to_ground(pts[:, 1], pts[:, 0])
+            deg = 2 if fit_degree(pts[:, 0]) == 2 else 1
+            p = np.polyfit(Z, X, deg, w=np.sqrt(pts[:, 2]))
+            slope = np.polyval(np.polyder(p), cam.z_of_row(ys))
+            new = self._fit_width(ys, ws / np.sqrt(1.0 + slope * slope))
+            if new is None:
+                return None
+            model = new
+        return model
 
     # ---------- public ----------
     def preprocess(self, frame: np.ndarray) -> np.ndarray:
@@ -533,6 +565,8 @@ class LaneDetector:
         det = Detection(rows=self.rows, runs=runs, width_model=model)
         if path:
             self._finish(det, path, matches, t)
+            if det.state is not None:
+                det.ground_width_model = self._ground_width(det, *self._width_pairs(path, matches, runs))
         det.ms = (cv2.getTickCount() - t0) * 1000.0 / cv2.getTickFrequency()
         return det
 

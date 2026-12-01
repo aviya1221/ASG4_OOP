@@ -78,10 +78,20 @@ class BevProjector:
         self.sample_rows = np.linspace(c.scan_bottom * c.proc_h, c.scan_top * c.proc_h, 8)
         self.rows3 = np.array([c.near_row, c.mid_row, c.far_row], float)
 
+    @staticmethod
+    def _frame_wm(det: Detection | None) -> tuple[float, float] | None:
+        """The frame's width model for the camera: the ground-corrected one when there is one
+        (S8b: the horizontal one biased the pitch on bends), else the detector's."""
+        if det is None:
+            return None
+        wm = det.ground_width_model or det.width_model
+        return wm if wm[0] > 0 else None
+
     def camera_for(self, det: Detection | None) -> CameraModel:
         """The camera this one frame implies (its own width model), or the nominal one."""
-        if self.per_frame_pitch and det is not None and det.width_model[0] > 0:
-            return self.cam.with_width_model(*det.width_model)
+        wm = self._frame_wm(det)
+        if self.per_frame_pitch and wm is not None:
+            return self.cam.with_width_model(*wm)
         return self.cam
 
     def reset(self) -> None:
@@ -92,8 +102,8 @@ class BevProjector:
         kind of exponential average the filter uses, so pitch does not jump frame to frame."""
         if not self.per_frame_pitch:
             return self.cam
-        if det is not None and det.width_model[0] > 0:
-            wm = np.array(det.width_model, float)
+        if self._frame_wm(det) is not None:
+            wm = np.array(self._frame_wm(det), float)
             self._wm = wm if self._wm is None else self._wm + self.pitch_alpha * (wm - self._wm)
         return self.cam if self._wm is None else self.cam.with_width_model(*self._wm)
 

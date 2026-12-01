@@ -105,3 +105,18 @@ def test_video_file_car(tmp_path):
         car.set_control(40.0, 30.0)
     car.stop()
     assert got == [0, 1, 2] and car.last_control == (40.0, 30.0)
+
+
+def test_ground_width_model_recovers_the_horizon_on_bends():
+    """S8b: on a bend the row gaps are lane width / cos(psi), so the horizontal width model
+    put the horizon ~10 px too high and the BEV pitch was wrong; the ground-corrected model
+    must be closer to the true horizon (no jitter: vp_y), and equal to it on a straight."""
+    det = LaneDetector(DC)
+    errs_h, errs_g = [], []
+    for tid, s, right in (("oval", 4.8, 0.0), ("oval", 5.6, 0.1), ("chicane", 1.4, 0.0), ("chicane", 1.6, -0.05)):
+        d = det.detect(_render(tid, s, right))
+        errs_h.append(abs(d.width_model[1] - DC.vp_y))
+        errs_g.append(abs(d.ground_width_model[1] - DC.vp_y))
+    assert max(errs_g) <= 8.0 and np.mean(errs_g) < 0.5 * np.mean(errs_h), (errs_h, errs_g)
+    d = det.detect(_render("oval", 1.0))
+    assert d.ground_width_model[1] == pytest.approx(d.width_model[1], abs=1.0)
