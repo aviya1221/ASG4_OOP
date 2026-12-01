@@ -2,6 +2,7 @@
 
     python -m app.tools.eval_sim [--tracks video oval s_bend chicane holdout] [--seeds 0]
         [--controller pd|pp|both] [--duration 60] [--workers 4] [--dump 6] [--out races/eval_sim/<label>]
+        [--det key=value ...] [--filt key=value ...]     (DetectorConfig / FilterConfig overrides)
 
 Each run is exactly a `benchmark --mode full --no-randomize --latency 0.1` run (same car, same
 seed, same frames; the Gate 2b condition). After every pipeline step the TRUE left edge, centre
@@ -49,7 +50,7 @@ OUT_DEFAULT = Path("races") / "eval_sim"
 
 def true_lines(sim, rows: np.ndarray) -> np.ndarray:
     """(3, len(rows)) true image x of left edge, centre, right edge at `rows` (proc px) in the
-    frame just rendered; NaN where the line does not reach that row or leaves the image."""
+    frame just rendered (may lie outside the image); NaN where the line does not reach that row."""
     tr, veh, cam = sim.track, sim.veh, sim.renderer.cam
     p = veh.point(sim.car.cam_forward_m)
     j, _, _ = tr.project(p, sim.ref.hint, window=80)
@@ -67,9 +68,9 @@ def true_lines(sim, rows: np.ndarray) -> np.ndarray:
         n = int(dec[0]) + 1 if len(dec) else len(y)
         if n < 2:
             continue
-        xs = np.interp(rows, y[:n][::-1], x[:n][::-1], left=np.nan, right=np.nan)
-        xs[(xs < 0) | (xs >= sim.renderer.size[0])] = np.nan
-        out[k] = xs
+        # not clipped to the image: on tight bends the centre leaves the frame at the near rows,
+        # and those are the frames that matter
+        out[k] = np.interp(rows, y[:n][::-1], x[:n][::-1], left=np.nan, right=np.nan)
     return out
 
 
@@ -242,8 +243,23 @@ def _write_dumps(probe: Probe, out: Path, name: str, dc: DetectorConfig) -> None
 
 
 # ---------- runs ----------
-def eval_run(track_id: str, seed: int, controller: str, duration_s: float, out: Path, dump: int) -> dict:
-    dc = DetectorConfig.from_yaml()
+def _overrides(pairs: list[str] | None) -> dict:
+    out = {}
+    for kv in pairs or []:
+        k, v = kv.split("=", 1)
+        out[k] = float(v) if "." in v or "e" in v.lower() else int(v)
+    return out
+
+
+def eval_run(track_id: str, seed: int, controller: str, duration_s: float, out: Path, dump: int,
+             det_over: dict | None = None, filt_over: dict | None = None) -> dict:
+    from dataclasses import replace
+
+    from app.vision import lane_filter
+    dc = replace(DetectorConfig.from_yaml(), **(det_over or {}))
+    if filt_over:            # the pipeline builds its filter with FilterConfig(): patch the defaults (worker process)
+        base = lane_filter.FilterConfig
+        lane_filter.FilterConfig = lambda **kw: base(**{**filt_over, **kw})  # noqa: E731
     probe = Probe(dc, dump)
     spec = RunSpec(controller=controller, duration_s=duration_s, randomize=False, noise=True, latency_s=0.1)
     res = run_full(track_id, seed, spec, dc, on_step=probe)
@@ -297,9 +313,12 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--dump", type=int, default=0, help="annotated PNGs per run (0 = none)")
     ap.add_argument("--out", type=Path, default=OUT_DEFAULT / "latest")
+    ap.add_argument("--det", nargs="*", help="DetectorConfig overrides key=value")
+    ap.add_argument("--filt", nargs="*", help="FilterConfig overrides key=value")
     a = ap.parse_args(argv)
     ctrls = ("pd", "pp") if a.controller == "both" else (a.controller,)
-    jobs = [(t, s, c, a.duration, a.out, a.dump) for t in a.tracks for s in a.seeds for c in ctrls]
+    do, fo = _overrides(a.det), _overrides(a.filt)
+    jobs = [(t, s, c, a.duration, a.out, a.dump, do, fo) for t in a.tracks for s in a.seeds for c in ctrls]
     wall = time.perf_counter()
     if a.workers > 1 and len(jobs) > 1:
         with ProcessPoolExecutor(max_workers=a.workers, initializer=_worker_init) as ex:
