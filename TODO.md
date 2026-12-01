@@ -8,8 +8,8 @@ Track progress across the 11 assignment steps. Tick each checkbox in the **same 
 - [x] Fill in formal Scope of Work in `docs/02-SoW.md` (Objectives, Deliverables `D-1..D-7`, In/Out of Scope, Milestones `M1..M3`, Acceptance Criteria, Risks & Roles)
 
 ## Step 2: Software Requirements Specification (SRS) & Use Cases
-- [ ] Define functional requirements (`F0`..`F6`: `REQ-01`..`REQ-69`) and measurable non-functional requirements (`NFR-01`..`NFR-06`) in `docs/03-SRS.md`
-- [ ] Define data dictionary and initial traceability matrix in `docs/03-SRS.md`
+- [x] Define functional requirements (`F0`..`F6`: `REQ-01`..`REQ-69`) and measurable non-functional requirements (`NFR-01`..`NFR-09`) in `docs/03-SRS.md`
+- [x] Define data dictionary and initial traceability matrix in `docs/03-SRS.md`
 - [ ] Define actors, use-case diagram, detailed use cases (`UC-01`..`UC-06` with alternative/error flows), activity diagrams, and user stories in `docs/04-use-cases.md`
 
 ## Steps 3 & 4: Technical Review on Simulations & Optimal FPV Simulation
