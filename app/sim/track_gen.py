@@ -230,41 +230,65 @@ def get_track(track_id: str, lane_w: float = LANE_W) -> Track:
 
 # --- top-down texture (S8 renders FPV from it) ------------------------------------------------
 
-def render_topdown(track: Track, px_per_m: float = 100.0, margin_m: float = 0.6) -> tuple[np.ndarray, tuple]:
-    """BGR top-down image + (origin_xy, px_per_m). Floor, grey road, red/white curbs,
-    white edge lines, dashed white centre line, obstacles (occluder dark, decoy white)."""
+# BGR colours matched to the sample videos and to the detector's HSV ranges (real.yaml):
+# navy asphalt (H ~111, S ~107, V ~62 is inside the asphalt range), beige floor that is
+# neither white, red, yellow nor asphalt, white paint, red/white curbs.
+PALETTE = {"floor": (140, 170, 190), "road": (62, 44, 36), "paint": (238, 238, 238),
+           "curb_red": (40, 40, 200), "curb_white": (230, 230, 230), "occluder": (30, 30, 30),
+           "decoy": (245, 245, 245)}
+
+
+def render_topdown(track: Track, px_per_m: float = 100.0, margin_m: float = 0.6, palette: dict | None = None,
+                   seed: int | None = None) -> tuple[np.ndarray, tuple]:
+    """BGR top-down image + (origin_xy, px_per_m). Floor, navy road, red/white curbs,
+    white edge lines, dashed white centre line, obstacles (occluder dark, decoy white).
+    With `seed`: grain on the mat and a few soft light reflections (plan stage 4)."""
     import cv2
 
+    col = {**PALETTE, **(palette or {})}
     allp = np.vstack([track.left_edge, track.right_edge])
     lo = allp.min(0) - margin_m
     hi = allp.max(0) + margin_m
     wh = np.ceil((hi - lo) * px_per_m).astype(int)
-    img = np.full((wh[1], wh[0], 3), (150, 160, 170), np.uint8)   # floor
+    img = np.full((wh[1], wh[0], 3), col["floor"], np.uint8)
 
     def to_px(p):
         q = (np.asarray(p) - lo) * px_per_m
         return np.stack([q[..., 0], wh[1] - q[..., 1]], -1).round().astype(np.int32)
 
     lw = max(int(0.025 * px_per_m), 1)
-    # loops run counter-clockwise, so the right edge is the outer boundary
-    cv2.fillPoly(img, [to_px(track.right_edge)], (70, 70, 70))
-    cv2.fillPoly(img, [to_px(track.left_edge)], (150, 160, 170))
-    # inner/outer curbs: alternating red and white blocks just outside the edge lines
+    # loops run counter-clockwise, so the right edge is the outer boundary; the mat runs
+    # a little past the edge lines, under the curbs
+    cv2.fillPoly(img, [to_px(track.xy + (track.lane_w + 0.10) * track.right)], col["road"])
+    cv2.fillPoly(img, [to_px(track.xy - (track.lane_w + 0.10) * track.right)], col["floor"])
+    # inner/outer curbs: alternating red and white blocks outside the edge lines, with a strip
+    # of dark mat between (as on the real mat; touching, a white block and the edge line would
+    # read as one run twice as wide as a line)
     for edge, sgn in ((track.left_edge, -1), (track.right_edge, 1)):
-        curb = edge + sgn * 0.04 * track.right
+        curb = edge + sgn * 0.06 * track.right
         block = int(0.10 / DS)
         for i in range(0, track.n - block, block):
-            col = (40, 40, 200) if (i // block) % 2 == 0 else (230, 230, 230)
-            cv2.polylines(img, [to_px(curb[i:i + block + 1])], False, col, max(int(0.05 * px_per_m), 1))
-        cv2.polylines(img, [to_px(edge)], True, (240, 240, 240), lw)
+            c = col["curb_red"] if (i // block) % 2 == 0 else col["curb_white"]
+            cv2.polylines(img, [to_px(curb[i:i + block + 1])], False, c, max(int(0.035 * px_per_m), 1))
+        cv2.polylines(img, [to_px(edge)], True, col["paint"], lw)
     dash = int(0.10 / DS)
     for i in range(0, track.n - dash, 2 * dash):
-        cv2.polylines(img, [to_px(track.xy[i:i + dash])], False, (240, 240, 240), lw)
+        cv2.polylines(img, [to_px(track.xy[i:i + dash])], False, col["paint"], lw)
     for o in track.obstacles:
         i0 = int(o.s / DS) % track.n
         i1 = int((o.s + o.length) / DS) % track.n
         idx = np.arange(i0, i0 + ((i1 - i0) % track.n) + 1) % track.n
         c = track.xy[idx] + o.lat * track.right[idx]
-        col = (30, 30, 30) if o.kind == "occluder" else (245, 245, 245)
-        cv2.polylines(img, [to_px(c)], False, col, max(int(o.width * px_per_m), 1))
+        cv2.polylines(img, [to_px(c)], False, col[o.kind], max(int(o.width * px_per_m), 1))
+    if seed is not None:
+        rng = np.random.default_rng(seed)
+        f = img.astype(np.float32)
+        f += rng.normal(0, 6, img.shape[:2])[..., None]           # mat grain
+        light = np.zeros(img.shape[:2], np.float32)
+        for _ in range(int(rng.integers(2, 6))):                    # soft reflections of ceiling lights
+            cx, cy = rng.uniform(0, wh[0]), rng.uniform(0, wh[1])
+            r = rng.uniform(0.2, 0.6) * px_per_m
+            cv2.circle(light, (int(cx), int(cy)), int(r), float(rng.uniform(15, 40)), -1)
+        light = cv2.GaussianBlur(light, (0, 0), 0.3 * px_per_m)
+        img = np.clip(f + light[..., None], 0, 255).astype(np.uint8)
     return img, (lo, px_per_m)
