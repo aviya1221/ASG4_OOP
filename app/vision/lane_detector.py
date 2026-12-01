@@ -178,6 +178,32 @@ def _pairs(n: int) -> tuple[np.ndarray, np.ndarray]:
     return np.triu_indices(n, 1)
 
 
+def _median_u8(img: np.ndarray, ch: int) -> float:
+    """np.median(img[..., ch]) of a uint8 image from its histogram (same value, ~10x faster)."""
+    cs = np.cumsum(cv2.calcHist([img], [ch], None, [256], [0, 256]).ravel().astype(np.int64))
+    n = int(cs[-1])
+    hi = int(np.searchsorted(cs, n // 2, side="right"))
+    if n % 2:
+        return float(hi)
+    lo = int(np.searchsorted(cs, n // 2 - 1, side="right"))
+    return (lo + hi) / 2.0
+
+
+def polyfit(x: np.ndarray, y: np.ndarray, deg: int, w: np.ndarray | None = None) -> np.ndarray:
+    """np.polyfit (same steps, so the same result) without its argument checks and wrapper
+    overhead; the detector calls it ~10 times a frame (S8c). No RankWarning."""
+    lhs = np.vander(np.asarray(x, float), deg + 1)
+    rhs = np.asarray(y, float) + 0.0
+    if w is not None:
+        w = np.asarray(w, float)
+        lhs *= w[:, None]
+        rhs *= w
+    scale = np.sqrt((lhs * lhs).sum(axis=0))
+    lhs /= scale
+    c = np.linalg.lstsq(lhs, rhs, len(x) * np.finfo(float).eps)[0]
+    return c / scale
+
+
 def fit_degree(y: np.ndarray) -> int:
     """Polynomial degree the centre points support, from their image rows (proc px);
     -1 = too little, fall back to a straight line through the vanishing point."""
@@ -200,17 +226,17 @@ def robust_polyfit(u: np.ndarray, v: np.ndarray, wt: np.ndarray, deg: int, scale
     try:
         polys = np.linalg.solve(V[sub], v[sub][..., None])[..., 0]   # (S, deg + 1)
     except np.linalg.LinAlgError:
-        polys = np.array([np.polyfit(u, v, deg)])
+        polys = np.array([polyfit(u, v, deg)])
     res = np.abs(polys @ V.T - v[None, :]) / scale[None, :]      # (S, n)
     inl = res < INLIER_TOL
     score = (inl * wt[None, :]).sum(axis=1) - 0.01 * np.where(inl, res, INLIER_TOL).sum(axis=1)
     keep = inl[int(score.argmax())]
     if keep.sum() < deg + 2:
         keep = np.ones(len(u), bool)
-    p = np.polyfit(u[keep], v[keep], deg, w=np.sqrt(wt[keep]))
+    p = polyfit(u[keep], v[keep], deg, w=np.sqrt(wt[keep]))
     new = np.abs(np.polyval(p, u) - v) / scale < INLIER_TOL
     if new.sum() >= deg + 2 and not (new == keep).all():
-        p = np.polyfit(u[new], v[new], deg, w=np.sqrt(wt[new]))
+        p = polyfit(u[new], v[new], deg, w=np.sqrt(wt[new]))
     return p
 
 
@@ -247,7 +273,7 @@ class LaneDetector:
         nb = self.band_idx.shape[1]
         bands = proc[self.band_idx.ravel()]
         hsv = cv2.cvtColor(bands, cv2.COLOR_BGR2HSV)
-        v_thr = float(np.clip(c.white_v_rel * np.median(hsv[..., 2]), c.white_v_min, self.white_lo[2]))
+        v_thr = float(np.clip(c.white_v_rel * _median_u8(hsv, 2), c.white_v_min, self.white_lo[2]))
         lo = self.white_lo.copy()
         lo[2] = int(v_thr)
         white = cv2.inRange(hsv, lo, self.white_hi).reshape(c.n_rows, nb, -1)
@@ -260,11 +286,11 @@ class LaneDetector:
         for lo, hi in self.red:
             red |= cv2.inRange(hsv_s, lo, hi)
         red = red.reshape(c.n_rows, nb, -1)
-        wcount = (white > 0).sum(axis=1)
+        wcount = np.count_nonzero(white, axis=1)
         n, W = c.n_rows, c.proc_w
         zero = np.zeros((n, 1))
-        acum = np.concatenate([zero, np.cumsum((asph > 0).sum(axis=1), axis=1)], axis=1).ravel()
-        rcum = np.concatenate([zero, np.cumsum((red > 0).sum(axis=1), axis=1)], axis=1).ravel()
+        acum = np.concatenate([zero, np.cumsum(np.count_nonzero(asph, axis=1), axis=1)], axis=1).ravel()
+        rcum = np.concatenate([zero, np.cumsum(np.count_nonzero(red, axis=1), axis=1)], axis=1).ravel()
         need = max(2, nb // 2)
         # all rows at once (S8c): run starts/ends as (row, col) pairs in row-major order
         on = np.zeros((n, W + 2), np.int8)
@@ -305,24 +331,27 @@ class LaneDetector:
         line: their L/R/U runs become I (asphalt colour beside a dash is not always reliable,
         e.g. a lighter lane patch). Curbs keep C: their red was found in _scan."""
         c = self.cfg
-        seg_of = [np.full(len(r), -1) for r in runs]
+        xs = [r[:, 0].tolist() for r in runs]       # plain lists: per-element numpy indexing was most of the cost (S8c)
+        ts = [r[:, 2].tolist() for r in runs]
+        rows = self.rows.tolist()
+        seg_of: list[list[int]] = [[] for _ in runs]
         segs: list[list[tuple[int, int]]] = []
         for i in range(len(runs)):
-            for k in range(len(runs[i])):
-                sid = -1
-                if i > 0 and len(runs[i - 1]):
-                    prev = runs[i - 1][:, 0]
-                    pred = c.vp_x + (prev - c.vp_x) * (self.rows[i] - c.vp_y) / (self.rows[i - 1] - c.vp_y)
-                    d = np.abs(pred - runs[i][k, 0])
-                    j = int(d.argmin())
-                    if d[j] <= 0.06 * self.widths[i] + 4:
-                        sid = int(seg_of[i - 1][j])
+            link = [-1] * len(runs[i])
+            if i > 0 and len(runs[i - 1]) and len(runs[i]):
+                prev = runs[i - 1][:, 0]
+                pred = c.vp_x + (prev - c.vp_x) * (self.rows[i] - c.vp_y) / (self.rows[i - 1] - c.vp_y)
+                d = np.abs(pred[None, :] - runs[i][:, 0:1])
+                j = d.argmin(axis=1)
+                ok = d[np.arange(len(j)), j] <= 0.06 * self.widths[i] + 4
+                link = [seg_of[i - 1][jj] if o else -1 for jj, o in zip(j.tolist(), ok.tolist())]
+            for k, sid in enumerate(link):
                 if sid < 0:
                     sid = len(segs)
                     segs.append([])
-                seg_of[i][k] = sid
+                seg_of[i].append(sid)
                 segs[sid].append((i, k))
-        zr = self.z_rows
+        zr = self.z_rows.tolist()
 
         def zspan(sg):
             return zr[sg[-1][0]] - zr[sg[0][0]]
@@ -331,7 +360,7 @@ class LaneDetector:
         # long in rows but short on the ground: one near dash or a short visible piece of an
         # edge (S8b). Asphalt on one side only somewhere along it (an L or R run) says edge;
         # otherwise it is ambiguous: I/U become U and the three-line model decides.
-        one_sided = [any(runs[i][k, 2] in (TYPE_L, TYPE_R) for i, k in sg) for sg in segs]
+        one_sided = [any(ts[i][k] in (TYPE_L, TYPE_R) for i, k in sg) for sg in segs]
         solid = [lg and (zspan(sg) >= c.solid_min_z or os_) for lg, sg, os_ in zip(long_, segs, one_sided)]
         unsure = [lg and not so for lg, so in zip(long_, solid)]
         # dash groups: a short segment continues another one after a gap of 1-2 rows
@@ -345,13 +374,14 @@ class LaneDetector:
 
         def end_point(sg, at_row):
             (i1, k1), (i0, k0) = sg[-1], sg[max(len(sg) - 2, 0)]
-            y1, x1 = self.rows[i1], runs[i1][k1, 0]
+            y1, x1 = rows[i1], xs[i1][k1]
             if i0 != i1:
-                slope = (x1 - runs[i0][k0, 0]) / (y1 - self.rows[i0])
+                slope = (x1 - xs[i0][k0]) / (y1 - rows[i0])
             else:
                 slope = (x1 - c.vp_x) / (y1 - c.vp_y)
-            return x1 + slope * (self.rows[at_row] - y1)
+            return x1 + slope * (rows[at_row] - y1)
 
+        widths = self.widths.tolist()
         short = [b for b, sg in enumerate(segs)
                  if (len(sg) <= c.dash_max_rows or zspan(sg) <= c.dash_max_z) and not solid[b]]
         for b in short:
@@ -360,7 +390,7 @@ class LaneDetector:
                 i_a = segs[a][-1][0]
                 if a == b or not (2 <= i_b - i_a <= 3):
                     continue
-                if abs(end_point(segs[a], i_b) - runs[i_b][k_b, 0]) <= 0.1 * self.widths[i_b] + 5:
+                if abs(end_point(segs[a], i_b) - xs[i_b][k_b]) <= 0.1 * widths[i_b] + 5:
                     group[root(b)] = root(a)
         short_set = set(short)
         n_in = {}
@@ -368,7 +398,7 @@ class LaneDetector:
             n_in[root(b)] = n_in.get(root(b), 0) + 1
         for sid, sg in enumerate(segs):
             for i, k in sg:
-                t = runs[i][k, 2]
+                t = ts[i][k]
                 if solid[sid] and t in (TYPE_I, TYPE_U):
                     runs[i][k, 2] = TYPE_C
                 elif unsure[sid] and t == TYPE_I:
@@ -518,25 +548,27 @@ class LaneDetector:
         c = self.cfg
         lo, hi = c.width_slope_range
         # S8c: vectorised per row; pairs (a < b) and the two vote kinds keep the old loop order
-        ratios, weights = [], []
+        ia, ib, pw, start = [], [], [], 0
         for r, w in zip(runs, self.widths):
             n = len(r)
-            if n < 2:
-                continue
-            ia, ib = _pairs(n)
-            ta, tb = r[ia, 2].astype(int), r[ib, 2].astype(int)
-            d = (r[ib, 0] - r[ia, 0]) / w
-            wt = np.maximum(VOTE_LEFT[ta] * VOTE_MID[tb], VOTE_MID[ta] * VOTE_RIGHT[tb])
-            wt2 = VOTE_LEFT[ta] * VOTE_RIGHT[tb]
-            d2 = d / 2
-            rat = np.column_stack([d, d2]).ravel()
-            wts = np.column_stack([wt, wt2]).ravel()
-            keep = np.column_stack([(wt > 0) & (lo <= d) & (d <= hi), (wt2 > 0) & (lo <= d2) & (d2 <= hi)]).ravel()
-            ratios.append(rat[keep]), weights.append(wts[keep])
-        ratios = np.concatenate(ratios) if ratios else np.empty(0)
+            if n >= 2:
+                a, b = _pairs(n)
+                ia.append(a + start), ib.append(b + start), pw.append(np.full(len(a), w))
+            start += n
+        if not ia:
+            return 1.0
+        allr = np.concatenate(runs)
+        ia, ib, pw = np.concatenate(ia), np.concatenate(ib), np.concatenate(pw)
+        ta, tb = allr[ia, 2].astype(int), allr[ib, 2].astype(int)
+        d = (allr[ib, 0] - allr[ia, 0]) / pw
+        wt = np.maximum(VOTE_LEFT[ta] * VOTE_MID[tb], VOTE_MID[ta] * VOTE_RIGHT[tb])
+        wt2 = VOTE_LEFT[ta] * VOTE_RIGHT[tb]
+        d2 = d / 2
+        keep = np.column_stack([(wt > 0) & (lo <= d) & (d <= hi), (wt2 > 0) & (lo <= d2) & (d2 <= hi)]).ravel()
+        ratios = np.column_stack([d, d2]).ravel()[keep]
+        weights = np.column_stack([wt, wt2]).ravel()[keep]
         if not len(ratios):
             return 1.0
-        weights = np.concatenate(weights)
         grid = np.arange(lo, hi + 1e-9, 0.02)
         dens = (weights[None, :] * np.exp(-0.5 * ((grid[:, None] - ratios[None, :]) / 0.04) ** 2)).sum(axis=1)
         k = int(dens.argmax())
@@ -565,7 +597,7 @@ class LaneDetector:
             return None
         lo, hi = c.width_slope_range
         if len(ys) >= 3 and np.ptp(ys) >= 25:
-            a, b = np.polyfit(ys, ws, 1)
+            a, b = polyfit(ys, ws, 1)
             if lo * c.k_width <= a <= hi * c.k_width and abs(-b / a - c.vp_y) <= c.width_y0_tol:
                 return float(a), float(-b / a)
         s = float(np.clip(np.median(ws / c.width_at(ys)), lo, hi))
@@ -588,7 +620,7 @@ class LaneDetector:
             cam = self.cam0.with_width_model(*model)
             X, Z = cam.to_ground(pts[:, 1], pts[:, 0])
             deg = 2 if fit_degree(pts[:, 0]) == 2 else 1
-            p = np.polyfit(Z, X, deg, w=np.sqrt(pts[:, 2]))
+            p = polyfit(Z, X, deg, w=np.sqrt(pts[:, 2]))
             slope = np.polyval(np.polyder(p), cam.z_of_row(ys))
             new = self._fit_width(ys, ws / np.sqrt(1.0 + slope * slope))
             if new is None:
