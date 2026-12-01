@@ -31,12 +31,18 @@ BEV_DEBUG = ("ms_bev", "ctrl", "trust", "bev_ok", "bev_angle", "bev_width_change
 
 
 def drive(car: CarInterface, pipe: Pipeline, rec: RaceRecorder | None, *, overlay: bool = True,
-          write_original: bool = True, on_frame: Callable | None = None) -> int:
+          write_original: bool = True, on_frame: Callable | None = None,
+          info: Callable | None = None, show: bool = False) -> int:
     """CarInterface loop: frame -> pipeline -> command (+ overlay + recorder). Returns frames.
-    `on_frame(i, t, r)` runs after each step (the sim uses it for its extra debug columns)."""
+    `on_frame(i, t, r)` runs after each step (the sim uses it for its extra debug columns).
+    `info(r, extra)` -> dict for the demo overlay (see draw_overlay). `show`: live window paced
+    to the frame times (real time); q or Esc stops the run."""
+    import cv2
+
     dc = pipe.det_cfg
     y_top = dc.scan_top * dc.proc_h
     n = 0
+    wall0 = t0 = None
     while (f := car.get_frame()) is not None:
         frame, t, i = f
         take_reset = getattr(car, "take_reset", None)     # SimCar: the car was put back on the road
@@ -45,16 +51,27 @@ def drive(car: CarInterface, pipe: Pipeline, rec: RaceRecorder | None, *, overla
         r = pipe.step(frame, t)
         car.set_control(r.cmd.wheel, r.cmd.speed)
         extra = on_frame(i, t, r) if on_frame is not None else None
+        ovl = None
+        if (rec is not None and overlay) or show:
+            ovl = draw_overlay(frame, r.state, r.cmd.wheel, r.cmd.speed, (dc.proc_w, dc.proc_h), y_top,
+                               {"det": r.ms["det"], "all": r.ms["total"]}, copy=write_original or show,
+                               info=info(r, extra) if info is not None else None)
         if rec is not None:
-            ovl = (draw_overlay(frame, r.state, r.cmd.wheel, r.cmd.speed, (dc.proc_w, dc.proc_h), y_top,
-                                {"det": r.ms["det"], "all": r.ms["total"]}, copy=write_original)
-                   if overlay else None)
             d = debug_row(r)
             if extra:
                 d.update(extra)
             rec.write(i, t, r.cmd.wheel, r.cmd.speed, original=frame if write_original else None,
-                      overlay=ovl, debug=d)
+                      overlay=ovl if overlay else None, debug=d)
         n += 1
+        if show:
+            if wall0 is None:
+                wall0, t0 = time.perf_counter(), t
+            wait = (t - t0) - (time.perf_counter() - wall0)
+            cv2.imshow("Amazing Race (q = quit)", ovl)
+            if cv2.waitKey(max(1, int(wait * 1000))) & 0xFF in (ord("q"), 27):
+                break
+    if show:
+        cv2.destroyAllWindows()
     return n
 
 
