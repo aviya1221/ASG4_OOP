@@ -65,11 +65,13 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
   Labels: `python -m app.tools.label_frames` (mouse only; right-click skips a row in a dash gap). The `test_detector_gt` p95 rows are strict xfail until S4b.
   Still open: turns (S4b). The filter's prior is not yet tested on a full video (S5's `run_video` will show it).
 
-### S4b: Detector on sharp turns ⬜ (needs S4; can run after S5)
+### S4b: Detector on sharp turns ✅ (needs S4; can run after S5)
 - **Goal:** p95 ≤12% on calibration and pooled as well, without hurting the hold-out. Ideas: a second-order transition in the DP (use the slope of the previous rows, not convergence to the VP), and column scanning for nearly horizontal lines.
 - **Read:** `app/vision/lane_detector.py`, `app/tools/eval_detector.py`, the S4 Handoff.
 - **Done:** `test_detector_gt` without xfail; ≤15 ms.
-- **Handoff:**
+- **Handoff:** Calibration p95 43% → **7.4%**, hold-out 5.3% → 5.1%, pooled 25% → 6.1% (median 1.0%); pytest 44 passed, no xfail. Detector 8.9 ms median, the same as S4's code in an interleaved run on the same machine. `run_video` on all 3 videos: p50 10.5–12 ms, p95 15–17.6 ms.
+  DP is **second order**: each path carries its slope; young paths mix in VP convergence (`young_vp` 0.5 per point); tolerance ×(1 + `slope_sigma`·|slope|) with slope_sigma = 0.35 (the passing region is 0.25–0.45 × trans_sigma 0.16–0.18); a capped step restarts the slope. It is vectorised over one flat candidate array. `_fit` is robust by **consensus over all minimal subsets** (C(14,3) ≤ 364), which fixed checkered start-line junk at the near rows (0059, 0074). Column scanning was not needed.
+  Still open: 0467 (camera rolled ~15°, 2 rows 32–46%) and 0426@335 (bend at the image corner, 17%) are the 3 remaining bad rows. `races/gate2a_sample_fpv` was made with the S4 detector and was not regenerated.
 
 ### S5: PD + overlay + recorder → Gate 2a ✅ (needs S4)
 - **Goal:** `pd_image.py`, `overlay.py`, `recorder.py`, `run_video.py`, controller and CSV tests.
