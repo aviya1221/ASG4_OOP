@@ -6,17 +6,23 @@ Usage:
 The target line is the ROAD CENTRE: the dashed middle line (the whole road
 between the two edge lines is drivable). For every frame in data/frames/index.csv,
 and at each of the fixed rows (blue guide lines, near to far), click the centre
-of the dashed middle line. Inside a gap between dashes, click where the line
-would be (follow the neighbouring dashes). The grey margin lets you click a
-centre line that has just left the image when its position is obvious.
+of the dashed middle line. A row often falls in a GAP between dashes: then
+click where the line would be (on the imaginary line joining the dashes above
+and below), or right-click to leave that row unlabelled. The grey margin lets
+you click a centre line that has just left the image when its position is obvious.
 
-Keys:
-    x      no label for the current row (cannot tell where the centre line is)
-    u      undo the last click
-    r      restart this frame
-    b      mark the whole frame unusable (car off track, no road in view)
-    SPACE  save the frame and go to the next (all rows must be clicked or skipped)
-    q      save and quit; run again to resume where you stopped
+Mouse (enough for the whole job):
+    left click   label the current row; once all rows are done, a click saves
+                 the frame and goes to the next
+    right click  no label for the current row (cannot tell where the line is)
+
+Keys (work with the Hebrew layout too):
+    x / ס        same as right click
+    u / ו        undo the last click
+    r / ר        restart this frame
+    b / נ        mark the whole frame unusable (car off track, no road in view)
+    SPACE/ENTER  save the frame and go to the next
+    q / ESC      save and quit; run again to resume where you stopped
 
 Labels are stored in proc pixels (640x360, the detector's working size) in
 data/frames/labels.json, which is committed. Frames already labelled are
@@ -40,7 +46,14 @@ SCALE = 2               # display = 2x proc
 MARGIN = 160            # grey margin each side, display px
 ZOOM_SRC, ZOOM = 40, 5  # magnifier: 40x40 full-res px shown 5x
 
-WIN = "label road centre (x skip row, u undo, r restart, b unusable, SPACE next, q quit)"
+WIN = "label road centre (right-click skip row, u undo, r restart, b unusable, SPACE next, q quit)"
+# key codes -> actions, English and Hebrew layouts
+KEYS = {}
+for _act, _chars in {"skip": "xXס", "undo": "uUו", "restart": "rRר", "bad": "bBנ",
+                     "quit": "qQ/", "next": " "}.items():
+    for _ch in _chars:
+        KEYS[ord(_ch)] = _act
+KEYS.update({13: "next", 27: "quit"})
 
 
 def load_labels() -> dict:
@@ -71,6 +84,7 @@ class Labeller:
         self.fy = full.shape[0] / PROC_H
         self.clicks: list[float | None] = []  # one per row, near to far (None = skipped)
         self.mouse = (0, 0)
+        self.confirmed = False
 
     @property
     def done(self) -> bool:
@@ -78,8 +92,13 @@ class Labeller:
 
     def on_mouse(self, event, x, y, *_):
         self.mouse = (x, y)
-        if event == cv2.EVENT_LBUTTONDOWN and not self.done:
-            self.clicks.append(round((x - MARGIN) / SCALE, 1))
+        if event == cv2.EVENT_LBUTTONDOWN:
+            if self.done:
+                self.confirmed = True
+            else:
+                self.clicks.append(round((x - MARGIN) / SCALE, 1))
+        elif event == cv2.EVENT_RBUTTONDOWN:
+            self.skip_row()
 
     def skip_row(self):
         if not self.done:
@@ -101,9 +120,10 @@ class Labeller:
                 cv2.line(img, (xd, yd - 16), (xd, yd + 16), (0, 0, 255), 2)
                 cv2.circle(img, (xd, yd), 5, (0, 255, 255), -1)
         if not self.done:
-            msg = f"row {cur + 1}/{len(ROWS)} (y={ROWS[cur]}): click the dashed centre line"
+            msg = (f"row {cur + 1}/{len(ROWS)}: click the centre line (in a gap: where it would be;"
+                   f" right-click = skip)")
         else:
-            msg = "all rows done: SPACE to save, u to undo"
+            msg = "all rows done: click (or SPACE) to save and go on, u to undo"
         head = f"{self.meta['file']}  [{self.meta['split']}, {self.meta['category']}]"
         for k, t in enumerate((head, msg)):
             org = (MARGIN + 10, 30 + 30 * k)
@@ -149,25 +169,27 @@ def main() -> None:
             continue
         lab = Labeller(full, meta)
         cv2.setMouseCallback(WIN, lab.on_mouse)
-        print(f"[{n}/{len(todo)}] {meta['file']}")
+        print(f"[{n}/{len(todo)}] {meta['file']}", flush=True)
         while True:
             cv2.imshow(WIN, lab.render())
-            key = cv2.waitKey(20) & 0xFF
-            if key == ord("q"):
+            key = KEYS.get(cv2.waitKeyEx(20), "")
+            if lab.confirmed:
+                key = "next"
+            if key == "quit":
                 save_labels(labels)
                 print(f"saved {len(labels['frames'])} frames to {LABELS}")
                 cv2.destroyAllWindows()
                 return
-            if key == ord("x"):
+            if key == "skip":
                 lab.skip_row()
-            elif key == ord("u") and lab.clicks:
+            elif key == "undo" and lab.clicks:
                 lab.clicks.pop()
-            elif key == ord("r"):
+            elif key == "restart":
                 lab.clicks.clear()
-            elif key == ord("b"):
+            elif key == "bad":
                 labels["frames"][meta["file"]] = {"split": meta["split"], "unusable": True, "rows": {}}
                 break
-            elif key == ord(" ") and lab.done:
+            elif key == "next" and lab.done:
                 labels["frames"][meta["file"]] = {"split": meta["split"], "unusable": False,
                                                   "rows": lab.result()}
                 break
