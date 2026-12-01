@@ -669,11 +669,11 @@ def check_classes_tested(docs: dict[str, Doc], f: Findings):
 
 
 def check_race_recordings(repo: Path, f: Findings):
-    """Verify Ex4 To Do #9 race telemetry CSV format if any CSV files exist under races/."""
+    """Verify Ex4 To Do #9 race telemetry CSV format of every races/**/telemetry.csv (debug.csv etc. are free-form)."""
     races_dir = repo / "races"
     if not races_dir.exists():
         return
-    for csv_path in sorted(races_dir.rglob("*.csv")):
+    for csv_path in sorted(races_dir.rglob("telemetry.csv")):
         rel = csv_path.relative_to(repo).as_posix()
         try:
             with csv_path.open("r", encoding="utf-8", newline="") as fp:
