@@ -1,13 +1,16 @@
 """Analyse the sample FPV video and produce calibration data for the lane detector.
 
 Usage:
-    python -m app.vision.inspect_video [--video data/raw/sample_fpv.mp4]
+    python -m app.vision.inspect_video [--videos a.mp4 b.mp4] [--holdout STEM ...]
+
+By default every data/raw/*.mp4 is analysed. Hold-out videos are measured and
+get frames extracted (for the S4 ground-truth test) but do not feed real.yaml.
 
 Outputs:
-    data/frames/frame_NNNN.png + data/frames/index.csv   representative frames (gitignored)
-    docs/assets/video/*.png                              annotated frames (people blurred)
-    docs/assets/video_stats.json                         every measured number
-    app/vision/config/real.yaml                          initial detector config
+    data/frames/<video>_NNNN.png + data/frames/index.csv  representative frames (PNGs gitignored)
+    docs/assets/video/*.jpg                               annotated frames (people blurred)
+    docs/assets/video_stats.json                          per-video and pooled numbers
+    app/vision/config/real.yaml                           initial detector config (calibration videos)
 
 All image geometry is measured on a frame resized to PROC_W x PROC_H and reported
 as fractions of width/height, so it holds for any capture resolution.
@@ -186,7 +189,8 @@ def classify(stats: list[FrameStat], vp_x: float) -> None:
 
 
 def pick_frames(stats: list[FrameStat], total: int = 40, min_gap: int = 8) -> list[FrameStat]:
-    quota = {"straight": 12, "turn": 12, "glare": 6, "blur": 6}
+    shares = {"straight": 0.3, "turn": 0.3, "glare": 0.15, "blur": 0.15}
+    quota = {cat: max(1, round(total * f)) for cat, f in shares.items()}
     chosen: list[FrameStat] = []
 
     def far(s):
@@ -227,7 +231,22 @@ def annotate(small, st: FrameStat, segs, vp_med, mat_top_med) -> np.ndarray:
     return img
 
 
-def run(video: Path, frames_dir: Path, assets_dir: Path, config_path: Path) -> dict:
+COLOR_CLASSES = ("white", "asphalt", "red", "yellow")
+ROWS = list(range(PROC_H // 2, PROC_H, 10))
+DEFAULT_HOLDOUT = ("2026110811270800",)
+
+
+@dataclass
+class VideoScan:
+    path: Path
+    meta: dict
+    stats: list[FrameStat]
+    hsv_px: dict[str, list]
+    lab_px: dict[str, list]
+
+
+def scan_video(video: Path) -> VideoScan:
+    """One pass over every frame: per-frame stats plus colour samples."""
     cap = cv2.VideoCapture(str(video))
     if not cap.isOpened():
         raise SystemExit(f"cannot open {video}")
@@ -240,18 +259,16 @@ def run(video: Path, frames_dir: Path, assets_dir: Path, config_path: Path) -> d
         "frame_count_header": int(cap.get(cv2.CAP_PROP_FRAME_COUNT)),
         "codec": "".join(chr((fourcc >> 8 * i) & 0xFF) for i in range(4)),
     }
-    rows = list(range(PROC_H // 2, PROC_H, 10))
     stats: list[FrameStat] = []
-    color_px = {k: [] for k in ("white", "asphalt", "red", "yellow")}
-    lab_px = {k: [] for k in color_px}
-    prev_gray, dup = None, 0
-    idx = 0
+    hsv_px = {k: [] for k in COLOR_CLASSES}
+    lab_px = {k: [] for k in COLOR_CLASSES}
+    prev_gray, dup, idx = None, 0, 0
     while True:
         t_ms = cap.get(cv2.CAP_PROP_POS_MSEC)
         ok, frame = cap.read()
         if not ok:
             break
-        st, small, hsv, masks, below, _ = analyse_frame(idx, t_ms, frame, rows)
+        st, small, hsv, masks, below, _ = analyse_frame(idx, t_ms, frame, ROWS)
         stats.append(st)
         g = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
         if prev_gray is not None and cv2.absdiff(g, prev_gray).mean() < 0.5:
@@ -259,33 +276,37 @@ def run(video: Path, frames_dir: Path, assets_dir: Path, config_path: Path) -> d
         prev_gray = g
         if idx % 5 == 0:  # colour samples from every 5th frame
             lab = cv2.cvtColor(small, cv2.COLOR_BGR2LAB)
-            for k in color_px:
+            for k in COLOR_CLASSES:
                 sel = (masks[k] > 0) & below
-                color_px[k].append(hsv[sel][::7])
+                hsv_px[k].append(hsv[sel][::7])
                 lab_px[k].append(lab[sel][::7])
         idx += 1
     cap.release()
 
     ts = np.array([s.t_ms for s in stats])
     dts = np.diff(ts)
+    duration = float(ts[-1] + np.median(dts)) / 1000
     meta.update(
         frames_decoded=len(stats),
-        duration_s=round(float(ts[-1] + np.median(dts)) / 1000, 2),
+        duration_s=round(duration, 2),
         fps_from_timestamps=round(1000 / float(np.median(dts)), 3),
-        fps_mean=round(len(stats) / (float(ts[-1] + np.median(dts)) / 1000), 3),
+        fps_mean=round(len(stats) / duration, 3),
         dt_ms_p50_p95=[round(float(v), 2) for v in np.percentile(dts, (50, 95))],
         dt_ms_min_max=[round(float(dts.min()), 2), round(float(dts.max()), 2)],
         duplicate_frames=dup,
     )
+    return VideoScan(video, meta, stats, hsv_px, lab_px)
 
+
+def geometry(stats: list[FrameStat], classify_frames: bool) -> tuple[dict, np.ndarray, float]:
     vps = np.array([s.vp for s in stats if s.vp is not None])
     vp_med = np.median(vps, axis=0)
     # Keep VPs close to the median (straights); a turn shifts the VP sideways.
     straight_vps = vps[np.abs(vps[:, 0] - vp_med[0]) < 0.08 * PROC_W]
     vp_straight = np.median(straight_vps, axis=0)
-    classify(stats, vp_straight[0])
+    if classify_frames:
+        classify(stats, vp_straight[0])
     mat_tops = np.array([s.mat_top for s in stats])
-    mat_top_med = float(np.median(mat_tops))
 
     # Lane width on flat ground: w(y) = k * (y - y_vp). For every centre gap on a
     # straight frame, ratio = gap / (y - y_vp). The ratio histogram has a peak for
@@ -300,51 +321,19 @@ def run(video: Path, frames_dir: Path, assets_dir: Path, config_path: Path) -> d
     in_peak = [(y, r) for y, r in ratios if 0.6 * peak <= r <= 1.5 * peak]
     k = float(np.median([r for _, r in in_peak]))
     width_rows = {}
-    for y in rows:
+    for y in ROWS:
         vals = [r * (y - vp_y) for yy, r in in_peak if yy == y]
         if len(vals) >= 10:
             width_rows[y] = {"measured_px": round(float(np.median(vals)), 1),
                              "model_px": round(k * (y - vp_y), 1), "n": len(vals)}
     road_share = float(np.mean((r_all > 1.6 * peak) & (r_all < 2.4 * peak)))
-
-    def colour_summary(store):
-        out = {}
-        for name, chunks in store.items():
-            px = np.concatenate(chunks) if chunks else np.empty((0, 3))
-            out[name] = {
-                "n_samples": int(len(px)),
-                **{ch: pct(px[:, i]) for i, ch in enumerate(("c0", "c1", "c2"))},
-            }
-        return out
-
-    hsv_sum = colour_summary(color_px)
-    lab_sum = colour_summary(lab_px)
-    for d, names in ((hsv_sum, ("H", "S", "V")), (lab_sum, ("L", "a", "b"))):
-        for v in d.values():
-            for old, new in zip(("c0", "c1", "c2"), names):
-                v[new] = v.pop(old)
-
-    n = len(stats)
-    cats = {c: sum(s.category == c for s in stats) for c in ("straight", "turn", "glare", "blur", "other")}
-    visibility = {
-        "white_line_left_of_centre": round(sum(s.left_line for s in stats) / n, 3),
-        "white_line_right_of_centre": round(sum(s.right_line for s in stats) / n, 3),
-        "both_sides": round(sum(s.left_line and s.right_line for s in stats) / n, 3),
-        "neither_side": round(sum(not s.left_line and not s.right_line for s in stats) / n, 3),
-        "red_curb_over_1pct": round(sum(s.red > 0.01 for s in stats) / n, 3),
-        "yellow_over_1pct": round(sum(s.yellow > 0.01 for s in stats) / n, 3),
-        "vanishing_point_found": round(len(vps) / n, 3),
-    }
-    quality = {
-        "blur_laplacian_var": pct([s.blur for s in stats], (5, 10, 50, 95)),
-        "glare_fraction_V250": [round(float(v), 4) for v in np.percentile([s.glare for s in stats], (50, 90, 99))],
-        "brightness_below_mat_top": pct([s.brightness for s in stats]),
-    }
-    geometry = {
+    g = {
         "proc_size": [PROC_W, PROC_H],
         "mat_top_row_frac_p5_p50_p95": [round(float(v) / PROC_H, 3) for v in np.percentile(mat_tops, (5, 50, 95))],
+        "vanishing_point_found": round(len(vps) / len(stats), 3),
         "vanishing_point_frac_all": [round(float(vp_med[0]) / PROC_W, 3), round(float(vp_med[1]) / PROC_H, 3)],
-        "vanishing_point_frac_straight": [round(float(vp_straight[0]) / PROC_W, 3), round(float(vp_straight[1]) / PROC_H, 3)],
+        "vanishing_point_frac_straight": [round(float(vp_straight[0]) / PROC_W, 3),
+                                          round(float(vp_straight[1]) / PROC_H, 3)],
         "vanishing_point_straight_spread_px": [round(float(v), 1) for v in straight_vps.std(axis=0)],
         "n_vp_straight": int(len(straight_vps)),
         "lane_width_per_row": {int(y): v for y, v in width_rows.items()},
@@ -353,42 +342,114 @@ def run(video: Path, frames_dir: Path, assets_dir: Path, config_path: Path) -> d
                              "share_two_lane_gaps": round(road_share, 3),
                              "bottom_row_width_frac_of_W": round(k * (PROC_H - vp_y) / PROC_W, 3)},
     }
+    return g, vp_straight, float(np.median(mat_tops))
 
-    # Frames: full PNGs for labelling, annotated + privacy-blurred PNGs for docs.
-    frames_dir.mkdir(parents=True, exist_ok=True)
-    (assets_dir / "video").mkdir(parents=True, exist_ok=True)
-    for old in [*frames_dir.glob("frame_*.png"), *(assets_dir / "video").glob("*.png")]:
-        old.unlink()
-    picks = pick_frames(stats)
-    cap = cv2.VideoCapture(str(video))
-    raw_frames = {}
+
+def colour_summary(store: dict[str, list], names: tuple[str, str, str]) -> dict:
+    out = {}
+    for cls, chunks in store.items():
+        px = np.concatenate(chunks) if chunks else np.empty((0, 3))
+        out[cls] = {"n_samples": int(len(px)), **{ch: pct(px[:, i]) for i, ch in enumerate(names)}}
+    return out
+
+
+def summarise(stats, hsv_px, lab_px, classify_frames: bool):
+    geo, vp_straight, mat_top_med = geometry(stats, classify_frames)
+    n = len(stats)
+    share = lambda cond: round(sum(1 for s in stats if cond(s)) / n, 3)  # noqa: E731
+    summary = {
+        "categories": {c: sum(s.category == c for s in stats)
+                       for c in ("straight", "turn", "glare", "blur", "other")},
+        "visibility": {
+            "white_line_left_of_centre": share(lambda s: s.left_line),
+            "white_line_right_of_centre": share(lambda s: s.right_line),
+            "both_sides": share(lambda s: s.left_line and s.right_line),
+            "neither_side": share(lambda s: not s.left_line and not s.right_line),
+            "red_curb_over_1pct": share(lambda s: s.red > 0.01),
+            "yellow_over_1pct": share(lambda s: s.yellow > 0.01),
+        },
+        "quality": {
+            "blur_laplacian_var_p5_p10_p50_p95": pct([s.blur for s in stats], (5, 10, 50, 95)),
+            "glare_fraction_V250_p50_p90_p99": [round(float(v), 4) for v in
+                                                np.percentile([s.glare for s in stats], (50, 90, 99))],
+            "brightness_below_mat_top": pct([s.brightness for s in stats]),
+        },
+        "geometry": geo,
+        "colour_hsv": colour_summary(hsv_px, ("H", "S", "V")),
+        "colour_lab": colour_summary(lab_px, ("L", "a", "b")),
+    }
+    return summary, vp_straight, mat_top_med
+
+
+def save_frames(scan: VideoScan, picks, vp, mat_top_med, frames_dir: Path, assets_dir: Path,
+                writer, split: str) -> list[str]:
+    """Full-resolution PNGs for labelling; one annotated, privacy-blurred JPG per category for docs."""
+    cap = cv2.VideoCapture(str(scan.path))
+    stem, names, shown = scan.path.stem, [], set()
     for s in picks:
         cap.set(cv2.CAP_PROP_POS_FRAMES, s.idx)
-        raw_frames[s.idx] = cap.read()[1]
+        ok, frame = cap.read()
+        if not ok:
+            continue
+        name = f"{stem}_{s.idx:04d}.png"
+        cv2.imwrite(str(frames_dir / name), frame)
+        names.append(name)
+        writer.writerow([name, scan.path.name, split, s.idx, round(s.t_ms, 1), s.category,
+                         round(s.blur, 1), round(s.glare, 4), round(s.mat_top / PROC_H, 3)])
+        if s.category not in shown and s.category != "other":
+            shown.add(s.category)
+            st, small, *_, segs = analyse_frame(s.idx, s.t_ms, frame, ROWS)
+            st.category = s.category
+            cv2.imwrite(str(assets_dir / "video" / f"{stem}_{s.category}_{s.idx:04d}.jpg"),
+                        annotate(small, st, segs, vp, mat_top_med), [cv2.IMWRITE_JPEG_QUALITY, 85])
     cap.release()
+    return names
+
+
+def merge(scans: list[VideoScan], attr: str) -> dict[str, list]:
+    return {k: [c for sc in scans for c in getattr(sc, attr)[k]] for k in COLOR_CLASSES}
+
+
+def run(videos: list[Path], holdout: set[str], frames_dir: Path, assets_dir: Path,
+        config_path: Path, frames_per_video: int) -> dict:
+    frames_dir.mkdir(parents=True, exist_ok=True)
+    (assets_dir / "video").mkdir(parents=True, exist_ok=True)
+    for old in [*frames_dir.glob("*.png"), *(assets_dir / "video").glob("*.*")]:
+        old.unlink()
+
+    scans = [scan_video(v) for v in videos]
+    per_video, frames = {}, []
     with open(frames_dir / "index.csv", "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["file", "frame", "t_ms", "category", "blur", "glare", "mat_top_frac"])
-        for s in picks:
-            name = f"frame_{s.idx:04d}.png"
-            cv2.imwrite(str(frames_dir / name), raw_frames[s.idx])
-            w.writerow([name, s.idx, round(s.t_ms, 1), s.category, round(s.blur, 1),
-                        round(s.glare, 4), round(s.mat_top / PROC_H, 3)])
-    shown = set()
-    for s in picks:
-        if s.category in shown:
-            continue
-        shown.add(s.category)
-        st, small, *_, segs = analyse_frame(s.idx, s.t_ms, raw_frames[s.idx], rows)
-        st.category = s.category
-        cv2.imwrite(str(assets_dir / "video" / f"{s.category}_{s.idx:04d}.png"),
-                    annotate(small, st, segs, vp_straight, mat_top_med))
+        w.writerow(["file", "video", "split", "frame", "t_ms", "category", "blur", "glare", "mat_top_frac"])
+        for sc in scans:
+            split = "holdout" if sc.path.stem in holdout else "calibration"
+            summary, vp, mat_top_med = summarise(sc.stats, sc.hsv_px, sc.lab_px, classify_frames=True)
+            per_video[sc.path.stem] = {"split": split, "meta": sc.meta, **summary}
+            picks = pick_frames(sc.stats, total=frames_per_video)
+            frames += save_frames(sc, picks, vp, mat_top_med, frames_dir, assets_dir, w, split)
 
-    result = {"meta": meta, "categories": cats, "visibility": visibility, "quality": quality,
-              "geometry": geometry, "colour_hsv": hsv_sum, "colour_lab": lab_sum,
-              "frames_saved": [f"frame_{s.idx:04d}.png" for s in picks]}
+    calib = [sc for sc in scans if sc.path.stem not in holdout]
+    if not calib:
+        raise SystemExit("every video is in the hold-out set; nothing to calibrate on")
+    pooled, *_ = summarise([s for sc in calib for s in sc.stats], merge(calib, "hsv_px"),
+                           merge(calib, "lab_px"), classify_frames=False)
+    pooled["meta"] = {
+        "videos": [sc.path.name for sc in calib],
+        "width": calib[0].meta["width"], "height": calib[0].meta["height"],
+        "frames": sum(sc.meta["frames_decoded"] for sc in calib),
+        "fps_mean": round(sum(sc.meta["frames_decoded"] for sc in calib)
+                          / sum(sc.meta["duration_s"] for sc in calib), 3),
+    }
+    result = {
+        "calibration_videos": [sc.path.name for sc in calib],
+        "holdout_videos": [sc.path.name for sc in scans if sc.path.stem in holdout],
+        "pooled_calibration": pooled,
+        "per_video": per_video,
+        "frames_saved": frames,
+    }
     (assets_dir / "video_stats.json").write_text(json.dumps(result, indent=2))
-    write_config(config_path, result)
+    write_config(config_path, pooled)
     return result
 
 
@@ -398,11 +459,10 @@ def hsv_range(summary: dict, pad: int = 5) -> dict:
     return {"lo": lo, "hi": hi}
 
 
-def write_config(path: Path, r: dict) -> None:
-    g, c = r["geometry"], r["colour_hsv"]
+def write_config(path: Path, pooled: dict) -> None:
+    g, c, m = pooled["geometry"], pooled["colour_hsv"], pooled["meta"]
     cfg = {
-        "source": {"video": r["meta"]["file"], "width": r["meta"]["width"], "height": r["meta"]["height"],
-                   "fps_mean": r["meta"]["fps_mean"],
+        "source": {"videos": m["videos"], "width": m["width"], "height": m["height"], "fps_mean": m["fps_mean"],
                    "note": "variable frame rate: use per-frame timestamps, not 1/fps"},
         "proc": {"width": PROC_W, "height": PROC_H},
         "roi": {"top_frac": g["mat_top_row_frac_p5_p50_p95"][0], "bottom_frac": 1.0,
@@ -413,27 +473,34 @@ def write_config(path: Path, r: dict) -> None:
                        "note": "width_px(y) = k * (y - vanishing_point.y) at proc size, one lane, straights"},
         "colors_hsv": {
             "white": {"lo": [0, 0, max(c["white"]["V"][0] - 5, 0)], "hi": [179, c["white"]["S"][2] + 5, 255]},
-            "red": {"ranges": SEED["red"]},
+            "red": {"ranges": [{"lo": list(lo), "hi": list(hi)} for lo, hi in SEED["red"]]},
             "yellow": hsv_range(c["yellow"]),
             "asphalt": hsv_range(c["asphalt"]),
         },
     }
-    cfg["colors_hsv"]["red"] = {"ranges": [{"lo": list(lo), "hi": list(hi)} for lo, hi in SEED["red"]]}
     path.parent.mkdir(parents=True, exist_ok=True)
-    header = "# Generated by app/vision/inspect_video.py (S1). Initial values; S4 tunes them.\n"
+    header = ("# Generated by app/vision/inspect_video.py (S1) from the calibration videos only.\n"
+              "# Initial values; S4 tunes them.\n")
     path.write_text(header + yaml.safe_dump(cfg, sort_keys=False))
 
 
 def main() -> None:
     root = Path(__file__).resolve().parents[2]
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--video", type=Path, default=root / "data/raw/sample_fpv.mp4")
+    ap.add_argument("--videos", type=Path, nargs="*", help="default: every data/raw/*.mp4")
+    ap.add_argument("--holdout", nargs="*", default=list(DEFAULT_HOLDOUT),
+                    help="video file stems kept out of real.yaml (frames are still extracted)")
+    ap.add_argument("--frames-per-video", type=int, default=15)
     ap.add_argument("--frames", type=Path, default=root / "data/frames")
     ap.add_argument("--assets", type=Path, default=root / "docs/assets")
     ap.add_argument("--config", type=Path, default=root / "app/vision/config/real.yaml")
     a = ap.parse_args()
-    r = run(a.video, a.frames, a.assets, a.config)
-    print(json.dumps({k: r[k] for k in ("meta", "categories", "visibility", "geometry")}, indent=2))
+    videos = a.videos or sorted((root / "data/raw").glob("*.mp4"))
+    r = run(videos, set(a.holdout), a.frames, a.assets, a.config, a.frames_per_video)
+    brief = {name: {"split": v["split"], "fps_mean": v["meta"]["fps_mean"], "dt_ms_min_max": v["meta"]["dt_ms_min_max"],
+                    "vp": v["geometry"]["vanishing_point_frac_straight"], "k": v["geometry"]["lane_width_model"]["k"],
+                    "visibility": v["visibility"]} for name, v in r["per_video"].items()}
+    print(json.dumps({"per_video": brief, "pooled_geometry": r["pooled_calibration"]["geometry"]}, indent=2))
 
 
 if __name__ == "__main__":
