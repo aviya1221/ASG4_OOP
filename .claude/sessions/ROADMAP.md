@@ -66,62 +66,12 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 - **Done:** `test_detector_gt` without xfail; ≤15 ms.
 - **Handoff:**
 
-### S5: PD + overlay + recorder → Gate 2a ⬜ (needs S4)
+### S5: PD + overlay + recorder → Gate 2a ✅ (needs S4)
 - **Goal:** `pd_image.py`, `overlay.py`, `recorder.py`, `run_video.py`, controller and CSV tests.
 - **Read:** PLAN stage 3a, the `detector` interface from S4.
 - **Done:** `overlay.mp4` + a valid `telemetry.csv` from the sample video; pytest green. **Gate 2a passed.**
-- **Handoff:**
-
-### S6: Sim core + bypass + benchmark ⬜ (needs S5; can run before S7)
-- **Goal:** `track_gen.py` (including obstacles), `vehicle.py`, `car.yaml`, `bypass.py`, `benchmark.py`.
-- **Read:** PLAN stage 4 and §4 (BenchmarkResult), `debug.csv` from S5 (for the noise model).
-- **Done:** PD drives in bypass mode at ≥100× real time; JSON results.
-- **Handoff:**
-
-### S7: CameraModel + BEV + Pure Pursuit ⬜ (needs S4)
-- **Goal:** `camera_model.py`, BEV inside the detector, `pure_pursuit.py`, `selector.py`.
-- **Read:** PLAN stage 3b, the S1 Handoff (vanishing point), the S4 detector.
-- **Done:** the ground-truth test passes through the BEV path too; sanity check (parallel lines on straights).
-- **Handoff:**
-
-### S8: Full render sim → Gate 2b ⬜ (needs S6 + S7)
-- **Goal:** `render.py`, `sim_car.py`, 100ms of injected latency, sim races in `races/sim_*`, a donkeycar spike (half a day).
-- **Read:** PLAN stage 4, `camera_model.py`, `benchmark.py`.
-- **Done:** 0 lane exits on 3 tracks + hold-out; bypass-vs-full gap ≤15%. **Gate 2b passed.**
-- **Handoff:**
-
-### S9: Optuna ⬜ (needs S8)
-- **Goal:** `tune.py`, `tuned.yaml`, a hold-out report.
-- **Read:** PLAN §1 rows 4 and 9, §4 ControllerConfig, `benchmark.py`.
-- **Done:** a measurable improvement in p10 on hold-out compared with the default config.
-- **Handoff:**
-
-### S10: Docs: 05 + 06 + 07 ⬜ (after S8; can be split into 3 sessions)
-- **Goal:** ADR-1..8, SDD/EDD, training & benchmark — written from the code that exists.
-- **Read:** the three files, PLAN §3, the Handoffs from S4–S9.
-- **Done:** `check_docs.py` = 0 errors.
-- **Handoff:**
-
-### S11: Web app ⬜ (needs S5; independent of S6–S10)
-- **Goal:** `app/web/` FastAPI + MJPEG + WebSocket + Start / Kill / Record.
-- **Read:** PLAN stage 5, `CarInterface`, `recorder.py`.
-- **Done:** from the phone: manual driving in the sim, starting a race, recording a bundle.
-- **Handoff:**
-
-### S12: STP/STD + tests ⬜ (after S10)
-- **Goal:** `docs/08-STP-STD.md` + filling coverage gaps in `app/tests/`.
-- **Read:** `docs/08`, `docs/03`, the test list.
-- **Done:** every TC is traced to a REQ/UC; pytest green.
-- **Handoff:**
-
----
-
-## Track B: after the car arrives
-- **S13** System ID + `RealCar` + capture thread (6a, 6b)
-- **S14** Sim calibration + retuning + latency compensation (6c, 6d)
-- **S15** Speed-up on the real track + recorded races (6e)
-- **S16** Lap memory — stretch, go/no-go (6f)
-- **S17** Docs 10 + 11
-
-## Recommended order
-S0 → S1 → S4 → S5 (Gate 2a) → S4b → S6 → S7 → S8 (Gate 2b) → S9. Documentation sessions (S2, S3, S10, S12) and S11 go in between, whenever you want a lighter session.
+- **Handoff:** **Gate 2a passed:** `python -m app.run_video data/raw/sample_fpv.mp4 --out races/gate2a_sample_fpv` → 712/712 rows, `check_docs` 0 errors, pytest 42 + 2 xfail (S4b). `app.run_video.Pipeline.step(frame, t)` (detector with filter prior → filter → PD) is the loop S6/S11/S13 reuse.
+  `PDImageController`: u = kp·e_near + kd·ė + kf·e_far (far-row offset in lane widths = feedforward); speed = v_min + (v_max−v_min)/(1+k_curv·|κ|+k_bend·|e_far−e_near|+k_err·|e|) × confidence governor; None → (50, 0). Gains are **untuned** (kp 0.5, kf 0.3); with the road-centre target the human-driven video sits ~1 lane off, so wheel saturates 5% of frames. S6/S9 tune them.
+  Recorder: `time` = per-frame VFR time from the first frame; `original.mp4` = byte copy of the source; `overlay.mp4` is CFR at nominal fps (small drift vs the VFR source). `debug.csv` has stage ms, errors, κ, confidence, tier (S6 noise model). Race `.mp4`s are gitignored (people in frame, 60 MB) → Drive. `check_docs` now checks only `telemetry.csv`.
+  Timing: pipeline p50 ~10 ms, p95 15–18 ms (no overlay); 1080p overlay encoding in the same thread raises it to 14/20 ms, so a live loop should encode in another thread (S11/S13).
+  Still open: p95 >15 ms on some frames; gains; no `CarInterface` yet (run_video reads the file with cv2 directly).

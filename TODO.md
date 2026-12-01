@@ -19,7 +19,7 @@ Track progress across the 11 assignment steps. Tick each checkbox in the **same 
 
 ## Steps 5 & 6: Control Loop Framework, Video Overlay & Smartphone Web App
 - [ ] Complete Part A (SDD) and Part B (EDD) in `docs/06-control-and-overlay-design.md` (Component, Deployment, Class, Sequence, and State Machine diagrams)
-- [ ] Implement real-time lane center detection and yellow centerline + Wheel % / Speed % HUD overlay in `app/vision/` (Preliminary Gate 2a)
+- [x] Implement real-time lane center detection and yellow centerline + Wheel % / Speed % HUD overlay in `app/vision/` (Preliminary Gate 2a)
 - [ ] Implement autonomous real-time control loop (`wheel` %, forward-only `speed` %, no reverse) in `app/control/`
 - [ ] Implement KISS smartphone web application in `app/web/` supporting both manual smartphone driving/play, autonomous 1-minute race control, live FPV overlay viewing, and full race recording
 
@@ -33,7 +33,7 @@ Track progress across the 11 assignment steps. Tick each checkbox in the **same 
 - [ ] Implement automated unit and integration tests under `app/tests/`
 
 ## Step 9: Perform & Record Races (Original Video, Overlay Video, CSV)
-- [ ] Implement synchronized frame-rate recorder in `app/telemetry/` producing `original.mp4`, `overlay.mp4`, and `telemetry.csv` (`<time, frame, wheel, speed>`)
+- [x] Implement synchronized frame-rate recorder in `app/telemetry/` producing `original.mp4`, `overlay.mp4`, and `telemetry.csv` (`<time, frame, wheel, speed>`)
 - [ ] Execute and record simulation and physical RC car races under `races/<race_id>/` and index them in `races/README.md`
 
 ## Step 10: Live Class Demo
