@@ -23,11 +23,11 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 
 ## Track A: before the car (Gate)
 
-### S0: Setup ⬜ (small)
+### S0: Setup ✅ (small)
 - **Goal:** `.gitignore` (`/*.mp4`, `data/raw/`), `.venv`, `requirements.txt`, move the video to `data/raw/sample_fpv.mp4`, a draft email to the lecturer (questions in PLAN §6).
 - **Read:** `.gitignore`, PLAN §2 stage 0, PLAN §6.
 - **Done:** `pip install -r requirements.txt` passes; `git status` shows no mp4.
-- **Handoff:**
+- **Handoff:** Video is at `data/raw/sample_fpv.mp4` (gitignored, never committed; `races/` is not ignored). `.venv` uses Python 3.12.10; `requirements.txt` is pinned (opencv-python 5.1.0.95, numpy 2.5.5, optuna 5.1.0, pytest 9.2.0, fastapi 0.165.0, uvicorn 0.55.0). The email draft is in `.claude/sessions/lecturer_email_draft.md` and has **not been sent**; the team questions (8, 9) were dropped because this is a solo project. Still open: send the email and share the video via Drive.
 
 ### S1: Video analysis ⬜ (needs S0)
 - **Goal:** `app/vision/inspect_video.py`, `docs/assets/video_report.md`, 30–50 frames in `data/frames/`, an initial `app/vision/config/real.yaml`.
