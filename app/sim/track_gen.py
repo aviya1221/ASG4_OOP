@@ -1,0 +1,270 @@
+"""Procedural tracks: a two-lane road with a dashed centre line and red curbs.
+
+World frame: metres, x right, y up, heading psi counter-clockwise from +x.
+A track is a closed centre line (the dashed middle line, which is the target)
+sampled every `ds` metres. The road is two lanes wide: the edge lines sit one
+lane width `lane_w` on each side of the centre line.
+
+Lateral offsets use the image convention of `LaneState`: + = to the right of
+the direction of travel.
+
+Fixed tracks are built from straight/arc segments. Each one is a "half" whose
+net turn is 180 degrees, repeated twice: the second half is the first one
+rotated by 180 degrees, so the loop closes exactly. The hold-out and the
+random training tracks are smooth closed curves r(theta) in polar form.
+
+Obstacles are flat (the car does not collide with them; avoidance is out of
+scope). `occluder` hides the lines under it; `decoy` has a line-like colour and
+pulls the detected line towards itself (plan-review-notes §3).
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import numpy as np
+
+DS = 0.01  # m between centre-line samples
+PAD = 256  # samples of wrap-around padding, so windows near the start are plain slices
+
+
+@dataclass(frozen=True)
+class Seg:
+    length: float = 0.0       # straight length (m); ignored for arcs
+    radius: float = 0.0       # arc radius (m); 0 = straight
+    angle_deg: float = 0.0    # arc turn, + = left (counter-clockwise)
+
+
+@dataclass(frozen=True)
+class Obstacle:
+    s: float                  # start, metres along the centre line
+    lat: float                # centre of the obstacle, m, + = right of the centre line
+    length: float             # along the track (m)
+    width: float              # across the track (m)
+    kind: str                 # "occluder" | "decoy"
+
+
+@dataclass
+class Track:
+    id: str
+    lane_w: float             # one lane, centre line to edge line (m)
+    xy: np.ndarray            # (N, 2) centre line
+    psi: np.ndarray           # (N,) heading (rad)
+    kappa: np.ndarray         # (N,) signed curvature, + = left
+    obstacles: tuple[Obstacle, ...] = ()
+    holdout: bool = False
+    s: np.ndarray = field(init=False)
+    length: float = field(init=False)
+    right: np.ndarray = field(init=False)      # (N, 2) unit vector to the right
+    left_edge: np.ndarray = field(init=False)
+    right_edge: np.ndarray = field(init=False)
+
+    def __post_init__(self):
+        n = len(self.xy)
+        self.s = np.arange(n) * DS
+        self.length = n * DS
+        self.right = np.stack([np.sin(self.psi), -np.cos(self.psi)], axis=1)
+        self.left_edge = self.xy - self.lane_w * self.right
+        self.right_edge = self.xy + self.lane_w * self.right
+        wrap = lambda a: np.concatenate([a[-PAD:], a, a[:PAD]])
+        self.lines_pad = wrap(np.stack([self.left_edge, self.xy, self.right_edge], 1))  # (N+2P, 3, 2)
+
+    @property
+    def n(self) -> int:
+        return len(self.xy)
+
+    def pose_at(self, s: float) -> tuple[float, float, float]:
+        i = int(round(s / DS)) % self.n
+        return float(self.xy[i, 0]), float(self.xy[i, 1]), float(self.psi[i])
+
+    def project(self, p: np.ndarray, hint: int | None = None, window: int = 60) -> tuple[int, float, float]:
+        """Nearest centre-line sample to point p -> (index, s, lateral m, + = right)."""
+        p = np.asarray(p, float)
+        if hint is None:
+            d = self.xy - p
+            j = int(np.argmin(d[:, 0] * d[:, 0] + d[:, 1] * d[:, 1]))
+        else:
+            w = min(window, PAD)
+            d = self.lines_pad[hint + PAD - w: hint + PAD + w + 1, 1] - p
+            j = (hint - w + int(np.argmin(d[:, 0] * d[:, 0] + d[:, 1] * d[:, 1]))) % self.n
+        rx, ry = p[0] - self.xy[j, 0], p[1] - self.xy[j, 1]
+        r = self.right[j]
+        along = -rx * r[1] + ry * r[0]          # forward unit = (-r_y, r_x)
+        return j, (self.s[j] + along) % self.length, float(rx * r[0] + ry * r[1])
+
+    def lateral_many(self, pts: np.ndarray, hint: int, window: int = 40) -> np.ndarray:
+        """Lateral offsets (m, + = right) of several points near sample `hint`, in one pass."""
+        w = min(window, PAD)
+        d = self.lines_pad[hint + PAD - w: hint + PAD + w + 1, 1][None, :, :] - pts[:, None, :]
+        j = (hint - w + np.argmin((d * d).sum(-1), axis=1)) % self.n
+        rel = pts - self.xy[j]
+        return (rel * self.right[j]).sum(-1)
+
+    def min_self_clearance(self) -> float:
+        """Smallest distance between centre-line samples that are more than 4 lane widths
+        apart along the track. Must exceed the road width (2 lane_w) or the road overlaps itself."""
+        step = 5
+        pts = self.xy[::step]
+        m = len(pts)
+        d = np.sqrt(((pts[:, None, :] - pts[None, :, :]) ** 2).sum(-1))
+        k = np.arange(m)
+        gap = np.abs(k[:, None] - k[None, :])
+        gap = np.minimum(gap, m - gap) * step * DS
+        # only compare points that are far apart along the track
+        mask = gap > 4.0 * self.lane_w
+        return float(d[mask].min()) if mask.any() else float("inf")
+
+
+# --- construction --------------------------------------------------------------------------
+
+def _integrate(segs: list[Seg]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    kap = []
+    for g in segs:
+        if g.radius > 0:
+            n = int(round(g.radius * np.radians(abs(g.angle_deg)) / DS))
+            # whole samples: curvature that gives the exact turn (radius moves by < DS)
+            kap.append(np.full(n, np.radians(g.angle_deg) / (n * DS)))
+        else:
+            kap.append(np.zeros(int(round(g.length / DS))))
+    k = np.concatenate(kap)
+    psi = np.concatenate([[0.0], np.cumsum(k * DS)])
+    # exact integration of a constant-curvature step
+    p0, p1 = psi[:-1], psi[1:]
+    small = np.abs(k) < 1e-12
+    ks = np.where(small, 1.0, k)
+    dx = np.where(small, DS * np.cos(p0), (np.sin(p1) - np.sin(p0)) / ks)
+    dy = np.where(small, DS * np.sin(p0), (np.cos(p0) - np.cos(p1)) / ks)
+    xy = np.concatenate([[[0.0, 0.0]], np.cumsum(np.stack([dx, dy], 1), 0)])[:-1]
+    return xy, psi[:-1], k
+
+
+def from_half(track_id: str, half: list[Seg], lane_w: float, **kw) -> Track:
+    """Closed track from a half with a net turn of 180 degrees, repeated twice."""
+    turn = sum(g.angle_deg for g in half if g.radius > 0)
+    if abs(turn - 180.0) > 1e-6:
+        raise ValueError(f"half must turn +180 degrees, got {turn}")
+    xy, psi, k = _integrate(half + half)
+    return Track(track_id, lane_w, xy, psi, k, **kw)
+
+
+def polar_track(track_id: str, seed: int, lane_w: float, r0: float = 2.2,
+                min_radius: float = 0.8, **kw) -> Track:
+    """Smooth closed curve r(theta) = r0 (1 + sum a_k cos(k theta + phi_k)), k = 2..4.
+
+    Amplitudes shrink until the tightest bend has radius >= min_radius."""
+    rng = np.random.default_rng(seed)
+    amps = rng.uniform(0.05, 0.22, 3)
+    phis = rng.uniform(0, 2 * np.pi, 3)
+    th = np.linspace(0, 2 * np.pi, 4000, endpoint=False)
+    for _ in range(30):
+        r = r0 * (1 + sum(a * np.cos((i + 2) * th + ph) for i, (a, ph) in enumerate(zip(amps, phis))))
+        xy = np.stack([r * np.cos(th), r * np.sin(th)], 1)
+        seg = np.diff(np.vstack([xy, xy[:1]]), axis=0)
+        cum = np.concatenate([[0], np.cumsum(np.hypot(seg[:, 0], seg[:, 1]))])
+        total = cum[-1]
+        su = np.arange(0, total - DS / 2, DS)
+        closed = np.vstack([xy, xy[:1]])
+        pts = np.stack([np.interp(su, cum, closed[:, 0]), np.interp(su, cum, closed[:, 1])], 1)
+        d1 = (np.roll(pts, -1, 0) - np.roll(pts, 1, 0)) / (2 * DS)
+        d2 = (np.roll(pts, -1, 0) - 2 * pts + np.roll(pts, 1, 0)) / DS ** 2
+        kap = (d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]) / np.hypot(d1[:, 0], d1[:, 1]) ** 3
+        if np.max(np.abs(kap)) <= 1.0 / min_radius:
+            break
+        amps = amps * 0.85
+    psi = np.unwrap(np.arctan2(d1[:, 1], d1[:, 0]))
+    return Track(track_id, lane_w, pts, psi, kap, **kw)
+
+
+def place_obstacles(track: Track, n_occluders: int, n_decoys: int, seed: int) -> tuple[Obstacle, ...]:
+    """Random flat obstacles, kept clear of the first 1.5 m (start)."""
+    rng = np.random.default_rng(seed)
+    w = track.lane_w
+    out = []
+    for _ in range(n_occluders):
+        line = rng.choice([-w, 0.0, w])                       # over a line
+        out.append(Obstacle(float(rng.uniform(1.5, track.length - 0.5)), float(line + rng.normal(0, 0.05 * w)),
+                            float(rng.uniform(0.15, 0.35)), float(rng.uniform(0.10, 0.25)), "occluder"))
+    for _ in range(n_decoys):
+        lat = rng.choice([-1, 1]) * rng.uniform(0.3, 0.75) * w  # between two lines
+        out.append(Obstacle(float(rng.uniform(1.5, track.length - 0.5)), float(lat),
+                            float(rng.uniform(0.08, 0.20)), float(rng.uniform(0.02, 0.06)), "decoy"))
+    return tuple(sorted(out, key=lambda o: o.s))
+
+
+# --- catalogue -----------------------------------------------------------------------------
+
+LANE_W = 0.35  # m, estimate until the mat is measured (car.yaml carries the range)
+
+_HALVES = {
+    # rectangle with tight corners: long straights and sharp bends like the sample videos
+    "video": [Seg(2.5), Seg(radius=0.8, angle_deg=90), Seg(1.2), Seg(radius=0.8, angle_deg=90)],
+    "oval": [Seg(3.0), Seg(radius=1.2, angle_deg=180)],
+    # S-bend: left 120, right 60, left 120
+    "s_bend": [Seg(1.5), Seg(radius=1.0, angle_deg=120), Seg(0.4), Seg(radius=1.0, angle_deg=-60),
+               Seg(0.4), Seg(radius=1.0, angle_deg=120)],
+    "chicane": [Seg(1.0), Seg(radius=0.9, angle_deg=90), Seg(0.8), Seg(radius=0.9, angle_deg=-90),
+                Seg(0.8), Seg(radius=0.9, angle_deg=90), Seg(0.6), Seg(radius=1.2, angle_deg=90)],
+}
+_OBSTACLES = {"video": (0, 0), "oval": (2, 0), "s_bend": (2, 1), "chicane": (1, 2), "holdout": (2, 2)}
+FIXED = ("oval", "s_bend", "chicane")
+ALL = ("video",) + FIXED + ("holdout",)
+HOLDOUT_SEED = 9001
+
+
+def get_track(track_id: str, lane_w: float = LANE_W) -> Track:
+    """'video', 'oval', 's_bend', 'chicane', 'holdout' or 'rand<seed>' (training)."""
+    if track_id in _HALVES:
+        t = from_half(track_id, _HALVES[track_id], lane_w)
+    elif track_id == "holdout":
+        t = polar_track("holdout", HOLDOUT_SEED, lane_w, holdout=True)
+    elif track_id.startswith("rand"):
+        seed = int(track_id[4:])
+        t = polar_track(track_id, seed, lane_w)
+        t.obstacles = place_obstacles(t, 2, 2, seed + 1)
+        return t
+    else:
+        raise KeyError(track_id)
+    n_occ, n_dec = _OBSTACLES[track_id]
+    t.obstacles = place_obstacles(t, n_occ, n_dec, seed=sum(map(ord, track_id)))
+    return t
+
+
+# --- top-down texture (S8 renders FPV from it) ------------------------------------------------
+
+def render_topdown(track: Track, px_per_m: float = 100.0, margin_m: float = 0.6) -> tuple[np.ndarray, tuple]:
+    """BGR top-down image + (origin_xy, px_per_m). Floor, grey road, red/white curbs,
+    white edge lines, dashed white centre line, obstacles (occluder dark, decoy white)."""
+    import cv2
+
+    allp = np.vstack([track.left_edge, track.right_edge])
+    lo = allp.min(0) - margin_m
+    hi = allp.max(0) + margin_m
+    wh = np.ceil((hi - lo) * px_per_m).astype(int)
+    img = np.full((wh[1], wh[0], 3), (150, 160, 170), np.uint8)   # floor
+
+    def to_px(p):
+        q = (np.asarray(p) - lo) * px_per_m
+        return np.stack([q[..., 0], wh[1] - q[..., 1]], -1).round().astype(np.int32)
+
+    lw = max(int(0.025 * px_per_m), 1)
+    # loops run counter-clockwise, so the right edge is the outer boundary
+    cv2.fillPoly(img, [to_px(track.right_edge)], (70, 70, 70))
+    cv2.fillPoly(img, [to_px(track.left_edge)], (150, 160, 170))
+    # inner/outer curbs: alternating red and white blocks just outside the edge lines
+    for edge, sgn in ((track.left_edge, -1), (track.right_edge, 1)):
+        curb = edge + sgn * 0.04 * track.right
+        block = int(0.10 / DS)
+        for i in range(0, track.n - block, block):
+            col = (40, 40, 200) if (i // block) % 2 == 0 else (230, 230, 230)
+            cv2.polylines(img, [to_px(curb[i:i + block + 1])], False, col, max(int(0.05 * px_per_m), 1))
+        cv2.polylines(img, [to_px(edge)], True, (240, 240, 240), lw)
+    dash = int(0.10 / DS)
+    for i in range(0, track.n - dash, 2 * dash):
+        cv2.polylines(img, [to_px(track.xy[i:i + dash])], False, (240, 240, 240), lw)
+    for o in track.obstacles:
+        i0 = int(o.s / DS) % track.n
+        i1 = int((o.s + o.length) / DS) % track.n
+        idx = np.arange(i0, i0 + ((i1 - i0) % track.n) + 1) % track.n
+        c = track.xy[idx] + o.lat * track.right[idx]
+        col = (30, 30, 30) if o.kind == "occluder" else (245, 245, 245)
+        cv2.polylines(img, [to_px(c)], False, col, max(int(o.width * px_per_m), 1))
+    return img, (lo, px_per_m)
