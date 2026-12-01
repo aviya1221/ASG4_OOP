@@ -43,6 +43,7 @@ import cv2
 import numpy as np
 import yaml
 
+from app.vision.camera_model import CameraModel
 from app.vision.lane_state import LaneState, describe_poly
 
 DEFAULT_CONFIG = Path(__file__).parent / "config" / "real.yaml"
@@ -80,7 +81,10 @@ class DetectorConfig:
     curb_red_frac: float = 0.12     # red share beside a run that makes it a curb
     solid_rows: int = 6             # a chain of runs in this many consecutive scan rows is a solid line ...
     solid_near: int = 5             # ... if it starts within the nearest rows (far dashes blur together)
-    dash_max_rows: int = 4          # longest segment that can still be one dash
+    solid_min_z: float = 0.45       # ... and covers this much ground (lane widths, nominal camera): near the
+                                    #   car one 0.29-lane-width dash spans 7 scan rows (S8b); shorter = unsure
+    dash_max_rows: int = 4          # longest segment that can still be one dash ...
+    dash_max_z: float = 0.35        # ... or one that covers no more ground than this (lane widths)
     scan_top: float = 0.575         # fraction of height, far scan row
     scan_bottom: float = 0.975      # near scan row
     n_rows: int = 14
@@ -213,6 +217,8 @@ class LaneDetector:
         c = self.cfg
         self.rows = np.linspace(c.scan_bottom * c.proc_h, c.scan_top * c.proc_h, c.n_rows).round().astype(int)
         self.widths = c.width_at(self.rows)
+        self.cam0 = CameraModel.from_detector(c)
+        self.z_rows = self.cam0.z_of_row(self.rows.astype(float))   # ground, lane widths
         b = c.band
         self.band_idx = (self.rows[:, None] + np.arange(-b, b + 1)[None, :]).clip(0, c.proc_h - 1)
         self.white_lo, self.white_hi = np.array(c.white_lo, np.uint8), np.array(c.white_hi, np.uint8)
@@ -292,7 +298,18 @@ class LaneDetector:
                     segs.append([])
                 seg_of[i][k] = sid
                 segs[sid].append((i, k))
-        solid = [len(sg) >= c.solid_rows and sg[0][0] < c.solid_near for sg in segs]
+        zr = self.z_rows
+
+        def zspan(sg):
+            return zr[sg[-1][0]] - zr[sg[0][0]]
+
+        long_ = [len(sg) >= c.solid_rows and sg[0][0] < c.solid_near for sg in segs]
+        # long in rows but short on the ground: one near dash or a short visible piece of an
+        # edge (S8b). Asphalt on one side only somewhere along it (an L or R run) says edge;
+        # otherwise it is ambiguous: I/U become U and the three-line model decides.
+        one_sided = [any(runs[i][k, 2] in (TYPE_L, TYPE_R) for i, k in sg) for sg in segs]
+        solid = [lg and (zspan(sg) >= c.solid_min_z or os_) for lg, sg, os_ in zip(long_, segs, one_sided)]
+        unsure = [lg and not so for lg, so in zip(long_, solid)]
         # dash groups: a short segment continues another one after a gap of 1-2 rows
         group = list(range(len(segs)))
 
@@ -311,7 +328,8 @@ class LaneDetector:
                 slope = (x1 - c.vp_x) / (y1 - c.vp_y)
             return x1 + slope * (self.rows[at_row] - y1)
 
-        short = [b for b, sg in enumerate(segs) if len(sg) <= c.dash_max_rows and not solid[b]]
+        short = [b for b, sg in enumerate(segs)
+                 if (len(sg) <= c.dash_max_rows or zspan(sg) <= c.dash_max_z) and not solid[b]]
         for b in short:
             i_b, k_b = segs[b][0]
             for a in short:
@@ -329,6 +347,8 @@ class LaneDetector:
                 t = runs[i][k, 2]
                 if solid[sid] and t in (TYPE_I, TYPE_U):
                     runs[i][k, 2] = TYPE_C
+                elif unsure[sid] and t == TYPE_I:
+                    runs[i][k, 2] = TYPE_U
                 elif sid in short_set and n_in.get(root(sid), 0) >= 3 and t == TYPE_U:
                     runs[i][k, 2] = TYPE_I
 
