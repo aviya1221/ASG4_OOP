@@ -1,0 +1,101 @@
+"""PDImageController: symmetry, bounds, forward-only speed, governors."""
+import numpy as np
+import pytest
+
+from app.control.pd_image import PDImageConfig, PDImageController
+from app.vision.lane_state import LaneState
+
+CAM_X, NEAR, FAR, VP_Y, W_NEAR = 320.0, 335.0, 245.0, 179.3, 385.0
+
+
+def state(offset: float = 0.0, bend: float = 0.0, conf: float = 0.9, kappa=(0.0, 0.0, 0.0)) -> LaneState:
+    """Centre `offset` lane widths right of the camera at the near row, plus `bend` px of
+    quadratic drift by the far row (positive = road bends right)."""
+    a = bend / (FAR - NEAR) ** 2
+    # x(y) = cam + offset*w + a*(y-NEAR)^2, expanded to np.polyval order
+    c0 = CAM_X + offset * W_NEAR
+    poly = np.array([a, -2 * a * NEAR, a * NEAR ** 2 + c0])
+    return LaneState(t=0.0, center_poly=poly, left_poly=None, right_poly=None, lane_width=W_NEAR,
+                     lateral_err=offset, heading_err=0.0, curvature_ahead=np.array(kappa, float),
+                     visible=(True, True, True), fallback_tier=0, confidence=conf)
+
+
+def ctrl(**kw) -> PDImageController:
+    return PDImageController(PDImageConfig(**kw), near_row=NEAR, far_row=FAR, vp_y=VP_Y, cam_x=CAM_X)
+
+
+def test_centred_straight_drives_straight():
+    cmd = ctrl().step(state(), 0.0)
+    assert cmd.wheel == pytest.approx(50.0)
+    assert cmd.speed == pytest.approx(PDImageConfig().v_max)
+
+
+@pytest.mark.parametrize("offset,bend", [(0.2, 0.0), (0.0, 40.0), (0.3, -25.0), (1.5, 90.0)])
+def test_mirror_symmetry(offset, bend):
+    right = ctrl().step(state(offset, bend), 0.0)
+    left = ctrl().step(state(-offset, -bend), 0.0)
+    assert right.wheel - 50 == pytest.approx(50 - left.wheel)
+    assert right.speed == pytest.approx(left.speed)
+
+
+def test_steers_towards_centre():
+    assert ctrl().step(state(0.3), 0.0).wheel > 50     # centre to the right -> steer right
+    assert ctrl().step(state(-0.3), 0.0).wheel < 50
+    assert ctrl().step(state(0.0, 60.0), 0.0).wheel > 50  # bend right ahead -> feedforward right
+
+
+@pytest.mark.parametrize("offset", [-50.0, -3.0, 3.0, 50.0])
+def test_bounds(offset):
+    c = ctrl()
+    for t, k in enumerate((0.0, 10.0, -10.0)):
+        cmd = c.step(state(offset, 500 * np.sign(offset), kappa=(k, k, k)), t * 0.04)
+        assert 0.0 <= cmd.wheel <= 100.0
+        assert 0.0 <= cmd.speed <= 100.0
+
+
+def test_max_deflection_respected():
+    cmd = ctrl(max_wheel_deflection=30.0).step(state(5.0), 0.0)
+    assert cmd.wheel == pytest.approx(80.0)
+
+
+def test_no_state_stops_straight():
+    cmd = ctrl().step(None, 0.0)
+    assert (cmd.wheel, cmd.speed) == (50.0, 0.0)
+
+
+def test_speed_never_negative_with_extreme_slowdown():
+    cmd = ctrl(v_min=0.0, k_curv=1e6).step(state(kappa=(5, 5, 5)), 0.0)
+    assert cmd.speed >= 0.0
+
+
+def test_curvature_and_error_slow_down():
+    base = ctrl().step(state(), 0.0).speed
+    assert ctrl().step(state(kappa=(0.5, 0.5, 0.5)), 0.0).speed < base
+    assert ctrl().step(state(0.5), 0.0).speed < base
+
+
+def test_confidence_governor():
+    cfg = PDImageConfig()
+    assert ctrl().step(state(conf=cfg.conf_stop), 0.0).speed == 0.0
+    mid = ctrl().step(state(conf=(cfg.conf_stop + cfg.conf_full) / 2), 0.0).speed
+    full = ctrl().step(state(conf=1.0), 0.0).speed
+    assert 0.0 < mid < full
+
+
+def test_derivative_opposes_approach():
+    """Error shrinking towards 0 -> the D term reduces the command (damping)."""
+    c, p = ctrl(kd=0.2), ctrl(kd=0.0)
+    for i, e in enumerate((0.5, 0.4, 0.3)):
+        wd = c.step(state(e), i * 0.04).wheel
+        wp = p.step(state(e), i * 0.04).wheel
+    assert wd < wp
+
+
+def test_from_yaml(tmp_path):
+    f = tmp_path / "pd.yaml"
+    f.write_text("kp: 0.7\nv_max: 45\n", encoding="utf-8")
+    cfg = PDImageConfig.from_yaml(f)
+    assert (cfg.kp, cfg.v_max) == (0.7, 45.0)
+    f.write_text("nope: 1\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        PDImageConfig.from_yaml(f)
