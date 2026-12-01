@@ -112,7 +112,19 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
   **PP + selector (user check):** PP drives (video 80 m vs PD 52 m in 60 s, 0 exits on 4 tracks). Hard switches jumped the wheel (max step near a switch med/p90/max 10/26/71 %) and flipped every 2–3 s → added `blend_s` 0.15 crossfade + `min_pd_s` 0.5 dwell (fallback stays immediate): 5/14/34 %. Sanity check is too strict at bend *entry*: deg-1 parallel test fails 17–26% on straights that see a bend (vs 4–17% mid-bend) → curvature-aware parallelism or `max_angle` as an S9 parameter.
   S9 inputs: BEV bypass (`space="bev"`) still missing (PP only in full mode); filter `max_rejects`/gate and selector thresholds are tuning candidates.
 
-### S9: Optuna ⬜ (needs S8)
+### S8b: Perception stabilization 🔄 (needs S8; before S9, so Optuna does not tune around detector bugs)
+- **Goal:** `app/tools/eval_sim.py` (full render vs noise-free truth: wrong-line rate, frames split straight / bend entry / mid-bend, sanity-fail rate per split, handoffs per minute, steering jumps near a switch, PP distance, exits; worst-frame dumps), baseline numbers first. Fix (1) single-edge side mislabel + filter re-lock on a single edge (`chicane --seed 2` exit), (2) wrong-line locks on sustained bends (~28% of oval frames), (3) sanity check: joint quadratic fit (shared shape, per-line offset) instead of straight-line parallelism, guarded by min points / Z span.
+- **Read:** this card, `lane_detector.py`, `lane_filter.py`, `bev.py`, `selector.py`, `pipeline.py`, `sim/bypass.py`, `sim/calibrate_bypass.py`.
+- **Done:** before/after table (wrong-line rate on oval bends, sanity fail at bend entry, handoffs, steering jumps med/p90/max, PP distance, exits on all tracks); `chicane --seed 2` clean; Gate 2a no regression (re-lock rule checked on dashed-line gaps); regression tests for issues 1–3; pytest green apart from the 2 known timing tests (S8c).
+- **Handoff:**
+
+### S8c: Detector speed-up + ADR-1 + demo ⬜ (needs S8b)
+- **Goal:** profile + vectorise the detector hot path (golden-output test: same detections), ms/frame by stage and real-time multiplier before/after (target 10x per core); fixes the 2 timing tests. ADR-1 closure in `docs/05` (own sim; donkeycar rejected; residual risks). Verify: pytest, `calibrate_bypass`, `benchmark --mode both` 5 seeds 25/25 clean + gap < 15%, Gate 2a. Demo: `run_sim --show` live view, overlay with edges / sanity / PD-PP + trust / telemetry; recordings `chicane --seed 2` with PD **and** PP, `oval` PP, `video` PP.
+- **Read:** this card, S8b Handoff, `lane_detector.py`, `benchmark.py`, `run_sim.py`, `overlay.py`, `docs/05-simulation-review.md`.
+- **Done:** numbers above in README/card; demo commands + file paths printed.
+- **Handoff:**
+
+### S9: Optuna ⬜ (needs S8b + S8c)
 - **Goal:** `tune.py` on bypass (≤8 parameters each for PD and for PP, since the S5 PD gains are untuned), `tuned.yaml`, top-k checked in full render, a hold-out report.
 - **Read:** PLAN §1 rows 4 and 9, §4 ControllerConfig, `benchmark.py`, `pd_image.py`.
 - **Done:** p10 distance-to-first-exit on hold-out improves measurably over the default config, for full render as well; the report is in `races/sim_*`.
