@@ -58,9 +58,11 @@ The physical RC car is handed out only after both parts of Guideline 2 are shown
 | Part | What is shown | Status | How to run |
 |------|---------------|--------|------------|
 | **2a: Real-time FPV video overlay** | The yellow lane middle line and the required `wheel` (%) and `speed` (%) drawn on the sample FPV video, plus a race bundle | ✅ Passed | `python -m app.run_video data/raw/sample_fpv.mp4 --out races/gate2a_sample_fpv` |
-| **2b: FPV car simulation control** | The autonomous controller driving closed-loop in the FPV car simulation | ⬜ Not started | Added when the simulation exists (`app/sim/`) |
+| **2b: FPV car simulation control** | The autonomous controller driving closed-loop in the FPV car simulation | ✅ Passed | `python -m app.run_sim --track video --out races/sim_video` |
 
 Gate 2a result: 712 of 712 frames processed and written to `races/gate2a_sample_fpv/` (`original.mp4`, `overlay.mp4`, `telemetry.csv`). The pipeline takes about 10 ms per frame (median) and 15–18 ms at the 95th percentile, without overlay encoding. The sample video is not in git (`data/raw/` is ignored) and is shared separately.
+
+Gate 2b result: the simulator renders the camera view from a generated track, and the same detector and PD controller drive the simulated car through it, with 100 ms of command latency. Each 60-second race on the video-like track, three fixed tracks and a hold-out track ended with 0 lane exits (`races/sim_*`). Over 5 random seeds per track (`races/sim_gate2b/`), 24 of 25 races had no exit; one chicane race left the lane once. The fast simulation mode without rendering predicts the full simulation within 6% (`bypass_vs_full_gap`). Benchmark: `python -m app.training.benchmark --mode both --no-randomize --latency 0.1 --workers 4`.
 
 ## Quick Start
 

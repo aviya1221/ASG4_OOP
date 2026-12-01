@@ -15,7 +15,7 @@ Track progress across the 11 assignment steps. Tick each checkbox in the **same 
 ## Steps 3 & 4: Technical Review on Simulations & Optimal FPV Simulation
 - [ ] Evaluate related FPV RC car simulations and run hands-on spikes in `docs/05-simulation-review.md`
 - [ ] Record comparison table, Architecture Decision Records (`ADR-1`..`ADR-n`), and Sim-to-Real risks in `docs/05-simulation-review.md`
-- [ ] Implement/configure the optimal FPV car simulation under `app/sim/` matching the real FPV video and `<wheel, speed>` control nature (Preliminary Gate 2b)
+- [x] Implement/configure the optimal FPV car simulation under `app/sim/` matching the real FPV video and `<wheel, speed>` control nature (Preliminary Gate 2b)
 
 ## Steps 5 & 6: Control Loop Framework, Video Overlay & Smartphone Web App
 - [ ] Complete Part A (SDD) and Part B (EDD) in `docs/06-control-and-overlay-design.md` (Component, Deployment, Class, Sequence, and State Machine diagrams)
