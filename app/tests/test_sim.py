@@ -233,3 +233,10 @@ def test_aggregate_p10_split_by_holdout():
     assert agg["p10_distance_to_first_exit"] == pytest.approx(rs[0].distance_to_first_exit_m)
     assert agg["holdout_p10"] == pytest.approx(rs[1].distance_to_first_exit_m)
     assert agg["bypass_vs_full_gap"] is None
+
+
+def test_bev_bypass_drives_pure_pursuit(tmp_path):
+    """S9: the bypass feeds PP through the BEV projection (no sanity check -> PP all the time)."""
+    r = run_one("oval", 0, duration_s=15, randomize=False, noise=False, controller="pp", latency_s=0.1)
+    assert r.controller == "pp" and r.pp_share == 1.0
+    assert r.exits == 0 and r.distance_total_m > 10

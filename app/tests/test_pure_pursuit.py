@@ -94,7 +94,7 @@ def test_longer_lookahead_at_speed():
 def test_latency_compensation():
     cfg = PurePursuitConfig(latency_s=0.1)
     s = bev_state((0.0, 0.0, 0.3))
-    pp, ref = PurePursuit(cfg), PurePursuit()
+    pp, ref = PurePursuit(cfg), PurePursuit(PurePursuitConfig(latency_s=0.0))
     a, b = pp.step(s, 0.0), ref.step(s, 0.0)
     assert a.wheel == pytest.approx(b.wheel)        # first step: speed estimate 0, no prediction
     # the right turn just commanded will have moved the car towards the centre on the right
@@ -192,3 +192,54 @@ def test_selector_needs_pp_for_pp_mode():
         ControllerSelector(PDImageController(), None, SelectorConfig(mode="pp"))
     with pytest.raises(ValueError):
         ControllerSelector(PDImageController(), None, SelectorConfig(mode="mpc"))
+
+
+# --- S9 fixes ---------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("dz", [0.0, 3.0, 8.0])
+@pytest.mark.parametrize("dw", [-30.0, -5.0, -1.0, 1.0, 5.0, 30.0])
+def test_deadzone_compensation_inverts_the_actuator(dz, dw):
+    """The sim's actuator (vehicle.steer_rad) turns the compensated command into what was asked."""
+    from app.control.pd_image import compensate_deadzone
+    from app.sim.vehicle import CarParams
+    car = replace(CarParams.from_yaml(), steer_deadzone=dz, steer_bias_deg=0.0)
+    want = np.radians(dw / 50.0 * car.max_steer_deg)
+    assert car.steer_rad(50.0 + compensate_deadzone(dw, dz)) == pytest.approx(want, abs=1e-9)
+
+
+def test_deadzone_compensation_is_continuous_at_zero():
+    from app.control.pd_image import compensate_deadzone
+    assert compensate_deadzone(0.0, 3.0) == 0.0
+    assert abs(compensate_deadzone(0.01, 3.0)) < 0.1      # ramps in: no +-dz chatter on straights
+    assert compensate_deadzone(-0.01, 3.0) == -compensate_deadzone(0.01, 3.0)
+
+
+def test_small_commands_are_not_zeroed():
+    """Pre-S9 PP zeroed |dw| < deadzone, which added to the actuator's own deadzone."""
+    c = PurePursuit(PurePursuitConfig(steer_deadzone=3.0, latency_s=0.0)).step(bev_state((0.0, 0.0, 0.02)), 0.0)
+    assert c.wheel > 53.0
+
+
+def test_track_error_is_zero_on_the_arc():
+    """Car on the centre line of a bend: the near-row offset is ~kappa D^2 / 2, track_err ~0,
+    so the k_err slow-down does not brake on every bend (S9 fix 4)."""
+    pp = PurePursuit()
+    D0 = pp.cfg.cam_forward
+    k = 0.4                                     # 1 / lane widths, X(z) of an arc tangent at the rear axle
+    p = np.array([k / 2, k * D0, k * D0 * D0 / 2])
+    s = replace(bev_state(p), lateral_err=float(np.polyval(p, pp.z_samples[0])))
+    assert abs(s.lateral_err) > 0.3
+    assert abs(pp.track_err(s)) < 0.02
+    off = replace(s, center_poly=p + np.array([0, 0, 0.3]))
+    assert pp.track_err(off) == pytest.approx(0.3, abs=0.02)
+    v_bend = PurePursuit().step(s, 0.0).speed
+    v_old = PurePursuit(PurePursuitConfig(err_axle=0.0)).step(s, 0.0).speed
+    assert v_bend > v_old
+
+
+def test_tuned_yaml_sections(tmp_path):
+    from app.control.pd_image import PDImageConfig
+    f = tmp_path / "tuned.yaml"
+    f.write_text("pd:\n  kp: 0.9\npp:\n  L0: 2.2\n", encoding="utf-8")
+    assert PDImageConfig.from_yaml(f).kp == 0.9
+    assert PurePursuitConfig.from_yaml(f).L0 == 2.2

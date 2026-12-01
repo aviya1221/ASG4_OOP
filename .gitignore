@@ -29,6 +29,8 @@ races/**/*.mp4
 
 # S6 benchmark outputs (regenerate with python -m app.training.benchmark)
 data/bench/
+data/tune/
+data/tune_*.log
 
 # S8b eval_sim: per-frame CSVs and frame dumps are regenerated (python -m app.tools.eval_sim); JSON stays tracked
 races/eval_sim/**/*.csv

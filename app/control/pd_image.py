@@ -5,7 +5,7 @@ filter's lateral error at the near row and e_far is the centre's offset from the
 camera column at the far row, both in lane widths at that row (perspective makes
 "px / lane width" a stand-in for metres). e_far is the feedforward: it sees the
 bend before the near error does. wheel = 50 + 50 * steer_gain * u, clipped to
-the configured deflection; + error (centre to the right) -> wheel > 50 (right).
+the configured deflection after deadzone compensation; + error (centre to the right) -> wheel > 50 (right).
 
 Speed: v_max, reduced by the bend ahead (|curvature| and |e_far - e_near|) and
 by the near error, then scaled by the confidence governor. Forward only: speed
@@ -28,7 +28,7 @@ class PDImageConfig:
     kd: float = 0.05              # per lane width per second
     kf: float = 0.3               # per lane width of far offset (feedforward)
     steer_gain: float = 1.0       # overall scale on u
-    steer_deadzone: float = 0.0   # |u| below this -> straight
+    steer_deadzone: float = 3.0   # wheel %, actuator deadzone to compensate (car.yaml nominal; S13 measures it)
     max_wheel_deflection: float = 50.0  # wheel % around 50
     d_tau: float = 0.08           # s, low-pass on the derivative term
     v_max: float = 60.0           # speed %
@@ -42,11 +42,27 @@ class PDImageConfig:
     @classmethod
     def from_yaml(cls, path: Path | str) -> "PDImageConfig":
         data = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+        if isinstance(data.get("pd"), dict):   # a combined file (tuned.yaml): take this section
+            data = data["pd"]
         names = {f.name for f in fields(cls)}
         unknown = set(data) - names
         if unknown:
             raise ValueError(f"unknown PD config keys: {sorted(unknown)}")
         return replace(cls(), **{k: float(v) for k, v in data.items()})
+
+
+DZ_RAMP = 0.5   # wheel %: the deadzone offset ramps in over this band, so tiny commands do not chatter
+
+
+def compensate_deadzone(dw: float, dz: float) -> float:
+    """Wheel deflection (% around 50) that makes an actuator with a `dz` deadzone turn the
+    wheels by what `dw` asks for. The car maps |d| <= dz to 0 and (|d| - dz) / (50 - dz) of
+    full lock above it (app/sim/vehicle.py), so the inverse is dz + |dw| (50 - dz) / 50.
+    Before S9 small commands were zeroed instead, which added to the deadzone."""
+    if dz <= 0.0 or dw == 0.0:
+        return dw
+    mag = abs(dw)
+    return float(np.sign(dw) * (dz * min(mag / DZ_RAMP, 1.0) + mag * (50.0 - dz) / 50.0))
 
 
 @dataclass(frozen=True)
@@ -94,9 +110,8 @@ class PDImageController:
         self._prev_e, self._prev_t = e, t
 
         u = c.steer_gain * (c.kp * e + c.kd * self._de + c.kf * e_far)
-        u_eff = 0.0 if abs(u) < c.steer_deadzone else u
-        wheel = float(np.clip(50.0 + 50.0 * u_eff, 50.0 - c.max_wheel_deflection,
-                              50.0 + c.max_wheel_deflection))
+        wheel = float(np.clip(50.0 + compensate_deadzone(50.0 * u, c.steer_deadzone),
+                              50.0 - c.max_wheel_deflection, 50.0 + c.max_wheel_deflection))
 
         kap = float(np.max(np.abs(s.curvature_ahead))) if len(s.curvature_ahead) else 0.0
         slow = 1.0 + c.k_curv * kap + c.k_bend * abs(e_far - e) + c.k_err * abs(e)

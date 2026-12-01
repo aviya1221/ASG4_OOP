@@ -6,8 +6,8 @@
 
 Two sim modes (PLAN stage 4):
 - `bypass`: no rendering, no detector. At each frame time (VFR gaps from the noise model)
-  the bypass emits a LaneState for the car's pose, the PD controller turns it into a
-  command. >= 100x real time on one core: the Optuna mode.
+  the bypass emits a LaneState for the car's pose, the PD controller (or, with
+  `--controller pp`, Pure Pursuit on its BEV projection) turns it into a command. >= 100x real time on one core: the Optuna mode.
 - `full`: `SimCar` renders the FPV frame (app/sim/render.py) and the real pipeline
   (detector + filter + controller selector, app/pipeline.py) drives it. For validation,
   the hold-out and recordings. The detector costs ~7 ms a frame, so one run is ~3-4x real
@@ -34,7 +34,8 @@ from pathlib import Path
 import numpy as np
 
 from app.control.pd_image import PDImageConfig, PDImageController
-from app.control.pure_pursuit import PurePursuitConfig
+from app.control.pure_pursuit import PurePursuit, PurePursuitConfig
+from app.control.selector import ControllerSelector, SelectorConfig
 from app.sim import track_gen
 from app.sim.bypass import Bypass
 from app.sim.calibrate_bypass import CALIB_YAML
@@ -42,6 +43,7 @@ from app.sim.noise_model import DEFAULT_PATH as NOISE_YAML
 from app.sim.noise_model import NoiseModel
 from app.sim.referee import Referee
 from app.sim.vehicle import CAR_YAML, CarParams, Vehicle
+from app.vision.bev import BevProjector
 from app.vision.lane_detector import DetectorConfig
 
 SUBSTEP_S = 0.01
@@ -131,24 +133,24 @@ def _result(spec: RunSpec, mode: str, track: track_gen.Track, seed: int, car: Ca
 
 def run_bypass(track_id: str, seed: int, spec: RunSpec, det_cfg: DetectorConfig | None = None,
                noise_model: NoiseModel | None = None) -> BenchmarkResult:
-    if spec.controller != "pd":
-        raise NotImplementedError("the bypass emits image-space states only; the BEV bypass for PP is S9")
     rng, car = draw_car(seed, spec)
     track = track_gen.get_track(track_id, lane_w=car.lane_w_m)
     det_cfg = det_cfg or DetectorConfig.from_yaml()
     nm = (noise_model or NoiseModel.load()) if spec.noise else None
     bp = Bypass(track, car, nm, rng, det_cfg)
-    ctrl = PDImageController.for_detector(det_cfg, spec.pd_cfg)
+    ctrl, bev = _bypass_controller(det_cfg, spec)
     x, y, psi = track.pose_at(0.0)
     veh = Vehicle(car, x, y, psi)
     ref = Referee(track, veh)
-    proc_ms = []
+    proc_ms, pp_frames = [], 0
     t, frames, duration_s = 0.0, 0, spec.duration_s
     wall0 = time.perf_counter()
     while t < duration_s:
         c0 = time.perf_counter()
         state = bp.observe(veh, t)
-        cmd = ctrl.step(state, t)
+        sel = ctrl.step(state, bev.from_state(state) if bev is not None else None, None, t)
+        cmd = sel.cmd
+        pp_frames += sel.active == "pp"
         proc_ms.append((time.perf_counter() - c0) * 1e3)
         frames += 1
         delay = nm.sample_proc_s(rng) if nm is not None else 0.012
@@ -162,9 +164,27 @@ def run_bypass(track_id: str, seed: int, spec: RunSpec, det_cfg: DetectorConfig 
             moved += abs(veh.v) * dt
         if ref.update(moved):
             ctrl.reset()
+            ctrl.pd.reset()
+            if ctrl.pp is not None:
+                ctrl.pp.reset()
             bp.reset()
         t = t_next
-    return _result(spec, "bypass", track, seed, car, ref, t, time.perf_counter() - wall0, frames, proc_ms)
+    return _result(spec, "bypass", track, seed, car, ref, t, time.perf_counter() - wall0, frames, proc_ms,
+                   controller=spec.controller, pp_share=round(pp_frames / max(frames, 1), 3))
+
+
+def _bypass_controller(det_cfg: DetectorConfig, spec: RunSpec):
+    """The bypass's controller: the selector over PD and, for `pp`, Pure Pursuit on the
+    BEV of the bypass state (S9 BEV bypass). The bypass has no raw points, so there is no
+    sanity check (trust stays 1 = PP drives whenever there is a state) and the BEV camera
+    is the nominal one (fixed pitch); the car's own hfov still differs from the BEV guess,
+    as in the full render."""
+    pd = PDImageController.for_detector(det_cfg, spec.pd_cfg)
+    bev = pp = None
+    if spec.controller == "pp":
+        bev = BevProjector(det_cfg, per_frame_pitch=False)
+        pp = PurePursuit(spec.pp_cfg, z_samples=bev.cam.z_of_row(bev.rows3))
+    return ControllerSelector(pd, pp, SelectorConfig(mode=spec.controller)), bev
 
 
 def run_full(track_id: str, seed: int, spec: RunSpec, det_cfg: DetectorConfig | None = None,
@@ -300,7 +320,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--seeds", type=int, default=5)
     ap.add_argument("--duration", type=float, default=60.0)
     ap.add_argument("--mode", choices=("bypass", "full", "both"), default="bypass")
-    ap.add_argument("--controller", choices=("pd", "pp"), default="pd", help="pp: full mode only (until S9)")
+    ap.add_argument("--controller", choices=("pd", "pp"), default="pd", help="pp: Pure Pursuit (BEV bypass in bypass mode; selector with PD fallback in full)")
     ap.add_argument("--latency", type=float, help="fix latency_s for every car draw (e.g. 0.1)")
     ap.add_argument("--pd-config", type=Path)
     ap.add_argument("--pp-config", type=Path)
