@@ -66,12 +66,15 @@ class DetectorConfig:
     k_width: float = 2.47           # one lane: w(y) = k * (y - vp_y)
     white_lo: tuple = (0, 0, 147)
     white_hi: tuple = (179, 57, 255)
+    white_v_rel: float = 3.0        # dark frames: V threshold = clamp(rel * median V of the scan bands,
+    white_v_min: float = 110.0      #   white_v_min, white_lo V), so paint is still found
     asphalt_lo: tuple = (95, 30, 27)
     asphalt_hi: tuple = (131, 129, 90)
     red_ranges: tuple = (((0, 110, 90), (8, 255, 255)), ((170, 110, 90), (179, 255, 255)))
     curb_red_frac: float = 0.12     # red share beside a run that makes it a curb
     solid_rows: int = 6             # a chain of runs in this many consecutive scan rows is a solid line ...
     solid_near: int = 5             # ... if it starts within the nearest rows (far dashes blur together)
+    dash_max_rows: int = 4          # longest segment that can still be one dash
     scan_top: float = 0.575         # fraction of height, far scan row
     scan_bottom: float = 0.975      # near scan row
     n_rows: int = 14
@@ -184,7 +187,10 @@ class LaneDetector:
         c = self.cfg
         nb = self.band_idx.shape[1]
         hsv = cv2.cvtColor(proc[self.band_idx.ravel()], cv2.COLOR_BGR2HSV)
-        white = cv2.inRange(hsv, self.white_lo, self.white_hi).reshape(c.n_rows, nb, -1)
+        v_thr = float(np.clip(c.white_v_rel * np.median(hsv[..., 2]), c.white_v_min, self.white_lo[2]))
+        lo = self.white_lo.copy()
+        lo[2] = int(v_thr)
+        white = cv2.inRange(hsv, lo, self.white_hi).reshape(c.n_rows, nb, -1)
         asph = cv2.inRange(hsv, self.asph_lo, self.asph_hi).reshape(c.n_rows, nb, -1)
         red = np.zeros(hsv.shape[:2], np.uint8)
         for lo, hi in self.red:
@@ -226,31 +232,68 @@ class LaneDetector:
         return out
 
     def _mark_solid(self, runs: list[np.ndarray]) -> None:
-        """The centre line is dashed: a run that is part of a chain over many consecutive
-        rows is a solid line (an edge), so I/U runs on such chains become C."""
+        """Use the dash pattern. Runs are linked into segments over consecutive rows.
+        A long segment starting near the car is a solid line (an edge): its I/U runs become C.
+        Short segments that continue each other across 1-2 empty rows are dashes of the centre
+        line: their L/R/U runs become I (asphalt colour beside a dash is not always reliable,
+        e.g. a lighter lane patch). Curbs keep C: their red was found in _scan."""
         c = self.cfg
-        chain_id = [np.full(len(r), -1) for r in runs]
-        start, length = [], []
+        seg_of = [np.full(len(r), -1) for r in runs]
+        segs: list[list[tuple[int, int]]] = []
         for i in range(len(runs)):
             for k in range(len(runs[i])):
-                cid = -1
+                sid = -1
                 if i > 0 and len(runs[i - 1]):
                     prev = runs[i - 1][:, 0]
                     pred = c.vp_x + (prev - c.vp_x) * (self.rows[i] - c.vp_y) / (self.rows[i - 1] - c.vp_y)
                     d = np.abs(pred - runs[i][k, 0])
                     j = int(d.argmin())
                     if d[j] <= 0.06 * self.widths[i] + 4:
-                        cid = int(chain_id[i - 1][j])
-                if cid < 0:
-                    cid = len(start)
-                    start.append(i), length.append(0)
-                chain_id[i][k] = cid
-                length[cid] += 1
-        for i, r in enumerate(runs):
-            for k in range(len(r)):
-                cid = chain_id[i][k]
-                if length[cid] >= c.solid_rows and start[cid] < c.solid_near and r[k, 2] in (TYPE_I, TYPE_U):
-                    r[k, 2] = TYPE_C
+                        sid = int(seg_of[i - 1][j])
+                if sid < 0:
+                    sid = len(segs)
+                    segs.append([])
+                seg_of[i][k] = sid
+                segs[sid].append((i, k))
+        solid = [len(sg) >= c.solid_rows and sg[0][0] < c.solid_near for sg in segs]
+        # dash groups: a short segment continues another one after a gap of 1-2 rows
+        group = list(range(len(segs)))
+
+        def root(a):
+            while group[a] != a:
+                group[a] = group[group[a]]
+                a = group[a]
+            return a
+
+        def end_point(sg, at_row):
+            (i1, k1), (i0, k0) = sg[-1], sg[max(len(sg) - 2, 0)]
+            y1, x1 = self.rows[i1], runs[i1][k1, 0]
+            if i0 != i1:
+                slope = (x1 - runs[i0][k0, 0]) / (y1 - self.rows[i0])
+            else:
+                slope = (x1 - c.vp_x) / (y1 - c.vp_y)
+            return x1 + slope * (self.rows[at_row] - y1)
+
+        short = [b for b, sg in enumerate(segs) if len(sg) <= c.dash_max_rows and not solid[b]]
+        for b in short:
+            i_b, k_b = segs[b][0]
+            for a in short:
+                i_a = segs[a][-1][0]
+                if a == b or not (2 <= i_b - i_a <= 3):
+                    continue
+                if abs(end_point(segs[a], i_b) - runs[i_b][k_b, 0]) <= 0.1 * self.widths[i_b] + 5:
+                    group[root(b)] = root(a)
+        short_set = set(short)
+        n_in = {}
+        for b in short:
+            n_in[root(b)] = n_in.get(root(b), 0) + 1
+        for sid, sg in enumerate(segs):
+            for i, k in sg:
+                t = runs[i][k, 2]
+                if solid[sid] and t in (TYPE_I, TYPE_U):
+                    runs[i][k, 2] = TYPE_C
+                elif sid in short_set and n_in.get(root(sid), 0) >= 3 and t == TYPE_U:
+                    runs[i][k, 2] = TYPE_I
 
     # ---------- step 3: candidates ----------
     def _candidates(self, runs: np.ndarray, w: float, prior_x: float):
