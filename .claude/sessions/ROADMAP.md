@@ -83,11 +83,15 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
   Timing: pipeline p50 ~10 ms, p95 15–18 ms (no overlay); 1080p overlay encoding in the same thread raises it to 14/20 ms, so a live loop should encode in another thread (S11/S13).
   Still open: p95 >15 ms on some frames; gains; no `CarInterface` yet (run_video reads the file with cv2 directly).
 
-### S6: Sim core + bypass + benchmark ⬜ (needs S5; can run before S7)
+### S6: Sim core + bypass + benchmark ✅ (needs S5; can run before S7)
 - **Goal:** `track_gen.py` (straights/arcs, dashed centre line, red curbs; a "like the video" track + 3 fixed + hold-out; obstacles that hide lines **and** ones with line-like colours), `vehicle.py` (bicycle + FIFO latency + steer deadzone + speed% curve + coast-down), `car.yaml` (estimates with wide ranges), `bypass.py`, `benchmark.py` → `BenchmarkResult` JSON.
 - **Read:** PLAN stage 4 and §4 (BenchmarkResult), `docs/assets/plan-review-notes.md` §2–3, `debug.csv` from `races/gate2a_sample_fpv` (noise model), the S1 and S5 Handoffs.
 - **Done:** PD drives in bypass mode at ≥100× real time; JSON results per run plus the p10 aggregate. The bypass emits an **image-space** `LaneState` (lane-width units, + = centre to the right) with injected noise, VFR frame gaps (33–188 ms), line dropouts (~50% both sides, 11–14% none) and tier, all fitted from `debug.csv`. Exit = both front or both rear wheels over the edge line; lap = back at the start.
-- **Handoff:**
+- **Handoff:** `python -m app.training.benchmark [--tracks ..] [--seeds 5] [--duration 60] [--pd-config y] [--no-randomize] [--no-noise]` → `data/bench/<config_hash>/<track>_s<seed>.json` + `aggregate.json` (gitignored). **110–150× real time on one core** (5 tracks × 3 seeds × 60 s in 7–8 s). pytest 68 passed (`test_sim` 24).
+  Tracks (`track_gen.get_track`): `video` (rectangle, R 0.8), fixed `oval`/`s_bend`/`chicane`, `holdout` (polar, seed 9001), `rand<seed>` for training; closed by a 180° half repeated twice; occluders + line-coloured decoys; `render_topdown` for S8. Units m, lane 0.35 m (guess). `car.yaml` = nominal + range per value (benchmark samples them by default = domain randomisation). Camera: flat-ground pinhole with k 2.47/vp_y from `real.yaml`, f from a guessed hfov 120°; no yaw/pitch.
+  Noise (`python -m app.sim.noise_model <debug.csv>` → `noise.yaml`): debug.csv gives none-visible 15%, both edges 36% (not S1's 50%), gaps 5–87 ms (S1's 188 ms max was on other videos), 8-state visibility Markov chain, conf per tier; slow bias sd 0.037 taken from S4b GT (debug.csv has no GT). Decoys pull the centre by 50% of their offset from the nearest line, confidence unchanged.
+  Baseline (untuned PD): nominal car 0 exits on all 5 tracks (with and without noise); randomised 3 seeds: 42 exits, p10 3.4 m, mostly seed 0 (harsh car draw) → S9 tunes. Exit/lap/CTE checked once per frame; after an exit the car is put back on the centre line and the run continues.
+  Still open: `bypass_vs_full_gap` = null until S8; BEV bypass (`space="bev"`) waits for S7's CameraModel; physical units (lane width, FOV, latency) wait for S13/S14.
 
 ### S7: CameraModel + BEV + Pure Pursuit ⬜ (needs S4)
 - **Goal:** `camera_model.py` (pitch from VP y 0.498 H, lane-width units until the physical width is known), BEV fit of the detector points, a `space: "image" | "bev"` field on `LaneState`, `pure_pursuit.py` (`L_d = L0 + k_v·v`, `v_max = sqrt(a_lat/κ)` + coast-down, confidence governor, `latency_s`), `selector.py` (falls back to PD when the BEV sanity check fails).
