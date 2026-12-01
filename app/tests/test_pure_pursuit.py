@@ -4,7 +4,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from app.control.pd_image import PDImageController
+from app.control.pd_image import PDImageConfig, PDImageController
 from app.control.pure_pursuit import PurePursuit, PurePursuitConfig
 from app.control.selector import ControllerSelector, SelectorConfig
 from app.vision.bev import Sanity
@@ -243,3 +243,22 @@ def test_tuned_yaml_sections(tmp_path):
     f.write_text("pd:\n  kp: 0.9\npp:\n  L0: 2.2\n", encoding="utf-8")
     assert PDImageConfig.from_yaml(f).kp == 0.9
     assert PurePursuitConfig.from_yaml(f).L0 == 2.2
+
+
+def test_real_guard_replay_and_limits():
+    """The real-video guard replays a controller over cached states; more saturation or big
+    wheel steps than the default config (+ margin) fails."""
+    from app.training.real_guard import GuardResult, passes, replay
+    rows = []
+    for i in range(40):
+        e = 0.2 if (i // 10) % 2 == 0 else -0.2
+        s = replace(bev_state((0.0, 0.0, e)), space="image", t=i * 0.04,
+                    center_poly=np.array([0.0, 0.0, 320.0 + 100.0 * e]), lane_width=100.0, lateral_err=e)
+        rows.append((i * 0.04, s, None, None))
+    soft = replay(rows, "pd")
+    hard = replay(rows, "pd", PDImageConfig(kp=10.0, kf=0.0))
+    assert soft.sat == 0 and hard.sat > 0 and hard.big_steps >= 3
+    assert passes(soft, soft) and not passes(hard, soft)
+    assert passes(replace(soft, sat=soft.sat + 5), soft)
+    base = GuardResult(712, 112, 34, 12, 100.0, 11.3, 32.0)
+    assert not passes(replace(base, sat=290, big_steps=23), base)
