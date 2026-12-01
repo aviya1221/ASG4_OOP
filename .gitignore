@@ -15,3 +15,7 @@ Thumbs.db
 
 # Temporary transfer summary from ASG2
 ASG2_DOC_SYSTEM_SUMMARY.md
+
+# Large media: raw videos stay local (shared separately via Drive); races/ is NOT ignored
+/*.mp4
+data/raw/
