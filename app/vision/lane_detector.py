@@ -158,41 +158,53 @@ def _subsets(n: int, k: int) -> np.ndarray:
     return np.array(list(combinations(range(n), k)))
 
 
+def fit_degree(y: np.ndarray) -> int:
+    """Polynomial degree the centre points support, from their image rows (proc px);
+    -1 = too little, fall back to a straight line through the vanishing point."""
+    span = np.ptp(y) if len(y) else 0.0
+    if len(y) >= 5 and span >= 60:
+        return 2
+    if len(y) >= 2 and span >= 15:
+        return 1
+    return -1
+
+
+def robust_polyfit(u: np.ndarray, v: np.ndarray, wt: np.ndarray, deg: int, scale: np.ndarray) -> np.ndarray:
+    """Weighted polyfit v(u) of degree `deg`, robust by consensus over every minimal subset
+    (deg + 1 points; at most C(14, 3) = 364), so a couple of junk points at one end (e.g. a
+    checkered start line that looks like dashes) cannot bend the fit; then least squares on
+    the inliers. A residual counts as an inlier below INLIER_TOL * scale (one lane width at
+    that point). Shared by the image fit and the BEV fit (camera_model.py)."""
+    sub = _subsets(len(u), deg + 1)
+    V = np.vander(u, deg + 1)
+    try:
+        polys = np.linalg.solve(V[sub], v[sub][..., None])[..., 0]   # (S, deg + 1)
+    except np.linalg.LinAlgError:
+        polys = np.array([np.polyfit(u, v, deg)])
+    res = np.abs(polys @ V.T - v[None, :]) / scale[None, :]      # (S, n)
+    inl = res < INLIER_TOL
+    score = (inl * wt[None, :]).sum(axis=1) - 0.01 * np.where(inl, res, INLIER_TOL).sum(axis=1)
+    keep = inl[int(score.argmax())]
+    if keep.sum() < deg + 2:
+        keep = np.ones(len(u), bool)
+    p = np.polyfit(u[keep], v[keep], deg, w=np.sqrt(wt[keep]))
+    new = np.abs(np.polyval(p, u) - v) / scale < INLIER_TOL
+    if new.sum() >= deg + 2 and not (new == keep).all():
+        p = np.polyfit(u[new], v[new], deg, w=np.sqrt(wt[new]))
+    return p
+
+
 def _fit(pts: np.ndarray, w_at, vp: tuple[float, float]) -> np.ndarray:
     """Weighted robust polyfit x(y) of degree <= 2; pts is (n, 3) y, x, weight."""
     y, x, wt = pts[:, 0], pts[:, 1], pts[:, 2]
-    span = np.ptp(y)
-    if len(pts) >= 5 and span >= 60:
-        deg = 2
-    elif len(pts) >= 2 and span >= 15:
-        deg = 1
-    else:
+    deg = fit_degree(y)
+    if deg < 0:
         # too little: a straight line through the points towards the vanishing point
         vx, vy = vp
         xm = np.average(x, weights=wt)
         slope = (xm - vx) / (y.mean() - vy)
         return np.array([slope, xm - slope * y.mean()])
-    # robust: consensus over every minimal subset (deg + 1 points; at most C(14, 3) = 364), so
-    # a couple of junk points at one end (e.g. a checkered start line that looks like dashes)
-    # cannot bend the fit; then least squares on the inliers
-    w_y = w_at(y)
-    sub = _subsets(len(pts), deg + 1)
-    V = np.vander(y, deg + 1)
-    try:
-        polys = np.linalg.solve(V[sub], x[sub][..., None])[..., 0]   # (S, deg + 1)
-    except np.linalg.LinAlgError:
-        polys = np.array([np.polyfit(y, x, deg)])
-    res = np.abs(polys @ V.T - x[None, :]) / w_y[None, :]      # (S, n)
-    inl = res < INLIER_TOL
-    score = (inl * wt[None, :]).sum(axis=1) - 0.01 * np.where(inl, res, INLIER_TOL).sum(axis=1)
-    keep = inl[int(score.argmax())]
-    if keep.sum() < deg + 2:
-        keep = np.ones(len(pts), bool)
-    p = np.polyfit(y[keep], x[keep], deg, w=np.sqrt(wt[keep]))
-    new = np.abs(np.polyval(p, y) - x) / w_y < INLIER_TOL
-    if new.sum() >= deg + 2 and not (new == keep).all():
-        p = np.polyfit(y[new], x[new], deg, w=np.sqrt(wt[new]))
-    return p
+    return robust_polyfit(y, x, wt, deg, w_at(y))
 
 
 class LaneDetector:
