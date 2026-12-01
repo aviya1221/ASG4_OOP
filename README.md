@@ -33,17 +33,34 @@ End-to-end real-time autonomous driving, FPV simulation, video overlay, and KISS
 
 ## Problem Statement
 
-_TODO: Fill in Step 1 (problem definition: given an FPV video feed from a mini RC car, compute the lane centerline and steering/speed controls in real time to maximize racing loops in 1 minute without leaving the lane)._
+A mini RC car streams first-person (FPV) video from a front camera. From that video alone, the system must compute, in real time, the middle line of the lane and the two controls the car accepts: `wheel` (%) and `speed` (%). The goal of a race is to drive autonomously, forward only and with no human help, and complete as many track loops as possible in 1 minute without leaving the lane. At least 1 full loop in under 1 minute is the minimum.
+
+Three facts shape the solution:
+
+- **The car is fixed and known.** Its camera and dynamics are measured once and calibrated.
+- **The track is not fixed.** The final competition may use a different track or add small obstacles, so nothing may be tuned to the track in the sample video.
+- **The video is imperfect.** The sample recordings have a variable frame rate (about 25 fps on average, frame gaps of 33–188 ms). Both lane edges are visible in only about half of the frames, and no lines at all in 11–14% of them. The detector must therefore work from a single line and hold its last estimate.
+
+Students also need a simple way to drive the car by hand from a smartphone and to record every race as an original video, an overlay video and a `time,frame,wheel,speed` CSV.
 
 ## Scope
 
-_TODO: Fill in Step 1 (summary of in-scope and out-of-scope features; detailed deliverables live in [docs/02-SoW.md](docs/02-SoW.md))._
+**In scope:** lane detection and the yellow middle-line overlay with a `wheel` / `speed` display; an FPV car simulation that matches the real camera and the `<wheel, speed>` controls; an autonomous control loop (forward only, no reverse); a calibration, training and benchmark workflow on simulated and real video; a race recorder (`original.mp4`, `overlay.mp4`, `telemetry.csv`); and a KISS smartphone web app for manual driving, starting and stopping 1-minute autonomous races, and recording.
+
+**Out of scope:** reverse driving, racing several cars against each other, native app-store apps, cloud GPUs during a live race, and tuning to one specific track.
+
+The deliverables (`D-1`..`D-7`), milestones and acceptance criteria are defined in [docs/02-SoW.md](docs/02-SoW.md).
 
 ## Preliminary Gate
 
-_TODO: Document readiness and commands for Guideline 2 preliminary requirements to receive the physical RC mini car:_
-1. **2a — Real-time FPV Video Overlay:** Compute and render the yellow lane middle line and required `wheel` (%) and `speed` (%) controls on the sample FPV car video.
-2. **2b — FPV Car Simulation Control:** Demonstrate the closed-loop autonomous controller driving in the FPV car simulation.
+The physical RC car is handed out only after both parts of Guideline 2 are shown working (milestone `M1` in the SoW).
+
+| Part | What is shown | Status | How to run |
+|------|---------------|--------|------------|
+| **2a: Real-time FPV video overlay** | The yellow lane middle line and the required `wheel` (%) and `speed` (%) drawn on the sample FPV video, plus a race bundle | ✅ Passed | `python -m app.run_video data/raw/sample_fpv.mp4 --out races/gate2a_sample_fpv` |
+| **2b: FPV car simulation control** | The autonomous controller driving closed-loop in the FPV car simulation | ⬜ Not started | Added when the simulation exists (`app/sim/`) |
+
+Gate 2a result: 712 of 712 frames processed and written to `races/gate2a_sample_fpv/` (`original.mp4`, `overlay.mp4`, `telemetry.csv`). The pipeline takes about 10 ms per frame (median) and 15–18 ms at the 95th percentile, without overlay encoding. The sample video is not in git (`data/raw/` is ignored) and is shared separately.
 
 ## Quick Start
 
