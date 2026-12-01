@@ -6,12 +6,12 @@ and the lane width at the near row. Per frame (timestamps are per frame: the
 videos are variable frame rate):
 - predict with the elapsed dt;
 - gate: a measurement that jumps more than `gate` lane widths from the
-  prediction is rejected, unless `max_rejects` arrive in a row that agree with
-  each other (then the filter re-locks onto the new measurement). A measurement
-  resting on a single edge line (no centre line, not both edges) needs
-  `max_rejects_weak` of them: one edge alone cannot tell which edge it is, and
-  re-locking on it swapped the side on a tight bend in S8 (chicane seed 2 exit).
-  It is a delay, not a block: a lost filter still re-locks on a steady single edge;
+  prediction is rejected, unless `max_rejects` arrive in a row (then the filter
+  re-locks onto the new measurement). Re-locking on a measurement resting on a
+  single edge line (no centre line, not both edges) needs `max_rejects_weak` in
+  a row: one edge alone cannot tell which edge it is, and re-locking on it
+  swapped the side on a tight bend in S8 (chicane seed 2 exit). It is a delay,
+  not a block: a lost filter still re-locks on a steady single edge;
 - correct with alpha/beta scaled by the measurement confidence;
 - with no accepted measurement, coast on the prediction and decay confidence
   with time constant `conf_tau`; past `hold_s` without a measurement, velocity
@@ -58,7 +58,6 @@ class LaneFilter:
         self.t = 0.0
         self.since_meas = 0.0
         self.rejects = 0
-        self._cand: np.ndarray | None = None     # last rejected measurement (re-lock candidate)
         self.last: LaneState | None = None
 
     @property
@@ -83,7 +82,7 @@ class LaneFilter:
             self.x = np.polyval(state.center_poly, self.ys)
             self.v[:] = 0.0
             self.width, self.conf, self.t = state.lane_width, state.confidence, t
-            self.since_meas, self.rejects, self._cand = 0.0, 0, None
+            self.since_meas, self.rejects = 0.0, 0
             return self._emit(state, state.fallback_tier)
 
         dt = float(np.clip(t - self.t, 1e-3, c.max_dt))
@@ -93,20 +92,17 @@ class LaneFilter:
         if state is not None:
             z = np.polyval(state.center_poly, self.ys)
             r = z - x_pred
-            scale = max(self.width, 1.0)
-            jump = np.max(np.abs(r)) / scale
+            jump = np.max(np.abs(r)) / max(self.width, 1.0)
             if jump > c.gate:
-                agrees = self._cand is not None and np.max(np.abs(z - self._cand)) / scale <= c.gate
-                self.rejects = self.rejects + 1 if agrees else 1
-                self._cand = z
+                self.rejects += 1
                 if self.rejects >= (c.max_rejects if self._strong(state) else c.max_rejects_weak):
-                    self.x, self.v[:] = z, 0.0         # persistent and consistent: re-lock
-                    self.rejects, self._cand, accepted = 0, None, True
+                    self.x, self.v[:] = z, 0.0         # persistent: re-lock onto the measurement
+                    self.rejects, accepted = 0, True
             else:
                 k = float(np.clip(state.confidence / 0.5, 0.3, 1.0))
                 self.x = x_pred + c.alpha * k * r
                 self.v = self.v + c.beta * k * r / dt
-                self.rejects, self._cand, accepted = 0, None, True
+                self.rejects, accepted = 0, True
         if accepted:
             self.width += c.width_alpha * (state.lane_width - self.width)
             self.conf += c.conf_alpha * (state.confidence - self.conf)

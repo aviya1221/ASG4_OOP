@@ -110,13 +110,3 @@ def test_steady_single_edge_still_relocks_a_lost_filter():
         out = f.update(meas(1.0, t, **ONE_EDGE), t)
     assert out.fallback_tier == 1 and near_x(out) == pytest.approx(near_x(meas(1.0, 0)), abs=1.0)
 
-
-def test_relock_needs_rejected_frames_that_agree():
-    f = LaneFilter(CFG, FilterConfig(max_rejects=3))
-    for i in range(10):
-        f.update(meas(0.0, i * 0.04), i * 0.04)
-    t = 0.36
-    for k in range(6):                                  # garbage jumping between both sides
-        t += 0.04
-        out = f.update(meas(1.0 if k % 2 else -1.0, t), t)
-        assert out.fallback_tier == 3
