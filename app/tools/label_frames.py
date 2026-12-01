@@ -3,17 +3,18 @@
 Usage:
     python -m app.tools.label_frames [--redo FILE ...]
 
-For every frame in data/frames/index.csv, and at each of the fixed rows (blue
-guide lines), click the CENTRE OF THE PAINTED LINE on the LEFT of the lane the
-car is driving in, then the centre of the line on its RIGHT. Lane centre =
-midpoint and lane width = distance, both measured at that row. The grey margin
-lets you click a line that has just left the image when its position is obvious.
+The target line is the ROAD CENTRE: the dashed middle line (the whole road
+between the two edge lines is drivable). For every frame in data/frames/index.csv,
+and at each of the fixed rows (blue guide lines, near to far), click the centre
+of the dashed middle line. Inside a gap between dashes, click where the line
+would be (follow the neighbouring dashes). The grey margin lets you click a
+centre line that has just left the image when its position is obvious.
 
 Keys:
-    x      no label for the current row (a line is not visible / not sure)
+    x      no label for the current row (cannot tell where the centre line is)
     u      undo the last click
     r      restart this frame
-    b      mark the whole frame unusable (car off track, no lane in view)
+    b      mark the whole frame unusable (car off track, no road in view)
     SPACE  save the frame and go to the next (all rows must be clicked or skipped)
     q      save and quit; run again to resume where you stopped
 
@@ -39,7 +40,7 @@ SCALE = 2               # display = 2x proc
 MARGIN = 160            # grey margin each side, display px
 ZOOM_SRC, ZOOM = 40, 5  # magnifier: 40x40 full-res px shown 5x
 
-WIN = "label lanes (x skip row, u undo, r restart, b unusable, SPACE next, q quit)"
+WIN = "label road centre (x skip row, u undo, r restart, b unusable, SPACE next, q quit)"
 
 
 def load_labels() -> dict:
@@ -48,8 +49,9 @@ def load_labels() -> dict:
     return {
         "proc_size": [PROC_W, PROC_H],
         "rows": ROWS,
-        "convention": "x of the centre of the painted line left/right of the ego lane, proc px; "
-                      "null row = not labelled; frame unusable = true means no ground truth",
+        "target": "road centre = centre of the dashed middle line",
+        "convention": "rows[y] = x of the road centre at proc row y (px), null = not labelled; "
+                      "unusable = true means the frame has no ground truth",
         "frames": {},
     }
 
@@ -67,81 +69,59 @@ class Labeller:
                                        value=(90, 90, 90))
         self.fx = full.shape[1] / PROC_W
         self.fy = full.shape[0] / PROC_H
-        self.clicks: list[float | None] = []  # flat: row0 L, row0 R, row1 L, ... (None = skipped)
+        self.clicks: list[float | None] = []  # one per row, near to far (None = skipped)
         self.mouse = (0, 0)
 
     @property
     def done(self) -> bool:
-        return len(self.clicks) >= 2 * len(ROWS)
+        return len(self.clicks) >= len(ROWS)
 
     def on_mouse(self, event, x, y, *_):
         self.mouse = (x, y)
         if event == cv2.EVENT_LBUTTONDOWN and not self.done:
-            self.clicks.append((x - MARGIN) / SCALE)
+            self.clicks.append(round((x - MARGIN) / SCALE, 1))
 
     def skip_row(self):
-        if self.done:
-            return
-        if len(self.clicks) % 2 == 1:
-            self.clicks.pop()
-        self.clicks += [None, None]
+        if not self.done:
+            self.clicks.append(None)
 
     def result(self) -> dict:
-        rows = {}
-        for i, y in enumerate(ROWS):
-            left, right = self.clicks[2 * i], self.clicks[2 * i + 1]
-            if left is None or right is None:
-                rows[str(y)] = None
-            else:
-                left, right = sorted((left, right))
-                rows[str(y)] = {"left": round(left, 1), "right": round(right, 1)}
-        return rows
+        return {str(y): x for y, x in zip(ROWS, self.clicks)}
 
     def render(self) -> np.ndarray:
         img = self.base.copy()
         cur = len(self.clicks)
         for i, y in enumerate(ROWS):
             yd = y * SCALE
-            active = cur // 2 == i and not self.done
+            active = cur == i
             cv2.line(img, (0, yd), (img.shape[1], yd), (255, 200, 0) if active else (160, 90, 0),
                      2 if active else 1)
-            pts = self.clicks[2 * i: 2 * i + 2]
-            for x in pts:
-                if x is not None:
-                    xd = int(round(x * SCALE + MARGIN))
-                    cv2.line(img, (xd, yd - 14), (xd, yd + 14), (0, 0, 255), 2)
-            if len(pts) == 2 and None not in pts:
-                c = int(round((pts[0] + pts[1]) / 2 * SCALE + MARGIN))
-                cv2.circle(img, (c, yd), 6, (0, 255, 255), -1)
+            if i < cur and self.clicks[i] is not None:
+                xd = int(round(self.clicks[i] * SCALE + MARGIN))
+                cv2.line(img, (xd, yd - 16), (xd, yd + 16), (0, 0, 255), 2)
+                cv2.circle(img, (xd, yd), 5, (0, 255, 255), -1)
         if not self.done:
-            side = "LEFT" if cur % 2 == 0 else "RIGHT"
-            msg = f"row {cur // 2 + 1}/{len(ROWS)} (y={ROWS[cur // 2]}): click {side} line centre"
+            msg = f"row {cur + 1}/{len(ROWS)} (y={ROWS[cur]}): click the dashed centre line"
         else:
             msg = "all rows done: SPACE to save, u to undo"
         head = f"{self.meta['file']}  [{self.meta['split']}, {self.meta['category']}]"
         for k, t in enumerate((head, msg)):
-            cv2.putText(img, t, (MARGIN + 10, 30 + 30 * k), cv2.FONT_HERSHEY_SIMPLEX, 0.8,
-                        (0, 0, 0), 4)
-            cv2.putText(img, t, (MARGIN + 10, 30 + 30 * k), cv2.FONT_HERSHEY_SIMPLEX, 0.8,
-                        (0, 255, 255), 2)
+            org = (MARGIN + 10, 30 + 30 * k)
+            cv2.putText(img, t, org, cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 0, 0), 4)
+            cv2.putText(img, t, org, cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 255), 2)
         self.draw_zoom(img)
         return img
 
     def draw_zoom(self, img: np.ndarray) -> None:
         """Magnifier from the full-resolution frame around the cursor."""
         mx, my = self.mouse
-        cx = int(((mx - MARGIN) / SCALE) * self.fx)
-        cy = int((my / SCALE) * self.fy)
         h, w = self.full.shape[:2]
+        cx = int(np.clip(((mx - MARGIN) / SCALE) * self.fx, 0, w - 1))
+        cy = int(np.clip((my / SCALE) * self.fy, 0, h - 1))
         half = ZOOM_SRC // 2
         pad = cv2.copyMakeBorder(self.full, half, half, half, half, cv2.BORDER_CONSTANT,
                                  value=(90, 90, 90))
-        cx = int(np.clip(cx, 0, w - 1))
-        cy = int(np.clip(cy, 0, h - 1))
-        x0, y0 = cx + half - half, cy + half - half
-        if x0 < 0 or x0 + ZOOM_SRC > pad.shape[1]:
-            return
-        crop = pad[y0:y0 + ZOOM_SRC, x0:x0 + ZOOM_SRC]
+        crop = pad[cy:cy + ZOOM_SRC, cx:cx + ZOOM_SRC]  # centred on (cx, cy) in frame coords
         big = cv2.resize(crop, None, fx=ZOOM, fy=ZOOM, interpolation=cv2.INTER_NEAREST)
         s = big.shape[0]
         cv2.line(big, (s // 2, 0), (s // 2, s), (0, 255, 0), 1)
