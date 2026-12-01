@@ -168,9 +168,11 @@ def run_bypass(track_id: str, seed: int, spec: RunSpec, det_cfg: DetectorConfig 
 
 
 def run_full(track_id: str, seed: int, spec: RunSpec, det_cfg: DetectorConfig | None = None,
-             noise_model: NoiseModel | None = None, proc_s: float | str | None = None) -> BenchmarkResult:
+             noise_model: NoiseModel | None = None, proc_s: float | str | None = None,
+             on_step=None) -> BenchmarkResult:
     """Full render: SimCar frames through the real pipeline. `proc_s`: see SimCar (None = drawn
-    from the noise model, like the bypass, so results do not depend on machine load)."""
+    from the noise model, like the bypass, so results do not depend on machine load).
+    `on_step(sim, frame, r)` runs after each pipeline step (app/tools/eval_sim.py measures there)."""
     from app.pipeline import Pipeline
     from app.sim.sim_car import SimCar
 
@@ -189,6 +191,8 @@ def run_full(track_id: str, seed: int, spec: RunSpec, det_cfg: DetectorConfig | 
             pipe.reset()
         r = pipe.step(frame, t)
         sim.set_control(r.cmd.wheel, r.cmd.speed)
+        if on_step is not None:
+            on_step(sim, frame, r)
         proc_ms.append(r.ms["total"])
         pp_frames += r.active == "pp"
         frames += 1
