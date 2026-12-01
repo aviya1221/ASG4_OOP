@@ -10,7 +10,7 @@ Track progress across the 11 assignment steps. Tick each checkbox in the **same 
 ## Step 2: Software Requirements Specification (SRS) & Use Cases
 - [x] Define functional requirements (`F0`..`F6`: `REQ-01`..`REQ-69`) and measurable non-functional requirements (`NFR-01`..`NFR-09`) in `docs/03-SRS.md`
 - [x] Define data dictionary and initial traceability matrix in `docs/03-SRS.md`
-- [ ] Define actors, use-case diagram, detailed use cases (`UC-01`..`UC-06` with alternative/error flows), activity diagrams, and user stories in `docs/04-use-cases.md`
+- [x] Define actors, use-case diagram, detailed use cases (`UC-01`..`UC-06` with alternative/error flows), activity diagrams, and user stories in `docs/04-use-cases.md`
 
 ## Steps 3 & 4: Technical Review on Simulations & Optimal FPV Simulation
 - [ ] Evaluate related FPV RC car simulations and run hands-on spikes in `docs/05-simulation-review.md`
