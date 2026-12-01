@@ -105,6 +105,8 @@ class DetectorConfig:
     side_win: tuple = (0.05, 0.25)  # asphalt check window beside a run, fraction of w(y)
     asphalt_hi_frac: float = 0.45
     asphalt_lo_frac: float = 0.15
+    side_blur: int = 1              # horizontal box blur (px) before the asphalt / red masks: sensor noise
+                                    #   makes the hue of dark navy jump (S8b, sim seed 1); 0/1 = off. White is unblurred.
     inside_pen: float = 0.5         # per run lying inside a lane
     prior_gain: float = 0.6         # per lane width beyond prior_free away from the prior (capped)
     prior_free: float = 1.0         # lane widths around the prior with no cost (the car drives in a lane)
@@ -236,15 +238,20 @@ class LaneDetector:
     def _scan(self, proc: np.ndarray) -> list[np.ndarray]:
         c = self.cfg
         nb = self.band_idx.shape[1]
-        hsv = cv2.cvtColor(proc[self.band_idx.ravel()], cv2.COLOR_BGR2HSV)
+        bands = proc[self.band_idx.ravel()]
+        hsv = cv2.cvtColor(bands, cv2.COLOR_BGR2HSV)
         v_thr = float(np.clip(c.white_v_rel * np.median(hsv[..., 2]), c.white_v_min, self.white_lo[2]))
         lo = self.white_lo.copy()
         lo[2] = int(v_thr)
         white = cv2.inRange(hsv, lo, self.white_hi).reshape(c.n_rows, nb, -1)
-        asph = cv2.inRange(hsv, self.asph_lo, self.asph_hi).reshape(c.n_rows, nb, -1)
+        if c.side_blur > 1:      # horizontal only: the stacked rows belong to different scan bands
+            hsv_s = cv2.cvtColor(cv2.blur(bands, (c.side_blur, 1)), cv2.COLOR_BGR2HSV)
+        else:
+            hsv_s = hsv
+        asph = cv2.inRange(hsv_s, self.asph_lo, self.asph_hi).reshape(c.n_rows, nb, -1)
         red = np.zeros(hsv.shape[:2], np.uint8)
         for lo, hi in self.red:
-            red |= cv2.inRange(hsv, lo, hi)
+            red |= cv2.inRange(hsv_s, lo, hi)
         red = red.reshape(c.n_rows, nb, -1)
         wcount = (white > 0).sum(axis=1)
         zero = np.zeros((c.n_rows, 1))
