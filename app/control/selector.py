@@ -9,10 +9,18 @@ or more lines seen); frames with fewer lines leave it unchanged. Hysteresis
 BEV state at all (nothing detected yet) it uses PD, which stops the car.
 On a switch the newly active controller is reset, so PD's derivative term
 does not see a jump from a stale error.
+
+Handoff smoothing (S8: in the full-render sim the selector switched every 2-3 s and the
+wheel jumped by a median 4-9 %, up to 26 % PP->PD and 70 % PD->PP, against ~2 % a frame
+otherwise):
+- crossfade: for `blend_s` after a switch the command moves linearly from the last
+  command sent to the new controller's output;
+- dwell: back to PP only after `min_pd_s` on PD. The fallback PP -> PD stays immediate
+  (it is the safe direction).
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from app.control.pd_image import Command, PDImageController
 from app.control.pure_pursuit import PurePursuit
@@ -27,6 +35,8 @@ class SelectorConfig:
     trust_off: float = 0.5    # PP -> PD below this
     trust_on: float = 0.7     # PD -> PP above this
     trust_init: float = 1.0   # the nominal camera is trusted until the check says otherwise
+    blend_s: float = 0.15     # crossfade after a switch (0 = hard switch)
+    min_pd_s: float = 0.5     # time on PD before PP may take over again (0 = no dwell)
 
 
 @dataclass(frozen=True)
@@ -51,6 +61,9 @@ class ControllerSelector:
         self.trust = self.cfg.trust_init
         self.use_pp = self.cfg.mode == "pp"
         self.active = "pd"
+        self._t_switch: float | None = None
+        self._from: Command | None = None      # command sent just before the last switch
+        self._last: Command | None = None
 
     def update_trust(self, sanity: Sanity | None) -> None:
         if sanity is None or sanity.ok is None:
@@ -66,10 +79,20 @@ class ControllerSelector:
              sanity: Sanity | None, t: float) -> Selection:
         if self.cfg.mode == "pd":
             return Selection(self.pd.step(image_state, t), "pd", self.trust)
+        c = self.cfg
         self.update_trust(sanity)
         want = "pp" if self.use_pp and bev_state is not None else "pd"
+        if (want == "pp" and self.active == "pd" and self._t_switch is not None
+                and t - self._t_switch < c.min_pd_s):
+            want = "pd"                                    # dwell on PD before handing back
         if want != self.active:
             (self.pp if want == "pp" else self.pd).reset()
             self.active = want
+            self._t_switch, self._from = t, self._last
         cmd = self.pp.step(bev_state, t) if want == "pp" else self.pd.step(image_state, t)
+        if self._from is not None and c.blend_s > 0 and t - self._t_switch < c.blend_s and cmd.speed > 0:
+            a = max(t - self._t_switch, 0.0) / c.blend_s
+            f = self._from
+            cmd = replace(cmd, wheel=f.wheel + a * (cmd.wheel - f.wheel), speed=f.speed + a * (cmd.speed - f.speed))
+        self._last = cmd
         return Selection(cmd, want, self.trust)

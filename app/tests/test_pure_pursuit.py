@@ -144,8 +144,42 @@ def test_selector_falls_back_and_recovers():
     seq = [sel.step(image_state(), bev_state(), bad, 0.0).active for _ in range(6)]
     assert seq[0] == "pp" and seq[-1] == "pd"
     assert sel.trust < sel.cfg.trust_off
-    seq = [sel.step(image_state(), bev_state(), ok, 0.0).active for _ in range(10)]
+    seq = [sel.step(image_state(), bev_state(), ok, 1.0).active for _ in range(10)]   # after the PD dwell
     assert seq[0] == "pd" and seq[-1] == "pp"
+
+
+def test_selector_fallback_is_immediate_but_return_waits_for_dwell():
+    sel = selector()
+    ok, bad = Sanity(True), Sanity(False)
+    t, t_fb = 0.0, None
+    for _ in range(6):                                   # falls back as soon as trust drops
+        r = sel.step(image_state(), bev_state(), bad, t)
+        if r.active == "pd" and t_fb is None:
+            t_fb = t
+        t += 0.04
+    assert r.active == "pd" and t_fb is not None
+    actives = []
+    while t < t_fb + 1.0:
+        actives.append((t, sel.step(image_state(), bev_state(), ok, t).active))
+        t += 0.04
+    first_pp = next(tt for tt, a in actives if a == "pp")
+    assert first_pp - t_fb >= sel.cfg.min_pd_s - 1e-9     # trust recovers in ~2 frames; the dwell holds PD
+
+
+def test_selector_crossfades_the_wheel_after_a_switch():
+    sel = selector()
+    ok, bad = Sanity(True), Sanity(False)
+    w_pp = sel.step(image_state(), bev_state(), ok, 0.0).cmd.wheel
+    left = replace(image_state(), center_poly=np.array([0.0, 0.0, 100.0]), lateral_err=-1.5)   # PD wants hard left
+    w_pd_hard = PDImageController().step(left, 0.04).wheel
+    ws, t = [], 0.04
+    for _ in range(8):
+        r = sel.step(left, bev_state(), bad, t)
+        ws.append((r.active, r.cmd.wheel, t))
+        t += 0.04
+    i = next(k for k, (a, _, _) in enumerate(ws) if a == "pd")
+    assert abs(ws[i][1] - w_pp) < abs(w_pd_hard - w_pp)                 # no jump on the switch frame
+    assert ws[-1][1] == pytest.approx(sel.pd.step(left, t).wheel, abs=1.0)   # blend done after blend_s
 
 
 def test_selector_without_bev_uses_pd():
