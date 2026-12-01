@@ -99,3 +99,80 @@ def test_from_state_none_and_bev_passthrough(cfg):
     det = LaneDetector(cfg).detect(img)
     b = bp.from_detection(det)
     assert bp.from_state(b) is b
+
+
+# ---------- S8b: curvature-aware sanity check ----------
+def _bend_detection(cfg, cam, R=2.57, z0=1.0, x0=0.0, lines=(-1.0, 0.0, 1.0), rows=slice(None), swap=False):
+    """Detection whose line points are a straight road turning left into concentric arcs at
+    Z = z0 (centre radius R lane widths; R = 2.57 is the chicane's 0.9 m arc), projected through
+    `cam` at the detector's scan rows. `swap` labels the left edge as the right one."""
+    det_ref = LaneDetector(cfg).detect(road_frame(cfg)[0])          # any valid state
+    scan = det_ref.rows.astype(float)[rows]
+    pts = [np.empty((0, 2))] * 3
+    for o in lines:
+        r = R + o
+        z_s = np.linspace(0.0, z0, 60) if z0 > 0 else np.empty(0)
+        th = np.linspace(0.0, 1.2, 200)[1:]
+        X = np.concatenate([np.full(len(z_s), x0 + o), x0 - R + r * np.cos(th)])
+        Z = np.concatenate([z_s, z0 + r * np.sin(th)])
+        x, y = cam.to_image(X, Z)
+        up = np.concatenate([[True], np.diff(y) < 0])
+        x, y = x[np.cumprod(up).astype(bool)], y[np.cumprod(up).astype(bool)]
+        xs = np.interp(scan, y[::-1], x[::-1], left=np.nan, right=np.nan)
+        ok = ~np.isnan(xs) & (xs >= 0) & (xs < cfg.proc_w)
+        k = int(round(o)) + 1
+        if swap and k == 0:
+            k = 2
+        pts[k] = np.column_stack([scan[ok], xs[ok]])
+    det_ref.line_pts = tuple(pts)
+    det_ref.width_model = (cfg.k_width, cfg.vp_y)
+    return det_ref
+
+
+@pytest.mark.parametrize("z0", [0.6, 1.0, 1.5])
+def test_sanity_passes_concentric_arcs_at_bend_entry(cfg, cam, z0):
+    """Straight under the car, a tight bend ahead: the old straight-line parallel test failed
+    17-26% of these frames in the S8 sim; offset curves must pass."""
+    s = BevProjector(cfg, per_frame_pitch=False).sanity_check(_bend_detection(cfg, cam, z0=z0))
+    assert s.ok is True, s
+
+
+@pytest.mark.parametrize("R", [2.57, 3.43])           # chicane 0.9 m, oval 1.2 m arcs
+def test_sanity_passes_mid_bend_and_gap_is_normal_not_horizontal(cfg, cam, R):
+    det = _bend_detection(cfg, cam, R=R, z0=0.0, x0=0.2)
+    s = BevProjector(cfg, per_frame_pitch=False).sanity_check(det)
+    assert s.ok is True and s.width_err < 0.1, s
+
+
+def test_sanity_fails_when_an_edge_takes_the_other_side_label(cfg, cam):
+    det = _bend_detection(cfg, cam, lines=(-1.0, 0.0), swap=True)   # left edge labelled right
+    assert BevProjector(cfg, per_frame_pitch=False).sanity_check(det).ok is False
+
+
+@pytest.mark.parametrize("lo, hi", [(2, 10), (1, 12)])
+def test_sanity_fails_with_wrong_pitch_on_short_segments(cfg, lo, hi):
+    """Only scan rows lo..hi visible (~0.6-1 lane widths of each line): too short for a curved
+    reference. A wrong pitch must never pass: it fails, or (horizon too high, so the rows
+    cover less ground than min_overlap) the pair is untestable."""
+    img, _ = road_frame(cfg)
+    det = LaneDetector(cfg).detect(img)
+    det.line_pts = tuple(p[(p[:, 0] <= det.rows[lo]) & (p[:, 0] >= det.rows[hi])] for p in det.line_pts)
+    assert BevProjector(cfg, per_frame_pitch=False).sanity_check(det).ok is True
+    res = {}
+    for dy in (25.0, -25.0):
+        wrong = CameraModel.from_detector(cfg).with_width_model(cfg.k_width, cfg.vp_y + dy)
+        res[dy] = BevProjector(cfg, cam=wrong, per_frame_pitch=False).sanity_check(det).ok
+    assert res[25.0] is False and res[-25.0] is not True
+    if hi - lo >= 11:
+        assert res[-25.0] is False
+
+
+def test_reference_fit_does_not_curve_through_few_or_close_points(cfg):
+    bp = BevProjector(cfg)
+    Z = np.array([0.45, 0.5, 0.55, 0.6, 0.65])
+    X = np.array([0.0, 0.01, -0.01, 0.02, 0.0])
+    assert len(bp.reference_fit(X, Z, 1.0)) == 2                   # span 0.2 < quad_min_span
+    Z2 = np.linspace(0.4, 2.0, 4)
+    assert len(bp.reference_fit(0.1 * Z2 ** 2, Z2, 1.0)) == 2      # 4 points < quad_min_pts
+    Z3 = np.linspace(0.4, 2.0, 8)
+    assert len(bp.reference_fit(0.1 * Z3 ** 2, Z3, 1.0)) == 3

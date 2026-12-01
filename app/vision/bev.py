@@ -12,9 +12,13 @@ X to the right of the camera, Z forward.
   at the scan rows) to BEV, which is what the Pure Pursuit controller drives on:
   the filter's hold / coast behaviour carries over unchanged.
 - `sanity_check(det)`: are the lines the detector saw parallel in BEV, a
-  constant distance apart along Z and about one lane width apart? This is what
-  a wrong pitch, a wrong width model or a bad detection breaks. Frames with
-  fewer than two usable lines are "untestable" (None), not failures.
+  constant distance apart and about one lane width apart, each on its own side?
+  This is what a wrong pitch, a wrong width model or a bad detection (a line
+  taken for its neighbour) breaks. "Parallel" means offset curves, so it holds
+  on bends too (S8b): one line of a pair is the reference (a quadratic when its
+  points support one), and the other line's points are measured by their signed
+  normal distance to it. Frames with fewer than two usable lines are
+  "untestable" (None), not failures.
 
 Sign conventions match the image `LaneState`: lateral_err + = road centre to the
 right, heading_err + = the centre line bends right going forward, curvature +
@@ -35,9 +39,13 @@ from app.vision.lane_state import LaneState
 class SanityConfig:
     min_pts: int = 3            # points per line to use it
     min_overlap: float = 0.5    # lane widths of common Z range two lines need
-    max_angle: float = 0.15     # rad, heading difference between two lines (parallel)
-    max_width_change: float = 0.2   # |sep(far) - sep(near)| / expected separation (constant width)
-    max_width_err: float = 0.3      # |mean sep - expected| / expected (about one lane apart)
+    max_angle: float = 0.15     # rad: rate at which the normal gap changes along the reference (not parallel)
+    max_width_change: float = 0.2   # change of the normal gap over the overlap / expected separation
+    max_width_err: float = 0.3      # |median normal gap - expected| / expected (about one lane apart, right side)
+    # S8b: curved reference only when the points support it (no quadratic through a few close points)
+    quad_min_pts: int = 5       # points on the reference line ...
+    quad_min_span: float = 0.8  # ... over this Z span (lane widths); otherwise a straight reference
+    max_ref_kappa: float = 1.5  # |curvature| * lane width above this is an overfit: straight reference instead
 
 
 @dataclass(frozen=True)
@@ -150,27 +158,58 @@ class BevProjector:
             X, Z = cam.to_ground(p[:, 1], p[:, 0])
             if np.ptp(Z) < 1e-6:
                 continue
-            lines.append((off, Z, np.polyfit(Z, X, 1)))   # straight segment per line
+            lines.append((off, X, Z))
         worst = Sanity(True)
         tested = False
         for i in range(len(lines)):
             for j in range(i + 1, len(lines)):
-                (oa, za, pa), (ob, zb, pb) = lines[i], lines[j]
-                lo, hi = max(za.min(), zb.min()), min(za.max(), zb.max())
-                if hi - lo < sc.min_overlap * W:
+                m = self._pair(lines[i], lines[j], W)
+                if m is None:
                     continue
                 tested = True
-                expect = abs(ob - oa) * W
-                slope = 0.5 * (pa[0] + pb[0])
-                cos = 1.0 / np.sqrt(1.0 + slope * slope)        # horizontal gap -> normal gap
-                sep = np.abs(np.polyval(pb, [lo, hi]) - np.polyval(pa, [lo, hi])) * cos
-                angle = abs(float(np.arctan(pa[0]) - np.arctan(pb[0])))
-                change = abs(sep[1] - sep[0]) / expect
-                err = abs(sep.mean() - expect) / expect
-                worst = Sanity(True, max(worst.angle, angle), max(worst.width_change, change),
-                               max(worst.width_err, err))
+                worst = Sanity(True, max(worst.angle, m[0]), max(worst.width_change, m[1]), max(worst.width_err, m[2]))
         if not tested:
             return Sanity(None)
         ok = (worst.angle <= sc.max_angle and worst.width_change <= sc.max_width_change
               and worst.width_err <= sc.max_width_err)
         return replace(worst, ok=bool(ok))
+
+    def reference_fit(self, X: np.ndarray, Z: np.ndarray, W: float) -> np.ndarray:
+        """X(Z) of a reference line: quadratic only with enough points over enough Z span and a
+        plausible curvature, else straight (both robust)."""
+        sc = self.sc
+        if len(Z) >= sc.quad_min_pts and np.ptp(Z) >= sc.quad_min_span * W:
+            p = robust_polyfit(Z, X, np.ones(len(Z)), 2, np.full(len(Z), W))
+            if abs(2.0 * p[0]) * W <= sc.max_ref_kappa:
+                return p
+        return robust_polyfit(Z, X, np.ones(len(Z)), 1, np.full(len(Z), W))
+
+    def _pair(self, a, b, W: float) -> tuple[float, float, float] | None:
+        """(angle, width_change, width_err) of one pair of lines, or None if they do not overlap.
+        The reference is the line with more points (then the longer one); the other line's
+        points in the common Z range are measured by their signed normal distance to it
+        (+ = right), so concentric arcs of any radius pass and a swapped label fails."""
+        sc = self.sc
+        lo, hi = max(a[2].min(), b[2].min()), min(a[2].max(), b[2].max())
+        if hi - lo < sc.min_overlap * W:
+            return None
+        ref, oth = sorted((a, b), key=lambda ln: (len(ln[2]), np.ptp(ln[2])), reverse=True)
+        p = self.reference_fit(ref[1], ref[2], W)
+        zs = np.linspace(ref[2].min() - 0.5 * W, ref[2].max() + 0.5 * W, 160)
+        xs = np.polyval(p, zs)
+        dx = np.polyval(np.polyder(p), zs)
+        nrm = np.hypot(1.0, dx)
+        arc = np.concatenate([[0.0], np.cumsum(np.hypot(np.diff(xs), np.diff(zs)))])
+        keep = (oth[2] >= lo) & (oth[2] <= hi)
+        PX, PZ = oth[1][keep], oth[2][keep]
+        k = ((PX[:, None] - xs[None, :]) ** 2 + (PZ[:, None] - zs[None, :]) ** 2).argmin(axis=1)
+        d = ((PX - xs[k]) - dx[k] * (PZ - zs[k])) / nrm[k]        # onto the right-hand normal (1, -dX/dZ)
+        expect = (oth[0] - ref[0]) * W
+        err = abs(float(np.median(d)) - expect) / abs(expect)
+        s_k = arc[k]
+        if len(d) >= 2 and np.ptp(s_k) > 1e-6:
+            slope = float(np.polyfit(s_k, d, 1)[0])
+            change = abs(slope) * float(np.ptp(s_k)) / abs(expect)
+        else:
+            slope, change = 0.0, 0.0
+        return abs(float(np.arctan(slope))), change, err
