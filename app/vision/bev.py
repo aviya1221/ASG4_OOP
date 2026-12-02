@@ -26,9 +26,11 @@ right, heading_err + = the centre line bends right going forward, curvature +
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, fields, replace
+from pathlib import Path
 
 import numpy as np
+import yaml
 
 from app.vision.camera_model import CameraModel
 from app.vision.lane_detector import Detection, DetectorConfig, OFFSETS, fit_degree, robust_polyfit
@@ -46,6 +48,31 @@ class SanityConfig:
     quad_min_pts: int = 5       # points on the reference line ...
     quad_min_span: float = 0.8  # ... over this Z span (lane widths); otherwise a straight reference
     max_ref_kappa: float = 1.5  # |curvature| * lane width above this is an overfit: straight reference instead
+    # S9b: on bends the angle / width-change limits failed ~31 % of frames with CORRECT labels
+    # (s9_tuned: mislabel rate 9.6 % on failed bend frames vs 12.0 % on passed ones, so no
+    # information), while bend mislabels have small angle / width change. The limits grow with
+    # the reference line's |curvature| * lane width (0 = the S8b fixed limits).
+    bend_angle_gain: float = 0.0    # rad per unit |kappa * W|
+    bend_wchange_gain: float = 0.0  # fraction per unit |kappa * W|
+
+    @classmethod
+    def from_yaml(cls, path: Path | str) -> "SanityConfig":
+        """The `sanity:` section of a combined controller file (tuned.yaml); defaults if absent."""
+        data = (yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}).get("sanity") or {}
+        names = {f.name: f.type for f in fields(cls)}
+        unknown = set(data) - set(names)
+        if unknown:
+            raise ValueError(f"unknown sanity config keys: {sorted(unknown)}")
+        return replace(cls(), **{k: (int(v) if names[k] in ("int", int) else float(v)) for k, v in data.items()})
+
+    def judge(self, s: "Sanity") -> bool | None:
+        """Pass / fail of measured pair statistics under these limits (None stays None)."""
+        if s.ok is None:
+            return None
+        k = abs(s.kappa)
+        return bool(s.angle <= self.max_angle + self.bend_angle_gain * k
+                    and s.width_change <= self.max_width_change + self.bend_wchange_gain * k
+                    and s.width_err <= self.max_width_err)
 
 
 @dataclass(frozen=True)
@@ -54,6 +81,7 @@ class Sanity:
     angle: float = 0.0          # worst pair, rad
     width_change: float = 0.0   # worst pair, fraction
     width_err: float = 0.0      # worst pair, fraction
+    kappa: float = 0.0          # largest |curvature| * lane width of a pair's reference line (S9b)
 
 
 def _poly_stats(p: np.ndarray, z: float) -> tuple[float, float, float]:
@@ -177,12 +205,11 @@ class BevProjector:
                 if m is None:
                     continue
                 tested = True
-                worst = Sanity(True, max(worst.angle, m[0]), max(worst.width_change, m[1]), max(worst.width_err, m[2]))
+                worst = Sanity(True, max(worst.angle, m[0]), max(worst.width_change, m[1]), max(worst.width_err, m[2]),
+                               max(worst.kappa, m[3]))
         if not tested:
             return Sanity(None)
-        ok = (worst.angle <= sc.max_angle and worst.width_change <= sc.max_width_change
-              and worst.width_err <= sc.max_width_err)
-        return replace(worst, ok=bool(ok))
+        return replace(worst, ok=sc.judge(worst))
 
     def reference_fit(self, X: np.ndarray, Z: np.ndarray, W: float) -> np.ndarray:
         """X(Z) of a reference line: quadratic only with enough points over enough Z span and a
@@ -194,8 +221,8 @@ class BevProjector:
                 return p
         return robust_polyfit(Z, X, np.ones(len(Z)), 1, np.full(len(Z), W))
 
-    def _pair(self, a, b, W: float) -> tuple[float, float, float] | None:
-        """(angle, width_change, width_err) of one pair of lines, or None if they do not overlap.
+    def _pair(self, a, b, W: float) -> tuple[float, float, float, float] | None:
+        """(angle, width_change, width_err, |reference curvature| * W) of one pair of lines, or None if they do not overlap.
         The reference is the line with more points (then the longer one); the other line's
         points in the common Z range are measured by their signed normal distance to it
         (+ = right), so concentric arcs of any radius pass and a swapped label fails."""
@@ -222,4 +249,5 @@ class BevProjector:
             change = abs(slope) * float(np.ptp(s_k)) / abs(expect)
         else:
             slope, change = 0.0, 0.0
-        return abs(float(np.arctan(slope))), change, err
+        kap = abs(float(2.0 * p[0])) * W if len(p) == 3 else 0.0
+        return abs(float(np.arctan(slope))), change, err, kap
