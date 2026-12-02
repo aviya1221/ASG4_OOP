@@ -28,9 +28,9 @@ Track progress across the 11 assignment steps. Tick each checkbox in the **same 
 - [ ] Implement calibration/training and automated benchmark runner in `app/training/`
 
 ## Step 8: Testing Strategy (STP / STD)
-- [ ] Define Software Test Plan (STP) including unit-test coverage for every design class in `docs/08-STP-STD.md`
-- [ ] Define Software Test Descriptions (`TC-001`..`TC-nnn`) traced to `REQ-nn`, `NFR-nn`, and `UC-nn` in `docs/08-STP-STD.md`
-- [ ] Implement automated unit and integration tests under `app/tests/`
+- [x] Define Software Test Plan (STP) including unit-test coverage for every design class in `docs/08-STP-STD.md`
+- [x] Define Software Test Descriptions (`TC-001`..`TC-nnn`) traced to `REQ-nn`, `NFR-nn`, and `UC-nn` in `docs/08-STP-STD.md`
+- [x] Implement automated unit and integration tests under `app/tests/`
 
 ## Step 9: Perform & Record Races (Original Video, Overlay Video, CSV)
 - [x] Implement synchronized frame-rate recorder in `app/telemetry/` producing `original.mp4`, `overlay.mp4`, and `telemetry.csv` (`<time, frame, wheel, speed>`)

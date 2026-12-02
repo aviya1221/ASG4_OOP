@@ -51,35 +51,103 @@ covering:
 
 ### Scope and Items Under Test
 
-_TODO: Define components under test (Vision Lane Detector & Overlay Renderer, Autonomous Controller, FPV Simulator, Race Video/CSV Recorder, Training/Benchmark Runner, KISS Smartphone Web App)._
+The tests cover every requirement of [03-SRS.md](03-SRS.md) (`REQ-01`..`REQ-69`, `NFR-01`..`NFR-09`) and every class in the `classDiagram` of [06-control-and-overlay-design.md](06-control-and-overlay-design.md). Items under test, by component:
+
+| Component | Package | Items |
+|-----------|---------|-------|
+| Video & Lane Detection (`SDD §2.1`, `EDD-Vision`) | `app/vision/` | `LaneDetector`, `Detection`, `LaneFilter`, `LaneState`, `CameraModel`, `BevProjector` (incl. BEV sanity check), polarity auto-detection |
+| Autonomous Control Loop (`SDD §2.2`, `EDD-Control`) | `app/control/`, `app/pipeline.py` | `PDImageController`, `PurePursuit`, `ControllerSelector`, `Command`, `Pipeline`, `StepResult` |
+| Video Overlay & Telemetry Recorder (`SDD §2.3`, `EDD-Telemetry`) | `app/telemetry/`, `app/run_video.py` | `draw_overlay`, `RaceRecorder` (race bundle, `telemetry.csv`) |
+| FPV Simulation (`SDD §2.4`, `EDD-Sim`) | `app/sim/` | track generator, vehicle model, renderer, referee, perception bypass, `SimCar` |
+| Training & Benchmark (`SDD §2.5`, `EDD-Sim`) | `app/training/`, `app/tools/` | benchmark runner, Optuna tuner, hold-out report, real-video guard, labelling tools |
+| Smartphone Web App & Hardware Adapter (`SDD §2.6`, `EDD-WebApp`) | `app/web/`, `app/car_interface.py` | `DriveSession`, `Status`, FastAPI endpoints, `CarInterface`, `VideoFileCar` (`RealCar` is planned for S13) |
+
+Out of scope for this plan: the car's own firmware and the RC transmitter hardware (tested only through `RealCar` once it exists).
 
 ### Test Levels
 
-_TODO: Describe Unit Testing, Component Integration Testing, Simulation & Prerecorded Video System Testing (Preliminary Gate 2a & 2b), and Physical RC Car Track Acceptance Testing._
+| Level | What it checks | Where it runs | How it runs |
+|-------|----------------|---------------|-------------|
+| Unit | One class or function with synthetic input (synthetic road frames, hand-made `LaneState`, fake cars) | Laptop, no data needed | `pytest app/tests` |
+| Component integration | Several classes together: detector → filter → controller (`Pipeline`), recorder + overlay (`run_video`), `DriveSession` threads with a fake car, HTTP / WebSocket with `TestClient`, simulator + full pipeline | Laptop | `pytest app/tests` |
+| System: recorded video (Gate 2a) | The whole pipeline on the sample FPV video and the paper-mat clips; accuracy against hand-labelled frames | Laptop + `data/` (gitignored videos and frame PNGs) | `python -m app.run_video`, `python -m app.tools.eval_paper --dark`, `test_detector_gt.py` |
+| System: simulation (Gate 2b) | Closed-loop driving in the FPV simulator, lane exits, laps, hold-out cars and tracks | Laptop | `python -m app.tools.eval_sim`, `python -m app.training.benchmark`, `app/training/holdout_report.py` |
+| Acceptance: physical track | The real car on the race mat: 1-minute race, kill switch, race recording | Classroom / home practice mat | Manual, with the web app (after S13) |
 
 ### Unit Tests per Class
 
-_TODO: Populate unit test table covering every class in the `classDiagram` of [06-control-and-overlay-design.md](06-control-and-overlay-design.md)._
+Every class of the `classDiagram` in [06-control-and-overlay-design.md](06-control-and-overlay-design.md) has unit tests (`app/tests/`, 218 tests).
 
 | Class | EDD Component | Methods Tested | Planned Test Cases |
 |-------|---------------|----------------|--------------------|
-|       |               |                |                    |
+| `CarInterface` | `EDD-WebApp` | protocol: `get_frame`, `set_control`, `stop` (`isinstance` checks on both adapters) | TC-002, TC-015 |
+| `VideoFileCar` | `EDD-WebApp` | `get_frame` (index, timestamp, `max_frames`), `set_control` (`last_control`), `stop` | TC-002, TC-041 |
+| `SimCar` | `EDD-Sim` | `get_frame` (virtual time), `set_control` (after latency), `take_reset`, `truth`, `stop` | TC-002, TC-015, TC-024, TC-026 |
+| `Pipeline` | `EDD-Control` | `step`, `reset` (via `run_video`, full-render benchmark and `DriveSession`) | TC-015, TC-017, TC-031 |
+| `StepResult` | `EDD-Control` | fields `cmd`, `state`, `ms`, `active`, `trust` (read by the recorder and the web session) | TC-010, TC-017 |
+| `LaneDetector` | `EDD-Vision` | `detect` (straight, shifted, one edge, centre only, no lines, 1080p, near dash, paper mat, hairpin dash chain), golden outputs | TC-001, TC-003, TC-004, TC-005, TC-009 |
+| `Detection` | `EDD-Vision` | `state`, `ms`, detector points used by the demo overlay | TC-001, TC-009 |
+| `LaneFilter` | `EDD-Vision` | `update` (init, convergence, outlier gate, re-lock, hold and confidence decay, variable `dt`) | TC-004, TC-005 |
+| `LaneState` | `EDD-Vision` | `lateral_err`, `confidence`, `fallback_tier`, `describe_poly` | TC-004, TC-005 |
+| `CameraModel` | `EDD-Vision` | `project` / `unproject` round trip, width model vs `real.yaml`, horizon | TC-006, TC-021 |
+| `BevProjector` | `EDD-Vision` | `from_state`, BEV sanity (`Sanity`, `SanityConfig`, bend gains) | TC-016 |
+| `ControllerSelector` | `EDD-Control` | `step` in PD / Blend / PP, fallback, dwell, crossfade, re-lock ramp, `from_yaml` | TC-016, TC-006 |
+| `PDImageController` | `EDD-Control` | `step` (bounds, symmetry, slow-downs, no state, derivative, deadzone), `from_yaml` | TC-011, TC-012, TC-013, TC-006 |
+| `PurePursuit` | `EDD-Control` | `step` (bounds, symmetry, lookahead, slow-downs, latency compensation, track error), `from_yaml` | TC-011, TC-012, TC-013, TC-014 |
+| `Command` | `EDD-Control` | `wheel` 0–100 %, `speed` 0–100 % (never negative) | TC-011 |
+| `RaceRecorder` | `EDD-Telemetry` | `write` (order check), `close` (`summary.json`), `telemetry.csv`, `debug.csv`, `original.mp4`, `overlay.mp4` | TC-018, TC-019, TC-020 |
+| `DriveSession` | `EDD-WebApp` | `manual`, `joystick`, `start_race`, `idle`, `kill`, `arm`, `start_recording`, `stop_recording`, `wait_jpeg`, watchdogs, `bundles`, `bundle_zip` | TC-032..TC-040 |
+| `Status` | `EDD-WebApp` | `snapshot()` fields `mode`, `race_left_s`, `laps`, `lap_counting`, `watchdog`, `last_kill_ms` | TC-034, TC-036, TC-039 |
 
 ### Approach and Tools
 
-_TODO: Testing tools (`pytest`, synthetic FPV frame fixtures, CSV schema validator, browser mobile viewport testing)._
+- **`pytest`** (9.2, in `.venv`) runs all unit and integration tests: `python -m pytest app/tests -q`.
+- **Synthetic FPV frames** (`app/tests/synthetic_road.py`): straight and curved roads, one edge, centre only, no lines, near dashes, paper mat (dark lines on white), hairpin dash chains, at 640×360 and 1080p. They give exact ground truth for the centre line.
+- **Golden outputs** (`app/tests/data/`, `test_detector_golden.py`): detector results on saved real and simulated frames; any change on the light-on-dark path must stay bit-identical.
+- **Hand labels**: `data/frames/labels.json` (dark-mat sample video) and `data/frames_paper/labels.json` (paper mat), scored by `test_detector_gt.py` and `app/tools/eval_paper.py`.
+- **Fake car** (`FakeCar` in `test_web.py`): logs every command with a wall-clock time, so kill latency and watchdog timing are measured, not assumed.
+- **FastAPI `TestClient`** for the HTTP and WebSocket endpoints.
+- **CSV contract check**: the recorder tests and `check_docs.py` read the `telemetry.csv` header `time,frame,wheel,speed`.
+- **Simulator benchmark** (bypass and full render) with fixed seeds, so system tests are reproducible.
+- **Manual checks** for what cannot run in pytest: the phone browser (360 px wide), the offline run, the physical car.
 
 ### Environment and Test Data
 
-_TODO: Simulation test tracks, sample prerecorded FPV videos from the course Google Drive, and classroom physical track environment._
+| Environment / data | Used by |
+|--------------------|---------|
+| Windows 11 laptop, Python 3.12.10, `.venv` from `requirements.txt` | all levels |
+| Synthetic frames generated in the tests | unit and integration |
+| `data/raw/sample_fpv.mp4` (course sample video, dark mat, gitignored) and `races/gate2a_sample_fpv/` | Gate 2a system test, noise model |
+| `data/frames/` (hand-labelled frames of the sample video; PNGs gitignored, `test_detector_gt.py` skips without them) | `NFR-03`, `REQ-52` |
+| `data/newData/4-8.mp4` (5 paper-mat clips, white mat with black lines; clip 8 = hold-out) and `data/frames_paper/labels.json` | paper-mat accuracy |
+| Simulator tracks `video`, `oval`, `s_bend`, `chicane`, `holdout`, `rand<seed>`; randomised cars (training seeds 1000+, hold-out cars 100–139) | Gate 2b, benchmark, `NFR-07` |
+| Phone browser over USB tethering, or `localhost` | web app manual checks |
+| Home practice mat and classroom race track (hand-drawn white mat, black lines) | acceptance (after the car arrives) |
 
 ### Entry and Exit Criteria
 
-_TODO: Entry and exit criteria for Preliminary Gate (receiving the RC car) and Final Class Race Demo._
+| Milestone | Entry | Exit |
+|-----------|-------|------|
+| Each commit with code | Code change done | `pytest` green; `check_docs.py` 0 errors |
+| Preliminary Gate 2a (video) | Pipeline runs on the sample video | TC-001, TC-008, TC-009, TC-010, TC-018, TC-019 pass |
+| Preliminary Gate 2b (simulation) | Simulator renders FPV and accepts `<wheel, speed>` | TC-021..TC-026 and TC-031 pass (0 exits on the gate tracks) |
+| Receiving the RC car (Preliminary Gate) | Gate 2a and 2b passed | All automated TCs pass |
+| Final class race demo | `RealCar` built (S13), web app opened from the phone | **All TCs pass**, including the physical-track TCs TC-007, TC-042, TC-043, TC-044 (`D-7`) |
+
+A TC "passes" when every automated test it lists passes and every manual step gives the expected result. A failed TC blocks the milestone until it is fixed or the requirement is changed in the SRS.
 
 ### Schedule, Roles and Risks
 
-_TODO: Testing schedule, responsibilities, and test risks._
+- **Schedule.** Unit and integration tests run on every commit. System tests on video and simulation re-run after any vision or control change (S9–S9d reports). Physical-track tests run in S13–S15, after the car arrives; their results are added to the STD then (S17).
+- **Roles.** Solo project: the developer writes and runs all tests and is also the test lead; the lecturer is the acceptance reviewer at the Gate and the demo.
+- **Risks.**
+
+| Risk | Effect on testing | Mitigation |
+|------|-------------------|------------|
+| Real car not yet available (`R-2`) | TC-007, TC-042, TC-043, TC-044 and the real-car part of TC-035 cannot run | Same `CarInterface` for sim, video and car; `FakeCar` tests the session logic now |
+| Gitignored data (videos, frame PNGs) missing on a fresh clone | `test_detector_gt.py` and `NFR-03` checks skip | Tests skip with a reason instead of failing; data kept on the course Drive |
+| Timing tests on a loaded laptop | Kill / watchdog timing tests can flake | Margins: kill < 200 ms vs ~1 ms measured; watchdog window 450–650 ms |
+| Sim-to-Real gap (`R-14`, `R-15`) | Sim results overstate the real car | Real-video guard and paper-mat labels; physical-track acceptance TCs |
 
 ## Test Cases (STD)
 
