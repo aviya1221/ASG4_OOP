@@ -182,6 +182,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 - **Goal:** `app/web/` FastAPI + MJPEG overlay + WebSocket joystick + Start Race 60 s / Kill / Record + bundle download; overlay encoding on its own thread (S5 timing).
 - **Read:** PLAN stage 5, `CarInterface`, `recorder.py`, `docs/03` REQ-05 / NFR-05, the S5 Handoff.
 - **Done:** from the phone: manual driving in the sim, starting a race, recording a bundle; kill → speed 0% within 200 ms; frame watchdog 500 ms. TODO Steps 5–6 web item ticked.
+- **Hardware note (manual, 2026-12-02):** the car's WiFi AP allows **1 link**, so the laptop owns it and the phone cannot join it (neither the official app nor S11). Phone → laptop over **USB tethering** (preferred; no 2.4 GHz airtime; open the FastAPI port in the Windows firewall on that interface); fallback 5 GHz phone hotspot + USB WiFi dongle, or laptop browser on `localhost`. Avoid Windows Mobile Hotspot on the same card. Kill path is phone → laptop → car, so add a **laptop-local kill** (key press) and a laptop watchdog that stops the car when the phone WebSocket drops.
 - **Handoff:**
 
 ### S12: STP/STD + tests ⬜ (after S10b)
@@ -198,12 +199,33 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 - **Goal:** `real_car.py` (`RealCar(CarInterface)`, capture thread keeping the newest frame only, control channel), `app/training/sysid.py` (steer step → latency, deadzone, speed%→v, coast-down, real FPS/jitter), measured `car.yaml`; camera yaw, pitch and lens distortion for `CameraModel`; the real minimum turning radius (R_min from wheelbase and steering lock, both directions) against the tightest track bend, to know whether steering saturation is a risk on the real car (sim draws: 15% cannot follow R 0.8 m).
 - **Read:** PLAN "After the Gate" 6a/6b, R-2, R-5, the S1 Handoff (open items), `CarInterface`, `app/run_video.py` (Pipeline).
 - **Done:** `car.yaml` with uncertainty ranges; end-to-end latency measured and documented; `Pipeline.step` drives `RealCar` with a working kill switch. Timebox: 2.5 person-days; past it, split RealCar and sysid.
+- **Hardware findings (manual NO.6401/6405/6406, camera "FPV CAR HD720", 2026-12-02):** proportional throttle/steering with app rate settings 30–100% (likely max-limit dual rates; app-side or in-packet unknown); built-in **gyroscope** (may turn the steering command into a yaw-rate setpoint); 3.7 V 100 mAh, ~15 min runtime, < 30 min USB-C charge (likely a **micro car**: `car.yaml` wheelbase/cam_forward/speed ranges may not contain it); WiFi AP 802.11g 6 Mbps, **max 1 link**; live stream **1280×720 @ 20 FPS H.265**; app recording 1920×1080 @ 25 FPS H.264; lens "120°" (probably **diagonal** → ~113° HFOV for 16:9). Duplicate-frame check on `data/raw/*.mp4`: **no periodic 1-in-5 duplicates**; timestamps sit on a ~30 Hz grid (33 / 67 ms modes, ~25 unique fps), near-identical frames only in stationary runs. So the recordings are not an upsampled 20 FPS stream → measure the live FPS, not assume it.
+- **Day-1 checklist (car arrives, before writing `real_car.py`):**
+  - [ ] Laptop on the car AP: gateway IP, `nmap -sT -sU` ports; try `ffplay rtsp://…` / HTTP; else assume proprietary UDP with a start/keepalive packet.
+  - [ ] Capture the official app on the phone (PCAPdroid, no root): throttle only, steering only, trim, gyro toggle, 30/100% rate sliders → packet layout (bytes, centre, checksum, header/footer), send rate, whether rates/gyro are in the packet. Fallback: jadx on the APK.
+  - [ ] **Failsafe test, wheels off the ground:** what the car does when commands stop (stop vs. hold last) — decides whether a lost link is a runaway.
+  - [ ] Ruler: wheelbase, track, camera height, pitch, camera ahead of rear axle.
+  - [ ] One live 720p frame resized to 640×360 vs. `real.yaml` (VP row 0.498, `k` 2.47 within ~2%; same crop as the recordings).
+  - [ ] Live stream FPS and gap jitter over 60 s.
+- **S13 verification checklist:**
+  - [ ] Gyro: steady-state yaw rate vs. steer command at 2–3 speeds (∝ v → wheel angle, model OK; ~constant → yaw-rate mode, S14 adds `steer_mode`); can the gyro be turned off?
+  - [ ] Latency split: camera (LED in view → frame arrival) and command (steer step → visible motion); total glass-to-actuator expected ~150–300 ms.
+  - [ ] Capture thread with low-delay FFmpeg/PyAV options (`nobuffer`, `low_delay`, small `probesize`), newest frame only; H.265 decode time; count smeared/corrupted frames after packet loss.
+  - [ ] Checkerboard lens calibration at 720p (pinhole vs. fisheye) before any FOV tuning; `hfov_deg` from it.
+  - [ ] Real deadzone, stiction speed, speed%→v at full and half battery (voltage sag over ~15 min).
+  - [ ] Plan sysid in ~10-minute battery blocks; spare battery if allowed.
 - **Handoff:**
 
 ### S14: Sim calibration + retuning + latency compensation ⬜ (needs S13)
 - **Goal:** narrow randomization around the measured `car.yaml`, overnight retuning, latency compensation (predict the pose from the commands sent during the last `latency_s`); the measured latency and steering deadzone go into PP's `latency_s` and deadzone compensation.
 - **Read:** PLAN 6c/6d, `car.yaml`, `tune.py`, the S9 and S13 Handoffs.
 - **Done:** a new `tuned.yaml` that passes hold-out; compensation gives a measurable benchmark gain (otherwise it stays at `latency_s` = 0 with the reason recorded).
+- **Hardware-driven checklist (from the S13 findings):**
+  - [ ] `latency_s` must cover capture → laptop too (the sim shows the frame at capture time): re-centre on the measured total (guess ~0.18, range [0.10, 0.35]) or split into `cam_latency_s` + `cmd_latency_s`.
+  - [ ] Frame gaps in `noise.yaml` from the measured live stream (20 FPS spec = 50 ms vs. the 25 fps recordings' ~40 ms).
+  - [ ] Smeared/corrupted-frame effect in the sim noise model (H.265 packet loss); sanity check and selector fallback tested on it.
+  - [ ] If S13 shows yaw-rate steering: `steer_mode: angle | yaw_rate` in `vehicle.py` and PP's curvature mapping; recheck PD's Kd (gyro adds damping).
+  - [ ] Narrow `hfov_deg` (lens calibration; ~[105, 125] until then), `steer_bias_deg` (gyro trims it), and replace wheelbase / track / cam_forward / speed curve with the measured micro-car values.
 - **Handoff:**
 
 ### S15: Speed-up on the real track + recorded races ⬜ (needs S14)
