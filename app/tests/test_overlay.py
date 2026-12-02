@@ -24,3 +24,15 @@ def test_demo_overlay_adds_panel_and_points_only_when_asked():
     assert diff[400:, :].sum() > 50               # detector points on the road
     untestable = draw_overlay(img, None, 50.0, 40.0, size, y_top, info={"sanity": Sanity(ok=None), "active": "pd"})
     assert untestable.shape == plain.shape
+
+
+def test_hud_shows_wheel_and_speed_values():
+    """REQ-31 / REQ-32: the wheel and speed values are drawn on their own HUD lines."""
+    img = np.full((720, 1280, 3), 90, np.uint8)
+    size, y_top = (640, 360), 160.0
+    base = draw_overlay(img, None, 50.0, 40.0, size, y_top)
+    wheel_rows, speed_rows = slice(12, 47), slice(50, 80)
+    w = np.any(draw_overlay(img, None, 73.0, 40.0, size, y_top) != base, axis=2)
+    s = np.any(draw_overlay(img, None, 50.0, 88.0, size, y_top) != base, axis=2)
+    assert w[wheel_rows, :340].sum() > 20 and s[speed_rows, :340].sum() > 20
+    assert w[speed_rows, :340].sum() == 0 and s[wheel_rows, :340].sum() == 0

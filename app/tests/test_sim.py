@@ -240,3 +240,18 @@ def test_bev_bypass_drives_pure_pursuit(tmp_path):
     r = run_one("oval", 0, duration_s=15, randomize=False, noise=False, controller="pp", latency_s=0.1)
     assert r.controller == "pp" and r.pp_share == 1.0
     assert r.exits == 0 and r.distance_total_m > 10
+
+
+def test_track_from_seed_is_reproducible():
+    """REQ-43: the same seed gives the same track, another seed a different one."""
+    a, b, c = track_gen.get_track("rand7"), track_gen.get_track("rand7"), track_gen.get_track("rand8")
+    np.testing.assert_array_equal(a.xy, b.xy)
+    assert a.xy.shape != c.xy.shape or not np.allclose(a.xy, c.xy)
+
+
+def test_tuner_searches_at_most_8_parameters():
+    """REQ-53: each controller's search space has at most 8 tuned parameters."""
+    from app.training.tune import SPACES, default_params
+    for ctrl, space in SPACES.items():
+        assert 1 <= len(space) <= 8
+        assert set(default_params(ctrl)) == set(space)
