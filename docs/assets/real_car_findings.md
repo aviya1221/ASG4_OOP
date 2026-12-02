@@ -8,7 +8,7 @@ Hands-on findings for the physical car ("FPV CAR HD720", manual NO.6401/6405/640
 |---|---|---|
 | USB-C port | Charging only. Windows sees no new device (no UVC camera, no COM port, no RNDIS adapter). | measured |
 | WiFi access point | SSID `WL_FPV_CAR_<8 digits>` (ours: `WL_FPV_CAR_64933830`), open (no password), 2.4 GHz channel 1, 802.11n, link rate 57.8 Mbit/s | measured |
-| Addresses | Car `172.16.11.1`, laptop gets `172.16.11.2` by DHCP; no internet on this AP | measured |
+| Addresses | Car `172.16.11.1`, laptop gets `172.16.11.2` by DHCP; no internet on this AP. Car MAC changed between power cycles (`02:00:11:22:78:c9` → `02:00:11:22:0e:e8`, locally administered): identify the car by SSID + IP, never by MAC | measured |
 | Clients | One at a time (manual). One laptop join failed while the phone had been on the car AP. | inferred |
 | Ping laptop → car | 25/25 replies, 0–14 ms | measured |
 | Open TCP ports | 23 (Telnet, not used), 554 (RTSP, `Server: rtsp_demo`) | measured |
@@ -124,7 +124,13 @@ Car LED (observed): **blinking white** = no controller (also while the laptop st
 Video does not need control packets: frames kept arriving at 25 fps while no control was sent (150 frames in 6 s); only the 1 Hz `0x20` packet on UDP 23459 was sent.
 In the capture (app rate setting 30 %) CH1 spans `0x5a`–`0xa6` and CH2 `0x5f`–`0xa5`, i.e. **±38 around 0x80 = 30 % of 128**: the rate limit is applied by the app inside the packet, so the laptop can command the full range (100 % assumed `0x00`–`0xff`, open).
 
-## 5. Open (next S13a steps)
+## 5. Tools and raw data
+
+Scripts in `app/tools/car_probe/` (investigation only, not the S13 `RealCar`). `car_hop.ps1` joins the car AP, runs one probe and always returns to the home WiFi (the laptop has no internet while on the car AP): `car_failsafe.py` (channel / failsafe), `car_latency.py` (screen-flip camera latency, PyAV single-thread), `car_cmdlat.py` (command latency + failsafe timeout, filmed by a phone in slow motion), offline `pcap_dump.py`, `vid_parse.py`, `buffering_test.py`, `decode_bench.py`. Raw captures (app pcap, video, frames that show the room) stay local in `data/raw/s13a/` (gitignored).
+
+Next measurement (planned): phone slow motion (240 fps, ~4 ms per frame) filming the laptop screen, the wheels and the LED while `car_cmdlat.py` runs: screen WHITE = command sent (6 × steer right +38, 6 × throttle +20), RED = control packets stopped. Gives command latency (screen → wheel motion, p50/p95; biased low by the display lag, ~1 screen frame) and the failsafe timeout (red → LED leaves purple, red → wheels stop). Use the phone's per-frame timestamps, not a nominal fps; copy the original file (not via WhatsApp).
+
+## 6. Open (next S13a steps)
 
 - [x] Which channel is throttle and which is steering, and their sign (§4).
 - [ ] Full range at 100 %: do values beyond ±38 move further?
@@ -132,6 +138,6 @@ In the capture (app rate setting 30 %) CH1 spans `0x5a`–`0xa6` and CH2 `0x5f`�
 - [ ] Failsafe timeout in seconds (rerun with 1 s ticks during the silence; note when the LED leaves purple vs. when the wheels stop).
 - [ ] Gyro: yaw-rate mode or wheel-angle mode; can it be switched off (bytes 12/13?).
 - [x] Camera latency p50 / p95 on the S13 decode path: 157 / 180 ms (§3).
-- [ ] Command latency (control step → visible motion), e.g. wheel in camera view or phone slow-motion video.
+- [ ] Command latency (control step → visible motion): phone slow-motion run of `car_cmdlat.py` (§5).
 - [x] Decode ms per frame (CPU, §3); hardware decode not needed.
 - [ ] 60 s jitter run without beeps; WiFi power-saving on vs. off; Telnet (port 23) left unexplored.
