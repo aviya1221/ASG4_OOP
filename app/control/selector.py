@@ -100,9 +100,9 @@ class ControllerSelector:
 
     def _relock(self, image_state: LaneState | None, cmd: Command) -> Command:
         held = image_state is not None and image_state.fallback_tier == 3
-        if held:
-            self._relock_left = 0
-        elif self._held and image_state is not None and self.cfg.relock_frames > 1:
+        # a ramp keeps running through held frames: one good frame between two held runs
+        # changes the held state, so the next held frame would otherwise step (real video 98 %)
+        if not held and self._held and image_state is not None and self.cfg.relock_frames > 1:
             self._relock_left = self.cfg.relock_frames          # first frame after a held run
         self._held = held
         if self._relock_left > 0 and self._last is not None and cmd.speed > 0:
