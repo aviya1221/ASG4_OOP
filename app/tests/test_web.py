@@ -4,6 +4,7 @@ import io
 import threading
 import time
 import zipfile
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -149,3 +150,39 @@ def test_http_and_websocket(tmp_path):
             assert c.post("/api/nope").status_code == 404
     finally:
         s.close()
+
+
+def test_race_lap_count_in_status(tmp_path):
+    """REQ-69: laps completed since the race started, from the source's lap counter."""
+    car = FakeCar()
+    total = {"laps": 3}                                  # laps the source counted before the race
+    cfg = SessionConfig(require_client=False, races_dir=tmp_path)
+    s = DriveSession(car, Pipeline(), cfg, lap_count=lambda: total["laps"]).start()
+    try:
+        snap = s.snapshot()
+        assert snap["lap_counting"] is True and snap["laps"] is None
+        assert s.start_race()
+        assert _wait(lambda: s.status.laps == 0)
+        total["laps"] = 5
+        assert _wait(lambda: s.snapshot()["laps"] == 2)
+        total["laps"] = 0                                # source restarted (new SimCar)
+        assert _wait(lambda: s.snapshot()["laps"] == 0)
+    finally:
+        s.close()
+
+
+def test_no_lap_counting_reports_na(fake):
+    """REQ-69: a source without lap counting (video, real car) -> no count, page shows N/A."""
+    s, _ = fake
+    assert s.start_race()
+    assert _wait(lambda: s.status.race_left_s is not None)
+    snap = s.snapshot()
+    assert snap["lap_counting"] is False and snap["laps"] is None
+    page = (Path(__file__).parents[1] / "web" / "static" / "index.html").read_text(encoding="utf-8")
+    assert 'id="laps"' in page and '"N/A"' in page
+
+
+def test_sim_session_counts_laps(tmp_path):
+    cfg = SessionConfig(require_client=False, realtime=False, races_dir=tmp_path)
+    s = build_session("sim", track="oval", cfg=cfg)
+    assert s.status.lap_counting and s.lap_count() == 0

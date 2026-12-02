@@ -352,6 +352,7 @@ classDiagram
         +wheel float
         +speed float
         +race_left_s float
+        +laps int
         +recording str
     }
     CarInterface <|.. VideoFileCar
@@ -565,7 +566,7 @@ Main configuration knobs: `real.yaml` (camera, thresholds, `polarity: auto`, `da
 | Method | Path | Purpose | Requirements |
 |--------|------|---------|--------------|
 | GET | `/` | Phone page (`index.html`) | REQ-60, REQ-64 |
-| GET | `/api/status` | `Status` snapshot: mode, `t`, `frame`, `wheel`, `speed`, `race_left_s`, `recording`, watchdog, `last_kill_ms`, `fps`, `proc_ms` | REQ-68 |
+| GET | `/api/status` | `Status` snapshot: mode, `t`, `frame`, `wheel`, `speed`, `race_left_s`, `laps`, `lap_counting`, `recording`, watchdog, `last_kill_ms`, `fps`, `proc_ms` | REQ-68, REQ-69 |
 | POST | `/api/manual` | Enter manual driving | REQ-61 |
 | POST | `/api/idle` | Leave manual / stop a race (speed 0 %) | REQ-63 |
 | POST | `/api/race` | Start a 60 s autonomous race (records a `race_*` bundle) | REQ-62, NFR-08 |
@@ -576,7 +577,7 @@ Main configuration knobs: `real.yaml` (camera, thresholds, `polarity: auto`, `da
 | GET | `/video.mjpg` | Live overlay, `multipart/x-mixed-replace` JPEG stream | REQ-65 |
 | WebSocket | `/ws` | Phone → server: joystick `{wheel, speed}`, commands, heartbeat; server → phone: status every 0.1 s | REQ-61, NFR-05 |
 
-The lap count on the phone (`REQ-69`) is not sent yet: the simulator `Referee` counts laps, adding them to the status is open.
+The lap count on the phone (`REQ-69`): `DriveSession` takes an optional `lap_count` callback (the simulator `Referee` total), stores the total at the race's first frame and shows the difference as `laps` in the status; a source without lap counting (recorded video, the real car) sets `lap_counting` false and the page shows `N/A`.
 
 **Hardware adapter (planned S13):** `RealCar(CarInterface)` with the protocol found in S13a (video URL / transport, control packet, send rate, keepalive, failsafe).
 

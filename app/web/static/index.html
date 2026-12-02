@@ -31,7 +31,7 @@
 <img id="video" src="/video.mjpg" alt="live overlay">
 <div id="status">
   <span>mode <b id="mode">-</b></span><span>wheel <b id="wheel">-</b></span><span>speed <b id="speed">-</b></span>
-  <span>race <b id="left">-</b></span><span>rec <b id="rec">-</b></span><span id="extra"></span>
+  <span>race <b id="left">-</b></span><span>laps <b id="laps">-</b></span><span>rec <b id="rec">-</b></span><span id="extra"></span>
   <span id="link" style="color:var(--red)">offline</span>
 </div>
 <div class="row"><button id="kill">KILL</button></div>
@@ -68,8 +68,9 @@ function show(m) {
   $("mode").className = m.mode;
   $("wheel").textContent = m.wheel.toFixed(0); $("speed").textContent = m.speed.toFixed(0);
   $("left").textContent = m.race_left_s == null ? "-" : m.race_left_s.toFixed(1) + " s";
+  $("laps").textContent = !m.lap_counting ? "N/A" : (m.laps == null ? "-" : m.laps);  // REQ-69
   $("rec").textContent = m.recording || "-";
-  $("extra").textContent = (m.sim_exits != null ? `exits ${m.sim_exits} laps ${m.sim_laps} cte ${m.sim_cte_cm} cm ` : "")
+  $("extra").textContent = (m.sim_exits != null ? `exits ${m.sim_exits} cte ${m.sim_cte_cm} cm ` : "")
                          + `${m.fps} fps ${m.message || ""}`;
   $("b-manual").classList.toggle("on", m.mode === "manual");
   $("b-race").classList.toggle("on", m.mode === "race");

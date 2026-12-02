@@ -177,7 +177,8 @@ def build_session(source: str, *, track: str = "video", video: Path | None = Non
             return SimCar(trk, car_p, rng=rng, noise_model=NoiseModel.load(), fps=25.0, proc_s="measured",
                           duration_s=24 * 3600.0, texture_seed=seed)
         car = make_car()
-        s = DriveSession(car, pipe, cfg, make_car=make_car, truth=lambda: _sim_truth(s.car))
+        s = DriveSession(car, pipe, cfg, make_car=make_car, truth=lambda: _sim_truth(s.car),
+                         lap_count=lambda: s.car.ref.laps)
         return s
     if source == "video":
         path = video or Path("data/raw/sample_fpv.mp4")

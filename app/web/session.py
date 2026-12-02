@@ -78,6 +78,8 @@ class Status:
     wheel: float = 50.0
     speed: float = 0.0
     race_left_s: float | None = None
+    lap_counting: bool = False          # REQ-69: the source counts laps (sim); False -> page shows N/A
+    laps: int | None = None             # loops completed in the current / last race
     recording: str | None = None
     watchdog: bool = False
     last_kill_ms: float | None = None
@@ -91,15 +93,18 @@ class Status:
 class DriveSession:
     def __init__(self, car: CarInterface, pipe: Pipeline, cfg: SessionConfig | None = None,
                  make_car: Callable[[], CarInterface] | None = None,
-                 truth: Callable[[], dict] | None = None):
+                 truth: Callable[[], dict] | None = None,
+                 lap_count: Callable[[], int] | None = None):
         """`make_car`: builds a fresh car when the source runs out (video end); `truth`: extra
-        status values (the sim's ground truth)."""
+        status values (the sim's ground truth); `lap_count`: total loops the source has counted
+        (the sim's Referee), None when it cannot count laps (recorded video, real car)."""
         self.car, self.pipe = car, pipe
         self.cfg = cfg or SessionConfig()
-        self.make_car, self.truth = make_car, truth
+        self.make_car, self.truth, self.lap_count = make_car, truth, lap_count
+        self._lap0 = 0
         self._car_lock = threading.Lock()
         self._lock = threading.RLock()
-        self.status = Status()
+        self.status = Status(lap_counting=lap_count is not None)
         self._joy = (50.0, 0.0)
         self._joy_wall = 0.0
         self._client_wall = time.perf_counter()
@@ -276,6 +281,7 @@ class DriveSession:
                 mode = self.status.mode
                 if mode == "race" and self._race_t0 is None:
                     self._race_t0 = t
+                    self._lap0 = self._laps_total() or 0
             r = None
             if mode == "race":
                 r = self.pipe.step(frame, t)
@@ -295,6 +301,7 @@ class DriveSession:
                 st.t, st.frame, st.watchdog = t, idx, False
                 if mode == "race" and self._race_t0 is not None:
                     st.race_left_s = max(0.0, self.cfg.race_s - (t - self._race_t0))
+                    st.laps = self._race_laps()
                 else:
                     st.race_left_s = None
                 if self.truth is not None:
@@ -307,6 +314,19 @@ class DriveSession:
                     self._end_race()
                     st.mode = "idle"
                 self._send(50.0, 0.0)
+
+    def _laps_total(self) -> int | None:
+        return None if self.lap_count is None else int(self.lap_count())
+
+    def _race_laps(self) -> int | None:
+        """REQ-69: loops completed since the race started; None without lap counting. The
+        last race's count stays shown after it ends, until the next race starts."""
+        n = self._laps_total()
+        if n is None:
+            return None
+        if n < self._lap0:                     # source restarted (new SimCar): count from 0
+            self._lap0 = 0
+        return n - self._lap0
 
     def _recorder_for(self, frame: np.ndarray, t: float):
         """Opens a pending recorder on its first frame (it needs the size); returns
