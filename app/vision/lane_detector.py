@@ -25,7 +25,8 @@ Pipeline per frame (all at proc size, default 640x360):
    width line is re-fitted from rows where two lines were matched, and steps
    3-4 run again with it.
 6. Centre points (the dashed line itself where seen, otherwise edge midpoints
-   or one edge +- w) are fitted with a degree<=2 polynomial x(y), robust by
+   or one edge +- w; dark_on_light, S9d: a chain of dash components on the ground
+   replaces them when one exists, see _dash_chain) are fitted with a degree<=2 polynomial x(y), robust by
    consensus over all minimal point subsets.
 7. Ground width model (S8b) for the BEV camera's per-frame pitch: the row gaps
    of step 5 are horizontal, but where the road crosses a row at an angle psi
@@ -141,6 +142,18 @@ class DetectorConfig:
     auto_frames: int = 5            #   frames whose median of medians decides
     indirect_w: float = 0.1         # dark_on_light: fit weight factor of edge-derived centre points
                                     #   when >= 3 dash points exist (hand-drawn lanes differ in width)
+    dash_chain: bool = True         # dark_on_light (S9d): a chain of >= 2 dash components (measured
+                                    #   on the ground) gives the centre points instead of the path
+    dash_min_px: int = 12           #   smallest dash component (px area): marker specks are noise
+    dash_max_len: float = 0.8       #   longest dash on the ground, lane widths
+    dash_link: float = 1.2          #   longest gap centroid to centroid on the ground, lane widths
+    dash_angle: float = 35.0        #   step direction vs dash axis (deg)
+    dash_aspect: float = 1.6        #   a dash needs this length/width ratio for its axis to count
+    dash_gap: float = 0.3           #   end-to-end gap / mean dash length at least this: a hand-drawn
+                                    #   solid line breaks into pieces with tiny gaps between them
+    dash_len_w: float = 0.1         #   chain choice: score = dash_len_w * dashes - lane widths from the prior
+    dash_flat: float = 10.0         #   a step this close to horizontal (deg) ends the chain: x(y)
+                                    #   cannot follow it, and the mat's far side lies flat on the horizon
 
     @classmethod
     def from_yaml(cls, path: Path | str = DEFAULT_CONFIG) -> "DetectorConfig":
@@ -408,7 +421,8 @@ class LaneDetector:
         roi = cv2.cvtColor(proc[y0:y1], cv2.COLOR_BGR2HSV)
         line = cv2.inRange(roi, np.zeros(3, np.uint8), self._line_hi)
         line = cv2.dilate(line, self._cc_kernel)        # bridge 1-px marker breaks
-        _, lab, stats, _ = cv2.connectedComponentsWithStats(line, connectivity=8)
+        _, lab, stats, cents = cv2.connectedComponentsWithStats(line, connectivity=8)
+        self._cc = (lab, stats, cents, y0, np.zeros(len(stats), bool))   # for _dash_chain (S9d)
         if not len(s):
             return
         # component of each run: the label at its centre on its scan row (dilation covers it)
@@ -425,6 +439,7 @@ class LaneDetector:
         solid = ((count >= c.solid_rows) & ((first < c.solid_near) | border)) | (count >= 2 * c.solid_rows)
         dash = (count <= c.dash_max_rows) & (count > 0)
         solid[0] = dash[0] = False                      # background
+        self._cc = (lab, stats, cents, y0, solid)
         k = 0
         for i, r in enumerate(runs):
             for j in range(len(r)):
@@ -768,6 +783,10 @@ class LaneDetector:
             prior_x = c.vp_x + (c.cam_x - c.vp_x) * (self.rows - c.vp_y) / (c.proc_h - c.vp_y)
         else:
             prior_x = np.polyval(prior, self.rows)
+        if prior is None:
+            self._prior_at = lambda y: c.vp_x + (c.cam_x - c.vp_x) * (y - c.vp_y) / (c.proc_h - c.vp_y)
+        else:
+            self._prior_at = lambda y: np.polyval(prior, y)
         scale = self._vote_scale(runs)
         if scale is None:
             scale = 1.0
@@ -841,6 +860,114 @@ class LaneDetector:
         return [(y, float(xi), W_EDGE) if np.isfinite(xi) else fb
                 for (y, _x, _w), xi, fb in zip(fallback, xc, fallback)]
 
+    # ---------- step 6 (dark_on_light): dash chain ----------
+    def _dash_nodes(self, model) -> list[tuple]:
+        """Dash components of the line mask (from `_mark_solid_cc`), measured ON THE GROUND with
+        this frame's camera (S9d): the camera sits so low that a dash's length along the road is
+        foreshortened below the marker stroke width, so image-space axes point across the road.
+        Each node: (image y, image x, ground X, Z, unit axis uX, uZ, half length, aspect), ground
+        in lane widths, axis and half length from the second moments of the component's pixels
+        mapped to the ground. A dash is a component that is not a solid line and is at most
+        `dash_max_len` lane widths long; a dash lying nearly along the scan rows is kept too (its
+        runs there are too wide and were dropped). All components at once: one ground mapping of
+        their pixels, per-label moments by bincount."""
+        c = self.cfg
+        lab, stats, cents, y0, solid = self._cc
+        cam = self.cam0.with_width_model(*model)
+        horizon = cam.horizon_y + 2.0
+        a, wy0 = model
+        bottom = stats[:, 1] + stats[:, 3] + y0
+        ok = (~solid & (stats[:, 4] >= c.dash_min_px) & (cents[:, 1] + y0 > horizon)
+              # cheap bound first: wider in px than dash_max_len lane widths at its nearest row
+              & (stats[:, 2] <= c.dash_max_len * a * (bottom - wy0) + 2))
+        ok[0] = False
+        if not ok.any():
+            return []
+        ys, xs = np.nonzero(ok[lab])
+        ys = ys + y0
+        keep = ys > horizon
+        ys, xs = ys[keep], xs[keep]
+        L = lab[ys - y0, xs]
+        X, Z = cam.to_ground(xs.astype(float), ys.astype(float))
+        n = len(stats)
+
+        def tot(v):
+            return np.bincount(L, weights=v, minlength=n)
+
+        cnt = np.bincount(L, minlength=n).astype(float)
+        m = np.maximum(cnt, 1.0)
+        mx, mz = tot(X) / m, tot(Z) / m
+        vxx, vzz, vxz = tot(X * X) / m - mx * mx, tot(Z * Z) / m - mz * mz, tot(X * Z) / m - mx * mz
+        mid, rad = 0.5 * (vxx + vzz), np.sqrt(0.25 * (vxx - vzz) ** 2 + vxz * vxz)
+        ev1, ev0 = mid + rad, mid - rad
+        th = 0.5 * np.arctan2(2.0 * vxz, vxx - vzz)            # major axis angle
+        half = 2.0 * np.sqrt(np.maximum(ev1, 0.0))              # ~ end of a uniform bar (sqrt 3 sd)
+        aspect = np.sqrt(np.maximum(ev1, 1e-9) / np.maximum(ev0, 1e-9))
+        good = ok & (cnt >= 3) & np.isfinite(mx) & np.isfinite(mz) & (2.0 * half <= c.dash_max_len)
+        return [(float(cents[i, 1] + y0), float(cents[i, 0]), float(mx[i]), float(mz[i]),
+                 float(np.cos(th[i])), float(np.sin(th[i])), float(half[i]), float(aspect[i]))
+                for i in np.nonzero(good)[0]]
+
+    def _dash_chain(self, model) -> list[tuple[float, float]]:
+        """S9d: a chain of dash components, as centre points (each dash's centroid and
+        both ends, image px). On the paper mat the dashes are found reliably (connected
+        components), while on a hairpin the three-line model's best path follows the long solid
+        edge (14 rows of support against 2-4 dash rows) and the centre it implies from that
+        edge lands off the road. On the ground, dash B continues dash A when it is not nearer
+        the car, the centroid gap is at most `dash_link` lane widths, the end-to-end gap is at
+        least `dash_gap` x the mean dash length (a hand-drawn solid line breaks into pieces with
+        tiny gaps), and the step runs along both dashes (within `dash_angle`; a blob-like dash,
+        aspect < `dash_aspect`, has no reliable axis). In the image the step must not be flatter
+        than `dash_flat` (x(y) cannot follow it; the mat's far side lies flat on the horizon).
+        From each dash the longest chain is taken; a chain starts in the near half of the scan
+        rows, and the start nearest the prior (the car's own lane) wins, `dash_len_w` per extra
+        dash breaking near-ties: on a hairpin the return leg also starts near the car and can be
+        the longer chain. [] when no chain has >= 2 dashes."""
+        c = self.cfg
+        nodes = sorted(self._dash_nodes(model), key=lambda nd: -nd[0])
+        n = len(nodes)
+        if n < 2:
+            return []
+        y, x, X, Z, u, v, h, asp = np.array(nodes).T
+        # pairwise links i -> j (j later = not nearer), all at once
+        dX, dZ = X[None, :] - X[:, None], Z[None, :] - Z[:, None]
+        d = np.hypot(dX, dZ)
+        dx, dy = x[None, :] - x[:, None], y[None, :] - y[:, None]
+        sd = np.maximum(d, 1e-9)
+        cosmax = np.cos(np.radians(c.dash_angle))
+        along_i = (asp[:, None] < c.dash_aspect) | (np.abs(u[:, None] * dX + v[:, None] * dZ) / sd >= cosmax)
+        along_j = (asp[None, :] < c.dash_aspect) | (np.abs(u[None, :] * dX + v[None, :] * dZ) / sd >= cosmax)
+        link = (np.triu(np.ones((n, n), bool), 1) & (d >= 1e-6) & (d <= c.dash_link) & (dZ >= -0.1)
+                & (-dy >= np.sin(np.radians(c.dash_flat)) * np.hypot(dx, dy))
+                & (d - h[:, None] - h[None, :] >= c.dash_gap * (h[:, None] + h[None, :]))
+                & along_i & along_j)
+        length = np.ones(n)                       # longest path, index order = near to far
+        follow = [-1] * n
+        for i in range(n - 2, -1, -1):
+            js = np.nonzero(link[i])[0]
+            if len(js):
+                j = int(js[length[js].argmax()])
+                length[i], follow[i] = length[j] + 1, j
+        a, y0 = model
+        # the chain the car is on: the start nearest the prior wins (on a hairpin the return leg
+        # also starts near the car and can be the longer chain); length only breaks near-ties
+        off = np.abs(x - self._prior_at(y)) / np.maximum(a * (y - y0), 1.0)
+        score = c.dash_len_w * length - off
+        score[(length < 2) | (y < 0.5 * (self.rows[0] + self.rows[-1]))] = -np.inf
+        i = int(score.argmax())
+        if not np.isfinite(score[i]) or length[i] < 2:
+            return []
+        idx = []
+        while i >= 0:
+            idx.append(i)
+            i = follow[i]
+        idx = np.array(idx)
+        hu, hv = (u * h)[idx], (v * h)[idx]
+        ex, ey = self.cam0.with_width_model(*model).to_image(
+            np.concatenate([X[idx] + hu, X[idx] - hu]), np.concatenate([Z[idx] + hv, Z[idx] - hv]))
+        ok = np.isfinite(ex) & np.isfinite(ey)
+        return list(zip(y[idx].tolist(), x[idx].tolist())) + list(zip(ey[ok].tolist(), ex[ok].tolist()))
+
     # ---------- step 6: points, fit, LaneState ----------
     def _finish(self, det: Detection, path, matches, t: float) -> None:
         c = self.cfg
@@ -864,9 +991,16 @@ class LaneDetector:
             elif xs[2] is not None:
                 single[2].append((y, xs[2]))
         det.line_pts = tuple(np.array(p, float).reshape(-1, 2) for p in lines)
-        for o in (0, 2):
-            if single[o]:
-                centre += self._edge_centre(np.array(single[o], float), det.line_pts[o], o, det.width_model)
+        chain = self._dash_chain(det.width_model) if (self._last_polarity == "dark_on_light"
+                                                      and c.dash_chain) else []
+        if chain:
+            # S9d: the dashes ARE the road centre. Edge-derived points are left out: on a hairpin
+            # they land off the road, and the fit extrapolates the chain better (eval_paper).
+            centre = [(y, x, W_CENTRE) for y, x in chain]
+        else:
+            for o in (0, 2):
+                if single[o]:
+                    centre += self._edge_centre(np.array(single[o], float), det.line_pts[o], o, det.width_model)
         det.center_pts = np.array(centre, float).reshape(-1, 3)
         if len(det.center_pts) == 0:
             return
