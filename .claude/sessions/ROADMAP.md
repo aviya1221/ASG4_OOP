@@ -191,11 +191,12 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
   Audit follow-up: R-14..R-16 added to the SoW register; R-14/R-15 state that perception is verified on real paper-mat clips (S9d 1.8 % / 9.3 %) and only the renderer is open (S14).
   Open: renderer has no white paper-mat texture (R-14/R-15, S14); DonkeyCar spike still never run (first install blocked, then deliberately dropped after Gate 2b).
 
-### S10b: Docs: 06 control and overlay design ⬜ (after S8; documentation session)
+### S10b: Docs: 06 control and overlay design ✅ (after S8; documentation session)
 - **Goal:** `docs/06` SDD + EDD (Vision, Control, Telemetry, Sim, WebApp once S11 exists): component, deployment, class, sequence and state-machine diagrams, written from the code that exists; fill the Design column of the SRS traceability matrix.
 - **Read:** `docs/06`, `docs/03` traceability matrix, the S4–S8 Handoffs, the Backlog "Doc 06 / 07" item.
 - **Done:** `check_docs.py` = 0 errors; every REQ has a Design entry; TODO Steps 5–6 SDD/EDD item ticked.
-- **Handoff:**
+- **Handoff:** `docs/06` written from the code (S4–S11 state): Part A context, `SDD §2.1`..`§2.6`, component + deployment diagrams (laptop owns the car AP; phone over USB tethering), rationale → ADR-1..8, allocation table for all 57 REQ + NFR-01..09. Part B: `EDD-Vision/Control/Telemetry/Sim/WebApp` module tables, one classDiagram (real class names; method names simplified, noted), algorithms (detector, overlay, PD / PP / selector law), `telemetry.csv` + bundle + YAML + BenchmarkResult formats, 2 sequence diagrams (race, manual+kill), 2 state machines (DriveSession modes with Race substates; selector PD/Blend/PP), edge-case table, ms budget (S8c/S11 numbers), alternatives, API table from `app/web/server.py`. SRS matrix Design column filled (0 TBD). `check_docs` 0 errors, 1 expected WARN (doc 08). TODO Steps 5–6 SDD/EDD ticked.
+  Gaps found while writing: **REQ-69 lap count is not sent to the phone** (Referee counts laps; `Status` has no laps field) → small S11 follow-up. `RealCar`, live latest-frame capture (REQ-11) and the live CSV row for dropped frames are marked planned (S13). PP obstacle side offset stays stretch (R-10). SRS matrix Status column is stale (still Gate 2a era) → S12 can refresh it with the Test column. One grep of class names / routes in `app/` was used beyond the Read list so the class and API tables match the code.
 
 ### S10c: Docs: 07 training and benchmark ⬜ (after S9; documentation session)
 - **Goal:** `docs/07`: training mechanism, real-video calibration (`real.yaml`, 30-second recalibration), randomization (narrow for the car, wide for the track), the p10 metric and why it was chosen, ≤8 tuned parameters, Sim-to-Real transfer, the S9 results.
