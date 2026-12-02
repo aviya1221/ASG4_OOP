@@ -8,7 +8,8 @@ Threads
   encodes the newest JPEG for the MJPEG stream (S5: encoding in the control thread raised
   p95 from 15 to 20 ms).
 - **watchdog** (`_watchdog_loop`, every 50 ms):
-  - REQ-05 frame watchdog: no new frame for `frame_timeout_s` (500 ms) -> speed 0%.
+  - REQ-05 frame watchdog: no new frame for `frame_timeout_s` (500 ms) -> speed 0%, re-sent
+    every tick in every mode (killed / idle: wheel 50 %, speed 0 %) while frames stay away.
   - client watchdog: no message from any page for `client_timeout_s` (1 s) -> `client_ok`
     false. In **manual** mode that kills (the phone is the driver; a dropped phone must stop
     the car). In a **race** it only flags the lost link by default: the race is autonomous
@@ -521,14 +522,17 @@ class DriveSession:
         mode = self.status.mode
         lost = now - self._client_wall > self.cfg.client_timeout_s
         self.status.client_ok = not lost
-        if mode in ("manual", "race"):
-            if self.cfg.require_client and lost and (mode == "manual" or self.cfg.race_client_kill):
-                self.kill("client lost")
-                return stat_wall
-            if now - self._last_frame_wall > self.cfg.frame_timeout_s:
-                with self._lock:
-                    self._send(self.status.wheel, 0.0)
-                    self.status.watchdog = True
+        if mode in ("manual", "race") and self.cfg.require_client and lost                 and (mode == "manual" or self.cfg.race_client_kill):
+            self.kill("client lost")
+            return stat_wall
+        if now - self._last_frame_wall > self.cfg.frame_timeout_s:
+            # No frames: the control thread sends nothing, so re-assert 0 % every tick in every
+            # mode. A killed / idle car gets active neutral too, not silence (the car's own
+            # failsafe is ~1 s and a lost kill packet must not be the last word).
+            with self._lock:
+                wheel = self.status.wheel if mode in ("manual", "race") else 50.0
+                self._send(wheel, 0.0)
+                self.status.watchdog = mode in ("manual", "race")
         if now - stat_wall >= 1.0:                  # 1 s stats: fps and control-thread ms
             ms, self._ms = self._ms, []
             self.status.fps = round(len(ms) / (now - stat_wall), 1)

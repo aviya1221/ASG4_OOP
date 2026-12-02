@@ -515,3 +515,31 @@ def test_kill_race_with_running_control_thread_never_leaves_speed(fake):
         time.sleep(0.06)                      # >= one control frame after the kill
         assert all(c[2] == 0.0 for c in car.cmds[n:])
         assert car.cmds[-1][2] == 0.0
+
+
+def test_killed_car_gets_active_neutral_when_frames_stop(fake):
+    """Kill must actively command neutral, not go silent: with the stream stalled the control
+    thread sends nothing, so the watchdog re-sends wheel 50 / speed 0 every tick."""
+    s, car = fake
+    s.manual()
+    s.joystick(30, 60)
+    assert _wait(lambda: car.cmds[-1][2] == 60.0)
+    car.freeze.set()
+    s.kill("test")
+    time.sleep(0.15)                          # let a frame in flight drain
+    t0 = time.perf_counter()
+    time.sleep(1.0)
+    resent = [c for c in car.cmds if c[0] >= t0]
+    assert len(resent) >= 5                   # ~50 ms ticks once frames are 0.5 s stale
+    assert all(c[1:] == (50.0, 0.0) for c in resent)
+
+
+def test_idle_car_gets_active_neutral_when_frames_stop(fake):
+    s, car = fake
+    car.freeze.set()
+    time.sleep(0.15)
+    t0 = time.perf_counter()
+    time.sleep(1.0)
+    resent = [c for c in car.cmds if c[0] >= t0]
+    assert resent and all(c[1:] == (50.0, 0.0) for c in resent)
+    assert not s.status.watchdog              # the NO FRAMES chip is for driving modes only
