@@ -89,6 +89,10 @@ class RaceRecorder:
             img = cv2.resize(img, self.size, interpolation=cv2.INTER_AREA)
         return img
 
+    @property
+    def closed(self) -> bool:
+        return self._tel_f.closed
+
     def close(self, extra: dict | None = None) -> dict:
         for w in (self._orig, self._ovl):
             if w is not None:
@@ -113,7 +117,7 @@ class RaceRecorder:
         return self
 
     def __exit__(self, *exc) -> None:
-        if not self._tel_f.closed:
+        if not self.closed:
             self.close()
 
 

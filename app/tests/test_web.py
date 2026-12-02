@@ -223,6 +223,251 @@ def test_kill_during_race_stops_race_and_bundle(fake):
     assert s.status.mode == "idle"
 
 
+# ---------------- hardening pass: race-day failure modes ----------------
+
+def _drive_threads():
+    return [t for t in threading.enumerate() if t.name.startswith("drive-") and t.is_alive()]
+
+
+def test_race_survives_silent_phone_by_default(tmp_path):
+    """A race is autonomous (SRS: no human in the loop): a sleeping phone only flags the link."""
+    car = FakeCar()
+    s = DriveSession(car, Pipeline(), SessionConfig(client_timeout_s=0.3, races_dir=tmp_path)).start()
+    try:
+        assert s.start_race()
+        assert _wait(lambda: s.status.client_ok is False, timeout=1.5)
+        time.sleep(0.3)
+        assert s.status.mode == "race" and s.status.kill_reason is None
+        assert s.snapshot()["client_ok"] is False
+        s.heartbeat()
+        assert _wait(lambda: s.status.client_ok)
+    finally:
+        s.close()
+
+
+def test_race_client_kill_is_opt_in(tmp_path):
+    car = FakeCar()
+    cfg = SessionConfig(client_timeout_s=0.3, race_client_kill=True, races_dir=tmp_path)
+    s = DriveSession(car, Pipeline(), cfg).start()
+    try:
+        assert s.start_race()
+        assert _wait(lambda: s.status.mode == "killed", timeout=1.5)
+        assert s.status.kill_reason == "client lost" and car.cmds[-1][2] == 0.0
+    finally:
+        s.close()
+
+
+def test_joystick_rejects_non_finite_values(fake):
+    s, car = fake
+    s.manual()
+    s.joystick(60, 30)
+    s.joystick(float("nan"), 90)
+    s.joystick(50, float("inf"))
+    assert s._joy == (60.0, 30.0)
+    assert _wait(lambda: car.cmds[-1][1:] == (60.0, 30.0))
+    assert all(np.isfinite(c[1]) and np.isfinite(c[2]) for c in car.cmds)
+
+
+def test_websocket_ignores_malformed_messages(tmp_path):
+    from fastapi.testclient import TestClient
+
+    car = FakeCar()
+    s = DriveSession(car, Pipeline(), SessionConfig(require_client=False, races_dir=tmp_path)).start()
+    try:
+        with TestClient(create_app(s)) as c, c.websocket_connect("/ws") as ws:
+            ws.receive_json()
+            ws.send_json({"type": "cmd", "cmd": "manual"})
+            for bad in ("not json", "[1, 2]", "", '{"type": "joy", "wheel": "abc", "speed": 50}',
+                        '{"type": "joy", "wheel": NaN, "speed": 50}', '{"type": "cmd", "cmd": "rm -rf"}'):
+                ws.send_text(bad)
+            ws.send_bytes(b"\x00\xff")
+            ws.send_json({"type": "joy", "wheel": 20, "speed": 35})      # the link still works
+            assert _wait(lambda: car.cmds and car.cmds[-1][1:] == (20.0, 35.0))
+        assert s.status.mode == "manual" and s.alive
+        assert all(np.isfinite(cm[1]) and np.isfinite(cm[2]) for cm in car.cmds)
+    finally:
+        s.close()
+
+
+def test_websocket_reconnect_storm_mid_race(tmp_path):
+    """30 connect / disconnect cycles during a race: the race keeps running, nothing leaks."""
+    from fastapi.testclient import TestClient
+
+    car = FakeCar()
+    s = DriveSession(car, Pipeline(), SessionConfig(client_timeout_s=0.5, races_dir=tmp_path)).start()
+    try:
+        with TestClient(create_app(s)) as c:
+            assert c.post("/api/race").json()["ok"]
+            for _ in range(30):
+                with c.websocket_connect("/ws") as ws:
+                    ws.send_json({"type": "ping"})
+                    assert "mode" in ws.receive_json()
+            assert s.status.mode == "race" and s.status.client_ok and s.alive
+            assert len(_drive_threads()) == 3
+            assert c.post("/api/idle").json()["ok"]
+        assert _wait(lambda: s.bundles())
+    finally:
+        s.close()
+
+
+def test_rapid_command_storm_from_many_threads(tmp_path):
+    """Start / Stop / Kill / Arm / Manual / Record hammered from 4 threads: no thread dies, kill
+    still latches at 0 %, every bundle that was opened is closed, no two bundles share a name."""
+    car = FakeCar()
+    s = DriveSession(car, Pipeline(), SessionConfig(require_client=False, races_dir=tmp_path)).start()
+    cmds = [s.start_race, s.idle, s.kill, s.arm, s.manual, s.start_recording, s.stop_recording,
+            lambda: s.joystick(70, 50)]
+    rng_seeds = range(4)
+
+    def hammer(seed):
+        r = np.random.default_rng(seed)
+        for _ in range(150):
+            cmds[r.integers(len(cmds))]()
+            time.sleep(float(r.uniform(0, 0.004)))
+
+    try:
+        ths = [threading.Thread(target=hammer, args=(k,)) for k in rng_seeds]
+        for th in ths:
+            th.start()
+        for th in ths:
+            th.join()
+        assert s.alive
+        w0 = time.perf_counter()
+        s.kill()
+        time.sleep(0.2)
+        assert all(c[2] == 0.0 for c in car.cmds if c[0] >= w0)
+    finally:
+        s.close()
+    dirs = [d for d in tmp_path.iterdir() if d.is_dir()]
+    assert dirs and all((d / "summary.json").exists() for d in dirs)          # all closed
+    assert len({d.name for d in dirs}) == len(dirs)
+
+
+class FlakyCar(FakeCar):
+    """Every 5th read fails to decode, every 7th is an empty image, every 11th is float data."""
+
+    def get_frame(self):
+        f = super().get_frame()
+        if self.idx % 5 == 1:
+            raise RuntimeError("decode error")
+        if self.idx % 7 == 1:
+            return np.zeros((0, 0, 3), np.uint8), f[1], f[2]
+        if self.idx % 11 == 1:
+            return f[0].astype(np.float32), f[1], f[2]
+        return f
+
+
+def test_corrupt_frames_and_source_errors_do_not_stop_the_loop(tmp_path):
+    car = FlakyCar()
+    s = DriveSession(car, Pipeline(), SessionConfig(require_client=False, races_dir=tmp_path)).start()
+    try:
+        s.manual()
+        end = time.perf_counter() + 1.0
+        while time.perf_counter() < end:
+            s.joystick(55, 40)
+            time.sleep(0.05)
+        assert s.alive and s.status.errors >= 5
+        assert sum(c[2] == 40.0 for c in car.cmds) > 5                  # good frames still drive
+        seq, jpg = s.wait_jpeg(0, timeout=2.0)
+        assert jpg is not None
+    finally:
+        s.close()
+
+
+class FailingPipeline(Pipeline):
+    """Raises on every other step; records which thread resets it."""
+
+    def __init__(self):
+        super().__init__()
+        self.n, self.reset_threads = 0, []
+
+    def step(self, frame, t):
+        self.n += 1
+        if self.n % 2 == 0:
+            raise FloatingPointError("bad fit")
+        return super().step(frame, t)
+
+    def reset(self):
+        self.reset_threads.append(threading.current_thread().name)
+        super().reset()
+
+
+def test_pipeline_error_sends_zero_and_race_goes_on(tmp_path):
+    car, pipe = FakeCar(), FailingPipeline()
+    s = DriveSession(car, pipe, SessionConfig(require_client=False, races_dir=tmp_path)).start()
+    try:
+        assert s.start_race()
+        assert _wait(lambda: pipe.n >= 10)
+        assert s.status.mode == "race" and s.alive and s.status.errors >= 4
+        assert "bad fit" in s.status.message or s.status.errors
+        assert set(pipe.reset_threads) == {"drive-control"}    # never reset mid-step from another thread
+    finally:
+        s.close()
+
+
+def test_back_to_back_sessions_shut_down_cleanly(tmp_path):
+    base = len(_drive_threads())
+    for k in range(3):
+        car = FakeCar()
+        s = DriveSession(car, Pipeline(), SessionConfig(require_client=False, races_dir=tmp_path / str(k))).start()
+        assert s.start_race()
+        assert _wait(lambda: s.status.race_left_s is not None)
+        s.close()
+        s.close()                                           # idempotent
+        assert not s.alive and len(_drive_threads()) == base
+        assert car.cmds[-1][2] == 0.0
+        (b,) = s.bundles()
+        assert b["id"].startswith("web_race_")
+
+
+def test_enqueue_never_blocks_or_raises_when_output_stalls(tmp_path):
+    from app.web.session import _Out
+    s = DriveSession(FakeCar(), Pipeline(), SessionConfig(races_dir=tmp_path))    # not started: no consumer
+    while not s._out_q.full():
+        s._out_q.put_nowait(None)
+    w0 = time.perf_counter()
+    s._enqueue(_Out(np.zeros((4, 4, 3), np.uint8), 0, 0, 50, 0, "idle", None, None, 0, 0))   # stream frame
+    s._enqueue(_Out(np.zeros((4, 4, 3), np.uint8), 0, 0, 50, 0, "race", None, object(), 0, 0))
+    assert time.perf_counter() - w0 < 1.0 and s.status.errors == 1
+
+
+def test_bundle_names_unique_within_one_second(tmp_path):
+    s = DriveSession(FakeCar(), Pipeline(), SessionConfig(races_dir=tmp_path))
+    names = []
+    for _ in range(3):
+        names.append(s.start_recording("race"))
+        s.stop_recording()
+    assert len(set(names)) == 3
+
+
+PAGE = Path(__file__).parents[1] / "web" / "static" / "index.html"
+
+
+def test_page_has_desktop_layout_keyboard_and_dead_man():
+    """Responsive page (phone + desktop cockpit), keyboard driving with kill keys, dead man on
+    blur / hidden tab, Stop button (REQ-63), KILL on the only screen (REQ-64)."""
+    page = PAGE.read_text(encoding="utf-8")
+    assert 'name="viewport"' in page and "@media (min-width: 900px)" in page
+    assert page.count('id="kill"') == 1 and 'data-cmd="idle"' in page          # KILL, Stop
+    for key in ('KeyW', 'ArrowUp', 'KeyA', 'ArrowRight', '"Space"', '"Escape"'):
+        assert key in page
+    assert 'addEventListener("blur", releaseAll)' in page
+    assert '"visibilitychange"' in page and '"/api/kill"' in page
+
+
+def test_page_script_parses():
+    import re
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node not installed")
+    script = re.search(r"<script>(.*)</script>", PAGE.read_text(encoding="utf-8"), re.S).group(1)
+    r = subprocess.run([node, "--check", "--input-type=commonjs", "-"], input=script, text=True,
+                       capture_output=True, timeout=30)
+    assert r.returncode == 0, r.stderr
+
+
 def test_video_source_session(tmp_path):
     """REQ-01: the recorded-video operating mode; it has no lap counting (REQ-69 N/A)."""
     import cv2

@@ -2,6 +2,11 @@
 
     python -m app.web.server [--source sim|video] [--track video] [--video data/raw/sample_fpv.mp4]
         [--controller pd|pp] [--host 0.0.0.0] [--port 8000] [--no-client-watchdog]
+        [--race-client-watchdog]
+
+The page works on a phone (touch pads) and on a laptop (cockpit layout, keyboard driving:
+W/A/S/D or arrows, Space/Esc = KILL). A page that goes silent for 1 s kills manual driving;
+during an autonomous race it only shows "phone link lost" (`--race-client-watchdog` kills).
 
 Open http://<laptop-ip>:8000 on the phone (USB tethering: the laptop's address on the
 tethering interface; allow the port in the Windows firewall for it), or http://localhost:8000.
@@ -16,7 +21,8 @@ Endpoints
 - `GET /api/status`, `GET /api/bundles`, `GET /api/bundle/<id>` (zip download)
 
 Laptop-local kill: in the server's console, press k, space or Enter (the phone -> laptop
-link can fail; the client watchdog also kills when the phone goes silent while driving).
+link can fail; the client watchdog also kills when the phone goes silent while driving
+manually). Malformed WebSocket messages are ignored; they never close the link.
 """
 from __future__ import annotations
 
@@ -58,6 +64,17 @@ def run_command(s: DriveSession, cmd: str, source: str = "web") -> dict:
     else:
         raise KeyError(cmd)
     return {"ok": True}
+
+
+def parse_message(text: str | None) -> dict | None:
+    """One WebSocket text message as a dict, or None when it is not a JSON object."""
+    if not text:
+        return None
+    try:
+        msg = json.loads(text)
+    except ValueError:
+        return None
+    return msg if isinstance(msg, dict) else None
 
 
 def create_app(session: DriveSession) -> FastAPI:
@@ -109,17 +126,28 @@ def create_app(session: DriveSession) -> FastAPI:
         session.heartbeat()
 
         async def push():
-            while True:
-                await sock.send_text(json.dumps(session.snapshot(), default=float))
-                await asyncio.sleep(0.1)
+            try:
+                while True:
+                    await sock.send_text(json.dumps(session.snapshot(), default=float))
+                    await asyncio.sleep(0.1)
+            except Exception:  # noqa: BLE001  socket gone: the receive loop ends the handler
+                return
 
         pusher = asyncio.create_task(push())
         try:
             while True:
-                msg = json.loads(await sock.receive_text())
+                raw = await sock.receive()
+                if raw.get("type") == "websocket.disconnect":
+                    break
+                msg = parse_message(raw.get("text"))
+                if msg is None:
+                    continue                      # malformed message: ignore it, keep the link
                 kind = msg.get("type")
                 if kind == "joy":
-                    session.joystick(float(msg.get("wheel", 50)), float(msg.get("speed", 0)))
+                    try:
+                        session.joystick(float(msg.get("wheel", 50)), float(msg.get("speed", 0)))
+                    except (TypeError, ValueError):
+                        continue
                 elif kind == "cmd" and msg.get("cmd") in COMMANDS:
                     session.heartbeat()
                     res = run_command(session, msg["cmd"])
@@ -203,8 +231,10 @@ def main() -> None:
     ap.add_argument("--port", type=int, default=8000)
     ap.add_argument("--no-client-watchdog", action="store_true",
                     help="do not kill when the phone goes silent (laptop-only use)")
+    ap.add_argument("--race-client-watchdog", action="store_true",
+                    help="a silent phone also kills a running race (default: manual driving only)")
     a = ap.parse_args()
-    cfg = SessionConfig(require_client=not a.no_client_watchdog)
+    cfg = SessionConfig(require_client=not a.no_client_watchdog, race_client_kill=a.race_client_watchdog)
     session = build_session(a.source, track=a.track, video=a.video, controller=a.controller, seed=a.seed,
                             cfg=cfg).start()
     local_kill_thread(session)
