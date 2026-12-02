@@ -37,3 +37,4 @@ data/tune_*.log
 # S8b eval_sim: per-frame CSVs and frame dumps are regenerated (python -m app.tools.eval_sim); JSON stays tracked
 races/eval_sim/**/*.csv
 races/eval_sim/**/dumps/
+data/frames_paper/*.png
