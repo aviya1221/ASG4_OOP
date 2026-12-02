@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Amazing Race</title>
+<style>
+  :root { --bg:#111; --fg:#eee; --mut:#888; --acc:#2a7; --red:#d22; --pad:#222; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; background:var(--bg); color:var(--fg); font:15px system-ui,sans-serif;
+              touch-action:none; user-select:none; -webkit-user-select:none; overscroll-behavior:none; }
+  #video { width:100%; display:block; background:#000; aspect-ratio:16/9; object-fit:contain; }
+  #status { display:flex; flex-wrap:wrap; gap:.3em 1em; padding:.4em .6em; font:13px ui-monospace,monospace; }
+  #status b { color:var(--acc); }
+  #mode.killed { color:var(--red); }
+  .row { display:flex; gap:.5em; padding:.4em .6em; }
+  button { flex:1; padding:.9em .3em; font-size:15px; border:0; border-radius:8px; background:#333; color:var(--fg); }
+  button.on { background:var(--acc); color:#000; }
+  #kill { background:var(--red); color:#fff; font-weight:700; font-size:20px; padding:1em; }
+  #pads { display:flex; gap:.6em; padding:.4em .6em; height:38vh; min-height:180px; }
+  .pad { position:relative; background:var(--pad); border-radius:12px; flex:1; }
+  .pad .knob { position:absolute; width:54px; height:54px; margin:-27px 0 0 -27px; border-radius:50%;
+               background:#ccc; opacity:.8; pointer-events:none; }
+  .pad .lbl { position:absolute; left:.5em; top:.3em; color:var(--mut); font-size:12px; }
+  #speedpad { flex:0 0 28%; }
+  #bundles { padding:.4em .6em 2em; font-size:13px; }
+  #bundles a { color:#7cf; }
+</style>
+</head>
+<body>
+<img id="video" src="/video.mjpg" alt="live overlay">
+<div id="status">
+  <span>mode <b id="mode">-</b></span><span>wheel <b id="wheel">-</b></span><span>speed <b id="speed">-</b></span>
+  <span>race <b id="left">-</b></span><span>rec <b id="rec">-</b></span><span id="extra"></span>
+  <span id="link" style="color:var(--red)">offline</span>
+</div>
+<div class="row"><button id="kill">KILL</button></div>
+<div class="row">
+  <button data-cmd="arm">Arm</button>
+  <button data-cmd="manual" id="b-manual">Manual</button>
+  <button data-cmd="race" id="b-race">Start race 60 s</button>
+  <button id="b-rec">Record</button>
+</div>
+<div id="pads">
+  <div class="pad" id="steerpad"><span class="lbl">steer</span><div class="knob"></div></div>
+  <div class="pad" id="speedpad"><span class="lbl">speed</span><div class="knob"></div></div>
+</div>
+<div id="bundles"></div>
+<script>
+const $ = id => document.getElementById(id);
+let ws, wheel = 50, speed = 0, st = {};
+
+function connect() {
+  ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
+  ws.onopen = () => { $("link").textContent = ""; };
+  ws.onclose = () => { $("link").textContent = "offline"; setTimeout(connect, 500); };
+  ws.onmessage = e => { const m = JSON.parse(e.data); if (!m.reply) show(m); else if (m.reply === "record" || m.reply === "stop_record") loadBundles(); };
+}
+function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+function cmd(c) { send({type: "cmd", cmd: c}); }
+
+// joystick + heartbeat at 20 Hz; in manual mode it is the dead man: no message -> speed 0
+setInterval(() => send(st.mode === "manual" ? {type: "joy", wheel, speed} : {type: "ping"}), 50);
+
+function show(m) {
+  const was = st.recording; st = m;
+  $("mode").textContent = m.mode + (m.watchdog ? " (no frames)" : "") + (m.kill_reason ? ` (${m.kill_reason}, ${m.last_kill_ms} ms)` : "");
+  $("mode").className = m.mode;
+  $("wheel").textContent = m.wheel.toFixed(0); $("speed").textContent = m.speed.toFixed(0);
+  $("left").textContent = m.race_left_s == null ? "-" : m.race_left_s.toFixed(1) + " s";
+  $("rec").textContent = m.recording || "-";
+  $("extra").textContent = (m.sim_exits != null ? `exits ${m.sim_exits} laps ${m.sim_laps} cte ${m.sim_cte_cm} cm ` : "")
+                         + `${m.fps} fps ${m.message || ""}`;
+  $("b-manual").classList.toggle("on", m.mode === "manual");
+  $("b-race").classList.toggle("on", m.mode === "race");
+  $("b-rec").classList.toggle("on", !!m.recording);
+  if (was && !m.recording) setTimeout(loadBundles, 800);
+}
+
+$("kill").addEventListener("pointerdown", e => { e.preventDefault(); cmd("kill"); fetch("/api/kill", {method: "POST"}); });
+document.querySelectorAll("button[data-cmd]").forEach(b => b.addEventListener("click", () => cmd(b.dataset.cmd)));
+$("b-rec").addEventListener("click", () => cmd(st.recording ? "stop_record" : "record"));
+
+function pad(el, onMove, onUp) {
+  const knob = el.querySelector(".knob");
+  const place = (fx, fy) => { knob.style.left = fx * 100 + "%"; knob.style.top = fy * 100 + "%"; };
+  const move = e => {
+    const r = el.getBoundingClientRect();
+    const fx = Math.min(Math.max((e.clientX - r.left) / r.width, 0), 1);
+    const fy = Math.min(Math.max((e.clientY - r.top) / r.height, 0), 1);
+    place(fx, fy); onMove(fx, fy);
+  };
+  el.addEventListener("pointerdown", e => { el.setPointerCapture(e.pointerId); move(e); });
+  el.addEventListener("pointermove", e => { if (el.hasPointerCapture(e.pointerId)) move(e); });
+  const up = () => { const p = onUp(); place(p[0], p[1]); };
+  el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+  const p = onUp(); place(p[0], p[1]);
+}
+// steering springs back to centre; speed springs back to 0 (release = stop)
+pad($("steerpad"), fx => { wheel = Math.round(fx * 100); }, () => { wheel = 50; return [0.5, 0.5]; });
+pad($("speedpad"), (fx, fy) => { speed = Math.round((1 - fy) * 100); }, () => { speed = 0; return [0.5, 1]; });
+
+async function loadBundles() {
+  const list = await (await fetch("/api/bundles")).json();
+  $("bundles").innerHTML = list.length ? "<b>Bundles</b><br>" + list.slice(0, 10).map(
+    b => `<a href="/api/bundle/${encodeURIComponent(b.id)}">${b.id}.zip</a> <span style="color:#888">${b.files.length} files</span>`).join("<br>") : "";
+}
+connect(); loadBundles();
+</script>
+</body>
+</html>

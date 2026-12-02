@@ -1,0 +1,219 @@
+"""Web app (S11): phone UI for driving, racing and recording, over one `DriveSession`.
+
+    python -m app.web.server [--source sim|video] [--track video] [--video data/raw/sample_fpv.mp4]
+        [--controller pd|pp] [--host 0.0.0.0] [--port 8000] [--no-client-watchdog]
+
+Open http://<laptop-ip>:8000 on the phone (USB tethering: the laptop's address on the
+tethering interface; allow the port in the Windows firewall for it), or http://localhost:8000.
+
+Endpoints
+- `GET /`                 single touch page (static/index.html)
+- `GET /video.mjpg`       live overlay, MJPEG
+- `WS  /ws`               client -> server: {"type": "joy", "wheel", "speed"}, {"type": "ping"},
+                          {"type": "cmd", "cmd": "kill|arm|manual|idle|race|record|stop_record"};
+                          server -> client: status JSON at 10 Hz
+- `POST /api/<cmd>`       same commands over HTTP (kill, arm, manual, idle, race, record, stop_record)
+- `GET /api/status`, `GET /api/bundles`, `GET /api/bundle/<id>` (zip download)
+
+Laptop-local kill: in the server's console, press k, space or Enter (the phone -> laptop
+link can fail; the client watchdog also kills when the phone goes silent while driving).
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import sys
+import threading
+from dataclasses import replace
+from pathlib import Path
+
+import numpy as np
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse, StreamingResponse
+
+from app.car_interface import VideoFileCar
+from app.pipeline import Pipeline
+from app.web.session import DriveSession, SessionConfig
+
+STATIC = Path(__file__).parent / "static"
+COMMANDS = ("kill", "arm", "manual", "idle", "race", "record", "stop_record")
+
+
+def run_command(s: DriveSession, cmd: str, source: str = "web") -> dict:
+    if cmd == "kill":
+        return {"ok": True, "kill_ms": round(s.kill(source), 2)}
+    if cmd == "arm":
+        s.arm()
+    elif cmd == "manual":
+        return {"ok": s.manual()}
+    elif cmd == "idle":
+        s.idle()
+    elif cmd == "race":
+        return {"ok": s.start_race()}
+    elif cmd == "record":
+        return {"ok": True, "name": s.start_recording()}
+    elif cmd == "stop_record":
+        s.stop_recording()
+    else:
+        raise KeyError(cmd)
+    return {"ok": True}
+
+
+def create_app(session: DriveSession) -> FastAPI:
+    app = FastAPI(title="Amazing Race")
+    app.state.session = session
+
+    @app.get("/")
+    def index():
+        return FileResponse(STATIC / "index.html")
+
+    @app.get("/api/status")
+    def status():
+        return session.snapshot()
+
+    @app.post("/api/{cmd}")
+    def command(cmd: str):
+        if cmd not in COMMANDS:
+            raise HTTPException(404, f"unknown command {cmd}")
+        return run_command(session, cmd)
+
+    @app.get("/api/bundles")
+    def bundles():
+        return session.bundles()
+
+    @app.get("/api/bundle/{name}")
+    def bundle(name: str):
+        try:
+            z = session.bundle_zip(name)
+        except FileNotFoundError:
+            raise HTTPException(404, "no such bundle") from None
+        return FileResponse(z, media_type="application/zip", filename=z.name)
+
+    @app.get("/video.mjpg")
+    async def video():
+        async def frames():
+            seq = 0
+            while True:
+                seq, jpg = await asyncio.to_thread(session.wait_jpeg, seq, 1.0)
+                if session._stop.is_set():
+                    return
+                if jpg is not None:
+                    yield (b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: "
+                           + str(len(jpg)).encode() + b"\r\n\r\n" + jpg + b"\r\n")
+        return StreamingResponse(frames(), media_type="multipart/x-mixed-replace; boundary=frame")
+
+    @app.websocket("/ws")
+    async def ws(sock: WebSocket):
+        await sock.accept()
+        session.heartbeat()
+
+        async def push():
+            while True:
+                await sock.send_text(json.dumps(session.snapshot(), default=float))
+                await asyncio.sleep(0.1)
+
+        pusher = asyncio.create_task(push())
+        try:
+            while True:
+                msg = json.loads(await sock.receive_text())
+                kind = msg.get("type")
+                if kind == "joy":
+                    session.joystick(float(msg.get("wheel", 50)), float(msg.get("speed", 0)))
+                elif kind == "cmd" and msg.get("cmd") in COMMANDS:
+                    session.heartbeat()
+                    res = run_command(session, msg["cmd"])
+                    await sock.send_text(json.dumps({"reply": msg["cmd"], **res}))
+                else:
+                    session.heartbeat()
+        except (WebSocketDisconnect, RuntimeError):
+            pass
+        finally:
+            pusher.cancel()
+
+    return app
+
+
+def local_kill_thread(session: DriveSession) -> threading.Thread:
+    """Console kill on the laptop: k / space / Enter kills, a arms again."""
+    def loop():
+        try:
+            import msvcrt  # Windows: single key, no Enter needed
+            while not session._stop.is_set():
+                if msvcrt.kbhit():
+                    ch = msvcrt.getwch().lower()
+                    if ch in ("k", " ", "\r"):
+                        print(f"[local kill] {session.kill('laptop key'):.1f} ms", flush=True)
+                    elif ch == "a":
+                        session.arm()
+                        print("[armed]", flush=True)
+                session._stop.wait(0.02)
+        except ImportError:
+            for line in sys.stdin:
+                if line.strip().lower() == "a":
+                    session.arm()
+                else:
+                    print(f"[local kill] {session.kill('laptop key'):.1f} ms", flush=True)
+
+    th = threading.Thread(target=loop, name="local-kill", daemon=True)
+    th.start()
+    return th
+
+
+def build_session(source: str, *, track: str = "video", video: Path | None = None, controller: str = "pd",
+                  seed: int = 0, cfg: SessionConfig | None = None) -> DriveSession:
+    pipe = Pipeline(controller=controller)
+    if source == "sim":
+        from app.sim import track_gen
+        from app.sim.noise_model import NoiseModel
+        from app.sim.sim_car import SimCar
+        from app.sim.vehicle import CarParams
+
+        car_p = replace(CarParams.from_yaml(), latency_s=0.1)
+        trk = track_gen.get_track(track, lane_w=car_p.lane_w_m)
+        rng = np.random.default_rng(seed)
+
+        def make_car():
+            return SimCar(trk, car_p, rng=rng, noise_model=NoiseModel.load(), fps=25.0, proc_s="measured",
+                          duration_s=24 * 3600.0, texture_seed=seed)
+        car = make_car()
+        s = DriveSession(car, pipe, cfg, make_car=make_car, truth=lambda: _sim_truth(s.car))
+        return s
+    if source == "video":
+        path = video or Path("data/raw/sample_fpv.mp4")
+        return DriveSession(VideoFileCar(path), pipe, cfg, make_car=lambda: VideoFileCar(path))
+    raise ValueError(source)
+
+
+def _sim_truth(car) -> dict:
+    t = car.truth()
+    return {"sim_cte_cm": round(100 * t["sim_cte_m"], 1), "sim_v_mps": round(t["sim_v_mps"], 2),
+            "sim_exits": t["sim_exits"], "sim_laps": t["sim_laps"]}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--source", choices=("sim", "video"), default="sim")
+    ap.add_argument("--track", default="video")
+    ap.add_argument("--video", type=Path)
+    ap.add_argument("--controller", choices=("pd", "pp"), default="pd")
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--host", default="0.0.0.0")
+    ap.add_argument("--port", type=int, default=8000)
+    ap.add_argument("--no-client-watchdog", action="store_true",
+                    help="do not kill when the phone goes silent (laptop-only use)")
+    a = ap.parse_args()
+    cfg = SessionConfig(require_client=not a.no_client_watchdog)
+    session = build_session(a.source, track=a.track, video=a.video, controller=a.controller, seed=a.seed,
+                            cfg=cfg).start()
+    local_kill_thread(session)
+    print(f"web app on http://{a.host}:{a.port}  (console: k/space/Enter = kill, a = arm)", flush=True)
+    import uvicorn
+    try:
+        uvicorn.run(create_app(session), host=a.host, port=a.port, log_level="warning")
+    finally:
+        session.close()
+
+
+if __name__ == "__main__":
+    main()
