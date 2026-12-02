@@ -61,8 +61,8 @@ Each candidate is scored against what the physical car gives us: a low FPV camer
 | Full render, Gate 2b (S8) | FPV frames by one homography per frame + blur, gamma, gain, noise and pitch jitter; full detector and controller in the loop with 100 ms latency | Render 1.7 ms per frame; PD 0 exits on video, oval, s_bend, chicane and hold-out tracks; bypass-vs-full p10 gap +29% before and +6.0% after calibrating the bypass | `races/sim_gate2b`, `races/sim_*` |
 | Perception against ground truth (S8b, S8d) | Detector output on rendered frames compared with the true lane projected through the renderer's camera | After the detector fixes: 0 lane exits in 50 of 50 runs (5 tracks x 5 seeds x PD and Pure Pursuit) | `races/eval_sim/s8d_before_after.md` |
 | Speed and demo (S8c) | Detector speed-up and real-time multiplier; live view and recordings | Detector 10.9 -> 6.7 ms per frame; full render 1.4–3.0x real time per core on the shared laptop; Gate 2b re-run 25/25 clean in both modes, gap -0.7% | `races/sim_chicane_s2`, `races/sim_oval_pp`, `races/sim_video_pp` |
-| DonkeyCar | Planned half-day install and drive spike | **Not run**: installing the package was blocked on the development machine. The decision rests on a desk review (see `ADR-1`). | none |
-| Car control (`naomital/my-car-control`) | Video and control protocol of the physical car | Not run yet: waits for the car. Planned as the real-car investigation in milestone `M2`. | none |
+| DonkeyCar | Planned half-day install and drive spike | **Not run.** The first install attempt was blocked on the development machine. We did not pursue it further, as a deliberate trade-off: our own simulator had already passed Gate 2b, and its spikes answered the questions a DonkeyCar spike would ask. DonkeyCar stays the fallback, and the decision rests on a desk review (see `ADR-1`). | none |
+| Car control (`naomital/my-car-control`) | Video and control protocol of the physical car | Not run yet. This is a hardware spike, not a simulator candidate: it needs the physical car and does not affect the simulator choice. Planned as the real-car investigation in milestone `M2`. | none |
 
 ## Comparison Table
 
@@ -96,7 +96,7 @@ Scores: ++ strong, + adequate, - weak, -- missing or very costly. DonkeyCar, CAR
 
 **Alternatives rejected.**
 
-- **DonkeyCar simulator (gym-donkeycar, Unity).** Desk review only: the hands-on spike was not run, because installing the package was blocked on the development machine. Rejected for four reasons: (1) its camera, tracks and textures are its own, and matching our low FPV view, mat colours and curbs would mean building Unity scenes; (2) there is no direct way to inject our measured latency and frame-time noise; (3) a separate binary plus a socket bridge breaks the KISS, one-`pip install` setup; (4) it cannot run our real detector at more than 100x real time for tuning. If the physical car shows a sim-to-real gap that our renderer cannot model, a spike would reopen this decision.
+- **DonkeyCar simulator (gym-donkeycar, Unity).** Desk review only. The first install attempt was blocked on the development machine, and we chose not to pursue the spike once our own simulator had passed Gate 2b. Rejected for four reasons: (1) its camera, tracks and textures are its own, and matching our low FPV view, mat colours and curbs would mean building Unity scenes; (2) there is no direct way to inject our measured latency and frame-time noise; (3) a separate binary plus a socket bridge breaks the KISS, one-`pip install` setup; (4) it cannot run our real detector at more than 100x real time for tuning. If the physical car shows a sim-to-real gap that our renderer cannot model, a spike would reopen this decision.
 - **CARLA, AirSim, Webots, Gazebo.** Full-size cars or robotics stacks with GPU and installation cost far above what one small FPV car needs. None models our camera or mat out of the box.
 
 **Consequences.**
@@ -193,7 +193,7 @@ Scores: ++ strong, + adequate, - weak, -- missing or very costly. DonkeyCar, CAR
 
 ## Sim-to-Real Risks
 
-The project risk register is in the [SoW](02-SoW.md) (`R-1`..`R-13`). The table below lists the risks that come from the simulator choice in `ADR-1`, with the mitigation and its state. `R-14`..`R-16` are new here.
+The project risk register is in the [SoW](02-SoW.md) (`R-1`..`R-13`). The table below lists the risks that come from the simulator choice in `ADR-1`, with the mitigation and its state. `R-14`..`R-16` were found during this review and added to the SoW register.
 
 | ID | Sim-to-real gap | Mitigation | State |
 |---|---|---|---|
@@ -203,6 +203,6 @@ The project risk register is in the [SoW](02-SoW.md) (`R-1`..`R-13`). The table 
 | `R-5` | Kinematic bicycle with guessed steering, speed and deadzone ranges. | Narrow per-run randomization (`ADR-5`); system identification on the real car, then narrow the ranges. | Open |
 | `R-10` | Obstacles are only occluders and decoys on the ground, not 3D objects. | Detector tolerates hidden lines; confidence governor slows down. | Partly |
 | `R-12` | Bypass results differ from full render. | Calibrated bypass; every tuned result rechecked in full render; Gate 2b gap -0.7% (S8c). | Mitigated |
-| R-14 | The race mat is white with black lines (lecturer, 2026-12-02), but the simulator renders a dark mat with white lines. | Detector `polarity` setting checked on videos of a hand-drawn practice mat; add a white-mat palette to the renderer before the final tuning. | Open |
-| R-15 | The race track is hand-drawn: line width, dash length and lane width vary along the track, while generated tracks are exact. | Lane width estimated per frame with a wide prior; randomize line width and dash pattern in the track generator. | Open |
-| R-16 | Real frame timing has duplicates and gaps up to ~230 ms; the simulator draws gaps from the Gate 2a video only. | Refit `noise.yaml` from the live car stream; the filter holds the last estimate through gaps. | Open |
+| `R-14` | The race mat is white with black lines (lecturer, 2026-12-02), but the simulator renders a dark mat with white lines. | **Perception is already handled and verified on real footage:** the detector's `polarity` setting (S9c, S9d) reads hand-drawn white-mat clips with a lane-centre error of median 1.8% / p95 9.3% of the lane width (filtered, labelled frames), and picks the mat type automatically on all 8 test videos. The remaining gap is the simulator renderer only: a white paper-mat texture is planned in the simulator calibration stage (S14). | Perception mitigated; renderer open |
+| `R-15` | The race track is hand-drawn: line width, dash length and lane width vary along the track, while generated tracks are exact. | **Perception is already handled and verified on real footage:** lane width is estimated per frame with a wide prior (measured 1.3–1.8 against 2.47 on the dark mat), and the same S9d results (median 1.8% / p95 9.3%) come from hand-drawn clips, including sharp bends. The remaining gap is the simulator: generated tracks still have exact lines; varying line width and dash pattern is planned with the paper-mat texture (S14). | Perception mitigated; renderer open |
+| `R-16` | Real frame timing has duplicates and gaps up to ~230 ms; the simulator draws gaps from the Gate 2a video only. | Refit `noise.yaml` from the live car stream; the filter holds the last estimate through gaps. | Open |
