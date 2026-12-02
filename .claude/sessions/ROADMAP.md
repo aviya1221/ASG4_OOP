@@ -163,6 +163,13 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
   Finding: on the nominal car the bend fails carry no information (bad-perception rate 10.8 % failed vs 12.7 % passed), and gains 0.5/0.5 + trust 0.1/0.4 (`tuned_calibrated.yaml`) give 0 exits, bend fails 33 -> 14 %, switches 48 -> 1.2/min, distance +18 %. **But on randomised cars (wrong FOV / pitch) those fails are real**: fresh-car PP p10 41 -> 7 m (gains alone 13, trust alone 3). Not shipped. Hold-out cars 100-119 are selection-biased (S9 picked tuned.yaml on them): compare on 120-139.
   Open: card criterion "bend fails / switches down" is not met for the shipped config (only for the calibrated candidate) -> S14 tries `tuned_calibrated.yaml` once the camera is measured. PD ramp effect on the tail unresolved (p10 swings +-10 m between car sets). PP bypass fidelity / sanity proxy in the bypass not done.
 
+### S9c: Dark-on-light track (paper mat) ⬜ (needs S8d; can run now on `data/newData/`)
+- **Goal:** detector `polarity: light_on_dark | dark_on_light | auto` in `DetectorConfig` / `real.yaml` (default `light_on_dark`, so the dark-mat results and `test_detector_golden.py` stay bit-identical). Inversion alone is not enough: make the masks polarity-aware (line paint = dark + low saturation; road surface = bright + low saturation, instead of the hue-based `asphalt` range); `auto` decides once at start-up (and after a reset) from the median V of the scan bands, with hysteresis, never per frame (feet / off-mat frames would flip it); per-track geometry profile (`lane_width.k`), since the paper track measures k 1.5-1.9 vs 2.47.
+- **Finding (2026-12-02, scratch run, no `app/` change):** `data/newData/4-8.mp4` (5 clips, 3.4 min): **848x478** H.264, VFR (median 35 ms, p95 ~75 ms, max 233 ms), **2-21 % duplicate frames** (4.mp4 175/818); white paper mat, solid black edges, dashed black centre, wood / grey floor around it. Current detector on `255 - frame`: tier 0 64-80 %, held (tier 3) 16-26 %, conf median 0.85-0.94; VP row 177-179 px (real.yaml 179.3, matches); width slope k 1.5-1.9 (real.yaml 2.47). Without inversion it locks onto noise (k stuck at the 2.47 prior). Straights are right (L / C / R on edge / dashes / edge). Failure modes: dashes labelled as an edge on bends and when the car is turned; one-line frames at sharp turns; grey floor or another mat in view inverts to "white"; feet on the mat; **inverted brown wood falls inside the `asphalt` hue range** (the cue lands on the floor, not the track). No glare / shadow problem seen (matte paper; ceiling lights only above the horizon). ms_det 11 ms vs 5-7 (more runs).
+- **Read:** this card, the S8d Handoff, `lane_detector.py` (`DetectorConfig.from_yaml`, `_scan`, run typing), `app/vision/config/real.yaml`, `test_detector_golden.py`.
+- **Done:** ~30 hand-labelled frames from `data/newData/` (held-out clip kept aside): label error median <= 2 % / p95 <= 10 %, held <= 15 %; `auto` picks the right polarity on all 5 clips and the 3 dark-mat videos; golden test and Gate 2a numbers unchanged. Optional: paper-mat texture in the sim renderer (else S14).
+- **Handoff:**
+
 ### S10a: Docs: 05 simulation review ⬜ (after S8; documentation session)
 - **Goal:** `docs/05-simulation-review.md`: comparison table of candidate FPV simulations, the donkeycar spike result, ADR-1..8 (PLAN §3), Sim-to-Real risks.
 - **Read:** `docs/05`, PLAN §3, the S1, S6, S7 and S8 Handoffs, the Backlog "Doc 05" item.
@@ -213,7 +220,9 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 - **S13 verification checklist:**
   - [ ] Gyro: steady-state yaw rate vs. steer command at 2–3 speeds (∝ v → wheel angle, model OK; ~constant → yaw-rate mode, S14 adds `steer_mode`); can the gyro be turned off?
   - [ ] Latency split: camera (LED in view → frame arrival) and command (steer step → visible motion); total glass-to-actuator expected ~150–300 ms.
-  - [ ] Capture thread with low-delay FFmpeg/PyAV options (`nobuffer`, `low_delay`, small `probesize`), newest frame only; H.265 decode time; count smeared/corrupted frames after packet loss.
+  - [ ] **Latest-frame-only capture:** a background thread drains the stream continuously and overwrites one "latest frame" slot (lock or atomic swap: frame + capture timestamp + sequence number); `Pipeline.step()` always takes the newest and older frames are dropped, never queued. PyAV/FFmpeg low-delay options (`fflags=nobuffer`, `flags=low_delay`, small `probesize` / `analyzeduration`, no reorder delay); H.265 decode time; count smeared/corrupted frames after packet loss.
+  - [ ] **Telemetry for it:** per step `cap_seq`, `dropped` (sequence gap since the last step), `frame_age_ms` (step start - capture time) and duplicate flag (S9c finding: the 848x478 recordings have 2-21 % duplicate frames, so skip or flag repeats before the filter counts them as new measurements); report p50/p95 age and drop rate in the latency write-up.
+  - [ ] **Early ROI crop (decide here, once the live resolution is known):** today `LaneDetector.preprocess` resizes the whole frame to 640x360 and only proc rows >= 205 (scan bands) are read. Cropping before the resize, written into a zero-filled 640x360 proc frame so all coordinates (VP, `camera_model.py`, BEV, golden test) stay the same, is **bit-exact** when the crop starts on a resize block boundary (1080p: src row 615; 720p: 410; 848x478: 239 -> proc 180). Measured (1 thread): saves **2.1 ms** of 4.1 ms at 1080p, **2.0 ms** of 3.9 at 848x478, but only **0.23 ms** of 0.5 at 720p (OpenCV's 2x fast path). Detect is ~7-8 ms and decode 3.4 ms (1080p) / 0.8 ms (848x478). So it is worth it only if the live stream is not 720p; asking the camera for a lower stream resolution saves more (decode).
   - [ ] Checkerboard lens calibration at 720p (pinhole vs. fisheye) before any FOV tuning; `hfov_deg` from it.
   - [ ] Real deadzone, stiction speed, speed%→v at full and half battery (voltage sag over ~15 min).
   - [ ] Plan sysid in ~10-minute battery blocks; spare battery if allowed.
@@ -229,6 +238,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
   - [ ] Smeared/corrupted-frame effect in the sim noise model (H.265 packet loss); sanity check and selector fallback tested on it.
   - [ ] If S13 shows yaw-rate steering: `steer_mode: angle | yaw_rate` in `vehicle.py` and PP's curvature mapping; recheck PD's Kd (gyro adds damping).
   - [ ] After the camera model is measured: re-test `app/control/config/tuned_calibrated.yaml` (S9b: looser bend sanity + slower trust; +18 % distance, 48 -> 1 switches/min on a calibrated car, but it loses the tail on mis-calibrated cars) on hold-out cars 120+ and the real-video guard.
+  - [ ] If the race track is the paper mat (S9c): paper-mat texture and dark-on-light lines in the sim renderer, and a per-track `lane_width.k` in the randomisation.
   - [ ] Narrow `hfov_deg` (lens calibration; ~[105, 125] until then), `steer_bias_deg` (gyro trims it), and replace wheelbase / track / cam_forward / speed curve with the measured micro-car values.
 - **Handoff:**
 
@@ -251,7 +261,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 - **Handoff:**
 
 ## Recommended order
-S0 → S1 → S4 → S5 (Gate 2a) → S4b → S6 → S7 → S8 (Gate 2b) → S9 → *car arrives* → S13 → S14 → S15 → (S16). Documentation sessions (S2, S3, S10a–c, S12, S17) and S11 go in between, whenever you want a lighter session.
+S0 → S1 → S4 → S5 (Gate 2a) → S4b → S6 → S7 → S8 (Gate 2b) → S9 → S9b → S9c (paper track, before the car if the race mat may be white) → *car arrives* → S13 → S14 → S15 → (S16). Documentation sessions (S2, S3, S10a–c, S12, S17) and S11 go in between, whenever you want a lighter session.
 
 ---
 
