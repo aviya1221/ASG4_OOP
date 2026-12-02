@@ -54,6 +54,7 @@ class Pipeline:
     def reset(self) -> None:
         """Forget all history (filter, BEV pitch, controllers, selector trust), e.g. after the
         car was put back on the road."""
+        self.detector.reset()
         self.filter.reset()
         if self.bev is not None:
             self.bev.reset()
@@ -64,7 +65,8 @@ class Pipeline:
 
     def step(self, frame: np.ndarray, t: float) -> StepResult:
         t0 = time.perf_counter()
-        det = self.detector.detect(frame, t, self.filter.prior(t))
+        det = self.detector.detect(frame, t, self.filter.prior(t),
+                                   self.filter.width if self.filter.ready else None)
         t1 = time.perf_counter()
         state = self.filter.update(det, t)
         t2 = time.perf_counter()

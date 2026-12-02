@@ -127,6 +127,20 @@ class DetectorConfig:
     width_y0_tol: float = 60.0      # refined width zero row, px from vp_y (pitch moves it)
     edge_min_zspan: float = 0.5     # single-edge centre (S8d): ground Z span (lane widths) the edge needs
     edge_max_slope: float = 1.73    #   for the normal offset; |dX/dZ| cap = tan 60 deg
+    # S9c: mat polarity. light_on_dark = the dark mat with white paint (S1-S9, the sim);
+    # dark_on_light = the hand-drawn race mat (white paper, black marker lines); auto = decide
+    # once from the scan bands' median V over the first frames (and again after reset()).
+    polarity: str = "light_on_dark"
+    paper_pct: float = 75.0         # dark_on_light: paper level = this percentile of V in the scan bands
+    line_v_rel: float = 0.55        #   line paint: V <= rel * paper level ...
+    line_s_max: int = 255           #   ... and S <= this (near-black pixels have noisy S, so off by default)
+    road_v_rel: float = 0.8         #   road surface (paper): V >= rel * paper level ...
+    road_s_max: int = 60            #   ... and S <= this (brown wood / coloured floor is out)
+    auto_v_lo: float = 100.0        # auto: median band V below this -> light_on_dark, above auto_v_hi ->
+    auto_v_hi: float = 125.0        #   dark_on_light; in between (hysteresis band) keep collecting
+    auto_frames: int = 5            #   frames whose median of medians decides
+    indirect_w: float = 0.1         # dark_on_light: fit weight factor of edge-derived centre points
+                                    #   when >= 3 dash points exist (hand-drawn lanes differ in width)
 
     @classmethod
     def from_yaml(cls, path: Path | str = DEFAULT_CONFIG) -> "DetectorConfig":
@@ -187,6 +201,12 @@ def _median_u8(img: np.ndarray, ch: int) -> float:
         return float(hi)
     lo = int(np.searchsorted(cs, n // 2 - 1, side="right"))
     return (lo + hi) / 2.0
+
+
+def _percentile_u8(img: np.ndarray, ch: int, q: float) -> float:
+    """Lower q-th percentile of a uint8 channel from its histogram."""
+    cs = np.cumsum(cv2.calcHist([img], [ch], None, [256], [0, 256]).ravel().astype(np.int64))
+    return float(np.searchsorted(cs, q / 100.0 * cs[-1], side="left"))
 
 
 def polyfit(x: np.ndarray, y: np.ndarray, deg: int, w: np.ndarray | None = None) -> np.ndarray:
@@ -266,6 +286,53 @@ class LaneDetector:
         self.white_lo, self.white_hi = np.array(c.white_lo, np.uint8), np.array(c.white_hi, np.uint8)
         self.asph_lo, self.asph_hi = np.array(c.asphalt_lo, np.uint8), np.array(c.asphalt_hi, np.uint8)
         self.red = [(np.array(lo, np.uint8), np.array(hi, np.uint8)) for lo, hi in c.red_ranges]
+        if c.polarity not in ("light_on_dark", "dark_on_light", "auto"):
+            raise ValueError(f"polarity must be light_on_dark, dark_on_light or auto, not {c.polarity!r}")
+        self._cc_kernel = np.ones((3, 1), np.uint8)
+        self._last_polarity: str | None = None      # set per frame by _paint_masks
+        self.reset()
+
+    def reset(self) -> None:
+        """Forget the auto polarity decision (a new run, or the car was put back on the mat)."""
+        self.polarity = None if self.cfg.polarity == "auto" else self.cfg.polarity
+        self._auto_v: list[float] = []
+
+    def _polarity_for(self, med_v: float) -> str:
+        """auto: the first `auto_frames` frames vote with their median band V; a frame inside
+        the hysteresis band does not vote. Decided once, never per frame (feet or floor in view
+        would flip it). Until then each frame uses its own guess, paper only above auto_v_hi."""
+        c = self.cfg
+        if self.polarity is not None:
+            return self.polarity
+        if med_v <= c.auto_v_lo or med_v >= c.auto_v_hi:
+            self._auto_v.append(med_v)
+        # provisional, until decided: paper only when clearly bright (a bright sim frame, beige
+        # floor in view, reaches 114; the paper clips 143-233 after the first frames)
+        guess = "dark_on_light" if med_v >= c.auto_v_hi else "light_on_dark"
+        if len(self._auto_v) >= c.auto_frames:
+            self.polarity = "dark_on_light" if np.median(self._auto_v) >= c.auto_v_hi else "light_on_dark"
+            return self.polarity
+        return guess
+
+    def _paint_masks(self, hsv: np.ndarray, hsv_s: np.ndarray):
+        """(line paint, road surface) masks of the scan bands. light_on_dark: white paint and the
+        hue-based asphalt range (S1). dark_on_light: both relative to the paper level, so a
+        dimmer or brighter room needs no new constants; inverted brown wood no longer looks like
+        road (it fell inside the asphalt hue range)."""
+        c = self.cfg
+        med_v = _median_u8(hsv, 2)
+        self._last_polarity = self._polarity_for(med_v)
+        if self._last_polarity == "light_on_dark":
+            v_thr = float(np.clip(c.white_v_rel * med_v, c.white_v_min, self.white_lo[2]))
+            lo = self.white_lo.copy()
+            lo[2] = int(v_thr)
+            return cv2.inRange(hsv, lo, self.white_hi), cv2.inRange(hsv_s, self.asph_lo, self.asph_hi)
+        paper = _percentile_u8(hsv, 2, c.paper_pct)
+        self._line_hi = np.array([179, c.line_s_max, int(c.line_v_rel * paper)], np.uint8)
+        line = cv2.inRange(hsv, np.zeros(3, np.uint8), self._line_hi)
+        road = cv2.inRange(hsv_s, np.array([0, 0, min(255, int(np.ceil(c.road_v_rel * paper)))], np.uint8),
+                           np.array([179, c.road_s_max, 255], np.uint8))
+        return line, road
 
     # ---------- steps 1+2: runs ----------
     def _scan(self, proc: np.ndarray) -> list[np.ndarray]:
@@ -273,15 +340,13 @@ class LaneDetector:
         nb = self.band_idx.shape[1]
         bands = proc[self.band_idx.ravel()]
         hsv = cv2.cvtColor(bands, cv2.COLOR_BGR2HSV)
-        v_thr = float(np.clip(c.white_v_rel * _median_u8(hsv, 2), c.white_v_min, self.white_lo[2]))
-        lo = self.white_lo.copy()
-        lo[2] = int(v_thr)
-        white = cv2.inRange(hsv, lo, self.white_hi).reshape(c.n_rows, nb, -1)
         if c.side_blur > 1:      # horizontal only: the stacked rows belong to different scan bands
             hsv_s = cv2.cvtColor(cv2.blur(bands, (c.side_blur, 1)), cv2.COLOR_BGR2HSV)
         else:
             hsv_s = hsv
-        asph = cv2.inRange(hsv_s, self.asph_lo, self.asph_hi).reshape(c.n_rows, nb, -1)
+        white, asph = self._paint_masks(hsv, hsv_s)
+        white = white.reshape(c.n_rows, nb, -1)
+        asph = asph.reshape(c.n_rows, nb, -1)
         red = np.zeros(hsv.shape[:2], np.uint8)
         for lo, hi in self.red:
             red |= cv2.inRange(hsv_s, lo, hi)
@@ -321,8 +386,59 @@ class LaneDetector:
             t[(np.fmax(rL, rR) >= c.curb_red_frac) & (t != TYPE_L) & (t != TYPE_R)] = TYPE_C
         allruns = np.column_stack([(s + e - 1) / 2.0, width, t]).astype(float)
         out = np.split(allruns, np.searchsorted(row, np.arange(1, n)))
-        self._mark_solid(out)
+        if self._last_polarity == "dark_on_light":
+            self._mark_solid_cc(proc, out, row, s, e)
+        else:
+            self._mark_solid(out)
         return out
+
+    def _mark_solid_cc(self, proc: np.ndarray, runs: list[np.ndarray], row, s, e) -> None:
+        """dark_on_light run typing (S9c). On the paper mat the edge lines have paper on BOTH
+        sides (a white margin outside the edge), so the side check types edges like dashes, and
+        the scan-row linking of `_mark_solid` (vanishing-point prediction) breaks on curves.
+        Instead the line mask of the whole scan region is split into connected components:
+        a line drawn without a break is one component however it bends. A run's component
+        that reaches `solid_rows` scan rows (starting within the `solid_near` nearest rows or
+        running off the image, or twice as many anywhere) is a solid line, so an edge: I/U become C. A component on at
+        most `dash_max_rows` scan rows is a dash candidate: a one-sided L/R stays, the rest is
+        I. In between: U. Only relative cues (connectivity, scan-row count), no dash length or
+        line width, so a hand-drawn mat with uneven dashes needs no constants."""
+        c = self.cfg
+        y0, y1 = int(self.band_idx.min()), int(self.band_idx.max()) + 1
+        roi = cv2.cvtColor(proc[y0:y1], cv2.COLOR_BGR2HSV)
+        line = cv2.inRange(roi, np.zeros(3, np.uint8), self._line_hi)
+        line = cv2.dilate(line, self._cc_kernel)        # bridge 1-px marker breaks
+        _, lab, stats, _ = cv2.connectedComponentsWithStats(line, connectivity=8)
+        if not len(s):
+            return
+        # component of each run: the label at its centre on its scan row (dilation covers it)
+        ys = self.rows[row] - y0
+        lab_run = lab[ys, ((s + e - 1) // 2).astype(int)]
+        nlab = int(lab.max()) + 1
+        # scan rows each component touches, nearest one
+        rows_of = np.zeros((nlab, len(self.rows)), bool)
+        rows_of[lab_run, row] = True
+        count = rows_of.sum(axis=1)
+        first = np.where(count > 0, rows_of.argmax(axis=1), len(self.rows))
+        x0, w0, top, h0 = stats[:, 0], stats[:, 2], stats[:, 1], stats[:, 3]
+        border = (x0 == 0) | (x0 + w0 >= c.proc_w) | (top + h0 >= y1 - y0)   # runs off the image
+        solid = ((count >= c.solid_rows) & ((first < c.solid_near) | border)) | (count >= 2 * c.solid_rows)
+        dash = (count <= c.dash_max_rows) & (count > 0)
+        solid[0] = dash[0] = False                      # background
+        k = 0
+        for i, r in enumerate(runs):
+            for j in range(len(r)):
+                L = lab_run[k]
+                k += 1
+                t = r[j, 2]
+                if solid[L]:
+                    if t in (TYPE_I, TYPE_U):
+                        r[j, 2] = TYPE_C
+                elif dash[L]:
+                    if t not in (TYPE_L, TYPE_R):
+                        r[j, 2] = TYPE_I
+                elif t == TYPE_I:
+                    r[j, 2] = TYPE_U
 
     def _mark_solid(self, runs: list[np.ndarray]) -> None:
         """Use the dash pattern. Runs are linked into segments over consecutive rows.
@@ -541,10 +657,11 @@ class LaneDetector:
         return self._choose(cands, costs, widths), matches
 
     # ---------- step 2b: per-frame width scale by voting ----------
-    def _vote_scale(self, runs: list[np.ndarray]) -> float:
+    def _vote_scale(self, runs: list[np.ndarray]) -> float | None:
         """Pairs of runs whose types fit (edge + centre, or edge + edge over two lanes) vote for
         distance / model width; the densest ratio wins. Camera pitch and roll change lane width
-        in pixels a lot (up to ~40%), so this runs before the row-by-row choice."""
+        in pixels a lot (up to ~40%), so this runs before the row-by-row choice.
+        None = no usable vote (detect() then uses 1.0, or the width prior on dark_on_light)."""
         c = self.cfg
         lo, hi = c.width_slope_range
         # S8c: vectorised per row; pairs (a < b) and the two vote kinds keep the old loop order
@@ -556,7 +673,7 @@ class LaneDetector:
                 ia.append(a + start), ib.append(b + start), pw.append(np.full(len(a), w))
             start += n
         if not ia:
-            return 1.0
+            return None
         allr = np.concatenate(runs)
         ia, ib, pw = np.concatenate(ia), np.concatenate(ib), np.concatenate(pw)
         ta, tb = allr[ia, 2].astype(int), allr[ib, 2].astype(int)
@@ -568,12 +685,12 @@ class LaneDetector:
         ratios = np.column_stack([d, d2]).ravel()[keep]
         weights = np.column_stack([wt, wt2]).ravel()[keep]
         if not len(ratios):
-            return 1.0
+            return None
         grid = np.arange(lo, hi + 1e-9, 0.02)
         dens = (weights[None, :] * np.exp(-0.5 * ((grid[:, None] - ratios[None, :]) / 0.04) ** 2)).sum(axis=1)
         k = int(dens.argmax())
         if dens[k] < c.vote_min:
-            return 1.0
+            return None
         near = np.abs(ratios - grid[k]) < 0.08
         return float(np.average(ratios[near], weights=weights[near]))
 
@@ -635,9 +752,15 @@ class LaneDetector:
             frame = cv2.resize(frame, (c.proc_w, c.proc_h), interpolation=cv2.INTER_AREA)
         return frame
 
-    def detect(self, frame: np.ndarray, t: float = 0.0, prior: np.ndarray | None = None) -> Detection:
+    def detect(self, frame: np.ndarray, t: float = 0.0, prior: np.ndarray | None = None,
+               width_prior: float | None = None) -> Detection:
         """`prior` is a centre polynomial x(y) (e.g. the filter's prediction); without one the
-        detector assumes the camera is near the road centre, heading at the vanishing point."""
+        detector assumes the camera is near the road centre, heading at the vanishing point.
+        `width_prior` is the lane width (px) at `near_row` the filter tracks. dark_on_light only
+        (S9c): a frame whose own width vote fails (one line in view) starts from it instead of
+        k_width, so the width slope is learnt online (camera height and a hand-drawn lane width
+        are unknown) rather than fixed per track. light_on_dark ignores it (dark-mat results
+        unchanged)."""
         t0 = cv2.getTickCount()
         c = self.cfg
         runs = self._scan(self.preprocess(frame))
@@ -645,7 +768,13 @@ class LaneDetector:
             prior_x = c.vp_x + (c.cam_x - c.vp_x) * (self.rows - c.vp_y) / (c.proc_h - c.vp_y)
         else:
             prior_x = np.polyval(prior, self.rows)
-        model = (c.k_width * self._vote_scale(runs), c.vp_y)
+        scale = self._vote_scale(runs)
+        if scale is None:
+            scale = 1.0
+            if width_prior and self._last_polarity == "dark_on_light":
+                lo, hi = c.width_slope_range
+                scale = float(np.clip(width_prior / (c.near_row - c.vp_y) / c.k_width, lo, hi))
+        model = (c.k_width * scale, c.vp_y)
         path, matches = self._pass(runs, model[0] * (self.rows - model[1]), prior_x)
         refined = self._refine_width(path, matches, runs) if path else None
         if refined is not None and refined != model:
@@ -742,7 +871,13 @@ class LaneDetector:
         if len(det.center_pts) == 0:
             return
         vp = (c.vp_x, c.vp_y)
-        cpoly = _fit(det.center_pts, w_at, vp)
+        fit_pts = det.center_pts
+        if self._last_polarity == "dark_on_light" and c.indirect_w < 1.0 and                 int((fit_pts[:, 2] == W_CENTRE).sum()) >= 3:
+            # hand-drawn: the two lanes differ in width, so an edge midpoint or edge + w is off
+            # the dashed line by several % of w; with >= 3 dash points they only fill gaps
+            fit_pts = fit_pts.copy()
+            fit_pts[fit_pts[:, 2] != W_CENTRE, 2] *= c.indirect_w
+        cpoly = _fit(fit_pts, w_at, vp)
         edge = [_fit(np.column_stack([p, np.ones(len(p))]), w_at, vp) if len(p) >= 3 and o != 1 else None
                 for o, p in enumerate(det.line_pts)]     # edges only: the centre line's own fit was unused
         wts = det.center_pts[:, 2]

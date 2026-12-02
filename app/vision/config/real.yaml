@@ -67,3 +67,8 @@ colors_hsv:
     - 131
     - 129
     - 90
+detector:
+  # S9c: the race mat is hand-drawn (white paper, black lines). auto decides once at start-up
+  # (and after a reset) from the scan bands' median V: dark mat / sim -> light_on_dark,
+  # paper -> dark_on_light. Pin dark_on_light here on race day if the start-up view is odd.
+  polarity: auto
