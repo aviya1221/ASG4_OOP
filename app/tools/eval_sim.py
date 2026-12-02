@@ -3,6 +3,7 @@
     python -m app.tools.eval_sim [--tracks video oval s_bend chicane holdout] [--seeds 0]
         [--controller pd|pp|both] [--duration 60] [--workers 4] [--dump 6] [--out races/eval_sim/<label>]
         [--det key=value ...] [--filt key=value ...]     (DetectorConfig / FilterConfig overrides)
+        [--config app/control/config/tuned.yaml]          (controller configs, pd:/pp: sections; S9)
 
 Each run is exactly a `benchmark --mode full --no-randomize --latency 0.1` run (same car, same
 seed, same frames; the Gate 2b condition). After every pipeline step the TRUE left edge, centre
@@ -252,8 +253,11 @@ def _overrides(pairs: list[str] | None) -> dict:
 
 
 def eval_run(track_id: str, seed: int, controller: str, duration_s: float, out: Path, dump: int,
-             det_over: dict | None = None, filt_over: dict | None = None) -> dict:
+             det_over: dict | None = None, filt_over: dict | None = None, config: Path | None = None) -> dict:
     from dataclasses import replace
+
+    from app.control.pd_image import PDImageConfig
+    from app.control.pure_pursuit import PurePursuitConfig
 
     from app.vision import lane_filter
     dc = replace(DetectorConfig.from_yaml(), **(det_over or {}))
@@ -261,7 +265,8 @@ def eval_run(track_id: str, seed: int, controller: str, duration_s: float, out: 
         base = lane_filter.FilterConfig
         lane_filter.FilterConfig = lambda **kw: base(**{**filt_over, **kw})  # noqa: E731
     probe = Probe(dc, dump)
-    spec = RunSpec(controller=controller, duration_s=duration_s, randomize=False, noise=True, latency_s=0.1)
+    cfgs = {"pd_cfg": PDImageConfig.from_yaml(config), "pp_cfg": PurePursuitConfig.from_yaml(config)} if config else {}
+    spec = RunSpec(controller=controller, duration_s=duration_s, randomize=False, noise=True, latency_s=0.1, **cfgs)
     res = run_full(track_id, seed, spec, dc, on_step=probe)
     name = f"{track_id}_s{seed}_{controller}"
     summ = summarise(probe.recs, res.duration_s)
@@ -315,10 +320,11 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--out", type=Path, default=OUT_DEFAULT / "latest")
     ap.add_argument("--det", nargs="*", help="DetectorConfig overrides key=value")
     ap.add_argument("--filt", nargs="*", help="FilterConfig overrides key=value")
+    ap.add_argument("--config", type=Path, help="controller YAML with pd:/pp: sections (e.g. app/control/config/tuned.yaml)")
     a = ap.parse_args(argv)
     ctrls = ("pd", "pp") if a.controller == "both" else (a.controller,)
     do, fo = _overrides(a.det), _overrides(a.filt)
-    jobs = [(t, s, c, a.duration, a.out, a.dump, do, fo) for t in a.tracks for s in a.seeds for c in ctrls]
+    jobs = [(t, s, c, a.duration, a.out, a.dump, do, fo, a.config) for t in a.tracks for s in a.seeds for c in ctrls]
     wall = time.perf_counter()
     if a.workers > 1 and len(jobs) > 1:
         with ProcessPoolExecutor(max_workers=a.workers, initializer=_worker_init) as ex:
