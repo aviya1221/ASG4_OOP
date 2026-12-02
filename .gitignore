@@ -30,6 +30,11 @@ data/frames/*.png
 races/**/*.mp4
 races/*.zip
 
+# Ad-hoc web app bundles (python -m app.web.server: Record / Start race) stay local.
+# A web run that is cited as evidence is un-ignored by name (S11 live check).
+races/web_*/
+!races/web_race_20261202_141657/
+
 # S6 benchmark outputs (regenerate with python -m app.training.benchmark)
 data/bench/
 data/tune/
