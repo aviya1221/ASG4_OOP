@@ -13,8 +13,8 @@ Track progress across the 11 assignment steps. Tick each checkbox in the **same 
 - [x] Define actors, use-case diagram, detailed use cases (`UC-01`..`UC-06` with alternative/error flows), activity diagrams, and user stories in `docs/04-use-cases.md`
 
 ## Steps 3 & 4: Technical Review on Simulations & Optimal FPV Simulation
-- [ ] Evaluate related FPV RC car simulations and run hands-on spikes in `docs/05-simulation-review.md`
-- [ ] Record comparison table, Architecture Decision Records (`ADR-1`..`ADR-n`), and Sim-to-Real risks in `docs/05-simulation-review.md`
+- [x] Evaluate related FPV RC car simulations and run hands-on spikes in `docs/05-simulation-review.md`
+- [x] Record comparison table, Architecture Decision Records (`ADR-1`..`ADR-n`), and Sim-to-Real risks in `docs/05-simulation-review.md`
 - [x] Implement/configure the optimal FPV car simulation under `app/sim/` matching the real FPV video and `<wheel, speed>` control nature (Preliminary Gate 2b)
 
 ## Steps 5 & 6: Control Loop Framework, Video Overlay & Smartphone Web App
