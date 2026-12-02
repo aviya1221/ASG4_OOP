@@ -240,7 +240,7 @@ The car's AP accepts one link, so the laptop owns it and the phone reaches the l
 |--------|-------|----------------|
 | `web/server.py` | `create_app()`, `run_command()` | FastAPI routes, laptop-console keys, CLI `python -m app.web.server [--source sim\|video] [--track ...] [--controller pd\|pp] [--port 8000]` |
 | `web/session.py` | `DriveSession`, `SessionConfig`, `Status` | Modes `idle` / `manual` / `race` / `killed`; control thread (frame → joystick, pipeline or 0 % → `set_control`), output thread (overlay + `RaceRecorder` + MJPEG JPEG), watchdog thread; one lock around car calls |
-| `web/static/index.html` | — | Phone page: joystick, Start race, Stop, Kill (on every screen), Record, live video, race time left |
+| `web/static/index.html` | — | One responsive page, no build step: phone layout (≥ 360 px: video, status bar, KILL, Arm / Manual / Race / Stop / Record, touch pads, no page scroll) and desktop cockpit (≥ 900 px: large video, control + telemetry sidebar, key legend). Keyboard driving `W A S D` / arrows (throttle ramps to a cap set by `1`–`9`, `0`), `Space` / `Esc` = KILL, `M R X E C` = Manual / Race / Stop / Arm / Record. Dead man: throttle release, window blur, hidden tab or page leave send `speed` 0 % at once. KILL goes over WebSocket and HTTP. State shown: mode, link, REC, frame watchdog, lost page link, errors, race time left, laps, `wheel` / `speed` gauges |
 | `real_car.py` | `RealCar` | **Planned (S13):** capture thread keeping only the newest frame, control channel to the car |
 
 ```mermaid
@@ -495,12 +495,12 @@ stateDiagram-v2
     }
     Race --> Idle: 60 s elapsed or Stop
     Idle --> Killed: kill
-    Manual --> Killed: kill, or no phone message for 1 s
-    Race --> Killed: kill, or no phone message for 1 s
+    Manual --> Killed: kill, or no page message for 1 s
+    Race --> Killed: kill
     Killed --> Idle: arm
 ```
 
-In `LaneLost` the filter holds the last estimate first and the controller commands `wheel` 50 %, `speed` 0 % once no estimate is left; in `FrameStall` the watchdog thread sends `speed` 0 %. `Killed` is latched: only `arm` leaves it.
+In `LaneLost` the filter holds the last estimate first and the controller commands `wheel` 50 %, `speed` 0 % once no estimate is left; in `FrameStall` the watchdog thread sends `speed` 0 %. `Killed` is latched: only `arm` leaves it. A page that stays silent for 1 s kills `Manual` (the phone is the driver), but in `Race` it only sets `client_ok` false and the page shows "phone link lost": the race is autonomous (SRS constraint: no human in the loop), it ends by itself after 60 s (`REQ-03`), and the laptop key or any other open page can still kill it, so a phone screen that sleeps does not throw the race away. `--race-client-watchdog` makes a silent page kill a race too.
 
 ```mermaid
 stateDiagram-v2
@@ -516,8 +516,12 @@ Second diagram: controller selection inside `Pipeline` (`ControllerSelector`).
 | Edge case | Detection | Response |
 |-----------|-----------|----------|
 | Emergency stop (phone button, WebSocket, laptop key) | `kill()` | `speed` 0 % sent at once from the caller's thread, latch `killed`, stop race, close bundle; measured 0.01–0.03 ms server side, ~1 ms WebSocket round trip (`REQ-04`, `NFR-05`) |
-| Phone disconnects while driving | No phone message for 1 s | Kill (client watchdog) |
+| Phone disconnects or its screen sleeps | No page message for 1 s | Manual: kill (client watchdog). Race: `client_ok` false, race continues to its 60 s end; laptop key / other page can kill (`--race-client-watchdog` kills) |
 | Manual joystick released / stale | No joystick update for 0.5 s; pad springs to 0 | `speed` 0 % (dead man) |
+| Desktop keys released, window blurred or tab hidden | Page `keyup` / `blur` / `visibilitychange` / `pagehide` | Page sends `speed` 0 % at once (measured 14–42 ms to the car in headless Edge, status poll included) |
+| WebSocket reconnect storm, malformed or NaN message | Server ignores the message; each socket has its own status task | Link and race unaffected; NaN / inf never reach the car |
+| Corrupt frame, decode error or pipeline exception | Control step guard | `speed` 0 % for that frame, `errors` + 1, pipeline reset before the next frame; a bad frame does not reset the 500 ms frame watchdog |
+| Rapid Start / Stop / Kill / Arm | Commands from any thread; pipeline reset deferred to the control thread | No thread dies; every bundle is closed; names unique within one second |
 | Camera stalls | No new frame for 500 ms | `speed` 0 %, resume on frames (`REQ-05`) |
 | 60 s race timer | `race_left_s` reaches 0 | `speed` 0 %, mode `idle`, bundle closed (`REQ-03`) |
 | No lane line detected | Detector returns no state | Filter holds and extrapolates with decaying velocity; after that `wheel` 50 %, `speed` 0 % (`REQ-14`, `REQ-24`) |
@@ -566,7 +570,7 @@ Main configuration knobs: `real.yaml` (camera, thresholds, `polarity: auto`, `da
 | Method | Path | Purpose | Requirements |
 |--------|------|---------|--------------|
 | GET | `/` | Phone page (`index.html`) | REQ-60, REQ-64 |
-| GET | `/api/status` | `Status` snapshot: mode, `t`, `frame`, `wheel`, `speed`, `race_left_s`, `laps`, `lap_counting`, `recording`, watchdog, `last_kill_ms`, `fps`, `proc_ms` | REQ-68, REQ-69 |
+| GET | `/api/status` | `Status` snapshot: mode, `t`, `frame`, `wheel`, `speed`, `race_left_s`, `laps`, `lap_counting`, `recording`, watchdog, `client_ok`, `last_kill_ms`, `errors`, `fps`, `proc_ms` | REQ-68, REQ-69 |
 | POST | `/api/manual` | Enter manual driving | REQ-61 |
 | POST | `/api/idle` | Leave manual / stop a race (speed 0 %) | REQ-63 |
 | POST | `/api/race` | Start a 60 s autonomous race (records a `race_*` bundle) | REQ-62, NFR-08 |
@@ -581,6 +585,6 @@ The lap count on the phone (`REQ-69`): `DriveSession` takes an optional `lap_cou
 
 **Hardware adapter (planned S13):** `RealCar(CarInterface)` with the protocol found in S13a (video URL / transport, control packet, send rate, keepalive, failsafe).
 
-**Testing:** pytest unit and integration tests per component (`app/tests/`, 218 tests after S12): detector golden output and hand-label accuracy (image and BEV), filter and selector rules, controllers, recorder CSV format, simulator (tracks, vehicle, referee, bypass), web session (kill latency, watchdogs, race timer, lap count). Test cases `TC-001`..`TC-044` for every REQ and NFR are in [08-STP-STD.md](08-STP-STD.md).
+**Testing:** pytest unit and integration tests per component (`app/tests/`, 231 tests after the hardening pass): detector golden output and hand-label accuracy (image and BEV), filter and selector rules, controllers, recorder CSV format, simulator (tracks, vehicle, referee, bypass), web session (kill latency, watchdogs, race timer, lap count, reconnect and command storms, corrupt frames, pipeline errors, clean shutdown, page layout and keyboard safety). Test cases `TC-001`..`TC-044` for every REQ and NFR are in [08-STP-STD.md](08-STP-STD.md).
 
 **Rollout:** (1) recorded video → Gate 2a (done, S5); (2) simulator → Gate 2b (done, S8); (3) tuning on the simulator (S9); (4) web app on the simulator (done, S11), then from a real phone over USB tethering; (5) `RealCar` with wheels off the ground, kill test first (S13); (6) slow laps on the mat, then speed up with the tuned parameters; (7) race.

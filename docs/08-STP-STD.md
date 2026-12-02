@@ -76,7 +76,7 @@ Out of scope for this plan: the car's own firmware and the RC transmitter hardwa
 
 ### Unit Tests per Class
 
-Every class of the `classDiagram` in [06-control-and-overlay-design.md](06-control-and-overlay-design.md) has unit tests (`app/tests/`, 218 tests).
+Every class of the `classDiagram` in [06-control-and-overlay-design.md](06-control-and-overlay-design.md) has unit tests (`app/tests/`, 231 tests).
 
 | Class | EDD Component | Methods Tested | Planned Test Cases |
 |-------|---------------|----------------|--------------------|
@@ -436,19 +436,19 @@ Each test case lists the automated tests (`file::test`, all in `app/tests/`) or 
 
 - **Verifies:** REQ-60, REQ-64, NFR-08, UC-01, UC-02
 - **Preconditions:** `python -m app.web.server --source sim`; phone on USB tethering (or `localhost`).
-- **Steps:** (1) run `test_web.py::test_http_and_websocket` (`GET /` returns the page); (2) manual: open `http://<laptop-ip>:8000` in the phone browser with no app installed, at 360 px width; (3) count the taps from the home screen to a running race.
-- **Input data:** phone browser.
-- **Expected result:** the page loads; the KILL button is visible on the page's only screen; Start race is one tap from the home screen (≤ 2 taps).
-- **Result:** Pass (automated part; S11 live check on the laptop browser). The phone check over USB tethering is open (S13 rehearsal).
+- **Steps:** (1) run `test_web.py::test_http_and_websocket` (`GET /` returns the page) and `::test_page_has_desktop_layout_keyboard_and_dead_man`; (2) manual: open `http://<laptop-ip>:8000` in the phone browser with no app installed, at 360 px width; (3) count the taps from the home screen to a running race; (4) set the phone's screen timeout to at least 5 minutes (operating rule: the phone is the main KILL button), then lock the screen and send the browser to the background during a race and during manual driving.
+- **Input data:** phone browser; the phone checklist in `.claude/sessions/ROADMAP.md` (card "TC-032 phone check").
+- **Expected result:** the page loads with no page scroll at 360 px; the KILL button is visible on the page's only screen; Start race is one tap from the home screen (≤ 2 taps); a locked screen or background tab stops manual driving (`speed` 0 %) and kills it after 1 s, while a race continues to its 60 s end with "phone link lost".
+- **Result:** Pass (automated part; headless Edge at 360×740 and 1440×900: no page scroll, KILL in view; S11 live check on the laptop browser). The real-phone check over USB tethering is open (checklist ready, before S13a).
 
 ### TC-033: Manual driving with on-screen controls and a dead man
 
 - **Verifies:** REQ-61, UC-02
 - **Preconditions:** web session with a fake car (logs every command).
-- **Steps:** run `test_web.py::test_manual_joystick_drives_and_dead_man` and `::test_http_and_websocket` (joystick over WebSocket).
-- **Input data:** joystick `wheel` 70 / `speed` 40; `wheel` 30 / `speed` 20 over `/ws`; then no message.
-- **Expected result:** the car receives the joystick values; with no joystick message for 0.5 s `speed` drops to 0 % and `wheel` is kept.
-- **Result:** Pass.
+- **Steps:** run `test_web.py::test_manual_joystick_drives_and_dead_man`, `::test_http_and_websocket` (joystick over WebSocket) and `::test_joystick_rejects_non_finite_values`; manual (laptop browser): press `M`, hold `W` and `A`, release `W`, then hold `W` and switch window.
+- **Input data:** joystick `wheel` 70 / `speed` 40; `wheel` 30 / `speed` 20 over `/ws`; NaN / inf values; then no message. Keys `W`, `A`, window blur.
+- **Expected result:** the car receives the joystick values; NaN / inf are ignored; with no joystick message for 0.5 s `speed` drops to 0 % and `wheel` is kept; keyboard: `W` ramps to the cap (60 %), `A` steers to `wheel` 0 %, releasing `W` or leaving the window sends `speed` 0 % at once.
+- **Result:** Pass (keyboard checked in headless Edge: `W` 60 %, `A` wheel 0 %, release → 0 % in 23–42 ms, blur 29–34 ms, hidden tab 14–44 ms, mouse pad 90 % → 0 % in 13 ms, status poll included).
 
 ### TC-034: Start race, race timer and Stop from the web app
 
@@ -472,9 +472,9 @@ Each test case lists the automated tests (`file::test`, all in `app/tests/`) or 
 
 - **Verifies:** REQ-05, UC-01
 - **Preconditions:** web session driving at 60 %.
-- **Steps:** run `test_web.py::test_frame_watchdog_zero_speed_after_500ms` and `::test_client_watchdog_kills_when_phone_goes_silent`.
-- **Input data:** the fake camera freezes; the phone goes silent for 0.3 s (client timeout).
-- **Expected result:** `speed` 0 % is sent 450–650 ms after the last frame and `watchdog` is set in the status; a silent phone kills the session with reason `client lost`.
+- **Steps:** run `test_web.py::test_frame_watchdog_zero_speed_after_500ms`, `::test_client_watchdog_kills_when_phone_goes_silent`, `::test_race_survives_silent_phone_by_default`, `::test_race_client_kill_is_opt_in`, `::test_corrupt_frames_and_source_errors_do_not_stop_the_loop`.
+- **Input data:** the fake camera freezes; the phone goes silent for 0.3 s (client timeout) in manual and in a race; a camera that fails to decode every 5th frame and returns empty / float images.
+- **Expected result:** `speed` 0 % is sent 450–650 ms after the last frame and `watchdog` is set in the status; a silent phone kills manual driving with reason `client lost`; in a race it sets `client_ok` false and the race goes on (kills only with `race_client_kill`); corrupt frames are counted in `errors` and the loop keeps driving on good frames.
 - **Result:** Pass.
 
 ### TC-037: Live overlay video stream
@@ -508,7 +508,7 @@ Each test case lists the automated tests (`file::test`, all in `app/tests/`) or 
 
 - **Verifies:** REQ-03, REQ-04, REQ-05, REQ-63, UC-01, UC-02
 - **Preconditions:** web session with a fake car (`EDD-WebApp` state machine).
-- **Steps:** run `test_web.py::test_manual_joystick_drives_and_dead_man` (Idle → Manual), `::test_race_timer_counts_down_and_stop_ends_the_race` (Idle → Race, Race → Idle on Stop), `::test_sim_race_writes_bundle` (Race → Idle after the race time), `::test_kill_sends_zero_speed_within_200ms_and_latches` (Manual → Killed, Killed → Idle on Arm), `::test_kill_during_race_stops_race_and_bundle` (Race → Killed), `::test_client_watchdog_kills_when_phone_goes_silent` (Manual → Killed on a silent phone), `::test_frame_watchdog_zero_speed_after_500ms` (FrameStall), `test_pd_image.py::test_no_state_stops_straight` (LaneLost: `speed` 0 %).
+- **Steps:** run `test_web.py::test_manual_joystick_drives_and_dead_man` (Idle → Manual), `::test_race_timer_counts_down_and_stop_ends_the_race` (Idle → Race, Race → Idle on Stop), `::test_sim_race_writes_bundle` (Race → Idle after the race time), `::test_kill_sends_zero_speed_within_200ms_and_latches` (Manual → Killed, Killed → Idle on Arm), `::test_kill_during_race_stops_race_and_bundle` (Race → Killed), `::test_client_watchdog_kills_when_phone_goes_silent` (Manual → Killed on a silent phone), `::test_race_survives_silent_phone_by_default` (Race stays Race on a silent phone), `::test_rapid_command_storm_from_many_threads` (random transitions from 4 threads, then Kill), `::test_frame_watchdog_zero_speed_after_500ms` (FrameStall), `test_pd_image.py::test_no_state_stops_straight` (LaneLost: `speed` 0 %).
 - **Input data:** command sequences on the session.
 - **Expected result:** every transition of the state machine in `EDD-WebApp` happens on its trigger; `Killed` is left only by Arm; every transition into `Idle` or `Killed` sends `speed` 0 %.
 - **Result:** Pass.
