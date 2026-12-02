@@ -56,7 +56,17 @@ Each UDP packet = 32-byte header + one fragment of one encoded frame (all fields
 | 28 | 4 | fragment length (1440 for all but the last) |
 | 32 | n | fragment payload |
 
-Decode cost (measured offline on the captured 12 s, OpenCV 5.1 FFmpeg, CPU, 8 cores, 3 runs): **1.0 ms p50, 1.7–2.0 ms p95, 9–14 ms max** per 720p frame (max = IDR), the same with `threads;1` and with slice threads; resize to 640×360 adds 0.2 ms. CPU decode is not a bottleneck, so no GPU decode is needed. Still open: whether the decoder holds frames back (live test with PyAV, packet-by-packet).
+Decode cost (measured offline on the captured 12 s, OpenCV 5.1 FFmpeg, CPU, 8 cores, 3 runs): **1.0 ms p50, 1.7–2.0 ms p95, 9–14 ms max** per 720p frame (max = IDR), the same with `threads;1` and with slice threads; resize to 640×360 adds 0.2 ms. CPU decode is not a bottleneck, so no GPU decode is needed.
+
+Decoder hold-back (measured with PyAV 19.0.2 / libavcodec 63.1, one car frame fed per call, 298 frames):
+
+| Decoder setting | Frames held back | Added delay at 25 fps | Decode ms p50 / p95 |
+|---|---|---|---|
+| default, `thread_count=1`, `SLICE`, `flags=low_delay` | **0** | **0 ms** | 1.7–2.2 / 3.7–4.7 |
+| `FRAME` threads, 4 | 3 | 120 ms | 0.4 / 2.9 |
+| `AUTO` threads (8 cores) | 8 | **320 ms** | 0.3 / 2.2 |
+
+The stream has no B-frames, so a single-threaded decoder returns each frame on the call that receives it. Frame threading only looks faster per call because it hands back an older frame. **Chosen decode path for S13:** PyAV `CodecContext("h264")` fed one reassembled frame per call, `thread_type` SLICE or `thread_count=1` (never FRAME/AUTO); OpenCV `VideoCapture` is not used for the live stream (no control over its threading, and the stream is raw UDP, not RTSP).
 
 Live arrival at the laptop (measured, 3 runs, 12–40 s each): 25.0 fps, frame gap p50 33.3–33.7 ms, p95 ~70 ms (one 25 fps frame late), max 345 ms in a clean run.
 
