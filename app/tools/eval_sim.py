@@ -3,7 +3,8 @@
     python -m app.tools.eval_sim [--tracks video oval s_bend chicane holdout] [--seeds 0]
         [--controller pd|pp|both] [--duration 60] [--workers 4] [--dump 6] [--out races/eval_sim/<label>]
         [--det key=value ...] [--filt key=value ...]     (DetectorConfig / FilterConfig overrides)
-        [--config app/control/config/tuned.yaml]          (controller configs, pd:/pp: sections; S9)
+        [--config app/control/config/tuned.yaml]          (pd / pp / selector / sanity sections; S9, S9b)
+        [--sel key=value ...] [--san key=value ...]       (SelectorConfig / SanityConfig overrides, S9b)
 
 Each run is exactly a `benchmark --mode full --no-randomize --latency 0.1` run (same car, same
 seed, same frames; the Gate 2b condition). After every pipeline step the TRUE left edge, centre
@@ -87,10 +88,10 @@ def frame_class(sim, z_far_m: float) -> str:
 class Probe:
     """`on_step` hook: per-frame truth comparison and handoff bookkeeping."""
 
-    def __init__(self, dc: DetectorConfig, dump: int):
+    def __init__(self, dc: DetectorConfig, dump: int, san_cfg=None):
         self.dc = dc
         self.rows3 = np.array([dc.near_row, dc.mid_row], float)
-        self.bev = BevProjector(dc)
+        self.bev = BevProjector(dc, sanity=san_cfg)   # PD runs: the same limits as PP would use
         self.dump = dump
         self.recs: list[dict] = []
         self.ring: list[tuple] = []          # last frames (for the second before an exit)
@@ -140,6 +141,7 @@ class Probe:
         san = r.sanity if r.sanity is not None else self.bev.sanity_check(det)
         rec["sanity"] = -1 if san.ok is None else int(san.ok)
         rec["s_angle"], rec["s_wchange"], rec["s_werr"] = round(san.angle, 4), round(san.width_change, 4), round(san.width_err, 4)
+        rec["s_kappa"] = round(san.kappa, 4)
         rec["active"], rec["wheel"], rec["speed"] = r.active, round(r.cmd.wheel, 2), round(r.cmd.speed, 2)
         rec["cte"], rec["ms_det"] = round(sim.ref.cte, 4), round(r.ms["det"], 2)
         exited = sim.ref.exits > self._exits
@@ -253,19 +255,25 @@ def _overrides(pairs: list[str] | None) -> dict:
 
 
 def eval_run(track_id: str, seed: int, controller: str, duration_s: float, out: Path, dump: int,
-             det_over: dict | None = None, filt_over: dict | None = None, config: Path | None = None) -> dict:
+             det_over: dict | None = None, filt_over: dict | None = None, config: Path | None = None,
+             sel_over: dict | None = None, san_over: dict | None = None) -> dict:
     from dataclasses import replace
 
     from app.control.pd_image import PDImageConfig
     from app.control.pure_pursuit import PurePursuitConfig
+    from app.control.selector import SelectorConfig
+    from app.vision.bev import SanityConfig
 
     from app.vision import lane_filter
     dc = replace(DetectorConfig.from_yaml(), **(det_over or {}))
     if filt_over:            # the pipeline builds its filter with FilterConfig(): patch the defaults (worker process)
         base = lane_filter.FilterConfig
         lane_filter.FilterConfig = lambda **kw: base(**{**filt_over, **kw})  # noqa: E731
-    probe = Probe(dc, dump)
     cfgs = {"pd_cfg": PDImageConfig.from_yaml(config), "pp_cfg": PurePursuitConfig.from_yaml(config)} if config else {}
+    sel = SelectorConfig.from_yaml(config, controller) if config else SelectorConfig(mode=controller)
+    san = SanityConfig.from_yaml(config) if config else SanityConfig()
+    cfgs.update(sel_cfg=replace(sel, **(sel_over or {})), san_cfg=replace(san, **(san_over or {})))
+    probe = Probe(dc, dump, cfgs["san_cfg"])
     spec = RunSpec(controller=controller, duration_s=duration_s, randomize=False, noise=True, latency_s=0.1, **cfgs)
     res = run_full(track_id, seed, spec, dc, on_step=probe)
     name = f"{track_id}_s{seed}_{controller}"
@@ -320,11 +328,14 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--out", type=Path, default=OUT_DEFAULT / "latest")
     ap.add_argument("--det", nargs="*", help="DetectorConfig overrides key=value")
     ap.add_argument("--filt", nargs="*", help="FilterConfig overrides key=value")
-    ap.add_argument("--config", type=Path, help="controller YAML with pd:/pp: sections (e.g. app/control/config/tuned.yaml)")
+    ap.add_argument("--config", type=Path, help="controller YAML with pd/pp/selector/sanity sections (e.g. app/control/config/tuned.yaml)")
+    ap.add_argument("--sel", nargs="*", help="SelectorConfig overrides key=value")
+    ap.add_argument("--san", nargs="*", help="SanityConfig overrides key=value")
     a = ap.parse_args(argv)
     ctrls = ("pd", "pp") if a.controller == "both" else (a.controller,)
     do, fo = _overrides(a.det), _overrides(a.filt)
-    jobs = [(t, s, c, a.duration, a.out, a.dump, do, fo, a.config) for t in a.tracks for s in a.seeds for c in ctrls]
+    so, sa = _overrides(a.sel), _overrides(a.san)
+    jobs = [(t, s, c, a.duration, a.out, a.dump, do, fo, a.config, so, sa) for t in a.tracks for s in a.seeds for c in ctrls]
     wall = time.perf_counter()
     if a.workers > 1 and len(jobs) > 1:
         with ProcessPoolExecutor(max_workers=a.workers, initializer=_worker_init) as ex:

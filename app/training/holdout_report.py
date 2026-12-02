@@ -4,7 +4,7 @@
         --config pd_default=pd: --config pd_t1=pd:data/tune/pd_t1.yaml ... [--seeds 20] [--workers 7]
 
 Each `--config name=controller:path` (path empty = defaults; YAML may be a combined
-`pd:` / `pp:` file like tuned.yaml) is scored on
+`pd:` / `pp:` / `selector:` / `sanity:` file like tuned.yaml) is scored on
 1. the hold-out track with hold-out car seeds 100.. (never used by tune.py), randomised car
    and noise, each car with its own latency, in bypass AND full render: p10 distance to
    the first exit (the objective), exits, mean distance, laps, and the bypass-vs-full gap;
@@ -23,8 +23,10 @@ import numpy as np
 
 from app.control.pd_image import PDImageConfig
 from app.control.pure_pursuit import PurePursuitConfig
+from app.control.selector import SelectorConfig
 from app.sim import track_gen
 from app.training.benchmark import run_benchmark
+from app.vision.bev import SanityConfig
 
 HOLDOUT_SEED0 = 100
 
@@ -34,7 +36,8 @@ def parse_config(s: str):
     ctrl, _, path = rest.partition(":")
     pd = PDImageConfig.from_yaml(path) if path else PDImageConfig()
     pp = PurePursuitConfig.from_yaml(path) if path and ctrl == "pp" else None
-    return name, ctrl, pd, pp, path
+    extra = {"sel_cfg": SelectorConfig.from_yaml(path, ctrl), "san_cfg": SanityConfig.from_yaml(path)} if path else {}
+    return name, ctrl, pd, pp, path, extra
 
 
 def _summ(rs) -> dict:
@@ -58,16 +61,16 @@ def main(argv: list[str] | None = None) -> None:
     rep = {}
     t0 = time.perf_counter()
     for spec in a.config:
-        name, ctrl, pd, pp, path = parse_config(spec)
+        name, ctrl, pd, pp, path, extra = parse_config(spec)
         res, agg = run_benchmark(["holdout"], seeds, pd, modes=("bypass", "full"), controller=ctrl, pp_cfg=pp,
-                                 workers=a.workers)
+                                 workers=a.workers, **extra)
         row = {"controller": ctrl, "config": path or "defaults",
                "holdout_bypass": _summ([r for r in res if r.sim_mode == "bypass"]),
                "holdout_full": _summ([r for r in res if r.sim_mode == "full"]),
                "gap": agg["bypass_vs_full_gap"]}
         if not a.no_gate:
             g, _ = run_benchmark(list(track_gen.ALL), [0], pd, modes=("full",), controller=ctrl, pp_cfg=pp,
-                                 randomize=False, latency_s=0.1, workers=a.workers)
+                                 randomize=False, latency_s=0.1, workers=a.workers, **extra)
             row["gate_full"] = _summ(g)
             row["gate_per_track"] = {r.track_id: [r.exits, round(r.distance_total_m, 1), r.laps] for r in g}
         rep[name] = row
@@ -75,7 +78,7 @@ def main(argv: list[str] | None = None) -> None:
 
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out / "report.json").write_text(json.dumps(rep, indent=2), encoding="utf-8")
-    lines = [f"# S9 hold-out report", "",
+    lines = [f"# Hold-out report ({a.out.name})", "",
              f"Hold-out track, car seeds {seeds[0]}-{seeds[-1]} (never seen by tune.py), randomised car + noise, "
              "60 s runs. p10 = 10th percentile of distance to the first exit (m). Gap = (p10 full - p10 bypass) / "
              "p10 bypass. Gate = nominal car, 100 ms latency, full render, 5 tracks, seed 0.", "",

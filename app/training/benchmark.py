@@ -43,7 +43,7 @@ from app.sim.noise_model import DEFAULT_PATH as NOISE_YAML
 from app.sim.noise_model import NoiseModel
 from app.sim.referee import Referee
 from app.sim.vehicle import CAR_YAML, CarParams, Vehicle
-from app.vision.bev import BevProjector
+from app.vision.bev import BevProjector, SanityConfig
 from app.vision.lane_detector import DetectorConfig
 
 SUBSTEP_S = 0.01
@@ -92,6 +92,8 @@ class RunSpec:
     noise: bool = True
     latency_s: float | None = None
     cfg_hash: str = ""
+    sel_cfg: SelectorConfig | None = None      # S9b: selector / BEV sanity (None = defaults)
+    san_cfg: SanityConfig | None = None
 
 
 def draw_car(seed: int, spec: RunSpec) -> tuple[np.random.Generator, CarParams]:
@@ -115,6 +117,9 @@ def spec_hash(spec: RunSpec) -> str:
     extra = f"{spec.randomize}{spec.noise}"
     if spec.controller != "pd" or spec.latency_s is not None:   # old hashes stay valid for plain PD runs
         extra += f"{spec.controller}{spec.latency_s}{json.dumps(asdict(spec.pp_cfg or PurePursuitConfig()))}"
+    for c in (spec.sel_cfg, spec.san_cfg):      # S9b; absent -> old hashes unchanged
+        if c is not None:
+            extra += json.dumps(asdict(c), sort_keys=True)
     return config_hash(spec.pd_cfg, extra)
 
 
@@ -184,7 +189,8 @@ def _bypass_controller(det_cfg: DetectorConfig, spec: RunSpec):
     if spec.controller == "pp":
         bev = BevProjector(det_cfg, per_frame_pitch=False)
         pp = PurePursuit(spec.pp_cfg, z_samples=bev.cam.z_of_row(bev.rows3))
-    return ControllerSelector(pd, pp, SelectorConfig(mode=spec.controller)), bev
+    sel = replace(spec.sel_cfg, mode=spec.controller) if spec.sel_cfg else SelectorConfig(mode=spec.controller)
+    return ControllerSelector(pd, pp, sel), bev
 
 
 def run_full(track_id: str, seed: int, spec: RunSpec, det_cfg: DetectorConfig | None = None,
@@ -202,7 +208,7 @@ def run_full(track_id: str, seed: int, spec: RunSpec, det_cfg: DetectorConfig | 
     nm = (noise_model or NoiseModel.load()) if spec.noise else None
     sim = SimCar(track, car, rng=rng, det_cfg=det_cfg, noise_model=nm, duration_s=spec.duration_s,
                  proc_s=proc_s, effects=None if spec.noise else _no_effects(), texture_seed=seed if spec.noise else None)
-    pipe = Pipeline(det_cfg, spec.pd_cfg, spec.controller, spec.pp_cfg)
+    pipe = Pipeline(det_cfg, spec.pd_cfg, spec.controller, spec.pp_cfg, spec.sel_cfg, spec.san_cfg)
     proc_ms, pp_frames, frames = [], 0, 0
     wall0 = time.perf_counter()
     while (f := sim.get_frame()) is not None:
@@ -293,8 +299,10 @@ def run_benchmark(tracks: list[str], seeds: list[int], pd_cfg: PDImageConfig | N
                   duration_s: float = 60.0, randomize: bool = True, noise: bool = True,
                   out: Path | None = None, modes: tuple[str, ...] = ("bypass",), controller: str = "pd",
                   pp_cfg: PurePursuitConfig | None = None, latency_s: float | None = None,
-                  workers: int = 1) -> tuple[list[BenchmarkResult], dict]:
-    spec = RunSpec(pd_cfg or PDImageConfig(), pp_cfg, controller, duration_s, randomize, noise, latency_s)
+                  workers: int = 1, sel_cfg: SelectorConfig | None = None,
+                  san_cfg: SanityConfig | None = None) -> tuple[list[BenchmarkResult], dict]:
+    spec = RunSpec(pd_cfg or PDImageConfig(), pp_cfg, controller, duration_s, randomize, noise, latency_s,
+                   sel_cfg=sel_cfg, san_cfg=san_cfg)
     spec = replace(spec, cfg_hash=spec_hash(spec))
     jobs = [(m, tid, s, spec) for m in modes for tid in tracks for s in seeds]
     if workers > 1 and len(jobs) > 1:
@@ -324,20 +332,27 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--latency", type=float, help="fix latency_s for every car draw (e.g. 0.1)")
     ap.add_argument("--pd-config", type=Path)
     ap.add_argument("--pp-config", type=Path)
+    ap.add_argument("--config", type=Path, help="combined file (tuned.yaml): pd / pp / selector / sanity sections; "
+                    "--pd-config / --pp-config override its pd / pp")
     ap.add_argument("--no-randomize", action="store_true")
     ap.add_argument("--no-noise", action="store_true")
     ap.add_argument("--workers", type=int, default=1, help="parallel processes (full mode: use the cores)")
     ap.add_argument("--out", type=Path)
     a = ap.parse_args(argv)
-    pd_cfg = PDImageConfig.from_yaml(a.pd_config) if a.pd_config else PDImageConfig()
-    pp_cfg = PurePursuitConfig.from_yaml(a.pp_config) if a.pp_config else None
+    pd_src, pp_src = a.pd_config or a.config, a.pp_config or a.config
+    pd_cfg = PDImageConfig.from_yaml(pd_src) if pd_src else PDImageConfig()
+    pp_cfg = PurePursuitConfig.from_yaml(pp_src) if pp_src else None
+    sel_cfg = SelectorConfig.from_yaml(a.config, a.controller) if a.config else None
+    san_cfg = SanityConfig.from_yaml(a.config) if a.config else None
     modes = MODES if a.mode == "both" else (a.mode,)
-    spec = RunSpec(pd_cfg, pp_cfg, a.controller, a.duration, not a.no_randomize, not a.no_noise, a.latency)
+    spec = RunSpec(pd_cfg, pp_cfg, a.controller, a.duration, not a.no_randomize, not a.no_noise, a.latency,
+                   sel_cfg=sel_cfg, san_cfg=san_cfg)
     out = a.out or Path("data/bench") / spec_hash(spec)
     t0 = time.perf_counter()
     results, agg = run_benchmark(a.tracks, list(range(a.seeds)), pd_cfg, duration_s=a.duration,
                                  randomize=not a.no_randomize, noise=not a.no_noise, out=out, modes=modes,
-                                 controller=a.controller, pp_cfg=pp_cfg, latency_s=a.latency, workers=a.workers)
+                                 controller=a.controller, pp_cfg=pp_cfg, latency_s=a.latency, workers=a.workers,
+                                 sel_cfg=sel_cfg, san_cfg=san_cfg)
     wall = time.perf_counter() - t0
     print(f"{'mode':<7}{'track':<10}{'seed':>5}{'exits':>6}{'laps':>5}{'d_first':>9}{'dist':>8}{'v':>6}"
           f"{'maxcte':>8}{'xRT':>7}{'pp%':>6}")

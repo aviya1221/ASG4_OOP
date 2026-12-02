@@ -7,14 +7,14 @@ controller selector (image-space PD, or Pure Pursuit on BEV with PD fallback).
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
 from app.control.pd_image import Command, PDImageConfig, PDImageController
 from app.control.pure_pursuit import PurePursuit, PurePursuitConfig
 from app.control.selector import ControllerSelector, SelectorConfig
-from app.vision.bev import BevProjector, Sanity
+from app.vision.bev import BevProjector, Sanity, SanityConfig
 from app.vision.lane_detector import Detection, DetectorConfig, LaneDetector
 from app.vision.lane_filter import LaneFilter
 from app.vision.lane_state import LaneState
@@ -36,7 +36,8 @@ class Pipeline:
     """Frame + capture time -> lane state + command. Shared by run_video, the sim and the web app."""
 
     def __init__(self, det_cfg: DetectorConfig | None = None, pd_cfg: PDImageConfig | None = None,
-                 controller: str = "pd", pp_cfg: PurePursuitConfig | None = None):
+                 controller: str = "pd", pp_cfg: PurePursuitConfig | None = None,
+                 sel_cfg: SelectorConfig | None = None, sanity_cfg: SanityConfig | None = None):
         self.det_cfg = det_cfg or DetectorConfig.from_yaml()
         self.detector = LaneDetector(self.det_cfg)
         self.filter = LaneFilter(self.det_cfg)
@@ -44,10 +45,11 @@ class Pipeline:
         self.bev: BevProjector | None = None
         pp = None
         if controller == "pp":
-            self.bev = BevProjector(self.det_cfg)
+            self.bev = BevProjector(self.det_cfg, sanity=sanity_cfg)
             pp = PurePursuit(pp_cfg, z_samples=self.bev.cam.z_of_row(self.bev.rows3))
         self.pp = pp
-        self.selector = ControllerSelector(self.controller, pp, SelectorConfig(mode=controller))
+        sel = replace(sel_cfg, mode=controller) if sel_cfg is not None else SelectorConfig(mode=controller)
+        self.selector = ControllerSelector(self.controller, pp, sel)
 
     def reset(self) -> None:
         """Forget all history (filter, BEV pitch, controllers, selector trust), e.g. after the
