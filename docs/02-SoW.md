@@ -142,6 +142,9 @@ Likelihood (L) and impact (I) are rated Low / Medium / High (03a slide 13).
 | R-11 | Overfitting to the track in the sample video | M | H | All tuning runs on generated tracks; the sample track is only one of them. |
 | R-12 | Fast (bypass) simulation results differ from full rendering | M | M | Recheck the top results with full rendering and track the gap between the two as a gate. |
 | R-13 | The sample video has a variable frame rate, but the CSV contract says "original frame rate" | M | L | Write one row per source frame with its own timestamp, and confirm the rule with the lecturer. |
+| R-14 | The race mat is white with black lines, but the simulation renders the sample video's dark mat | H | M | Detector polarity setting verified on real hand-drawn white-mat clips; add a white paper-mat texture to the simulation renderer (see [simulation review](05-simulation-review.md)). |
+| R-15 | The hand-drawn race track varies in line width, dash length and lane width | H | M | Lane width estimated per frame with a wide prior, verified on hand-drawn clips; vary line width and dash pattern in the generated tracks. |
+| R-16 | Real frames arrive with gaps up to about 230 ms and repeated frames, more than the simulation models | M | M | Refit the simulation's frame-timing noise from the live car stream; the lane filter holds the last estimate through gaps. |
 
 ### Roles (RACI)
 
