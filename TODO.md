@@ -24,7 +24,7 @@ Track progress across the 11 assignment steps. Tick each checkbox in the **same 
 - [x] Implement KISS smartphone web application in `app/web/` supporting both manual smartphone driving/play, autonomous 1-minute race control, live FPV overlay viewing, and full race recording
 
 ## Step 7: Training Mechanism & Benchmark
-- [ ] Define simulation training mechanism, real FPV video calibration mechanism, Sim-to-Real transfer, and benchmark metrics in `docs/07-training-and-benchmark.md`
+- [x] Define simulation training mechanism, real FPV video calibration mechanism, Sim-to-Real transfer, and benchmark metrics in `docs/07-training-and-benchmark.md`
 - [ ] Implement calibration/training and automated benchmark runner in `app/training/`
 
 ## Step 8: Testing Strategy (STP / STD)
