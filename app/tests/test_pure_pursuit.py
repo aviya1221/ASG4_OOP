@@ -264,3 +264,66 @@ def test_real_guard_replay_and_limits():
     assert passes(replace(soft, sat=soft.sat + 5), soft)
     base = GuardResult(712, 112, 34, 12, 100.0, 11.3, 32.0)
     assert not passes(replace(base, sat=290, big_steps=23), base)
+
+
+# ---------- S9b: re-lock ramp, selector / sanity config sections ----------
+def _held(s: LaneState) -> LaneState:
+    return replace(s, fallback_tier=3)
+
+
+@pytest.mark.parametrize("mode", ["pd", "pp"])
+def test_relock_ramps_the_wheel_after_a_held_run(mode):
+    """After held frames the wheel reaches the new command over `relock_frames` frames
+    (1/n of the remaining way per frame), not in one step."""
+    straight = image_state()
+    left = replace(straight, center_poly=np.array([0.0, 0.0, 100.0]), lateral_err=-1.5)
+    sel = ControllerSelector(PDImageController(), PurePursuit() if mode == "pp" else None,
+                             SelectorConfig(mode=mode, relock_frames=3))
+    t = 0.0
+    for _ in range(3):
+        w0 = sel.step(_held(straight), None, Sanity(None), t).cmd.wheel   # bev None: PD in both modes
+        t += 0.04
+    target = PDImageController().step(left, t).wheel
+    ws = []
+    for _ in range(4):
+        ws.append(sel.step(left, None, Sanity(None), t).cmd.wheel)
+        t += 0.04
+    assert ws[0] == pytest.approx(w0 + (target - w0) / 3, abs=2.0)
+    assert abs(ws[0] - w0) < 0.5 * abs(target - w0)
+    assert ws[2] == pytest.approx(target, abs=2.0) and ws[3] == pytest.approx(target, abs=2.0)
+
+
+def test_no_ramp_without_held_run_or_when_off():
+    left = replace(image_state(), center_poly=np.array([0.0, 0.0, 100.0]), lateral_err=-1.5)
+    target = PDImageController().step(left, 0.0).wheel
+    sel = ControllerSelector(PDImageController(), None, SelectorConfig(relock_frames=3))
+    sel.step(image_state(), None, None, 0.0)
+    assert sel.step(left, None, None, 0.04).cmd.wheel == pytest.approx(target, abs=2.0)   # not after held
+    sel = ControllerSelector(PDImageController(), None, SelectorConfig(relock_frames=0))
+    sel.step(_held(image_state()), None, None, 0.0)
+    assert sel.step(left, None, None, 0.04).cmd.wheel == pytest.approx(target, abs=2.0)   # ramp off
+
+
+def test_selector_and_sanity_yaml_sections(tmp_path):
+    from app.vision.bev import SanityConfig
+    f = tmp_path / "tuned.yaml"
+    f.write_text("pd:\n  kp: 0.9\nselector:\n  trust_alpha: 0.1\n  relock_frames: 3\n"
+                 "sanity:\n  bend_angle_gain: 0.5\n", encoding="utf-8")
+    sc = SelectorConfig.from_yaml(f, "pp")
+    assert sc.mode == "pp" and sc.trust_alpha == 0.1 and sc.relock_frames == 3 and isinstance(sc.relock_frames, int)
+    assert SanityConfig.from_yaml(f).bend_angle_gain == 0.5
+    f.write_text("pd:\n  kp: 0.9\n", encoding="utf-8")
+    assert SelectorConfig.from_yaml(f) == SelectorConfig() and SanityConfig.from_yaml(f) == SanityConfig()
+    f.write_text("selector:\n  mode: pp\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        SelectorConfig.from_yaml(f)                      # the mode is the run's choice, not the file's
+
+
+def test_sanity_limits_grow_with_curvature():
+    from app.vision.bev import SanityConfig
+    s = Sanity(True, angle=0.25, width_change=0.1, width_err=0.05, kappa=0.4)
+    assert SanityConfig().judge(s) is False                              # S8b fixed limit 0.15
+    assert SanityConfig(bend_angle_gain=0.5).judge(s) is True            # 0.15 + 0.5 * 0.4 = 0.35
+    assert SanityConfig(bend_angle_gain=0.5).judge(replace(s, kappa=0.0)) is False   # straight: unchanged
+    assert SanityConfig(bend_angle_gain=0.5).judge(replace(s, width_err=0.5)) is False   # width_err not loosened
+    assert SanityConfig().judge(Sanity(None)) is None

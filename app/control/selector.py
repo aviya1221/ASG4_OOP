@@ -17,10 +17,18 @@ otherwise):
   command sent to the new controller's output;
 - dwell: back to PP only after `min_pd_s` on PD. The fallback PP -> PD stays immediate
   (it is the safe direction).
+
+Re-lock ramp (S9b): on real video every >= 50 % frame-to-frame wheel step was the first frame
+after a run of held states (filter tier 3), when perception re-locks. For `relock_frames`
+frames after a held run the wheel moves 1/n of the remaining way per frame (n = frames left),
+so the servo sees an n-frame ramp instead of one step. Both modes; speed is not ramped.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, fields, replace
+from pathlib import Path
+
+import yaml
 
 from app.control.pd_image import Command, PDImageController
 from app.control.pure_pursuit import PurePursuit
@@ -37,6 +45,19 @@ class SelectorConfig:
     trust_init: float = 1.0   # the nominal camera is trusted until the check says otherwise
     blend_s: float = 0.15     # crossfade after a switch (0 = hard switch)
     min_pd_s: float = 0.5     # time on PD before PP may take over again (0 = no dwell)
+    relock_frames: int = 0    # wheel ramp length after a held run (0/1 = no ramp; S9b)
+
+    @classmethod
+    def from_yaml(cls, path: Path | str, mode: str = "pd") -> "SelectorConfig":
+        """The `selector:` section of a combined controller file (tuned.yaml); defaults if absent.
+        `mode` is the run's controller choice, never read from the file."""
+        data = (yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}).get("selector") or {}
+        names = {f.name: f.type for f in fields(cls)}
+        unknown = set(data) - (set(names) - {"mode"})
+        if unknown:
+            raise ValueError(f"unknown selector config keys: {sorted(unknown)}")
+        return replace(cls(mode=mode), **{k: (int(v) if names[k] in ("int", int) else float(v))
+                                          for k, v in data.items()})
 
 
 @dataclass(frozen=True)
@@ -64,6 +85,8 @@ class ControllerSelector:
         self._t_switch: float | None = None
         self._from: Command | None = None      # command sent just before the last switch
         self._last: Command | None = None
+        self._held = False                     # previous image state was held (tier 3)
+        self._relock_left = 0
 
     def update_trust(self, sanity: Sanity | None) -> None:
         if sanity is None or sanity.ok is None:
@@ -75,10 +98,24 @@ class ControllerSelector:
         elif not self.use_pp and self.trust > c.trust_on:
             self.use_pp = True
 
+    def _relock(self, image_state: LaneState | None, cmd: Command) -> Command:
+        held = image_state is not None and image_state.fallback_tier == 3
+        if held:
+            self._relock_left = 0
+        elif self._held and image_state is not None and self.cfg.relock_frames > 1:
+            self._relock_left = self.cfg.relock_frames          # first frame after a held run
+        self._held = held
+        if self._relock_left > 0 and self._last is not None and cmd.speed > 0:
+            cmd = replace(cmd, wheel=self._last.wheel + (cmd.wheel - self._last.wheel) / self._relock_left)
+            self._relock_left -= 1
+        return cmd
+
     def step(self, image_state: LaneState | None, bev_state: LaneState | None,
              sanity: Sanity | None, t: float) -> Selection:
         if self.cfg.mode == "pd":
-            return Selection(self.pd.step(image_state, t), "pd", self.trust)
+            cmd = self._relock(image_state, self.pd.step(image_state, t))
+            self._last = cmd
+            return Selection(cmd, "pd", self.trust)
         c = self.cfg
         self.update_trust(sanity)
         want = "pp" if self.use_pp and bev_state is not None else "pd"
@@ -94,5 +131,6 @@ class ControllerSelector:
             a = max(t - self._t_switch, 0.0) / c.blend_s
             f = self._from
             cmd = replace(cmd, wheel=f.wheel + a * (cmd.wheel - f.wheel), speed=f.speed + a * (cmd.speed - f.speed))
+        cmd = self._relock(image_state, cmd)
         self._last = cmd
         return Selection(cmd, want, self.trust)
