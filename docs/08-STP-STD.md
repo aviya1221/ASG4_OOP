@@ -445,9 +445,9 @@ Each test case lists the automated tests (`file::test`, all in `app/tests/`) or 
 
 - **Verifies:** REQ-61, UC-02
 - **Preconditions:** web session with a fake car (logs every command).
-- **Steps:** run `test_web.py::test_manual_joystick_drives_and_dead_man`, `::test_http_and_websocket` (joystick over WebSocket) and `::test_joystick_rejects_non_finite_values`; manual (laptop browser): press `M`, hold `W` and `A`, release `W`, then hold `W` and switch window.
+- **Steps:** run `test_web.py::test_manual_joystick_drives_and_dead_man`, `::test_http_and_websocket` (joystick over WebSocket) , `::test_joystick_rejects_non_finite_values` and `::test_page_dead_man_kill_and_cap_behaviour` (the page script under Node: key repeat, context menu, blur, hidden tab, `Cmd`, speed cap, pad `pointercancel`); manual (laptop browser): press `M`, hold `W` and `A`, release `W`, then hold `W` and switch window.
 - **Input data:** joystick `wheel` 70 / `speed` 40; `wheel` 30 / `speed` 20 over `/ws`; NaN / inf values; then no message. Keys `W`, `A`, window blur.
-- **Expected result:** the car receives the joystick values; NaN / inf are ignored; with no joystick message for 0.5 s `speed` drops to 0 % and `wheel` is kept; keyboard: `W` ramps to the cap (60 %), `A` steers to `wheel` 0 %, releasing `W` or leaving the window sends `speed` 0 % at once.
+- **Expected result:** the car receives the joystick values; NaN / inf are ignored; with no joystick message for 0.5 s `speed` drops to 0 % and `wheel` is kept; keyboard: `W` ramps to the cap (60 %), `A` steers to `wheel` 0 %, releasing `W`, leaving the window or opening a context menu sends `speed` 0 % at once; lowering the cap clamps `speed` on the next tick.
 - **Result:** Pass (keyboard checked in headless Edge: `W` 60 %, `A` wheel 0 %, release → 0 % in 23–42 ms, blur 29–34 ms, hidden tab 14–44 ms, mouse pad 90 % → 0 % in 13 ms, status poll included).
 
 ### TC-034: Start race, race timer and Stop from the web app
@@ -463,18 +463,18 @@ Each test case lists the automated tests (`file::test`, all in `app/tests/`) or 
 
 - **Verifies:** REQ-04, NFR-05, UC-01, UC-02
 - **Preconditions:** web session with a fake car driving at 80 %.
-- **Steps:** (1) run `test_web.py::test_kill_sends_zero_speed_within_200ms_and_latches` and `::test_http_and_websocket` (`POST /api/kill`); (2) on the real car, wheels off the ground: press KILL on the phone and measure the time to wheel stop on video.
+- **Steps:** (1) run `test_web.py::test_kill_sends_zero_speed_within_200ms_and_latches` , `::test_http_and_websocket` (`POST /api/kill`), `::test_stale_control_send_after_kill_is_forced_neutral`, `::test_kill_race_with_running_control_thread_never_leaves_speed` and `::test_slow_websocket_command_does_not_block_http_kill`; (2) on the real car, wheels off the ground: press KILL on the phone and measure the time to wheel stop on video.
 - **Input data:** `kill()` while `speed` 80 %; joystick messages after the kill.
-- **Expected result:** `speed` 0 % reaches the car < 200 ms after the request; joystick, Manual and Start race are ignored until Arm.
+- **Expected result:** `speed` 0 % reaches the car < 200 ms after the request; no non-zero command reaches the car after `kill()` returns, even from a control step already in flight; joystick, Manual and Start race are ignored until Arm; a WebSocket command that blocks does not delay `POST /api/kill`.
 - **Result:** Pass (session: 0.01–0.03 ms server side, ~1 ms WebSocket round trip). Real-car measurement not run (S13).
 
 ### TC-036: Frame watchdog and client watchdog
 
 - **Verifies:** REQ-05, UC-01
 - **Preconditions:** web session driving at 60 %.
-- **Steps:** run `test_web.py::test_frame_watchdog_zero_speed_after_500ms`, `::test_client_watchdog_kills_when_phone_goes_silent`, `::test_race_survives_silent_phone_by_default`, `::test_race_client_kill_is_opt_in`, `::test_corrupt_frames_and_source_errors_do_not_stop_the_loop`.
+- **Steps:** run `test_web.py::test_frame_watchdog_zero_speed_after_500ms`, `::test_client_watchdog_kills_when_phone_goes_silent`, `::test_race_survives_silent_phone_by_default`, `::test_race_client_kill_is_opt_in`, `::test_corrupt_frames_and_source_errors_do_not_stop_the_loop`, `::test_killed_car_gets_active_neutral_when_frames_stop`, `::test_idle_car_gets_active_neutral_when_frames_stop`.
 - **Input data:** the fake camera freezes; the phone goes silent for 0.3 s (client timeout) in manual and in a race; a camera that fails to decode every 5th frame and returns empty / float images.
-- **Expected result:** `speed` 0 % is sent 450–650 ms after the last frame and `watchdog` is set in the status; a silent phone kills manual driving with reason `client lost`; in a race it sets `client_ok` false and the race goes on (kills only with `race_client_kill`); corrupt frames are counted in `errors` and the loop keeps driving on good frames.
+- **Expected result:** `speed` 0 % is sent 450–650 ms after the last frame and `watchdog` is set in the status; a silent phone kills manual driving with reason `client lost`; in a race it sets `client_ok` false and the race goes on (kills only with `race_client_kill`); corrupt frames are counted in `errors` and the loop keeps driving on good frames; with frames stalled a killed or idle car still gets `wheel` 50 % / `speed` 0 % every watchdog tick.
 - **Result:** Pass.
 
 ### TC-037: Live overlay video stream
