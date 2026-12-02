@@ -14,6 +14,8 @@ Hands-on findings for the physical car ("FPV CAR HD720", manual NO.6401/6405/640
 | Open TCP ports | 23 (Telnet, not used), 554 (RTSP, `Server: rtsp_demo`) | measured |
 | RTSP | Answers OPTIONS, but DESCRIBE on 18 common paths returns `454 Session Not Found`, also while the UDP stream runs. Not the video path. | measured |
 
+Laptop WiFi (Intel AX201, read 2026-12-02): power plan "Battery Optimizer" sets wireless power saving to **Maximum Performance on AC, Medium Power Saving on battery**; MIMO power save "Auto SMPS"; roaming aggressiveness "Medium"; transmit power highest. All measurements in this note were taken on AC power. Race-day setting (chosen): **laptop plugged in** (or the DC wireless setting raised to Maximum Performance); roaming aggressiveness "Lowest" is worth trying, because a background scan can stall a 2.4 GHz link for 100+ ms (not measured yet).
+
 Consequence: the laptop has no internet while it drives the car. The race-day laptop needs a second uplink (phone USB tethering) if anything online is required; the drive loop itself is local.
 
 ## 2. Session / video start (UDP 23459)
