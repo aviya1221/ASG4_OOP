@@ -75,13 +75,27 @@ ca 47 d5 00 00 00 00 00 | 66 | CH1 | CH2 | CH3 | B12 | B13 | XOR | 99
 | 15 | end `0x99` |
 
 Neutral packet: `ca47d500000000006680808000008099`.
+
+Channel mapping (measured: laptop sent each channel at ±20 for 2 s, wheels off the ground, matches the app capture where the throttle moved first):
+
+| Channel | Function | Sign |
+|---|---|---|
+| CH1 (byte 9) | steering | `> 0x80` right, `< 0x80` left |
+| CH2 (byte 10) | throttle | `> 0x80` forward, `< 0x80` reverse |
+
+±20 (≈ 16 % of full scale) already moves both: no large deadzone at that step (exact deadzone open, S13 sysid).
+
+Failsafe (measured once): throttle +20 for 2 s, then the laptop stopped sending control packets for 8 s → the wheels **stopped on their own before control resumed** (observer: "in the middle" of the silence). A lost link is not a runaway; exact timeout open.
+
+Video does not need control packets: frames kept arriving at 25 fps while no control was sent (150 frames in 6 s); only the 1 Hz `0x20` packet on UDP 23459 was sent.
 In the capture (app rate setting 30 %) CH1 spans `0x5a`–`0xa6` and CH2 `0x5f`–`0xa5`, i.e. **±38 around 0x80 = 30 % of 128**: the rate limit is applied by the app inside the packet, so the laptop can command the full range (100 % assumed `0x00`–`0xff`, open).
 
 ## 5. Open (next S13a steps)
 
-- [ ] Which channel is throttle and which is steering, and their sign (send one channel at a time, wheels off the ground).
+- [x] Which channel is throttle and which is steering, and their sign (§4).
 - [ ] Full range at 100 %: do values beyond ±38 move further?
-- [ ] Failsafe: car behaviour when control packets stop (stop vs. hold last); keepalive needed for video?
+- [x] Failsafe exists: the car stops when control packets stop; video needs no control keepalive (§4).
+- [ ] Failsafe timeout in seconds (rerun with 1 s ticks during the silence).
 - [ ] Gyro: yaw-rate mode or wheel-angle mode; can it be switched off (bytes 12/13?).
 - [ ] Latency split p50 / p95: camera (LED in view → frame arrival), command (step → visible motion).
 - [ ] Live FPS / jitter over 60 s with arrival times; H.264 decode ms per frame (CPU vs. hardware); WiFi power-saving on vs. off.
