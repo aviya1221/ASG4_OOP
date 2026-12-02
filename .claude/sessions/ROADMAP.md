@@ -216,14 +216,17 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
   Deps: `.venv` lacked `websockets` → uvicorn refused the WebSocket (TestClient hides this); installed + `httpx` pinned for TestClient (the `httpx2` swap was blocked). `websockets==17.4` added to requirements.txt.
   Still open: not yet opened from a real phone over USB tethering (firewall rule); MJPEG is 640 px q70; no auth on the API (local link only); RealCar hookup → S13.
 
-### S12: STP/STD + tests ⬜ (after S10b)
+### S12: STP/STD + tests ✅ (after S10b)
 - **Goal:** `docs/08-STP-STD.md` (a TC-nnn for every REQ and NFR-01..09) + filling coverage gaps in `app/tests/` (including synthetic obstacle frames, if they are still missing); fill the Test column of the SRS traceability matrix.
 - **Read:** `docs/08`, `docs/03`, the test list, the Backlog "Doc 08" item.
 - **Follow-ups from S10b (must be closed or formally tracked here):**
-  - [ ] `docs/03-SRS.md` traceability matrix: refresh the outdated **Status** column (still Gate 2a era: S8–S11 work such as the sim, PP, paper mat and web app is not reflected) in the same pass as filling the **Test** column.
-  - [ ] **REQ-69 (lap count on the web app) is not built:** `Status` in `app/web/session.py` has no laps field and the page shows none. Either add it (laps from the sim `Referee` into the status snapshot + UI, shown as `N/A` when the source has no lap counting, e.g. the real car or recorded video) with a TC, or record it as a known gap (SRS Status + a TC marked not run, plus an R-n entry if it is not fixed before the race).
+  - [x] `docs/03-SRS.md` traceability matrix: refresh the outdated **Status** column (still Gate 2a era: S8–S11 work such as the sim, PP, paper mat and web app is not reflected) in the same pass as filling the **Test** column.
+  - [x] **REQ-69 (lap count on the web app) is not built:** `Status` in `app/web/session.py` has no laps field and the page shows none. Either add it (laps from the sim `Referee` into the status snapshot + UI, shown as `N/A` when the source has no lap counting, e.g. the real car or recorded video) with a TC, or record it as a known gap (SRS Status + a TC marked not run, plus an R-n entry if it is not fixed before the race).
 - **Done:** every TC traces to a REQ/UC; `check_docs` WARN gone; pytest green; TODO Step 8 items ticked.
-- **Handoff:**
+- **Handoff:** `docs/08` complete: STP (scope, 5 test levels, unit tests for all 18 classes of the doc 06 classDiagram, tools, data, entry/exit per milestone, risks) + STD `TC-001`..`TC-044` (each lists the pytest tests or manual steps and a Result); every REQ and NFR-01..09 has a TC, both state machines (DriveSession, selector) are tested transition by transition (TC-016, TC-040). SRS matrix: Test column filled (0 TBD), Status refreshed to the S12 state. `check_docs` **0 errors, 0 warnings**; pytest **218** (+10).
+  REQ-69 built: `DriveSession(lap_count=...)` (sim: `Referee.laps`), status `laps` (since race start, restart-safe) + `lap_counting`; page shows `N/A` without lap counting (video, RealCar). New tests also close REQ-31/32 (HUD lines), REQ-43 (seeded track), REQ-53 (≤ 8 params), REQ-63/65/68, Race → Killed, video mode.
+  Not run (TC Result says so): TC-007 (REQ-11), TC-042 (NFR-04), TC-043 (NFR-09 offline), TC-044 (real recording), real-car parts of TC-015/035/041; TC-030 (NFR-07: 20 hold-out tracks never run as specified, only hold-out cars on one track) -> S14; phone check of TC-032 (360 px, USB tethering) -> S13 rehearsal. D-7 wants all TCs to pass, so S17 must fill these Results.
+  Noticed, not changed: SRS "Assumptions" still says light lines on a darker floor (race mat is white with black lines, S9c) -> fix in S17 or a small doc pass.
 
 ---
 
