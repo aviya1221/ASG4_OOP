@@ -236,73 +236,73 @@ Detailed use cases, actors, use-case diagram, activity diagrams, and user storie
 
 ### Traceability Matrix
 
-Design references point to [06-control-and-overlay-design.md](06-control-and-overlay-design.md), and test cases to [08-STP-STD.md](08-STP-STD.md); both are filled in later sessions. "Done (Gate 2a)" means implemented and run on the sample video.
+Design references point to the components (`SDD §2.n`) and detailed designs (`EDD-<Name>`) in [06-control-and-overlay-design.md](06-control-and-overlay-design.md); test cases point to [08-STP-STD.md](08-STP-STD.md) and are filled in a later session. "Done (Gate 2a)" means implemented and run on the sample video.
 
 | Requirement | Deliverable | Use Case | Design | Test Cases | Status |
 |-------------|-------------|----------|--------|------------|--------|
-| REQ-01 | D-3 | UC-01, UC-04, UC-05 | TBD | TBD | Planned |
-| REQ-02 | D-1 | UC-04, UC-05 | TBD | TBD | Partly done (video mode) |
-| REQ-03 | D-3 | UC-01 | TBD | TBD | Planned |
-| REQ-04 | D-6 | UC-01, UC-02 | TBD | TBD | Planned |
-| REQ-05 | D-3 | UC-01 | TBD | TBD | Planned |
-| REQ-06 | D-3 | UC-01, UC-02 | TBD | TBD | Done (Gate 2a) |
-| REQ-07 | D-3 | UC-01 | TBD | TBD | Planned |
-| REQ-10 | D-2 | UC-04 | TBD | TBD | Done (Gate 2a) |
-| REQ-11 | D-3 | UC-01 | TBD | TBD | Planned |
-| REQ-12 | D-2 | UC-04 | TBD | TBD | Done (Gate 2a) |
-| REQ-13 | D-2 | UC-04 | TBD | TBD | Done (Gate 2a) |
-| REQ-14 | D-2 | UC-04 | TBD | TBD | Done (Gate 2a) |
-| REQ-15 | D-2 | UC-04 | TBD | TBD | Done (Gate 2a) |
-| REQ-16 | D-2 | UC-04 | TBD | TBD | Done (Gate 2a) |
-| REQ-17 | D-5 | UC-06 | TBD | TBD | Done (Gate 2a) |
-| REQ-20 | D-3 | UC-01, UC-04, UC-05 | TBD | TBD | Done (Gate 2a) |
-| REQ-21 | D-3 | UC-01, UC-04, UC-05 | TBD | TBD | Done (Gate 2a) |
-| REQ-22 | D-3 | UC-01 | TBD | TBD | Done (Gate 2a) |
-| REQ-23 | D-3 | UC-01 | TBD | TBD | Done (Gate 2a) |
-| REQ-24 | D-3 | UC-01 | TBD | TBD | Done (Gate 2a) |
-| REQ-25 | D-3 | UC-01, UC-05 | TBD | TBD | Planned |
-| REQ-26 | D-3 | UC-01 | TBD | TBD | Planned |
-| REQ-27 | D-5 | UC-06 | TBD | TBD | Planned |
-| REQ-30 | D-2 | UC-03, UC-04 | TBD | TBD | Done (Gate 2a) |
-| REQ-31 | D-2 | UC-03, UC-04 | TBD | TBD | Done (Gate 2a) |
-| REQ-32 | D-2 | UC-03, UC-04 | TBD | TBD | Done (Gate 2a) |
-| REQ-33 | D-4 | UC-03 | TBD | TBD | Done (Gate 2a) |
-| REQ-34 | D-4 | UC-03 | TBD | TBD | Done (Gate 2a) |
-| REQ-35 | D-4 | UC-03 | TBD | TBD | Done (Gate 2a) |
-| REQ-36 | D-4 | UC-03 | TBD | TBD | Done (Gate 2a) |
-| REQ-37 | D-4 | UC-03 | TBD | TBD | Done (Gate 2a) |
-| REQ-38 | D-5 | UC-06 | TBD | TBD | Done (Gate 2a) |
-| REQ-40 | D-1 | UC-05 | TBD | TBD | Planned |
-| REQ-41 | D-1 | UC-05 | TBD | TBD | Planned |
-| REQ-42 | D-1 | UC-05 | TBD | TBD | Planned |
-| REQ-43 | D-1 | UC-05, UC-06 | TBD | TBD | Planned |
-| REQ-44 | D-1 | UC-05 | TBD | TBD | Planned |
-| REQ-45 | D-1 | UC-05 | TBD | TBD | Planned |
-| REQ-46 | D-1 | UC-05 | TBD | TBD | Planned |
-| REQ-47 | D-1 | UC-05 | TBD | TBD | Planned |
-| REQ-50 | D-5 | UC-06 | TBD | TBD | Planned |
-| REQ-51 | D-5 | UC-06 | TBD | TBD | Planned |
-| REQ-52 | D-5 | UC-06 | TBD | TBD | Done (S4) |
-| REQ-53 | D-5 | UC-06 | TBD | TBD | Planned |
-| REQ-54 | D-5 | UC-06 | TBD | TBD | Planned |
-| REQ-55 | D-5 | UC-06 | TBD | TBD | Planned |
-| REQ-56 | D-5 | UC-06 | TBD | TBD | Done (S4) |
-| REQ-60 | D-6 | UC-01, UC-02 | TBD | TBD | Planned |
-| REQ-61 | D-6 | UC-02 | TBD | TBD | Planned |
-| REQ-62 | D-6 | UC-01 | TBD | TBD | Planned |
-| REQ-63 | D-6 | UC-01 | TBD | TBD | Planned |
-| REQ-64 | D-6 | UC-01, UC-02 | TBD | TBD | Planned |
-| REQ-65 | D-6 | UC-01, UC-02 | TBD | TBD | Planned |
-| REQ-66 | D-6 | UC-03 | TBD | TBD | Planned |
-| REQ-67 | D-6 | UC-03 | TBD | TBD | Planned |
-| REQ-68 | D-6 | UC-01 | TBD | TBD | Planned |
-| REQ-69 | D-6 | UC-01 | TBD | TBD | Planned |
-| NFR-01 | D-2 | UC-01, UC-04 | TBD | TBD | Met on video (p95 15–18 ms) |
-| NFR-02 | D-2 | UC-04 | TBD | TBD | Met on video (median 9.8 ms) |
-| NFR-03 | D-2 | UC-06 | TBD | TBD | Partly met (hold-out p95 5.3%; sharp turns open, S4b) |
-| NFR-04 | D-3 | UC-01, UC-05 | TBD | TBD | Planned |
-| NFR-05 | D-6 | UC-01, UC-02 | TBD | TBD | Planned |
-| NFR-06 | D-4 | UC-03 | TBD | TBD | Met on video (712/712 rows) |
-| NFR-07 | D-5 | UC-06 | TBD | TBD | Planned |
-| NFR-08 | D-6 | UC-01 | TBD | TBD | Planned |
-| NFR-09 | D-7 | UC-01 | TBD | TBD | Planned |
+| REQ-01 | D-3 | UC-01, UC-04, UC-05 | SDD §2.6, EDD-WebApp | TBD | Planned |
+| REQ-02 | D-1 | UC-04, UC-05 | SDD §2.2, EDD-Control | TBD | Partly done (video mode) |
+| REQ-03 | D-3 | UC-01 | SDD §2.6, EDD-WebApp | TBD | Planned |
+| REQ-04 | D-6 | UC-01, UC-02 | SDD §2.6, EDD-WebApp | TBD | Planned |
+| REQ-05 | D-3 | UC-01 | SDD §2.6, EDD-WebApp | TBD | Planned |
+| REQ-06 | D-3 | UC-01, UC-02 | SDD §2.2, EDD-Control | TBD | Done (Gate 2a) |
+| REQ-07 | D-3 | UC-01 | SDD §2.2, EDD-Control | TBD | Planned |
+| REQ-10 | D-2 | UC-04 | SDD §2.1, EDD-Vision | TBD | Done (Gate 2a) |
+| REQ-11 | D-3 | UC-01 | SDD §2.6, EDD-WebApp | TBD | Planned |
+| REQ-12 | D-2 | UC-04 | SDD §2.1, EDD-Vision | TBD | Done (Gate 2a) |
+| REQ-13 | D-2 | UC-04 | SDD §2.1, EDD-Vision | TBD | Done (Gate 2a) |
+| REQ-14 | D-2 | UC-04 | SDD §2.1, EDD-Vision | TBD | Done (Gate 2a) |
+| REQ-15 | D-2 | UC-04 | SDD §2.1, EDD-Vision | TBD | Done (Gate 2a) |
+| REQ-16 | D-2 | UC-04 | SDD §2.1, EDD-Vision | TBD | Done (Gate 2a) |
+| REQ-17 | D-5 | UC-06 | SDD §2.1, EDD-Vision | TBD | Done (Gate 2a) |
+| REQ-20 | D-3 | UC-01, UC-04, UC-05 | SDD §2.2, EDD-Control | TBD | Done (Gate 2a) |
+| REQ-21 | D-3 | UC-01, UC-04, UC-05 | SDD §2.2, EDD-Control | TBD | Done (Gate 2a) |
+| REQ-22 | D-3 | UC-01 | SDD §2.2, EDD-Control | TBD | Done (Gate 2a) |
+| REQ-23 | D-3 | UC-01 | SDD §2.2, EDD-Control | TBD | Done (Gate 2a) |
+| REQ-24 | D-3 | UC-01 | SDD §2.2, EDD-Control | TBD | Done (Gate 2a) |
+| REQ-25 | D-3 | UC-01, UC-05 | SDD §2.2, EDD-Control | TBD | Planned |
+| REQ-26 | D-3 | UC-01 | SDD §2.2, EDD-Control | TBD | Planned |
+| REQ-27 | D-5 | UC-06 | SDD §2.2, EDD-Control | TBD | Planned |
+| REQ-30 | D-2 | UC-03, UC-04 | SDD §2.3, EDD-Telemetry | TBD | Done (Gate 2a) |
+| REQ-31 | D-2 | UC-03, UC-04 | SDD §2.3, EDD-Telemetry | TBD | Done (Gate 2a) |
+| REQ-32 | D-2 | UC-03, UC-04 | SDD §2.3, EDD-Telemetry | TBD | Done (Gate 2a) |
+| REQ-33 | D-4 | UC-03 | SDD §2.3, EDD-Telemetry | TBD | Done (Gate 2a) |
+| REQ-34 | D-4 | UC-03 | SDD §2.3, EDD-Telemetry | TBD | Done (Gate 2a) |
+| REQ-35 | D-4 | UC-03 | SDD §2.3, EDD-Telemetry | TBD | Done (Gate 2a) |
+| REQ-36 | D-4 | UC-03 | SDD §2.3, EDD-Telemetry | TBD | Done (Gate 2a) |
+| REQ-37 | D-4 | UC-03 | SDD §2.3, EDD-Telemetry | TBD | Done (Gate 2a) |
+| REQ-38 | D-5 | UC-06 | SDD §2.3, EDD-Telemetry | TBD | Done (Gate 2a) |
+| REQ-40 | D-1 | UC-05 | SDD §2.4, EDD-Sim | TBD | Planned |
+| REQ-41 | D-1 | UC-05 | SDD §2.4, EDD-Sim | TBD | Planned |
+| REQ-42 | D-1 | UC-05 | SDD §2.4, EDD-Sim | TBD | Planned |
+| REQ-43 | D-1 | UC-05, UC-06 | SDD §2.4, EDD-Sim | TBD | Planned |
+| REQ-44 | D-1 | UC-05 | SDD §2.4, EDD-Sim | TBD | Planned |
+| REQ-45 | D-1 | UC-05 | SDD §2.4, EDD-Sim | TBD | Planned |
+| REQ-46 | D-1 | UC-05 | SDD §2.4, EDD-Sim | TBD | Planned |
+| REQ-47 | D-1 | UC-05 | SDD §2.4, EDD-Sim | TBD | Planned |
+| REQ-50 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TBD | Planned |
+| REQ-51 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TBD | Planned |
+| REQ-52 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TBD | Done (S4) |
+| REQ-53 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TBD | Planned |
+| REQ-54 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TBD | Planned |
+| REQ-55 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TBD | Planned |
+| REQ-56 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TBD | Done (S4) |
+| REQ-60 | D-6 | UC-01, UC-02 | SDD §2.6, EDD-WebApp | TBD | Planned |
+| REQ-61 | D-6 | UC-02 | SDD §2.6, EDD-WebApp | TBD | Planned |
+| REQ-62 | D-6 | UC-01 | SDD §2.6, EDD-WebApp | TBD | Planned |
+| REQ-63 | D-6 | UC-01 | SDD §2.6, EDD-WebApp | TBD | Planned |
+| REQ-64 | D-6 | UC-01, UC-02 | SDD §2.6, EDD-WebApp | TBD | Planned |
+| REQ-65 | D-6 | UC-01, UC-02 | SDD §2.6, EDD-WebApp | TBD | Planned |
+| REQ-66 | D-6 | UC-03 | SDD §2.6, EDD-WebApp | TBD | Planned |
+| REQ-67 | D-6 | UC-03 | SDD §2.6, EDD-WebApp | TBD | Planned |
+| REQ-68 | D-6 | UC-01 | SDD §2.6, EDD-WebApp | TBD | Planned |
+| REQ-69 | D-6 | UC-01 | SDD §2.6, EDD-WebApp | TBD | Planned |
+| NFR-01 | D-2 | UC-01, UC-04 | SDD §2.1, §2.2, EDD-Control | TBD | Met on video (p95 15–18 ms) |
+| NFR-02 | D-2 | UC-04 | SDD §2.1, EDD-Vision | TBD | Met on video (median 9.8 ms) |
+| NFR-03 | D-2 | UC-06 | SDD §2.1, EDD-Vision | TBD | Partly met (hold-out p95 5.3%; sharp turns open, S4b) |
+| NFR-04 | D-3 | UC-01, UC-05 | SDD §2.2, EDD-Control | TBD | Planned |
+| NFR-05 | D-6 | UC-01, UC-02 | SDD §2.6, EDD-WebApp | TBD | Planned |
+| NFR-06 | D-4 | UC-03 | SDD §2.3, EDD-Telemetry | TBD | Met on video (712/712 rows) |
+| NFR-07 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TBD | Planned |
+| NFR-08 | D-6 | UC-01 | SDD §2.6, EDD-WebApp | TBD | Planned |
+| NFR-09 | D-7 | UC-01 | SDD §2.6, EDD-WebApp | TBD | Planned |
