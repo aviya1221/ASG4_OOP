@@ -1,6 +1,7 @@
-"""Command latency + failsafe timeout, filmed by a phone (slow motion) that sees the laptop screen, the wheels and the LED.
-Screen: GRAY = warmup/neutral, WHITE = command active (sent in the same loop pass the screen is drawn),
-BLACK = neutral, RED = control packets STOPPED (failsafe). Big label names the step. JSON log -> argv[2]."""
+"""Command latency + failsafe timeout, filmed by a phone in SLOW MOTION mode (on a stand) that sees the screen patch,
+the wheels and the LED. The screen stays mid-gray (no exposure jump); a corner PATCH shows the state:
+GRAY = warmup/neutral, WHITE = command active (sent in the same loop pass the patch is drawn), BLACK = neutral,
+RED = control packets STOPPED (failsafe). Big label names the step. JSON log -> argv[2]."""
 import json, random, select, socket, sys, time
 import cv2, numpy as np
 
@@ -15,10 +16,11 @@ ctl = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); ctl.bind(("0.0.0.0", 0))
 cmd.sendto(H21, (gw, 23459)); cmd.sendto(H20, (gw, 23459))
 
 COL = {"gray": (90, 90, 90), "white": (255, 255, 255), "black": (0, 0, 0), "red": (0, 0, 255)}
+PATCH = 360  # corner patch (px); the rest of the screen stays mid-gray so the phone exposure does not jump
 def screen(color, label):
-    img = np.zeros((720, 1280, 3), np.uint8); img[:] = COL[color]
-    tc = (0, 0, 0) if color == "white" else (255, 255, 255)
-    cv2.putText(img, label, (40, 680), cv2.FONT_HERSHEY_SIMPLEX, 2.2, tc, 5)
+    img = np.zeros((720, 1280, 3), np.uint8); img[:] = COL["gray"]
+    img[720 - PATCH:, 1280 - PATCH:] = COL[color]
+    cv2.putText(img, label, (40, 120), cv2.FONT_HERSHEY_SIMPLEX, 2.2, (255, 255, 255), 5)
     return img
 
 win = "cmd"; cv2.namedWindow(win, cv2.WND_PROP_FULLSCREEN); cv2.setWindowProperty(win, cv2.WND_PROP_FULLSCREEN, cv2.WINDOW_FULLSCREEN)
