@@ -27,13 +27,14 @@ import numpy as np
 import yaml
 
 from app.vision.lane_detector import DEFAULT_CONFIG, DetectorConfig, LaneDetector
-from app.vision.lane_filter import LaneFilter
+from app.vision.lane_filter import FilterConfig, LaneFilter
 
 LABELS = Path("data/frames_paper/labels.json")
 VIDEOS = Path("data/newData")
 DARK = [Path("data/raw/2026110811243200.mp4"), Path("data/raw/2026110811270800.mp4"),
         Path("data/raw/sample_fpv.mp4")]
 MISS = 1.0
+MATCH_WIN = 5          # frames searched around a label index for its PNG (seek offset, S9d)
 
 
 def parse_set(items: list[str]) -> dict:
@@ -75,12 +76,20 @@ def single_frame(cfg: DetectorConfig, labels: dict) -> dict[str, list]:
     return out
 
 
-def run_clip(cfg: DetectorConfig, video: Path, want: set[int] | None = None) -> dict:
+def run_clip(cfg: DetectorConfig, video: Path, want: dict[int, np.ndarray] | None = None,
+             fcfg: FilterConfig | None = None) -> dict:
     """Detector + filter over the whole clip. Returns per-frame tier, the filtered state at
-    the frames in `want`, the polarity auto settled on and the detector time."""
-    det, filt = LaneDetector(cfg), LaneFilter(cfg)
+    the labelled frames, the polarity auto settled on and the detector time.
+
+    `want` maps a label index to its PNG (proc size). S9d: the PNGs were grabbed with
+    CAP_PROP_POS_FRAMES seeks, which land 1-3 frames off sequential decoding on these VFR
+    clips, so the labelled frame is found by content: the decoded frame within +-MATCH_WIN
+    of the index that is closest to the PNG (an exact match on every label)."""
+    det, filt = LaneDetector(cfg), LaneFilter(cfg, fcfg)
+    want = want or {}
     cap = cv2.VideoCapture(str(video))
-    tiers, states, ms = [], {}, []
+    tiers, ms = [], []
+    best: dict[int, tuple[float, object]] = {}
     i = 0
     while True:
         ok, f = cap.read()
@@ -91,9 +100,13 @@ def run_clip(cfg: DetectorConfig, video: Path, want: set[int] | None = None) -> 
         s = filt.update(d, t)
         ms.append(d.ms)
         tiers.append(-1 if s is None else s.fallback_tier)
-        if want is not None and i in want:
-            states[i] = s
+        for k, png in want.items():
+            if abs(i - k) <= MATCH_WIN:
+                diff = float(cv2.absdiff(det.preprocess(f), png).mean())
+                if k not in best or diff < best[k][0]:
+                    best[k] = (diff, s)
         i += 1
+    states = {k: v[1] for k, v in best.items()}
     return {"tiers": np.array(tiers), "states": states, "polarity": det.polarity, "ms": np.array(ms)}
 
 
@@ -130,7 +143,8 @@ def main() -> None:
         print("clips (detector + filter, whole clip):")
         for video in sorted(VIDEOS.glob("*.mp4")):
             want = by_clip.get(video.stem, {})
-            r = run_clip(cfg, video, set(want))
+            pngs = {idx: cv2.imread(str(LABELS.parent / f"{name}.png")) for idx, name in want.items()}
+            r = run_clip(cfg, video, pngs)
             tiers = r["tiers"]
             counts = {k: int((tiers == k).sum()) for k in (-1, 0, 1, 2, 3)}
             print(f"  {video.name}: n={len(tiers)} held {100 * counts[3] / len(tiers):4.1f}%  "
