@@ -1,0 +1,87 @@
+# Real-car findings (S13a)
+
+Hands-on findings for the physical car ("FPV CAR HD720", manual NO.6401/6405/6406), measured on 2026-12-02 from the Windows laptop. S13 builds `RealCar` and `car.yaml` from this note. Status per item: **measured**, **inferred** (from one capture, still to confirm on the car), or **open**.
+
+## 1. Link
+
+| Item | Value | Status |
+|---|---|---|
+| USB-C port | Charging only. Windows sees no new device (no UVC camera, no COM port, no RNDIS adapter). | measured |
+| WiFi access point | SSID `WL_FPV_CAR_<8 digits>` (ours: `WL_FPV_CAR_64933830`), open (no password), 2.4 GHz channel 1, 802.11n, link rate 57.8 Mbit/s | measured |
+| Addresses | Car `172.16.11.1`, laptop gets `172.16.11.2` by DHCP; no internet on this AP | measured |
+| Clients | One at a time (manual). One laptop join failed while the phone had been on the car AP. | inferred |
+| Ping laptop → car | 25/25 replies, 0–14 ms | measured |
+| Open TCP ports | 23 (Telnet, not used), 554 (RTSP, `Server: rtsp_demo`) | measured |
+| RTSP | Answers OPTIONS, but DESCRIBE on 18 common paths returns `454 Session Not Found`, also while the UDP stream runs. Not the video path. | measured |
+
+Consequence: the laptop has no internet while it drives the car. The race-day laptop needs a second uplink (phone USB tethering) if anything online is required; the drive loop itself is local.
+
+## 2. Session / video start (UDP 23459)
+
+Captured from the official Android app with PCAPdroid, then replayed from the laptop. Laptop binds local UDP 23459 and sends to `172.16.11.1:23459`:
+
+| Packet (hex) | Meaning | Car reply |
+|---|---|---|
+| `a88a 2100 0600 0000 0100 0000 0000` | opened at app start and at app exit (purpose open) | `a88a 2100 0200 0000 0100` |
+| `a88a 2000 0800 0000 0100 0200 0000 d204` | start video to the sender's UDP port `0x04d2` = **1234** | `a88a 2000 0200 0000 0100` |
+
+Layout (inferred): magic `a8 8a`, command (u16 LE), payload length (u32 LE), payload. The app repeats the `0x20` packet; the laptop re-sent it every 1 s and the stream never stopped (12 s run).
+
+## 3. Video stream (UDP 1234, car → laptop)
+
+| Item | Value | Status |
+|---|---|---|
+| Codec | **H.264** Annex-B (NAL 7 SPS, 8 PPS, 6 SEI, 5 IDR, 1 P-slice). The manual's "H.265" is wrong for the live stream. | measured |
+| Resolution | 1280×720 | measured |
+| Frame rate | **25.0 fps** (frame timestamps: dt p50 33.4 ms, min 33.2, max 66.6 ms) | measured, 12 s |
+| GOP | IDR + SPS/PPS every 25 frames (1 s) | measured |
+| Bit rate | ~2.3 Mbit/s, ~210 UDP packets/s, frame size p50 9.1 kB, max 66.8 kB (IDR) | measured |
+| Loss | 300/300 frames complete, 0 missing frame indices, 298 decoded with OpenCV 5.1 FFmpeg | measured, 12 s, laptop 1 m from the car |
+
+Each UDP packet = 32-byte header + one fragment of one encoded frame (all fields little-endian):
+
+| Offset | Size | Field |
+|---|---|---|
+| 0 | 4 | magic `c6 6c a5 5a` |
+| 4 | 4 | total frame length (bytes) |
+| 8 | 4 | frame index (0, 1, 2, ...) |
+| 12 | 4 | timestamp, µs |
+| 16 | 2 | 0 |
+| 18 | 2 | 0 or 1 (purpose open) |
+| 20 | 2 | number of fragments in this frame |
+| 22 | 2 | fragment index |
+| 24 | 4 | fragment offset in the frame |
+| 28 | 4 | fragment length (1440 for all but the last) |
+| 32 | n | fragment payload |
+
+A frame is complete when its fragment lengths add up to the total frame length. The decoder must start at an IDR (the first 1–2 P frames before it are dropped).
+
+## 4. Control (UDP 23458, laptop → car)
+
+16-byte packet, sent by the app every **51 ms (~20 Hz)** even when the sticks are centred; the car does not reply:
+
+```
+ca 47 d5 00 00 00 00 00 | 66 | CH1 | CH2 | CH3 | B12 | B13 | XOR | 99
+```
+
+| Byte | Value |
+|---|---|
+| 0–7 | header `ca 47 d5 00 00 00 00 00` (constant in the capture) |
+| 8 | start `0x66` |
+| 9, 10 | CH1, CH2: stick channels, neutral `0x80` |
+| 11 | CH3 `0x80` (constant in the capture) |
+| 12, 13 | `0x00` (constant; flags such as trim / gyro / rate are expected here, open) |
+| 14 | checksum = XOR of bytes 9–13 (verified on all 244 captured packets) |
+| 15 | end `0x99` |
+
+Neutral packet: `ca47d500000000006680808000008099`.
+In the capture (app rate setting 30 %) CH1 spans `0x5a`–`0xa6` and CH2 `0x5f`–`0xa5`, i.e. **±38 around 0x80 = 30 % of 128**: the rate limit is applied by the app inside the packet, so the laptop can command the full range (100 % assumed `0x00`–`0xff`, open).
+
+## 5. Open (next S13a steps)
+
+- [ ] Which channel is throttle and which is steering, and their sign (send one channel at a time, wheels off the ground).
+- [ ] Full range at 100 %: do values beyond ±38 move further?
+- [ ] Failsafe: car behaviour when control packets stop (stop vs. hold last); keepalive needed for video?
+- [ ] Gyro: yaw-rate mode or wheel-angle mode; can it be switched off (bytes 12/13?).
+- [ ] Latency split p50 / p95: camera (LED in view → frame arrival), command (step → visible motion).
+- [ ] Live FPS / jitter over 60 s with arrival times; H.264 decode ms per frame (CPU vs. hardware); WiFi power-saving on vs. off.
