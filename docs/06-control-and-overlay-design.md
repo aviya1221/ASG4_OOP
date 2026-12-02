@@ -196,7 +196,7 @@ The car's AP accepts one link, so the laptop owns it and the phone reaches the l
 
 | Module | Class | Responsibility |
 |--------|-------|----------------|
-| `vision/lane_detector.py` | `LaneDetector`, `DetectorConfig`, `Detection` | `detect(frame, t, prior)`: resize to 640×360, scan 14 rows below the horizon, type runs (asphalt side, red curb, solid vs dashed white), per-frame width vote, second-order DP over rows, robust polynomial fit (deg ≤ 2) of the three lines (left edge, centre, right edge) |
+| `vision/lane_detector.py` | `LaneDetector`, `DetectorConfig`, `Detection` | `detect(frame, t, prior)`: resize to 640×360, scan 14 rows below the horizon, type runs (asphalt side, red curb, solid vs dashed white), per-frame width vote, second-order DP over rows, robust polynomial fit (deg ≤ 2) of the three lines (left edge, centre, right edge). `polarity` (`light_on_dark` / `dark_on_light` / `auto`, `real.yaml: auto`) selects the dark-mat or white-paper-mat masks; `dash_chain` (paper mat) links the centre dashes on the ground |
 | `vision/lane_filter.py` | `LaneFilter`, `FilterConfig` | `update(det, t)` → filtered `LaneState`; gate on jumps, hold the last estimate with decaying velocity when lines are lost, re-lock rules (`max_rejects`, `max_rejects_weak`); `prior(t)` feeds the next detection |
 | `vision/lane_state.py` | `LaneState` | The shared per-frame lane record (`space` "image" or "bev") |
 | `vision/camera_model.py` | `CameraModel` | Flat-ground pinhole: pitch from the horizon row (VP y 0.498 H), focal length from `hfov_deg`, height from the width model; image ↔ ground in lane widths |
@@ -381,6 +381,8 @@ Method names in the diagram are simplified (`update`, `select`, `image_to_ground
 
 **(1) Lane middle-line detection (`EDD-Vision`).** Per frame: resize to 640×360; for 14 scan rows below the horizon (rows ≥ 205), classify runs of pixels by HSV into asphalt, white line (solid or dashed by run length and gaps), red curb; build candidate (left edge, centre, right edge) triples; vote the lane width of this frame (pitch changes it by up to 40 %); a second-order dynamic programme over the rows picks one path per line, each path carrying its slope (tolerance × (1 + 0.35·|slope|), young paths pulled toward the vanishing point); fit each line robustly (consensus over all minimal subsets, deg ≤ 2). When only one edge is seen, centre points are placed one lane width along the ground normal of that edge (`_edge_centre`, `REQ-13`). The result is the image-space `LaneState`: centre line, `lateral_err` in lane widths, curvature, `confidence` (`REQ-12`, `REQ-15`, `REQ-16`). `LaneFilter` gates outliers, holds the last state when nothing is detected (`REQ-14`) and re-locks after 3 (weak) / 8 (single edge) rejects. Measured: 6.7 ms per frame at 640×360 input, 8.4 ms at 1080p (S8c); labels median 1.0 %, p95 6.1 % of the lane width (S8d) (`NFR-02`, `NFR-03`).
 
+**(1b) White paper mat with black lines (race track, S9c / S9d).** *Polarity auto-detection:* with `polarity: auto` the detector decides once at start-up, and again after every `reset()` (also called by `Pipeline.reset`), never per frame: it takes the median V of the scan bands over the first 5 frames (dark mat ≤ 100, paper 143–233) with hysteresis 100 / 125, so feet or off-mat frames cannot flip it. In `dark_on_light` the masks are relative to the paper level (p75 band V): line paint = dark and low saturation, road = bright and low saturation, instead of the hue-based asphalt range. Edges and dashes are typed by connected components of the line mask (an edge is one long component, dashes are short ones), not by absolute dash length. The lane-width slope is not a fixed constant (paper clips measure k 1.3–1.9 vs 2.47 on the dark mat): the filter's width is fed back as a prior when the per-frame vote fails. *Ground-plane dash chaining* (`dash_chain: true`): each dash component is measured on the ground through this frame's camera (in the image a dash is foreshortened below its stroke width, so image axes are useless); `_dash_chain` links dashes from near to far when the gap is ≤ `dash_link` 1.2 lane widths and the direction agrees within 35°, starting nearest the prior in the near half of the rows; the chain's points (centroid and both ends) replace the centre points and edge-derived centre points are dropped. Measured on 5 paper clips: filtered label error median 1.8 %, p95 9.3 % (hold-out 1.2 / 6.3 %), held frames 2.9–11.5 %; `auto` picks the right polarity on all 8 videos; the dark-mat path is bit-identical (golden test, Gate 2a). Cost: detector **~10–12 ms per frame on the paper mat** (vs 6.7–8.4 ms on the dark mat).
+
 **(2) Overlay (`EDD-Vision`, `EDD-Telemetry`).** On a copy of the source frame: the fitted centre line in yellow (scaled from proc px to source px), edge lines thinner, and a HUD with `wheel` (e.g. "W 55 %", 50 % = straight, > 50 % = right) as a bar around a centre mark and `speed` (0–100 %, no reverse) as a bar (`REQ-30`..`REQ-32`). The demo layer adds detected points, the active controller and trust bar, sanity result and, in the simulator, true CTE / speed / exits / laps.
 
 **(3) Control law (`EDD-Control`).**
@@ -531,23 +533,24 @@ Budget per frame for ≥ 20 FPS (`NFR-01`: 95 % of frames within 50 ms, overlay 
 | Stage | Thread | Budget (ms) | Measured (ms) |
 |-------|--------|-------------|---------------|
 | Frame acquisition + H.265 decode | capture (live) | 8 | 0.8 (848×478) – 3.4 (1080p) software decode on recordings; live **planned (S13a)** |
-| Resize + lane detection | control | 15 | 6.7 (640×360), 8.4 (1080p) median (`NFR-02`) |
+| Resize + lane detection | control | 15 | Dark mat: 6.7 (640×360), 8.4 (1080p) median (S8c). **Paper mat (race track): ~10–12** with `dark_on_light` masks + ground-plane dash chaining (S9d); polarity auto-detection runs only on the first 5 frames after start / reset, ~0 per frame (`NFR-02`) |
 | Filter + BEV + sanity | control | 4 | ~1.8 |
 | Controller + selector | control | 1 | < 0.5 |
 | `set_control` (actuation send) | control | 2 | sim: in-process; live **planned (S13)** |
 | **Control step total** | control | **30** | **p50 9.2, p95 14.7** (web app, sim, S11) |
-| Overlay + JPEG + MP4 + CSV write | output | 20 (not in `NFR-01`) | runs in parallel; 25 FPS sustained in S11 |
-| Margin | — | 20 | — |
+| Overlay + JPEG + MP4 + CSV write | output (separate thread, S11) | 20 (not in `NFR-01`) | Off the control thread: S5 measured p50/p95 14/20 ms with inline encoding, S11 9.2/14.7 ms with the output thread; 24.8–25.6 FPS sustained |
+| Frame watchdog (500 ms), client watchdog (1 s), dead man (0.5 s) | watchdog (separate thread, S11) | — (not in the control path) | Checks timestamps only; kill sends `speed` 0 % from the caller's thread in 0.01–0.03 ms |
+| Margin | — | 20 | With the paper-mat detector the control step is expected near 15 / 20 ms p50 / p95; still inside 50 ms |
 
 The end-to-end latency from the camera to the wheels (expected 150–300 ms on the real car) is compensated by `latency_s` in Pure Pursuit and modelled in the simulator as 100 ms FIFO latency (`REQ-46`); its real value comes from S13a.
 
-Main configuration knobs: `real.yaml` (camera, thresholds), `DetectorConfig`, `FilterConfig` (`max_rejects`, gate), `SanityConfig` (angle 0.15, width change 0.2), `SelectorConfig` (0.5 / 0.7, `blend_s`, `min_pd_s`), `PDImageConfig`, `PurePursuitConfig` (`L0`, `k_v`, `a_lat`, `latency_s`), `SessionConfig` (watchdogs, port).
+Main configuration knobs: `real.yaml` (camera, thresholds, `polarity: auto`, `dash_chain`), `DetectorConfig`, `FilterConfig` (`max_rejects`, gate), `SanityConfig` (angle 0.15, width change 0.2), `SelectorConfig` (0.5 / 0.7, `blend_s`, `min_pd_s`), `PDImageConfig`, `PurePursuitConfig` (`L0`, `k_v`, `a_lat`, `latency_s`), `SessionConfig` (watchdogs, port).
 
 ## Alternatives Considered and Trade-Offs
 
 | Decision | Chosen | Alternatives | Trade-off |
 |----------|--------|--------------|-----------|
-| Lane detection | Classical HSV run typing + DP + robust fit (`ADR-2`) | Hough / sliding window; CNN segmentation | Fast on CPU and explainable; needs hand rules for curbs, dashes and one-edge frames (S4b, S8b, S8d) |
+| Lane detection | Classical HSV run typing + DP + robust fit (`ADR-2`) | Hough / sliding window; CNN segmentation | Fast on CPU and explainable; needs hand rules for curbs, dashes and one-edge frames (S4b, S8b, S8d) and a second mask set for the white paper mat (S9c / S9d, +3–5 ms) |
 | Control | Pure Pursuit with PD fallback (`ADR-4`) | PD only; MPC; end-to-end RL | PP drives further (80 m vs 52 m in 60 s, S8) but depends on BEV geometry, so PD stays as fallback; MPC/RL need an accurate model and much training |
 | Latency | Pose prediction inside the controller (`ADR-6`) | Slower driving only | Allows higher speed; depends on the measured latency |
 | Simulator | Own bypass + full render (`ADR-1`) | DonkeyCar / Gym | Matches the camera and mat; less physics fidelity |
