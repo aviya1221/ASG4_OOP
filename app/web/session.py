@@ -146,6 +146,7 @@ class DriveSession:
         self._jpeg_cond = threading.Condition()
         self._jpeg_seq = 0
         self._stop = threading.Event()
+        self._killed = threading.Event()     # kill latch read by _send: set before the kill's 0 %
         self._threads: list[threading.Thread] = []
         self._ms: list[float] = []
 
@@ -221,9 +222,13 @@ class DriveSession:
         self._send(self.status.wheel, 0.0)
 
     def kill(self, reason: str = "button") -> float:
-        """Speed 0% now, latched until arm(). Returns ms from request to command sent."""
+        """Speed 0% now, latched until arm(). Returns ms from request to command sent.
+
+        The latch (`_killed`) is set *before* the neutral send, and `_send` forces neutral while
+        it is set: a control step that read the old mode cannot overwrite the kill's 0 %."""
         w0 = time.perf_counter()
         err = None
+        self._killed.set()
         try:
             self._send(50.0, 0.0)
         except Exception as e:  # noqa: BLE001  the latch below must happen anyway
@@ -244,6 +249,7 @@ class DriveSession:
             if self.status.mode == "killed":
                 self.status.mode = "idle"
                 self.status.kill_reason = None
+                self._killed.clear()
             self.heartbeat()
 
     def start_recording(self, prefix: str = "manual") -> str | None:
@@ -282,6 +288,8 @@ class DriveSession:
 
     def _send(self, wheel: float, speed: float) -> None:
         with self._car_lock:
+            if self._killed.is_set():               # latched: only active neutral reaches the car
+                wheel, speed = 50.0, 0.0
             self.car.set_control(wheel, speed)
         self.status.wheel, self.status.speed = float(wheel), float(speed)
 

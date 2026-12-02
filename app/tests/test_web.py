@@ -481,3 +481,37 @@ def test_video_source_session(tmp_path):
     assert isinstance(s.car, VideoFileCar) and not s.status.lap_counting
     with pytest.raises(ValueError):
         build_session("rc")
+
+
+# ---------------- overnight hardening: kill latch and active neutral ----------------
+
+def test_stale_control_send_after_kill_is_forced_neutral(tmp_path):
+    """Race: a control step read mode "manual" and computed the joystick command, then a kill
+    landed before its send. The latch in `_send` turns that late send into neutral, so the
+    kill's 0 % is the last word (before the fix the late 80 % overwrote it for a frame)."""
+    car = FakeCar()
+    s = DriveSession(car, Pipeline(), SessionConfig(require_client=False, races_dir=tmp_path))
+    s.manual()
+    s.kill("test")
+    s._send(70.0, 80.0)                       # the stale control step's send
+    assert car.cmds[-1][1:] == (50.0, 0.0)
+    assert (s.status.wheel, s.status.speed) == (50.0, 0.0)
+    s.arm()
+    s._send(70.0, 80.0)                       # after arm the latch is gone
+    assert car.cmds[-1][1:] == (70.0, 80.0)
+
+
+def test_kill_race_with_running_control_thread_never_leaves_speed(fake):
+    """Many kill / arm / manual cycles while the control thread drives at 80 %: after every
+    kill returns, every later command is speed 0 until arm."""
+    s, car = fake
+    for _ in range(20):
+        s.arm()
+        assert s.manual()
+        s.joystick(50, 80)
+        assert _wait(lambda: car.cmds[-1][2] == 80.0, timeout=1.0)
+        s.kill("race test")
+        n = len(car.cmds)
+        time.sleep(0.06)                      # >= one control frame after the kill
+        assert all(c[2] == 0.0 for c in car.cmds[n:])
+        assert car.cmds[-1][2] == 0.0
