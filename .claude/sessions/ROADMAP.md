@@ -183,11 +183,12 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
   **Met:** single 1.3 % / 7.1 %; filtered 1.8 % / 9.3 % (hold-out 1.2 / 6.3); held 7.3 / 11.5 / 11.1 / 2.9 / 4.9 % (clips 4-8); auto right on all 8 videos; Gate 2a 0 differing rows; pytest 202. Cost: detector ~10 -> ~12 ms/frame on paper (vectorised).
   Open: the gap rule is marginal on real data (filtered median 2.0 -> 1.8); the synthetic hairpin does not reproduce the real failure (clean lines), so the tests guard the mechanism, not the before/after. Worst rows left: 7_0500@290 17 %, 4_0330@290 13 %.
 
-### S10a: Docs: 05 simulation review ⬜ (after S8; documentation session)
+### S10a: Docs: 05 simulation review ✅ (after S8; documentation session)
 - **Goal:** `docs/05-simulation-review.md`: comparison table of candidate FPV simulations, the donkeycar spike result, ADR-1..8 (PLAN §3), Sim-to-Real risks.
 - **Read:** `docs/05`, PLAN §3, the S1, S6, S7 and S8 Handoffs, the Backlog "Doc 05" item.
 - **Done:** `check_docs.py` = 0 errors; the D-1 criterion is met (comparison **and** a documented selection ADR); TODO Steps 3–4 doc items ticked.
-- **Handoff:**
+- **Handoff:** `docs/05` complete (6/6 sections): criteria C1–C7, 4 candidates (DonkeyCar, CARLA/AirSim, Webots/Gazebo, own two-mode sim), spikes table (S1, S6, S7, S8, S8b/d, S8c with evidence paths; DonkeyCar and `my-car-control` marked **not run**), scored comparison table, ADR-1 (10x waiver noted, white-mat residual risk) + ADR-2..8 per PLAN §3 (ADR-4 = PP with PD fallback, ADR-7 lap memory rejected), Sim-to-Real table reusing SoW `R-1/2/4/5/10/12` plus new **R-14** (race mat white/black vs sim dark mat), **R-15** (hand-drawn width/dash variation), **R-16** (real frame gaps up to ~230 ms). `check_docs` 0 errors (1 known doc 08 WARN). TODO Steps 3–4 ticked.
+  Open: R-14..R-16 are not in the SoW risk register (add when SoW is next touched); renderer has no white-mat palette (R-14 mitigation); DonkeyCar spike still never run.
 
 ### S10b: Docs: 06 control and overlay design ⬜ (after S8; documentation session)
 - **Goal:** `docs/06` SDD + EDD (Vision, Control, Telemetry, Sim, WebApp once S11 exists): component, deployment, class, sequence and state-machine diagrams, written from the code that exists; fill the Design column of the SRS traceability matrix.
