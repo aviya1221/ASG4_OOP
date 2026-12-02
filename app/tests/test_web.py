@@ -209,3 +209,30 @@ def test_mjpeg_stream_gets_overlay_jpegs(fake):
     assert seq > 0 and jpg[:2] == b"\xff\xd8"
     seq2, _ = s.wait_jpeg(seq, timeout=2.0)
     assert seq2 > seq
+
+
+def test_kill_during_race_stops_race_and_bundle(fake):
+    """State machine Race -> Killed: speed 0, race timer cleared, bundle closed; arm -> Idle."""
+    s, car = fake
+    assert s.start_race()
+    assert _wait(lambda: s.status.race_left_s is not None)
+    s.kill()
+    assert s.status.mode == "killed" and car.cmds[-1][2] == 0.0
+    assert _wait(lambda: s.status.race_left_s is None and s.bundles())
+    s.arm()
+    assert s.status.mode == "idle"
+
+
+def test_video_source_session(tmp_path):
+    """REQ-01: the recorded-video operating mode; it has no lap counting (REQ-69 N/A)."""
+    import cv2
+    from app.car_interface import VideoFileCar
+    p = tmp_path / "v.mp4"
+    w = cv2.VideoWriter(str(p), cv2.VideoWriter_fourcc(*"mp4v"), 25.0, (64, 36))
+    for _ in range(3):
+        w.write(np.zeros((36, 64, 3), np.uint8))
+    w.release()
+    s = build_session("video", video=p, cfg=SessionConfig(require_client=False, races_dir=tmp_path))
+    assert isinstance(s.car, VideoFileCar) and not s.status.lap_counting
+    with pytest.raises(ValueError):
+        build_session("rc")
