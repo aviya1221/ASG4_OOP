@@ -79,3 +79,62 @@ def paper_frame(cfg: DetectorConfig, centre_shift: float = 0.0, k_scale: float =
             half = max(1.0, 0.03 * wy)
             cv2.line(img, (int(round(x - half)), int(y)), (int(round(x + half)), int(y)), MARKER, 1)
     return img, centre
+
+
+def paper_hairpin_frame(cfg: DetectorConfig, radius: float = 1.5, lead: float = 0.9, x0: float = -0.2,
+                        dash_len: float = 0.3, gap_len: float | None = None,
+                        thick: int = 3, k_scale: float = 1.0) -> tuple[np.ndarray, callable]:
+    """Hand-drawn paper mat with a right hairpin (S9d), drawn on the GROUND through the nominal
+    camera (CameraModel.from_detector): a straight lead-in of `lead` lane widths with the road
+    centre at X = `x0`, then a half circle of `radius` lane widths. Black edges at +-1 lane width
+    (solid), dashed centre (`dash_len` on, `gap_len` off, default = dash_len). Low camera, so
+    the solid outer edge runs across many scan rows while the dashes cover few; `k_scale` < 1 is
+    a lower camera (the S9c clips: ~0.6). Returns the
+    frame and the true centre x(y): the first crossing of row y along the road from the car."""
+    from app.vision.camera_model import CameraModel
+    cam = CameraModel.from_detector(cfg).with_width_model(k_scale * cfg.k_width, cfg.vp_y)
+    gap_len = dash_len if gap_len is None else gap_len
+    W, H = cfg.proc_w, cfg.proc_h
+    img = np.full((H, W, 3), WOOD, np.uint8)
+    img[int(cam.horizon_y) + 3:] = PAPER
+
+    def path(off: float, n: int = 4000):
+        """Ground points (X, Z) and arc length along the centre, line offset `off` (+ = left)."""
+        s = np.linspace(0.0, lead + np.pi * radius, n)
+        th = np.clip((s - lead) / radius, 0.0, np.pi)
+        r = radius + off
+        X = np.where(s <= lead, x0 - off, x0 + radius - r * np.cos(th))
+        Z = np.where(s <= lead, s, lead + r * np.sin(th))
+        return X, Z, s
+
+    def draw(X, Z):
+        ok = Z > 0.15
+        x, y = cam.to_image(X[ok], Z[ok])
+        pts = np.column_stack([x, y]).round().astype(np.int32)
+        if len(pts) >= 2:
+            cv2.polylines(img, [pts], False, MARKER, thick)
+
+    for off in (1.0, -1.0):
+        draw(*path(off)[:2])
+    X, Z, s = path(0.0)
+    on = (s % (dash_len + gap_len)) < dash_len
+    start = np.flatnonzero(np.diff(np.concatenate([[0], on.astype(int)])) == 1)
+    end = np.flatnonzero(np.diff(np.concatenate([on.astype(int), [0]])) == -1)
+    for a, b in zip(start, end):
+        draw(X[a:b + 1], Z[a:b + 1])
+    vis = Z > 0.15
+    cx, cy = cam.to_image(X[vis], Z[vis])
+
+    def centre(y):
+        out = []
+        for yy in np.atleast_1d(np.asarray(y, float)):
+            hit = cy <= yy                          # first point at or beyond row yy
+            if not hit.any() or yy > cy[0]:
+                out.append(np.nan)                  # the visible road never crosses this row
+                continue
+            i = int(np.argmax(hit))
+            out.append(np.interp(yy, [cy[i], cy[max(i - 1, 0)]], [cx[i], cx[max(i - 1, 0)]]))
+        return np.array(out)
+
+    centre.polyline = np.column_stack([cx, cy])     # the whole visible centre, image px
+    return img, centre
