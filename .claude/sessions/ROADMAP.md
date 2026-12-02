@@ -201,12 +201,16 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 - **Done:** `check_docs.py` = 0 errors; TODO Step 7 doc item ticked.
 - **Handoff:**
 
-### S11: Web app ⬜ (needs S8 for `SimCar`; can start on `VideoFileCar` after S5)
+### S11: Web app ✅ (needs S8 for `SimCar`; can start on `VideoFileCar` after S5)
 - **Goal:** `app/web/` FastAPI + MJPEG overlay + WebSocket joystick + Start Race 60 s / Kill / Record + bundle download; overlay encoding on its own thread (S5 timing).
 - **Read:** PLAN stage 5, `CarInterface`, `recorder.py`, `docs/03` REQ-05 / NFR-05, the S5 Handoff.
 - **Done:** from the phone: manual driving in the sim, starting a race, recording a bundle; kill → speed 0% within 200 ms; frame watchdog 500 ms. TODO Steps 5–6 web item ticked.
 - **Hardware note (manual, 2026-12-02):** the car's WiFi AP allows **1 link**, so the laptop owns it and the phone cannot join it (neither the official app nor S11). Phone → laptop over **USB tethering** (preferred; no 2.4 GHz airtime; open the FastAPI port in the Windows firewall on that interface); fallback 5 GHz phone hotspot + USB WiFi dongle, or laptop browser on `localhost`. Avoid Windows Mobile Hotspot on the same card. Kill path is phone → laptop → car, so add a **laptop-local kill** (key press) and a laptop watchdog that stops the car when the phone WebSocket drops.
-- **Handoff:**
+- **Handoff:** `python -m app.web.server [--source sim|video] [--track video] [--controller pd|pp] [--port 8000] [--no-client-watchdog]` → phone page at `http://<laptop-ip>:8000`. `app/web/session.py` `DriveSession`: control thread (get_frame → joystick / pipeline / 0% → set_control; sim paced to wall clock, `proc_s="measured"`), output thread (overlay + RaceRecorder + MJPEG JPEG), watchdog thread. Car calls behind one lock (SimCar is not thread-safe); `RealCar.set_control` must not block long.
+  Safety: `kill()` sends 0% from the caller's thread and latches until Arm (measured 0.01–0.03 ms server-side, ~1 ms WS round trip); REQ-05 frame watchdog 500 ms → speed 0 (resumes on frames); client watchdog kills after 1 s with no phone message while driving; manual dead man 0.5 s; laptop-local kill = k/space/Enter in the server console (a = arm). Speed pad springs to 0 on release.
+  Live check (sim, `video` track): 24.8–25.6 fps, 60 s race auto-stops → `races/web_race_20261202_141657` (1501 rows, 4 laps, 0 exits), pipeline p50/p95 9.2/14.7 ms (S5's 20 ms with inline encoding is gone). Bundles = `races/web_*`, zip at `/api/bundle/<id>` (zips gitignored). pytest 208 (`test_web` 6).
+  Deps: `.venv` lacked `websockets` → uvicorn refused the WebSocket (TestClient hides this); installed + `httpx` pinned for TestClient (the `httpx2` swap was blocked). `websockets==17.4` added to requirements.txt.
+  Still open: not yet opened from a real phone over USB tethering (firewall rule); MJPEG is 640 px q70; no auth on the API (local link only); RealCar hookup → S13.
 
 ### S12: STP/STD + tests ⬜ (after S10b)
 - **Goal:** `docs/08-STP-STD.md` (a TC-nnn for every REQ and NFR-01..09) + filling coverage gaps in `app/tests/` (including synthetic obstacle frames, if they are still missing); fill the Test column of the SRS traceability matrix.
