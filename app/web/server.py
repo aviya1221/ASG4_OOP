@@ -150,7 +150,9 @@ def create_app(session: DriveSession) -> FastAPI:
                         continue
                 elif kind == "cmd" and msg.get("cmd") in COMMANDS:
                     session.heartbeat()
-                    res = run_command(session, msg["cmd"])
+                    # off the event loop: a command can block (car lock, recorder queue) and a
+                    # blocked loop would also stall the HTTP /api/kill fallback and the push
+                    res = await asyncio.to_thread(run_command, session, msg["cmd"])
                     await sock.send_text(json.dumps({"reply": msg["cmd"], **res}))
                 else:
                     session.heartbeat()

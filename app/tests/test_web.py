@@ -543,3 +543,38 @@ def test_idle_car_gets_active_neutral_when_frames_stop(fake):
     resent = [c for c in car.cmds if c[0] >= t0]
     assert resent and all(c[1:] == (50.0, 0.0) for c in resent)
     assert not s.status.watchdog              # the NO FRAMES chip is for driving modes only
+
+
+class SlowSendCar(FakeCar):
+    """set_control blocks for `slow_s` while `slow` is set (a car link that stalls)."""
+
+    def __init__(self):
+        super().__init__()
+        self.slow = threading.Event()
+        self.slow_s = 0.8
+
+    def set_control(self, wheel, speed):
+        if self.slow.is_set():
+            time.sleep(self.slow_s)
+        super().set_control(wheel, speed)
+
+
+def test_slow_websocket_command_does_not_block_http_kill(tmp_path):
+    """A WS command that blocks (car link stalled) runs off the event loop, so the HTTP
+    /api/kill fallback and the status push are still served meanwhile."""
+    from fastapi.testclient import TestClient
+
+    car = SlowSendCar()
+    s = DriveSession(car, Pipeline(), SessionConfig(require_client=False, races_dir=tmp_path))
+    try:
+        with TestClient(create_app(s)) as c, c.websocket_connect("/ws") as ws:
+            ws.receive_json()
+            car.slow.set()
+            ws.send_json({"type": "cmd", "cmd": "idle"})   # blocks ~0.8 s in set_control
+            time.sleep(0.1)
+            w0 = time.perf_counter()
+            assert c.get("/api/status").status_code == 200
+            assert time.perf_counter() - w0 < 0.4               # the loop was not blocked
+            car.slow.clear()
+    finally:
+        s.close()
