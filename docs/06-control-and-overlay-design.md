@@ -581,6 +581,6 @@ The lap count on the phone (`REQ-69`): `DriveSession` takes an optional `lap_cou
 
 **Hardware adapter (planned S13):** `RealCar(CarInterface)` with the protocol found in S13a (video URL / transport, control packet, send rate, keepalive, failsafe).
 
-**Testing:** pytest unit and integration tests per component (`app/tests/`, 208 tests after S11): detector golden output and hand-label accuracy (image and BEV), filter and selector rules, controllers, recorder CSV format, simulator (tracks, vehicle, referee, bypass), web session (kill latency, watchdogs). Test cases `TC-nnn` for every REQ and NFR are written in [08-STP-STD.md](08-STP-STD.md).
+**Testing:** pytest unit and integration tests per component (`app/tests/`, 218 tests after S12): detector golden output and hand-label accuracy (image and BEV), filter and selector rules, controllers, recorder CSV format, simulator (tracks, vehicle, referee, bypass), web session (kill latency, watchdogs, race timer, lap count). Test cases `TC-001`..`TC-044` for every REQ and NFR are in [08-STP-STD.md](08-STP-STD.md).
 
 **Rollout:** (1) recorded video → Gate 2a (done, S5); (2) simulator → Gate 2b (done, S8); (3) tuning on the simulator (S9); (4) web app on the simulator (done, S11), then from a real phone over USB tethering; (5) `RealCar` with wheels off the ground, kill test first (S13); (6) slow laps on the mat, then speed up with the tuned parameters; (7) race.
