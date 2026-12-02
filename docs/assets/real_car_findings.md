@@ -119,7 +119,18 @@ Channel mapping (measured: laptop sent each channel at ±20 for 2 s, wheels off 
 
 Failsafe (measured once): throttle +20 for 2 s, then the laptop stopped sending control packets for 8 s → the wheels **stopped on their own before control resumed** (observer: "in the middle" of the silence). A lost link is not a runaway.
 
-**Failsafe timeout ≈ 0.9 s** (phone video of `car_cmdlat.py` run 1, 30 fps): after 2 s of throttle +20 the laptop stopped sending; the first red-screen frame is at 102.058 s, the LED is still lit at 102.894 s and off from 102.927 s, so LED-off comes 0.84–0.90 s after the red screen. The last packet left 0–50 ms before the red screen was drawn, and display lag adds about one refresh, so the control timeout is ≈ 0.85–1.0 s after the last packet (likely a 1 s firmware timer). The LED stays off for the rest of the 8 s silence and is back on in the first frame after control resumes (≤ 33 ms). Whether the motor cuts at the same moment as the LED was not resolved at 30 fps (open). For S13: a dropped link stops the car after ≈ 1 s; at race speed that is the worst-case runaway distance, so the kill switch must still send neutral actively, not just stop sending.
+**Failsafe timeout ≈ 0.9 s, motor cut together with the LED.** Two phone runs of `car_cmdlat.py` (§5): after 2 s of throttle +20 the laptop stops sending. LED off 0.84–0.90 s (run 1, 30 fps) and 0.90 s (run 2, 240 fps) after the red screen. In run 2 the rear wheel keeps full spin until the LED goes off, slows from ~15 ms later (the same delay as a throttle command, below) and is still ~55 ms after that (light tape friction on the tyre helps). The last packet left 0–50 ms before the red screen was drawn, plus the display lag, so the control timeout is ≈ 0.9–1.0 s after the last packet (likely a 1 s firmware timer). The LED stays off for the rest of the 8 s silence and is back on in the first frame after control resumes. For S13: a dropped link stops the car after ≈ 1 s; at race speed that is the worst-case runaway distance, so the kill switch must send neutral actively, not just stop sending.
+
+### Command latency (screen → wheel motion)
+
+Method (run 2, 2026-12-02): phone Slow motion (240 fps, ~4.2 ms per frame, on a stand), car on a stand with the wheels up, white tape on the rear tyre. `car_cmdlat.py` keeps the screen mid-gray and flashes a corner patch white in the same loop pass that sends the first packet of a step (6 × steer +38, 6 × throttle +20, 1.5 s each). Motion start = first frame where the wheel's rim pattern departs from a reference taken at +6…+14 ms (after the screen has settled), minus the same score on the static car body (exposure control), above 0.010 for 3 frames (`cmdlat_video.py`). The throttle steps leave the front wheel at the body level, so the score is motion, not light.
+
+| Segment (measured, 2026-12-02) | p50 | p95 | min–max |
+|---|---|---|---|
+| screen patch → steering wheel starts turning (6) | **22.5 ms** | **28.9 ms** | 18–30 ms |
+| screen patch → rear wheel starts spinning (6) | **13.7 ms** | **14.8 ms** | 12–15 ms |
+
+The screen lags the packet by the display delay (DWM + panel, not measured), so packet → motion = these numbers + the display lag. The throttle values sit at the lower edge the reference window allows (motion could start slightly earlier, not later). The camera latency (§3) was measured from the same kind of screen flip and includes the same display lag with the opposite sign, so it cancels in the sum: **glass → wheel motion ≈ 157 + 14 ≈ 170 ms (throttle) and 157 + 22 ≈ 180 ms (steer) at p50; ≈ 210 ms at p95 (180 + 29, upper bound)**, plus the laptop's own processing per frame and any wait for the next send slot. S13 should send a control packet as soon as a command is computed (not on a fixed 20 Hz tick, which adds up to 50 ms) and keep a ≥ 20 Hz keepalive.
 
 Car LED (observed): **blinking white** = no controller (also while the laptop streams video without sending control packets); **purple** = control packets arriving on UDP 23458 (laptop or app). It is a visible "control link alive" check for race-day setup and for timing the failsafe.
 
@@ -128,20 +139,22 @@ In the capture (app rate setting 30 %) CH1 spans `0x5a`–`0xa6` and CH2 `0x5f`�
 
 ## 5. Tools and raw data
 
-Scripts in `app/tools/car_probe/` (investigation only, not the S13 `RealCar`). `car_hop.ps1` joins the car AP, runs one probe and always returns to the home WiFi (the laptop has no internet while on the car AP): `car_failsafe.py` (channel / failsafe), `car_latency.py` (screen-flip camera latency, PyAV single-thread), `car_cmdlat.py` (command latency + failsafe timeout, filmed by a phone in slow motion), offline `pcap_dump.py`, `vid_parse.py`, `buffering_test.py`, `decode_bench.py`. Raw captures (app pcap, video, frames that show the room) stay local in `data/raw/s13a/` (gitignored).
+Scripts in `app/tools/car_probe/` (investigation only, not the S13 `RealCar`). `car_hop.ps1` joins the car AP, runs one probe and always returns to the home WiFi (the laptop has no internet while on the car AP): `car_failsafe.py` (channel / failsafe), `car_latency.py` (screen-flip camera latency, PyAV single-thread), `car_cmdlat.py` (command latency + failsafe timeout, filmed by a phone in slow motion), offline `cmdlat_video.py` (slow-motion video → command latency + motor cut), `pcap_dump.py`, `vid_parse.py`, `buffering_test.py`, `decode_bench.py`. Raw captures (app pcap, video, frames that show the room) stay local in `data/raw/s13a/` (gitignored).
 
 Next measurement (planned): phone slow motion (240 fps, ~4 ms per frame) filming the laptop screen, the wheels and the LED while `car_cmdlat.py` runs: screen WHITE = command sent (6 × steer right +38, 6 × throttle +20), RED = control packets stopped. Gives command latency (screen → wheel motion, p50/p95; biased low by the display lag, ~1 screen frame) and the failsafe timeout (red → LED leaves purple, red → wheels stop). Use the phone's per-frame timestamps, not a nominal fps; copy the original file (not via WhatsApp).
 
 Run 1 (2026-12-02, `cmdlat1.mp4`): the phone recorded **normal video at 30 fps** (3519 frames, 33.4 ms median step), handheld, with the car held in the hand in front of the screen. Screen steps line up with the probe log to one frame (video time = log time + 47.50 s for all 28 steps). The failsafe timeout came out of it (§4). **Command latency did not:** the front wheels are ~40 px in the frame, so steering is not visible; on the rear wheel a frame-to-frame rim-pattern score separates spinning (0.4–0.7) from still (~0.1), but each full-screen black → white flip changes the phone's exposure, the moving camera breaks the wheel tracking, and at 33 ms per frame the start of spin is not resolvable. Rerun (run 2) with: the phone's **Slow motion mode** (not normal video), phone on a stand, car resting on a box with the wheels free (not held), a strip of white tape on one rear tyre, the screen and the wheels close up in the same frame; `car_cmdlat.py` now keeps the screen mid-gray and flashes only a small corner patch, so the exposure does not jump.
+
+Run 2 (2026-12-02, `cmdlat2.mp4`): phone Slow motion, `com.android.capture.fps = 240`, stored at 29.9 fps (20 037 frames, 670 s playback = 83.5 s real). The phone's per-frame step is constant in the file, so real time = pts × stored fps / 240, then fitted to the probe log (scale 1.003 from STEER 1 to RED). Command latency and the motor cut are in §4. Analysis: `python app/tools/car_probe/cmdlat_video.py data/raw/s13a/cmdlat2.mp4 data/raw/s13a/car_cmdlat2.json 240 660,860,120,230 875,355 825,190` (patch and wheel crop positions are per video).
 
 ## 6. Open (next S13a steps)
 
 - [x] Which channel is throttle and which is steering, and their sign (§4).
 - [ ] Full range at 100 %: do values beyond ±38 move further?
 - [x] Failsafe exists: the car stops when control packets stop; video needs no control keepalive (§4).
-- [x] Failsafe timeout in seconds: LED off ≈ 0.9 s after the last packet (§4); motor cut vs. LED not resolved yet (run 2).
+- [x] Failsafe timeout in seconds: ≈ 0.9–1.0 s after the last packet; the motor cuts together with the LED (§4).
 - [ ] Gyro: yaw-rate mode or wheel-angle mode; can it be switched off (bytes 12/13?).
 - [x] Camera latency p50 / p95 on the S13 decode path: 157 / 180 ms (§3).
-- [ ] Command latency (control step → visible motion): run 1 was 30 fps handheld and could not resolve it; run 2 in Slow motion mode with the fixed setup (§5).
+- [x] Command latency (screen → visible motion): steer 22.5 / 28.9 ms, throttle 13.7 / 14.8 ms p50 / p95 + display lag; glass → wheel ≈ 170–180 ms p50 (§4).
 - [x] Decode ms per frame (CPU, §3); hardware decode not needed.
 - [ ] 60 s jitter run without beeps; WiFi power-saving on vs. off; Telnet (port 23) left unexplored.
