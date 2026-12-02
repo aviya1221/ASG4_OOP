@@ -232,7 +232,7 @@ Each test case lists the automated tests (`file::test`, all in `app/tests/`) or 
 - **Steps:** run `test_lane_detector.py::test_full_resolution_input_and_speed` and `test_detector_gt.py::test_time_per_frame`.
 - **Input data:** a 1920×1080 synthetic frame (20 runs); the labelled real frames.
 - **Expected result:** median detection time ≤ 15 ms per 1080p frame.
-- **Result:** Pass (8.4 ms at 1080p, 6.7 ms at 640×360, S8c; paper mat ~10–12 ms, S9d).
+- **Result:** Pass (8.4 ms at 1080p, 6.7 ms at 640×360, S8c; paper mat median 10.5 ms / p95 13.0 ms on the 5 clips at 848×478, resize included, after the hardening pass; S9d ~10–12 ms).
 
 ### TC-010: End-to-end processing time per frame
 

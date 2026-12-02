@@ -298,7 +298,7 @@ Design references point to the components (`SDD §2.n`) and detailed designs (`E
 | REQ-68 | D-6 | UC-01 | SDD §2.6, EDD-WebApp | TC-034 | Done |
 | REQ-69 | D-6 | UC-01 | SDD §2.6, EDD-WebApp | TC-039 | Done (sim laps; `N/A` for video / RC car) |
 | NFR-01 | D-2 | UC-01, UC-04 | SDD §2.1, §2.2, EDD-Control | TC-010 | Met on video and sim (p95 15–18 ms; web 14.7 ms) |
-| NFR-02 | D-2 | UC-04 | SDD §2.1, EDD-Vision | TC-009 | Met (8.4 ms at 1080p; paper mat ~10–12 ms) |
+| NFR-02 | D-2 | UC-04 | SDD §2.1, EDD-Vision | TC-009 | Met (8.4 ms at 1080p; paper mat median 10.5 ms, p95 13.0 ms) |
 | NFR-03 | D-2 | UC-06 | SDD §2.1, EDD-Vision | TC-008 | Met (dark mat 1.0 % / 6.1 %; paper mat 1.8 % / 9.3 %) |
 | NFR-04 | D-3 | UC-01, UC-05 | SDD §2.2, EDD-Control | TC-042 | Not run (real car, S15) |
 | NFR-05 | D-6 | UC-01, UC-02 | SDD §2.6, EDD-WebApp | TC-035 | Met in the web session (< 1 ms); real car S13 |
