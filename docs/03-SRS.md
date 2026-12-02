@@ -236,73 +236,73 @@ Detailed use cases, actors, use-case diagram, activity diagrams, and user storie
 
 ### Traceability Matrix
 
-Design references point to the components (`SDD §2.n`) and detailed designs (`EDD-<Name>`) in [06-control-and-overlay-design.md](06-control-and-overlay-design.md); test cases point to [08-STP-STD.md](08-STP-STD.md) and are filled in a later session. "Done (Gate 2a)" means implemented and run on the sample video.
+Design references point to the components (`SDD §2.n`) and detailed designs (`EDD-<Name>`) in [06-control-and-overlay-design.md](06-control-and-overlay-design.md); test cases point to the STD in [08-STP-STD.md](08-STP-STD.md). Status is the state on 2026-12-02 (after S12): "Done" means implemented and its test cases pass; parts that need the physical car name the session that runs them (S13–S15).
 
 | Requirement | Deliverable | Use Case | Design | Test Cases | Status |
 |-------------|-------------|----------|--------|------------|--------|
-| REQ-01 | D-3 | UC-01, UC-04, UC-05 | SDD §2.6, EDD-WebApp | TBD | Planned |
-| REQ-02 | D-1 | UC-04, UC-05 | SDD §2.2, EDD-Control | TBD | Partly done (video mode) |
-| REQ-03 | D-3 | UC-01 | SDD §2.6, EDD-WebApp | TBD | Planned |
-| REQ-04 | D-6 | UC-01, UC-02 | SDD §2.6, EDD-WebApp | TBD | Planned |
-| REQ-05 | D-3 | UC-01 | SDD §2.6, EDD-WebApp | TBD | Planned |
-| REQ-06 | D-3 | UC-01, UC-02 | SDD §2.2, EDD-Control | TBD | Done (Gate 2a) |
-| REQ-07 | D-3 | UC-01 | SDD §2.2, EDD-Control | TBD | Planned |
-| REQ-10 | D-2 | UC-04 | SDD §2.1, EDD-Vision | TBD | Done (Gate 2a) |
-| REQ-11 | D-3 | UC-01 | SDD §2.6, EDD-WebApp | TBD | Planned |
-| REQ-12 | D-2 | UC-04 | SDD §2.1, EDD-Vision | TBD | Done (Gate 2a) |
-| REQ-13 | D-2 | UC-04 | SDD §2.1, EDD-Vision | TBD | Done (Gate 2a) |
-| REQ-14 | D-2 | UC-04 | SDD §2.1, EDD-Vision | TBD | Done (Gate 2a) |
-| REQ-15 | D-2 | UC-04 | SDD §2.1, EDD-Vision | TBD | Done (Gate 2a) |
-| REQ-16 | D-2 | UC-04 | SDD §2.1, EDD-Vision | TBD | Done (Gate 2a) |
-| REQ-17 | D-5 | UC-06 | SDD §2.1, EDD-Vision | TBD | Done (Gate 2a) |
-| REQ-20 | D-3 | UC-01, UC-04, UC-05 | SDD §2.2, EDD-Control | TBD | Done (Gate 2a) |
-| REQ-21 | D-3 | UC-01, UC-04, UC-05 | SDD §2.2, EDD-Control | TBD | Done (Gate 2a) |
-| REQ-22 | D-3 | UC-01 | SDD §2.2, EDD-Control | TBD | Done (Gate 2a) |
-| REQ-23 | D-3 | UC-01 | SDD §2.2, EDD-Control | TBD | Done (Gate 2a) |
-| REQ-24 | D-3 | UC-01 | SDD §2.2, EDD-Control | TBD | Done (Gate 2a) |
-| REQ-25 | D-3 | UC-01, UC-05 | SDD §2.2, EDD-Control | TBD | Planned |
-| REQ-26 | D-3 | UC-01 | SDD §2.2, EDD-Control | TBD | Planned |
-| REQ-27 | D-5 | UC-06 | SDD §2.2, EDD-Control | TBD | Planned |
-| REQ-30 | D-2 | UC-03, UC-04 | SDD §2.3, EDD-Telemetry | TBD | Done (Gate 2a) |
-| REQ-31 | D-2 | UC-03, UC-04 | SDD §2.3, EDD-Telemetry | TBD | Done (Gate 2a) |
-| REQ-32 | D-2 | UC-03, UC-04 | SDD §2.3, EDD-Telemetry | TBD | Done (Gate 2a) |
-| REQ-33 | D-4 | UC-03 | SDD §2.3, EDD-Telemetry | TBD | Done (Gate 2a) |
-| REQ-34 | D-4 | UC-03 | SDD §2.3, EDD-Telemetry | TBD | Done (Gate 2a) |
-| REQ-35 | D-4 | UC-03 | SDD §2.3, EDD-Telemetry | TBD | Done (Gate 2a) |
-| REQ-36 | D-4 | UC-03 | SDD §2.3, EDD-Telemetry | TBD | Done (Gate 2a) |
-| REQ-37 | D-4 | UC-03 | SDD §2.3, EDD-Telemetry | TBD | Done (Gate 2a) |
-| REQ-38 | D-5 | UC-06 | SDD §2.3, EDD-Telemetry | TBD | Done (Gate 2a) |
-| REQ-40 | D-1 | UC-05 | SDD §2.4, EDD-Sim | TBD | Planned |
-| REQ-41 | D-1 | UC-05 | SDD §2.4, EDD-Sim | TBD | Planned |
-| REQ-42 | D-1 | UC-05 | SDD §2.4, EDD-Sim | TBD | Planned |
-| REQ-43 | D-1 | UC-05, UC-06 | SDD §2.4, EDD-Sim | TBD | Planned |
-| REQ-44 | D-1 | UC-05 | SDD §2.4, EDD-Sim | TBD | Planned |
-| REQ-45 | D-1 | UC-05 | SDD §2.4, EDD-Sim | TBD | Planned |
-| REQ-46 | D-1 | UC-05 | SDD §2.4, EDD-Sim | TBD | Planned |
-| REQ-47 | D-1 | UC-05 | SDD §2.4, EDD-Sim | TBD | Planned |
-| REQ-50 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TBD | Planned |
-| REQ-51 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TBD | Planned |
-| REQ-52 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TBD | Done (S4) |
-| REQ-53 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TBD | Planned |
-| REQ-54 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TBD | Planned |
-| REQ-55 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TBD | Planned |
-| REQ-56 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TBD | Done (S4) |
-| REQ-60 | D-6 | UC-01, UC-02 | SDD §2.6, EDD-WebApp | TBD | Planned |
-| REQ-61 | D-6 | UC-02 | SDD §2.6, EDD-WebApp | TBD | Planned |
-| REQ-62 | D-6 | UC-01 | SDD §2.6, EDD-WebApp | TBD | Planned |
-| REQ-63 | D-6 | UC-01 | SDD §2.6, EDD-WebApp | TBD | Planned |
-| REQ-64 | D-6 | UC-01, UC-02 | SDD §2.6, EDD-WebApp | TBD | Planned |
-| REQ-65 | D-6 | UC-01, UC-02 | SDD §2.6, EDD-WebApp | TBD | Planned |
-| REQ-66 | D-6 | UC-03 | SDD §2.6, EDD-WebApp | TBD | Planned |
-| REQ-67 | D-6 | UC-03 | SDD §2.6, EDD-WebApp | TBD | Planned |
-| REQ-68 | D-6 | UC-01 | SDD §2.6, EDD-WebApp | TBD | Planned |
-| REQ-69 | D-6 | UC-01 | SDD §2.6, EDD-WebApp | TBD | Planned |
-| NFR-01 | D-2 | UC-01, UC-04 | SDD §2.1, §2.2, EDD-Control | TBD | Met on video (p95 15–18 ms) |
-| NFR-02 | D-2 | UC-04 | SDD §2.1, EDD-Vision | TBD | Met on video (median 9.8 ms) |
-| NFR-03 | D-2 | UC-06 | SDD §2.1, EDD-Vision | TBD | Partly met (hold-out p95 5.3%; sharp turns open, S4b) |
-| NFR-04 | D-3 | UC-01, UC-05 | SDD §2.2, EDD-Control | TBD | Planned |
-| NFR-05 | D-6 | UC-01, UC-02 | SDD §2.6, EDD-WebApp | TBD | Planned |
-| NFR-06 | D-4 | UC-03 | SDD §2.3, EDD-Telemetry | TBD | Met on video (712/712 rows) |
-| NFR-07 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TBD | Planned |
-| NFR-08 | D-6 | UC-01 | SDD §2.6, EDD-WebApp | TBD | Planned |
-| NFR-09 | D-7 | UC-01 | SDD §2.6, EDD-WebApp | TBD | Planned |
+| REQ-01 | D-3 | UC-01, UC-04, UC-05 | SDD §2.6, EDD-WebApp | TC-041 | Done for video and sim; live RC car planned (S13) |
+| REQ-02 | D-1 | UC-04, UC-05 | SDD §2.2, EDD-Control | TC-015, TC-031 | Done for video and sim; RC car S13 |
+| REQ-03 | D-3 | UC-01 | SDD §2.6, EDD-WebApp | TC-017, TC-040 | Done |
+| REQ-04 | D-6 | UC-01, UC-02 | SDD §2.6, EDD-WebApp | TC-035, TC-040 | Done (web app, laptop key); real-car check S13 |
+| REQ-05 | D-3 | UC-01 | SDD §2.6, EDD-WebApp | TC-036, TC-040 | Done |
+| REQ-06 | D-3 | UC-01, UC-02 | SDD §2.2, EDD-Control | TC-011 | Done |
+| REQ-07 | D-3 | UC-01 | SDD §2.2, EDD-Control | TC-017, TC-042 | Done in sim; real track S15 |
+| REQ-10 | D-2 | UC-04 | SDD §2.1, EDD-Vision | TC-002 | Done |
+| REQ-11 | D-3 | UC-01 | SDD §2.6, EDD-WebApp | TC-007 | Planned (`RealCar`, S13) |
+| REQ-12 | D-2 | UC-04 | SDD §2.1, EDD-Vision | TC-001 | Done (dark mat and paper mat) |
+| REQ-13 | D-2 | UC-04 | SDD §2.1, EDD-Vision | TC-003 | Done |
+| REQ-14 | D-2 | UC-04 | SDD §2.1, EDD-Vision | TC-004 | Done |
+| REQ-15 | D-2 | UC-04 | SDD §2.1, EDD-Vision | TC-005 | Done |
+| REQ-16 | D-2 | UC-04 | SDD §2.1, EDD-Vision | TC-005 | Done |
+| REQ-17 | D-5 | UC-06 | SDD §2.1, EDD-Vision | TC-006 | Done |
+| REQ-20 | D-3 | UC-01, UC-04, UC-05 | SDD §2.2, EDD-Control | TC-011, TC-016 | Done |
+| REQ-21 | D-3 | UC-01, UC-04, UC-05 | SDD §2.2, EDD-Control | TC-011 | Done |
+| REQ-22 | D-3 | UC-01 | SDD §2.2, EDD-Control | TC-012 | Done |
+| REQ-23 | D-3 | UC-01 | SDD §2.2, EDD-Control | TC-012 | Done |
+| REQ-24 | D-3 | UC-01 | SDD §2.2, EDD-Control | TC-013 | Done |
+| REQ-25 | D-3 | UC-01, UC-05 | SDD §2.2, EDD-Control | TC-015 | Done for video and sim; RC car S13 |
+| REQ-26 | D-3 | UC-01 | SDD §2.2, EDD-Control | TC-014 | Done |
+| REQ-27 | D-5 | UC-06 | SDD §2.2, EDD-Control | TC-006 | Done |
+| REQ-30 | D-2 | UC-03, UC-04 | SDD §2.3, EDD-Telemetry | TC-001 | Done |
+| REQ-31 | D-2 | UC-03, UC-04 | SDD §2.3, EDD-Telemetry | TC-001 | Done |
+| REQ-32 | D-2 | UC-03, UC-04 | SDD §2.3, EDD-Telemetry | TC-001 | Done |
+| REQ-33 | D-4 | UC-03 | SDD §2.3, EDD-Telemetry | TC-019, TC-044 | Done |
+| REQ-34 | D-4 | UC-03 | SDD §2.3, EDD-Telemetry | TC-019, TC-044 | Done |
+| REQ-35 | D-4 | UC-03 | SDD §2.3, EDD-Telemetry | TC-018, TC-044 | Done |
+| REQ-36 | D-4 | UC-03 | SDD §2.3, EDD-Telemetry | TC-018, TC-044 | Done |
+| REQ-37 | D-4 | UC-03 | SDD §2.3, EDD-Telemetry | TC-019 | Done |
+| REQ-38 | D-5 | UC-06 | SDD §2.3, EDD-Telemetry | TC-020 | Done |
+| REQ-40 | D-1 | UC-05 | SDD §2.4, EDD-Sim | TC-021 | Done (nominal camera; measured values S14) |
+| REQ-41 | D-1 | UC-05 | SDD §2.4, EDD-Sim | TC-022 | Done |
+| REQ-42 | D-1 | UC-05 | SDD §2.4, EDD-Sim | TC-022 | Partly done (guessed car values; measured values S14) |
+| REQ-43 | D-1 | UC-05, UC-06 | SDD §2.4, EDD-Sim | TC-023 | Done |
+| REQ-44 | D-1 | UC-05 | SDD §2.4, EDD-Sim | TC-023 | Done |
+| REQ-45 | D-1 | UC-05 | SDD §2.4, EDD-Sim | TC-024, TC-031 | Done |
+| REQ-46 | D-1 | UC-05 | SDD §2.4, EDD-Sim | TC-025 | Done |
+| REQ-47 | D-1 | UC-05 | SDD §2.4, EDD-Sim | TC-026, TC-031 | Done |
+| REQ-50 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TC-027 | Done |
+| REQ-51 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TC-027 | Done |
+| REQ-52 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TC-008 | Done |
+| REQ-53 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TC-028 | Done |
+| REQ-54 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TC-028 | Done |
+| REQ-55 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TC-027 | Done |
+| REQ-56 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TC-029 | Done |
+| REQ-60 | D-6 | UC-01, UC-02 | SDD §2.6, EDD-WebApp | TC-032 | Done (laptop browser); phone over USB tethering open |
+| REQ-61 | D-6 | UC-02 | SDD §2.6, EDD-WebApp | TC-033 | Done |
+| REQ-62 | D-6 | UC-01 | SDD §2.6, EDD-WebApp | TC-034 | Done |
+| REQ-63 | D-6 | UC-01 | SDD §2.6, EDD-WebApp | TC-034, TC-040 | Done |
+| REQ-64 | D-6 | UC-01, UC-02 | SDD §2.6, EDD-WebApp | TC-032 | Done |
+| REQ-65 | D-6 | UC-01, UC-02 | SDD §2.6, EDD-WebApp | TC-037 | Done |
+| REQ-66 | D-6 | UC-03 | SDD §2.6, EDD-WebApp | TC-038 | Done |
+| REQ-67 | D-6 | UC-03 | SDD §2.6, EDD-WebApp | TC-038 | Done |
+| REQ-68 | D-6 | UC-01 | SDD §2.6, EDD-WebApp | TC-034 | Done |
+| REQ-69 | D-6 | UC-01 | SDD §2.6, EDD-WebApp | TC-039 | Done (sim laps; `N/A` for video / RC car) |
+| NFR-01 | D-2 | UC-01, UC-04 | SDD §2.1, §2.2, EDD-Control | TC-010 | Met on video and sim (p95 15–18 ms; web 14.7 ms) |
+| NFR-02 | D-2 | UC-04 | SDD §2.1, EDD-Vision | TC-009 | Met (8.4 ms at 1080p; paper mat ~10–12 ms) |
+| NFR-03 | D-2 | UC-06 | SDD §2.1, EDD-Vision | TC-008 | Met (dark mat 1.0 % / 6.1 %; paper mat 1.8 % / 9.3 %) |
+| NFR-04 | D-3 | UC-01, UC-05 | SDD §2.2, EDD-Control | TC-042 | Not run (real car, S15) |
+| NFR-05 | D-6 | UC-01, UC-02 | SDD §2.6, EDD-WebApp | TC-035 | Met in the web session (< 1 ms); real car S13 |
+| NFR-06 | D-4 | UC-03 | SDD §2.3, EDD-Telemetry | TC-018, TC-044 | Met (712/712 rows; web bundles) |
+| NFR-07 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TC-030 | Not run as specified (20 hold-out tracks, S14) |
+| NFR-08 | D-6 | UC-01 | SDD §2.6, EDD-WebApp | TC-032 | Met (Start race = 1 tap); phone check open |
+| NFR-09 | D-7 | UC-01 | SDD §2.6, EDD-WebApp | TC-043 | Not run (offline rehearsal, S15) |
