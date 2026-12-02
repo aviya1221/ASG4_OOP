@@ -188,7 +188,8 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 - **Read:** `docs/05`, PLAN §3, the S1, S6, S7 and S8 Handoffs, the Backlog "Doc 05" item.
 - **Done:** `check_docs.py` = 0 errors; the D-1 criterion is met (comparison **and** a documented selection ADR); TODO Steps 3–4 doc items ticked.
 - **Handoff:** `docs/05` complete (6/6 sections): criteria C1–C7, 4 candidates (DonkeyCar, CARLA/AirSim, Webots/Gazebo, own two-mode sim), spikes table (S1, S6, S7, S8, S8b/d, S8c with evidence paths; DonkeyCar and `my-car-control` marked **not run**), scored comparison table, ADR-1 (10x waiver noted, white-mat residual risk) + ADR-2..8 per PLAN §3 (ADR-4 = PP with PD fallback, ADR-7 lap memory rejected), Sim-to-Real table reusing SoW `R-1/2/4/5/10/12` plus new **R-14** (race mat white/black vs sim dark mat), **R-15** (hand-drawn width/dash variation), **R-16** (real frame gaps up to ~230 ms). `check_docs` 0 errors (1 known doc 08 WARN). TODO Steps 3–4 ticked.
-  Open: R-14..R-16 are not in the SoW risk register (add when SoW is next touched); renderer has no white-mat palette (R-14 mitigation); DonkeyCar spike still never run.
+  Audit follow-up: R-14..R-16 added to the SoW register; R-14/R-15 state that perception is verified on real paper-mat clips (S9d 1.8 % / 9.3 %) and only the renderer is open (S14).
+  Open: renderer has no white paper-mat texture (R-14/R-15, S14); DonkeyCar spike still never run (first install blocked, then deliberately dropped after Gate 2b).
 
 ### S10b: Docs: 06 control and overlay design ⬜ (after S8; documentation session)
 - **Goal:** `docs/06` SDD + EDD (Vision, Control, Telemetry, Sim, WebApp once S11 exists): component, deployment, class, sequence and state-machine diagrams, written from the code that exists; fill the Design column of the SRS traceability matrix.
