@@ -578,3 +578,19 @@ def test_slow_websocket_command_does_not_block_http_kill(tmp_path):
             car.slow.clear()
     finally:
         s.close()
+
+
+def test_page_dead_man_kill_and_cap_behaviour():
+    """Runs the page script under Node with a stub DOM (web_page_harness.js): throttle ramp and
+    release, key auto-repeat, one WS + one HTTP kill per Space press, dead man on context menu,
+    blur, hidden tab and Cmd, speed cap 1-9 / 0 with a lower cap applied at once, pad
+    pointercancel, no joystick command outside manual mode."""
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node not installed")
+    harness = Path(__file__).with_name("web_page_harness.js")
+    r = subprocess.run([node, str(harness), str(PAGE)], text=True, capture_output=True, timeout=30)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert r.stdout.count("ok ") == 8

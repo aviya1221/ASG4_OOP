@@ -365,7 +365,7 @@ function paintKeys() {                // live keycap cluster on the desktop driv
   document.querySelectorAll(".key").forEach(k => k.classList.toggle("on", held.has(k.dataset.k)));
 }
 
-function releaseAll() {               // dead man: blur, hidden tab, page leaving
+function releaseAll() {               // dead man: blur, hidden tab, page leaving, context menu
   held.clear(); kb.v = 0; kb.wheel = 50;
   pad.steer = pad.speed = false; pad.wheel = 50; pad.v = 0;
   resetKnobs(); sendJoy(); paintKeys();
@@ -373,6 +373,8 @@ function releaseAll() {               // dead man: blur, hidden tab, page leavin
 setInterval(() => { stepKeys(); sendJoy(); showLink(); }, TICK_MS);
 addEventListener("blur", releaseAll);
 addEventListener("pagehide", releaseAll);
+// A context menu (right click, Menu key, long press) swallows the throttle keyup: release now.
+addEventListener("contextmenu", e => { releaseAll(); if (e.target.closest && e.target.closest(".pad, .view")) e.preventDefault(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden) releaseAll(); else keepAwake(); });
 
 const DRIVE = {KeyW: "up", ArrowUp: "up", KeyS: "down", ArrowDown: "down",
@@ -382,7 +384,8 @@ const isKill = e => e.code === "Space" || e.code === "Escape";
 
 addEventListener("keydown", e => {
   if (isKill(e)) { e.preventDefault(); if (!e.repeat) kill(); return; }
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.metaKey) { releaseAll(); return; }          // macOS drops keyups while Cmd is held
+  if (e.ctrlKey || e.altKey) return;
   const d = DRIVE[e.code];
   if (d) {
     e.preventDefault();
@@ -404,6 +407,7 @@ addEventListener("keyup", e => {
 // keyboard speed cap: keys 1-9 = 10-90 %, 0 = 100 %; the bar mirrors it and is clickable
 function setCap(n) {
   kb.max = n === 0 ? 100 : n * 10;
+  kb.v = Math.min(kb.v, kb.max);      // a lower cap applies at once, not ramped down
   $("kbmax").textContent = kb.max + " %";
   document.querySelectorAll("#capbar button").forEach(b => {
     const v = +b.dataset.v; b.classList.toggle("lit", v < kb.max); b.classList.toggle("cur", v === kb.max);
