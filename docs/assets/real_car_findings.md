@@ -68,6 +68,22 @@ Decoder hold-back (measured with PyAV 19.0.2 / libavcodec 63.1, one car frame fe
 
 The stream has no B-frames, so a single-threaded decoder returns each frame on the call that receives it. Frame threading only looks faster per call because it hands back an older frame. **Chosen decode path for S13:** PyAV `CodecContext("h264")` fed one reassembled frame per call, `thread_type` SLICE or `thread_count=1` (never FRAME/AUTO); OpenCV `VideoCapture` is not used for the live stream (no control over its threading, and the stream is raw UDP, not RTSP).
 
+### Camera latency (glass → decoded frame)
+
+Method: the laptop screen flips full-screen black ↔ white 30 times at random 0.6–1.0 s intervals; the car camera faces the screen from ~30 cm (car on its charger, stationary). Every complete frame is decoded live with the S13 path (PyAV h264, `thread_count=1`, one frame per call, frames dropped until the first SPS/IDR). Latency = time the decoded frame shows the brightness step (≥ 30 % of the black-white range vs. the frame before the flip) − flip time. Includes the laptop display's own refresh (≤ 16 ms at 60 Hz), so the camera alone is slightly faster.
+
+| Segment (measured, 30/30 flips, 2026-12-02) | p50 | p95 | min–max |
+|---|---|---|---|
+| **flip → decoded frame ready** | **157 ms** | **180 ms** | 126–189 ms |
+| flip → frame fully received (camera + encoder + WiFi + reassembly) | 151 ms | 175 ms | 117–181 ms |
+| decode per frame, live, single thread | 4.9 ms | 15 ms | max 41 ms |
+
+Decoder hold-back during the run: 0 frames. Almost all of the delay is in the car (camera exposure + encoder + WiFi), not on the laptop. The simulator's injected latency (R-2, 100–300 ms) brackets the measured value.
+
+Risk found: one live run with `thread_type=SLICE` crashed the Python process inside `CodecContext.decode` (Windows access violation, no Python exception). Not reproduced offline on the 12 s capture, with or without the SPS guard. The clean 30/30 run used `thread_count=1` + the SPS guard + logging every frame before decode (`*_aus.bin`). S13 should keep both, and run decode so that a native crash cannot take the kill switch down with it (e.g. a watchdog on the capture thread / process).
+
+### Live arrival at the laptop
+
 Live arrival at the laptop (measured, 3 runs, 12–40 s each): 25.0 fps, frame gap p50 33.3–33.7 ms, p95 ~70 ms (one 25 fps frame late), max 345 ms in a clean run.
 
 A frame is complete when its fragment lengths add up to the total frame length. The decoder must start at an IDR (the first 1–2 P frames before it are dropped).
@@ -113,5 +129,7 @@ In the capture (app rate setting 30 %) CH1 spans `0x5a`–`0xa6` and CH2 `0x5f`�
 - [x] Failsafe exists: the car stops when control packets stop; video needs no control keepalive (§4).
 - [ ] Failsafe timeout in seconds (rerun with 1 s ticks during the silence).
 - [ ] Gyro: yaw-rate mode or wheel-angle mode; can it be switched off (bytes 12/13?).
-- [ ] Latency split p50 / p95: camera (LED in view → frame arrival), command (step → visible motion).
-- [ ] Live FPS / jitter over 60 s with arrival times; H.264 decode ms per frame (CPU vs. hardware); WiFi power-saving on vs. off.
+- [x] Camera latency p50 / p95 on the S13 decode path: 157 / 180 ms (§3).
+- [ ] Command latency (control step → visible motion), e.g. wheel in camera view or phone slow-motion video.
+- [x] Decode ms per frame (CPU, §3); hardware decode not needed.
+- [ ] 60 s jitter run without beeps; WiFi power-saving on vs. off; Telnet (port 23) left unexplored.
