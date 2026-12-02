@@ -303,6 +303,7 @@ class LaneDetector:
             raise ValueError(f"polarity must be light_on_dark, dark_on_light or auto, not {c.polarity!r}")
         self._cc_kernel = np.ones((3, 1), np.uint8)
         self._last_polarity: str | None = None      # set per frame by _paint_masks
+        self._roi_hsv: np.ndarray | None = None      # scan region in HSV, paper frames only (_scan)
         self.reset()
 
     def reset(self) -> None:
@@ -351,12 +352,20 @@ class LaneDetector:
     def _scan(self, proc: np.ndarray) -> list[np.ndarray]:
         c = self.cfg
         nb = self.band_idx.shape[1]
-        bands = proc[self.band_idx.ravel()]
-        hsv = cv2.cvtColor(bands, cv2.COLOR_BGR2HSV)
-        if c.side_blur > 1:      # horizontal only: the stacked rows belong to different scan bands
-            hsv_s = cv2.cvtColor(cv2.blur(bands, (c.side_blur, 1)), cv2.COLOR_BGR2HSV)
+        self._roi_hsv = None
+        if self.polarity == "dark_on_light" and c.side_blur <= 1:
+            # paper mat (decided): _mark_solid_cc needs the whole scan region in HSV anyway, so
+            # convert it once and take the bands from it (cvtColor is per pixel: same values)
+            y0 = int(self.band_idx.min())
+            self._roi_hsv = cv2.cvtColor(proc[y0:int(self.band_idx.max()) + 1], cv2.COLOR_BGR2HSV)
+            hsv = hsv_s = self._roi_hsv[self.band_idx.ravel() - y0]
         else:
-            hsv_s = hsv
+            bands = proc[self.band_idx.ravel()]
+            hsv = cv2.cvtColor(bands, cv2.COLOR_BGR2HSV)
+            if c.side_blur > 1:      # horizontal only: the stacked rows belong to different scan bands
+                hsv_s = cv2.cvtColor(cv2.blur(bands, (c.side_blur, 1)), cv2.COLOR_BGR2HSV)
+            else:
+                hsv_s = hsv
         white, asph = self._paint_masks(hsv, hsv_s)
         white = white.reshape(c.n_rows, nb, -1)
         asph = asph.reshape(c.n_rows, nb, -1)
@@ -418,7 +427,7 @@ class LaneDetector:
         line width, so a hand-drawn mat with uneven dashes needs no constants."""
         c = self.cfg
         y0, y1 = int(self.band_idx.min()), int(self.band_idx.max()) + 1
-        roi = cv2.cvtColor(proc[y0:y1], cv2.COLOR_BGR2HSV)
+        roi = self._roi_hsv if self._roi_hsv is not None else cv2.cvtColor(proc[y0:y1], cv2.COLOR_BGR2HSV)
         line = cv2.inRange(roi, np.zeros(3, np.uint8), self._line_hi)
         line = cv2.dilate(line, self._cc_kernel)        # bridge 1-px marker breaks
         _, lab, stats, cents = cv2.connectedComponentsWithStats(line, connectivity=8)
@@ -440,20 +449,17 @@ class LaneDetector:
         dash = (count <= c.dash_max_rows) & (count > 0)
         solid[0] = dash[0] = False                      # background
         self._cc = (lab, stats, cents, y0, solid)
+        # retype every run at once (runs are in row order, like lab_run)
+        t = np.concatenate([r[:, 2] for r in runs])
+        sol, das = solid[lab_run], dash[lab_run]
+        new = t.copy()
+        new[sol & ((t == TYPE_I) | (t == TYPE_U))] = TYPE_C
+        new[~sol & das & (t != TYPE_L) & (t != TYPE_R)] = TYPE_I
+        new[~sol & ~das & (t == TYPE_I)] = TYPE_U
         k = 0
-        for i, r in enumerate(runs):
-            for j in range(len(r)):
-                L = lab_run[k]
-                k += 1
-                t = r[j, 2]
-                if solid[L]:
-                    if t in (TYPE_I, TYPE_U):
-                        r[j, 2] = TYPE_C
-                elif dash[L]:
-                    if t not in (TYPE_L, TYPE_R):
-                        r[j, 2] = TYPE_I
-                elif t == TYPE_I:
-                    r[j, 2] = TYPE_U
+        for r in runs:
+            r[:, 2] = new[k:k + len(r)]
+            k += len(r)
 
     def _mark_solid(self, runs: list[np.ndarray]) -> None:
         """Use the dash pattern. Runs are linked into segments over consecutive rows.
@@ -883,8 +889,16 @@ class LaneDetector:
         ok[0] = False
         if not ok.any():
             return []
-        ys, xs = np.nonzero(ok[lab])
-        ys = ys + y0
+        # pixels of each kept component from its own bounding box (~1.8k px) instead of a mask
+        # of the whole region (~95k px): same pixels, and per label in the same row-major order,
+        # so the per-label bincount sums below are bit-identical (S9d follow-up, -0.5 ms)
+        parts = []
+        for i in np.nonzero(ok)[0]:
+            bx, by, bw, bh = (int(v) for v in stats[i, :4])
+            py, px = np.nonzero(lab[by:by + bh, bx:bx + bw] == i)
+            parts.append((py + by, px + bx))
+        ys = np.concatenate([p[0] for p in parts]) + y0
+        xs = np.concatenate([p[1] for p in parts])
         keep = ys > horizon
         ys, xs = ys[keep], xs[keep]
         L = lab[ys - y0, xs]
