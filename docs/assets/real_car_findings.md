@@ -119,6 +119,8 @@ Channel mapping (measured: laptop sent each channel at ±20 for 2 s, wheels off 
 
 Failsafe (measured once): throttle +20 for 2 s, then the laptop stopped sending control packets for 8 s → the wheels **stopped on their own before control resumed** (observer: "in the middle" of the silence). A lost link is not a runaway; exact timeout open.
 
+Car LED (observed): **blinking white** = no controller (also while the laptop streams video without sending control packets); **purple** = control packets arriving on UDP 23458 (laptop or app). It is a visible "control link alive" check for race-day setup and for timing the failsafe.
+
 Video does not need control packets: frames kept arriving at 25 fps while no control was sent (150 frames in 6 s); only the 1 Hz `0x20` packet on UDP 23459 was sent.
 In the capture (app rate setting 30 %) CH1 spans `0x5a`–`0xa6` and CH2 `0x5f`–`0xa5`, i.e. **±38 around 0x80 = 30 % of 128**: the rate limit is applied by the app inside the packet, so the laptop can command the full range (100 % assumed `0x00`–`0xff`, open).
 
@@ -127,7 +129,7 @@ In the capture (app rate setting 30 %) CH1 spans `0x5a`–`0xa6` and CH2 `0x5f`�
 - [x] Which channel is throttle and which is steering, and their sign (§4).
 - [ ] Full range at 100 %: do values beyond ±38 move further?
 - [x] Failsafe exists: the car stops when control packets stop; video needs no control keepalive (§4).
-- [ ] Failsafe timeout in seconds (rerun with 1 s ticks during the silence).
+- [ ] Failsafe timeout in seconds (rerun with 1 s ticks during the silence; note when the LED leaves purple vs. when the wheels stop).
 - [ ] Gyro: yaw-rate mode or wheel-angle mode; can it be switched off (bytes 12/13?).
 - [x] Camera latency p50 / p95 on the S13 decode path: 157 / 180 ms (§3).
 - [ ] Command latency (control step → visible motion), e.g. wheel in camera view or phone slow-motion video.
