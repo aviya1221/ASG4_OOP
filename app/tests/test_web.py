@@ -186,3 +186,26 @@ def test_sim_session_counts_laps(tmp_path):
     cfg = SessionConfig(require_client=False, realtime=False, races_dir=tmp_path)
     s = build_session("sim", track="oval", cfg=cfg)
     assert s.status.lap_counting and s.lap_count() == 0
+
+
+def test_race_timer_counts_down_and_stop_ends_the_race(fake):
+    """REQ-68 remaining time during a race; REQ-63 Stop -> speed 0, idle, bundle closed."""
+    s, car = fake
+    assert s.start_race()
+    assert _wait(lambda: s.status.race_left_s is not None)
+    first = s.status.race_left_s
+    assert 59.0 <= first <= 60.0
+    assert _wait(lambda: s.status.race_left_s < first - 0.2)
+    s.idle()                                              # the page's Stop
+    assert s.status.mode == "idle" and car.cmds[-1][2] == 0.0
+    assert _wait(lambda: s.status.race_left_s is None)
+    assert _wait(lambda: s.bundles())                    # race bundle closed (summary.json written)
+
+
+def test_mjpeg_stream_gets_overlay_jpegs(fake):
+    """REQ-65: the output thread publishes a new JPEG of the overlay for the stream."""
+    s, _ = fake
+    seq, jpg = s.wait_jpeg(0, timeout=2.0)
+    assert seq > 0 and jpg[:2] == b"\xff\xd8"
+    seq2, _ = s.wait_jpeg(seq, timeout=2.0)
+    assert seq2 > seq
