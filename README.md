@@ -38,7 +38,7 @@ A mini RC car streams first-person (FPV) video from a front camera. From that vi
 Three facts shape the solution:
 
 - **The car is fixed and known.** Its camera and dynamics are measured once and calibrated.
-- **The track is not fixed.** The final competition may use a different track or add small obstacles, so nothing may be tuned to the track in the sample video.
+- **The track is not fixed.** The final competition may use a different track or add small obstacles, so nothing may be tuned to the track in the sample video. The race track is a hand-drawn white mat with black lines (confirmed by the lecturer), while the sample videos show light lines on a dark mat, so the detector handles both.
 - **The video is imperfect.** The sample recordings have a variable frame rate (about 25 fps on average, frame gaps of 33–188 ms). Both lane edges are visible in only about half of the frames, and no lines at all in 11–14% of them. The detector must therefore work from a single line and hold its last estimate.
 
 Students also need a simple way to drive the car by hand from a smartphone and to record every race as an original video, an overlay video and a `time,frame,wheel,speed` CSV.

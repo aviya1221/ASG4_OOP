@@ -86,7 +86,7 @@ Scores: ++ strong, + adequate, - weak, -- missing or very costly. DonkeyCar, CAR
 
 **Status.** Accepted (S8, closed in S8c).
 
-**Context.** The simulator has to look like the real car's camera: a low FPV view of a dark mat with white edge lines, a dashed centre line and red/white curbs, at a variable frame rate, with lens blur and sensor noise. It has to take the real control interface, `<wheel %, speed %>` with no reverse, through about 100 ms of latency. It also has to generate new tracks for the hold-out set (`R-3`, `R-11`), and run fast enough to tune controllers on thousands of runs (`R-7`).
+**Context.** The simulator has to look like the real car's camera: a low FPV view of a dark mat with white edge lines, a dashed centre line and red/white curbs (the sample videos; the race mat was later confirmed as a white mat with black lines, `R-14`), at a variable frame rate, with lens blur and sensor noise. It has to take the real control interface, `<wheel %, speed %>` with no reverse, through about 100 ms of latency. It also has to generate new tracks for the hold-out set (`R-3`, `R-11`), and run fast enough to tune controllers on thousands of runs (`R-7`).
 
 **Decision.** We built our own two-mode simulator in Python, sharing code with the real pipeline:
 
