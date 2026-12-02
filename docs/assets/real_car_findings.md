@@ -54,6 +54,10 @@ Each UDP packet = 32-byte header + one fragment of one encoded frame (all fields
 | 28 | 4 | fragment length (1440 for all but the last) |
 | 32 | n | fragment payload |
 
+Decode cost (measured offline on the captured 12 s, OpenCV 5.1 FFmpeg, CPU, 8 cores, 3 runs): **1.0 ms p50, 1.7–2.0 ms p95, 9–14 ms max** per 720p frame (max = IDR), the same with `threads;1` and with slice threads; resize to 640×360 adds 0.2 ms. CPU decode is not a bottleneck, so no GPU decode is needed. Still open: whether the decoder holds frames back (live test with PyAV, packet-by-packet).
+
+Live arrival at the laptop (measured, 3 runs, 12–40 s each): 25.0 fps, frame gap p50 33.3–33.7 ms, p95 ~70 ms (one 25 fps frame late), max 345 ms in a clean run.
+
 A frame is complete when its fragment lengths add up to the total frame length. The decoder must start at an IDR (the first 1–2 P frames before it are dropped).
 
 ## 4. Control (UDP 23458, laptop → car)
