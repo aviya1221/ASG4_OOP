@@ -155,6 +155,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 
 ### S9b: Selector + sanity thresholds in full render ⬜ (needs S9)
 - **Goal:** wire `SelectorConfig` (trust_off/on, alpha, blend_s, min_pd_s) and BEV `SanityConfig` (max_angle, width_change) through `Pipeline`/benchmark/eval_sim; small full-render grid or Optuna on top of `tuned.yaml` with the real-video guard; optionally a sanity proxy in the bypass so PP's bypass gap shrinks; wheel slew limit on re-lock after held runs (real-video 100 % steps).
+- **Re-lock slew limit:** consider a light wheel slew-rate limit (2–3 frame ramp) on the first frames after a `held` streak, so the real car's steering servo is not hit with a 100 % step when perception re-locks (S9: every >= 50 % real-video step is the first frame after a held run); check with `real_guard` (big steps) and eval_sim (0 exits).
 - **Read:** S8d + S9 Handoffs, `selector.py`, `bev.py` (sanity), `pipeline.py`, `tune.py`, `real_guard.py`, `eval_sim.py`.
 - **Done:** mid-bend sanity fails and switches/min down vs `races/eval_sim/s9_tuned` with 0 exits; full-render hold-out p10 for PP not worse than S9; real-video guard passes.
 - **Handoff:**
