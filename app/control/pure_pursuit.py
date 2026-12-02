@@ -66,8 +66,8 @@ class PurePursuitConfig:
     @classmethod
     def from_yaml(cls, path: Path | str) -> "PurePursuitConfig":
         data = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
-        if isinstance(data.get("pp"), dict):   # a combined file (tuned.yaml): take this section
-            data = data["pp"]
+        if "pd" in data or "pp" in data:   # a combined file (tuned.yaml): this section, or defaults
+            data = data.get("pp") or {}
         names = {f.name for f in fields(cls)}
         unknown = set(data) - names
         if unknown:

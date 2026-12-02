@@ -243,6 +243,8 @@ def test_tuned_yaml_sections(tmp_path):
     f.write_text("pd:\n  kp: 0.9\npp:\n  L0: 2.2\n", encoding="utf-8")
     assert PDImageConfig.from_yaml(f).kp == 0.9
     assert PurePursuitConfig.from_yaml(f).L0 == 2.2
+    f.write_text("pp:\n  L0: 2.2\n", encoding="utf-8")
+    assert PDImageConfig.from_yaml(f) == PDImageConfig()
 
 
 def test_real_guard_replay_and_limits():

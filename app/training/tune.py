@@ -3,7 +3,7 @@
     python -m app.training.tune --controller pd|pp [--trials 60] [--seeds 8] [--workers 6]
         [--tracks video oval s_bend chicane rand1 rand2 rand3 rand4] [--out data/tune/<controller>]
 
-Objective (PLAN §1 row 4): p10 over tracks x seeds of the distance to the first exit,
+Objective (PLAN §1 row 4): p10 over tracks x seeds (a different car per run, `train_seed`) of the distance to the first exit,
 runs cut at 60 s; randomised cars (car.yaml ranges) and perception noise, 100 ms latency
 is NOT fixed (each car draws its own, 0.05-0.25 s). Training only: the hold-out track and
 the hold-out seeds (>= 100) are never seen here; `holdout_report.py` scores the top-k.
@@ -81,8 +81,18 @@ def score(results) -> dict:
 
 def evaluate(pool, controller: str, params: dict, tracks, seeds, duration_s: float = 60.0) -> dict:
     spec = spec_for(controller, params, duration_s)
-    jobs = [("bypass", t, s, spec) for t in tracks for s in seeds]
+    jobs = [("bypass", t, train_seed(i, s), spec) for i, t in enumerate(tracks) for s in seeds]
     return score(list(pool.map(_job, jobs)))
+
+
+SEED_BASE = 1000   # training car seeds; hold-out seeds are 100.. (holdout_report.py)
+
+
+def train_seed(track_idx: int, s: int) -> int:
+    """A different car for every (track, seed) run. With one car per seed across all tracks
+    the p10 of 8 tracks x 6 seeds was just the worst car (seed 0 exits within 1-4 m on every
+    track with any config: 8/48 runs = 17 % > 10 %), so the objective was flat."""
+    return SEED_BASE + 50 * track_idx + s
 
 
 def default_params(controller: str) -> dict:
