@@ -226,7 +226,29 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 - **Handoff:** `docs/08` complete: STP (scope, 5 test levels, unit tests for all 18 classes of the doc 06 classDiagram, tools, data, entry/exit per milestone, risks) + STD `TC-001`..`TC-044` (each lists the pytest tests or manual steps and a Result); every REQ and NFR-01..09 has a TC, both state machines (DriveSession, selector) are tested transition by transition (TC-016, TC-040). SRS matrix: Test column filled (0 TBD), Status refreshed to the S12 state. `check_docs` **0 errors, 0 warnings**; pytest **218** (+10).
   REQ-69 built: `DriveSession(lap_count=...)` (sim: `Referee.laps`), status `laps` (since race start, restart-safe) + `lap_counting`; page shows `N/A` without lap counting (video, RealCar). New tests also close REQ-31/32 (HUD lines), REQ-43 (seeded track), REQ-53 (≤ 8 params), REQ-63/65/68, Race → Killed, video mode.
   Not run (TC Result says so): TC-007 (REQ-11), TC-042 (NFR-04), TC-043 (NFR-09 offline), TC-044 (real recording), real-car parts of TC-015/035/041; TC-030 (NFR-07: 20 hold-out tracks never run as specified, only hold-out cars on one track) -> S14; phone check of TC-032 (360 px, USB tethering) -> S13 rehearsal. D-7 wants all TCs to pass, so S17 must fill these Results.
-  Noticed, not changed: SRS "Assumptions" still says light lines on a darker floor (race mat is white with black lines, S9c) -> fix in S17 or a small doc pass.
+  Noticed, not changed: SRS "Assumptions" still says light lines on a darker floor (race mat is white with black lines, S9c) -> fix in S17 or a small doc pass. (Fixed in S12b.)
+
+### S12b: Hardening pass: docs sweep, web app for phone + desktop, race-day resilience, paper-mat speed ✅ (after S12; hardware-invariant only, no S13/S14 work)
+- **Goal:** cross-doc consistency (SRS Assumptions = white mat), phone watchdog audit, responsive desktop + phone web UI with keyboard driving, web session hardening, paper-mat detector profiling.
+- **Done:** pytest green, `check_docs` 0/0, golden + Gate 2a bit-identical, `eval_paper` unchanged.
+- **Handoff:** **Watchdog finding:** the 1 s client watchdog killed a live autonomous race when the phone screen slept (timers freeze). The SRS does not ask for it (race = no human in the loop; REQ-03 60 s cap, REQ-04 e-stop, REQ-05 frame watchdog), so a race now only sets `client_ok` false ("phone link lost"); manual driving still kills after 1 s; `--race-client-watchdog` restores the race kill. Operating rule kept anyway: phone screen timeout >= 5 min (TC-032 card).
+  Web: one responsive `index.html` (phone >= 360 px: no page scroll; desktop >= 900 px: video + sidebar), keys W/A/S/D / arrows (throttle ramps to a 1-9/0 cap), Space/Esc kill, M/R/X/E/C; dead man on key release / blur / hidden tab / pagehide; Stop button added (REQ-63 had none). Headless Edge: release -> 0 % in 23-42 ms, blur 29-34, hidden 14-44, Space -> killed 16-33 ms (server 0.02 ms), mouse pad release 13 ms. Session fixes: pipeline reset only on the control thread (start_race raced pipe.step), guarded control/output/watchdog steps (`errors` count), queue.Full no longer kills the control thread, late frames for closed bundles dropped, kill latches even if the send fails, idempotent close, unique bundle names, WebSocket ignores malformed / NaN messages. pytest 218 -> **231**.
+  Paper mat: `_dash_nodes` 1.12 -> 0.63 ms (component bounding boxes), `_mark_solid_cc` 1.27 -> 0.92 ms (one HSV conversion); bit-identical on all 5268 paper frames. Interleaved A/B: median 10.83 -> 10.49 ms, p95 13.71 -> 12.95 (-3 / -6 %). Left: resize 1.2 ms (S13 ROI crop), shared DP `_choose` 2.2 ms (numpy-call bound). `eval_paper` unchanged (filtered 1.8 / 9.3 %); worst rows `7_0500@290` 17 %, `4_0330@290` 13 % are filter lag on fast hairpins (detector alone 11 % / 3 %) -> no clean general fix without retuning the shared `FilterConfig` (S14 with the sim hairpins).
+  Git: `races/web_*/` ignored (ad-hoc web bundles stay local), cited S11 run un-ignored by name.
+
+### TC-032 phone check ⬜ (ready when convenient, before S13a; ~30 min, no car needed)
+- **Goal:** the open manual part of TC-032 on a real phone. Record the results in the TC-032 Result line of `docs/08`.
+- **Checklist:**
+  - [ ] Laptop: `python -m app.web.server --source sim`. Phone: USB tethering on; laptop address on that interface (`ipconfig`, "Remote NDIS" adapter).
+  - [ ] Windows Firewall: inbound TCP 8000 allowed for that network (`netsh advfirewall firewall add rule name="amazing-race-8000" dir=in action=allow protocol=TCP localport=8000`), then open `http://<laptop-ip>:8000` in the phone browser.
+  - [ ] 360 px: no page scroll; KILL, Arm / Manual / Race / Stop / Rec, timer, laps and both pads in view; portrait and landscape.
+  - [ ] MJPEG smooth (no stalls > 1 s over 60 s), status `LIVE`, fps ~25.
+  - [ ] Touch: steer pad springs to centre, speed pad to 0 on release; manual drive one lap in the sim.
+  - [ ] Race: Start race is one tap; timer counts down from 60; laps count; Stop ends it; KILL latches until Arm.
+  - [ ] **Screen sleep / background mid-race:** lock the phone (or switch app) during a race -> race continues, laptop page shows "phone link lost"; back in the browser -> `LIVE` again within ~3 s, KILL works.
+  - [ ] **Screen sleep / background during manual driving:** -> speed 0 at once (page dead man), session `killed` (client lost) after 1 s; Arm to continue.
+  - [ ] Operating rule: set the phone screen timeout to >= 5 min before race day (the phone is the main KILL button; the Wake Lock API needs https / localhost, so it is off over plain http).
+- **Handoff:**
 
 ---
 
@@ -299,7 +321,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 - **Handoff:**
 
 ## Recommended order
-S0 → S1 → S4 → S5 (Gate 2a) → S4b → S6 → S7 → S8 (Gate 2b) → S9 → S9b → S9c (race mat = hand-drawn white mat, confirmed) → **S9d** (paper mat bends) → S11 → remaining car-independent cards (S10a–c, S12) → *car arrives* → S13a (investigation) → S13 (RealCar) → S14 → S15 → (S16). Documentation sessions (S2, S3, S10a–c, S12, S17) and S11 go in between, whenever you want a lighter session.
+S0 → S1 → S4 → S5 (Gate 2a) → S4b → S6 → S7 → S8 (Gate 2b) → S9 → S9b → S9c (race mat = hand-drawn white mat, confirmed) → **S9d** (paper mat bends) → S11 → remaining car-independent cards (S10a–c, S12, S12b) → TC-032 phone check (whenever convenient) → *car arrives* → S13a (investigation) → S13 (RealCar) → S14 → S15 → (S16). Documentation sessions (S2, S3, S10a–c, S12, S17) and S11 go in between, whenever you want a lighter session.
 
 ---
 
