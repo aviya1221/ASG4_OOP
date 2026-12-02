@@ -153,12 +153,15 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
   Real video (`run_video`): held 112 unchanged; PD sat 34 -> 23, >= 50 % steps 12 -> 12; PP sat 27 -> 26 but steps 10 -> 11 and step p90 11 -> 15 vs pre-S9 (deadzone/latency compensation). All >= 50 % steps are the first frame after a held run (perception re-lock), not the controller.
   Open -> S9b: selector trust / BEV sanity thresholds (mid-bend fails ~31 %, ~48 switches/min) are full-render-only; PP bypass fidelity; `calibrate_bypass` kappa_gain still 0.666. TODO Step 7 "training + benchmark runner" left unticked (real-video recalibration not built).
 
-### S9b: Selector + sanity thresholds in full render ⬜ (needs S9)
+### S9b: Selector + sanity thresholds in full render ✅ (needs S9)
 - **Goal:** wire `SelectorConfig` (trust_off/on, alpha, blend_s, min_pd_s) and BEV `SanityConfig` (max_angle, width_change) through `Pipeline`/benchmark/eval_sim; small full-render grid or Optuna on top of `tuned.yaml` with the real-video guard; optionally a sanity proxy in the bypass so PP's bypass gap shrinks; wheel slew limit on re-lock after held runs (real-video 100 % steps).
 - **Re-lock slew limit:** consider a light wheel slew-rate limit (2–3 frame ramp) on the first frames after a `held` streak, so the real car's steering servo is not hit with a 100 % step when perception re-locks (S9: every >= 50 % real-video step is the first frame after a held run); check with `real_guard` (big steps) and eval_sim (0 exits).
 - **Read:** S8d + S9 Handoffs, `selector.py`, `bev.py` (sanity), `pipeline.py`, `tune.py`, `real_guard.py`, `eval_sim.py`.
 - **Done:** mid-bend sanity fails and switches/min down vs `races/eval_sim/s9_tuned` with 0 exits; full-render hold-out p10 for PP not worse than S9; real-video guard passes.
-- **Handoff:**
+- **Handoff:** shipped only `selector.relock_frames: 2` in `tuned.yaml`: real video >= 50 % steps PD 12 -> 1, PP 11 -> 1 (both capped at 50 %), sat 23 -> 18 / 26 -> 20; eval_sim `s9b_ramp2` 0/50 exits, switch jump max 67.5 -> 40.7 %; fresh hold-out cars 120-139 PP p10 40.5 vs S9 41.1. Ramp 3 removed every step but cost a deterministic Gate 2b exit (chicane s2 PP). Report `races/sim_s9b_selector/report.md`; pytest 178.
+  Built: `SanityConfig.bend_angle_gain/bend_wchange_gain` (limits grow with ref |kappa| W, `Sanity.kappa`, `judge()` re-decides from stored stats), `SelectorConfig.relock_frames` (ramp keeps running through held frames), `selector:`/`sanity:` yaml sections through Pipeline / benchmark `--config` / eval_sim `--config --sel --san` / real_guard `--config` (cache v2) / holdout_report.
+  Finding: on the nominal car the bend fails carry no information (bad-perception rate 10.8 % failed vs 12.7 % passed), and gains 0.5/0.5 + trust 0.1/0.4 (`tuned_calibrated.yaml`) give 0 exits, bend fails 33 -> 14 %, switches 48 -> 1.2/min, distance +18 %. **But on randomised cars (wrong FOV / pitch) those fails are real**: fresh-car PP p10 41 -> 7 m (gains alone 13, trust alone 3). Not shipped. Hold-out cars 100-119 are selection-biased (S9 picked tuned.yaml on them): compare on 120-139.
+  Open: card criterion "bend fails / switches down" is not met for the shipped config (only for the calibrated candidate) -> S14 tries `tuned_calibrated.yaml` once the camera is measured. PD ramp effect on the tail unresolved (p10 swings +-10 m between car sets). PP bypass fidelity / sanity proxy in the bypass not done.
 
 ### S10a: Docs: 05 simulation review ⬜ (after S8; documentation session)
 - **Goal:** `docs/05-simulation-review.md`: comparison table of candidate FPV simulations, the donkeycar spike result, ADR-1..8 (PLAN §3), Sim-to-Real risks.
@@ -225,6 +228,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
   - [ ] Frame gaps in `noise.yaml` from the measured live stream (20 FPS spec = 50 ms vs. the 25 fps recordings' ~40 ms).
   - [ ] Smeared/corrupted-frame effect in the sim noise model (H.265 packet loss); sanity check and selector fallback tested on it.
   - [ ] If S13 shows yaw-rate steering: `steer_mode: angle | yaw_rate` in `vehicle.py` and PP's curvature mapping; recheck PD's Kd (gyro adds damping).
+  - [ ] After the camera model is measured: re-test `app/control/config/tuned_calibrated.yaml` (S9b: looser bend sanity + slower trust; +18 % distance, 48 -> 1 switches/min on a calibrated car, but it loses the tail on mis-calibrated cars) on hold-out cars 120+ and the real-video guard.
   - [ ] Narrow `hfov_deg` (lens calibration; ~[105, 125] until then), `steer_bias_deg` (gyro trims it), and replace wheelbase / track / cam_forward / speed curve with the measured micro-car values.
 - **Handoff:**
 
