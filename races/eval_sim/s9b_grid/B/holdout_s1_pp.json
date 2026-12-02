@@ -1,0 +1,51 @@
+{
+  "frames": 1529,
+  "class_frames": {
+    "straight": 253,
+    "entry": 287,
+    "bend": 989
+  },
+  "wrong_det": {
+    "straight": 0.1581,
+    "entry": 0.122,
+    "bend": 0.1416,
+    "all": 0.1406
+  },
+  "wrong_filt": {
+    "straight": 0.0593,
+    "entry": 0.0279,
+    "bend": 0.1041,
+    "all": 0.0824
+  },
+  "sanity_fail": {
+    "straight": 0.2131,
+    "entry": 0.2596,
+    "bend": 0.2838,
+    "all": 0.2637
+  },
+  "mislabel": {
+    "straight": 0.0751,
+    "entry": 0.0383,
+    "bend": 0.2174,
+    "all": 0.1602
+  },
+  "switches": 19,
+  "switches_per_min": 19.01,
+  "switch_jump_pct": {
+    "med": 9.9,
+    "p90": 19.3,
+    "max": 30.0
+  },
+  "wheel_step_p99": 21.0,
+  "pp_share": 0.808,
+  "ms_det_p50": 19.64,
+  "track": "holdout",
+  "seed": 1,
+  "controller": "pp",
+  "exits": 0,
+  "distance_total_m": 80.775,
+  "distance_to_first_exit_m": 80.775,
+  "first_exit_t": null,
+  "mean_abs_cte": 0.076,
+  "max_abs_cte": 0.305
+}

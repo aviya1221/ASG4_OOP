@@ -1,0 +1,86 @@
+C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4\.venv\Lib\site-packages\numpy\_core\fromnumeric.py:3862: RuntimeWarning: Mean of empty slice
+  return _methods._mean(a, axis=axis, dtype=dtype,
+C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4\.venv\Lib\site-packages\numpy\_core\_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4\.venv\Lib\site-packages\numpy\_core\fromnumeric.py:3862: RuntimeWarning: Mean of empty slice
+  return _methods._mean(a, axis=axis, dtype=dtype,
+C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4\.venv\Lib\site-packages\numpy\_core\_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4\.venv\Lib\site-packages\numpy\_core\fromnumeric.py:3862: RuntimeWarning: Mean of empty slice
+  return _methods._mean(a, axis=axis, dtype=dtype,
+C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4\.venv\Lib\site-packages\numpy\_core\_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4\.venv\Lib\site-packages\numpy\_core\fromnumeric.py:3862: RuntimeWarning: Mean of empty slice
+  return _methods._mean(a, axis=axis, dtype=dtype,
+C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4\.venv\Lib\site-packages\numpy\_core\_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4\.venv\Lib\site-packages\numpy\_core\fromnumeric.py:3862: RuntimeWarning: Mean of empty slice
+  return _methods._mean(a, axis=axis, dtype=dtype,
+C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4\.venv\Lib\site-packages\numpy\_core\_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4\.venv\Lib\site-packages\numpy\_core\fromnumeric.py:3862: RuntimeWarning: Mean of empty slice
+  return _methods._mean(a, axis=axis, dtype=dtype,
+C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4\.venv\Lib\site-packages\numpy\_core\_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4\.venv\Lib\site-packages\numpy\_core\fromnumeric.py:3862: RuntimeWarning: Mean of empty slice
+  return _methods._mean(a, axis=axis, dtype=dtype,
+C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4\.venv\Lib\site-packages\numpy\_core\_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+run                  exits  dist m   wrongDet st/en/bd  wrongFilt st/en/bd  mislabel    sanFail st/en/bd  sw/min  jump med/p90/max    pp%
+-----------------------------------------------------------------------------------------------------------------------------------------
+video_s0_pp              0    94.9     1.5/  2.3/  1.1     0.0/  0.0/  0.0       6.3     1.7/  3.5/ 11.6     0.0                 -    100
+video_s1_pp              0    80.1    14.3/ 16.7/  9.2     8.3/  6.4/  6.7      17.3    27.0/ 22.4/ 18.5    16.0          11/24/29     87
+video_s2_pp              0    93.8     0.0/  0.2/  0.9     0.0/  0.0/  0.0       3.2     0.7/  1.4/ 10.8     0.0                 -    100
+video_s3_pp              0    94.4     0.0/  0.2/  1.4     0.0/  0.0/  0.0       4.9     0.4/  0.7/ 13.1     0.0                 -    100
+video_s4_pp              0    95.1     0.0/  0.0/  1.2     0.0/  0.0/  0.0       4.1     0.0/  1.1/ 11.0     0.0                 -    100
+oval_s0_pp               0    98.4     1.4/  0.0/  4.5     0.0/  0.0/  2.6       7.2     2.8/  3.0/  5.9     0.0                 -    100
+oval_s1_pp               0    89.8    11.8/  8.6/ 12.6     4.4/  0.0/  8.5      20.7    17.3/ 14.5/ 16.0     4.0          15/23/25     98
+oval_s2_pp               0    99.3     0.4/  0.5/  0.5     0.0/  0.0/  0.1       5.4     1.3/  1.1/  5.8     0.0                 -    100
+oval_s3_pp               0    99.9     0.0/  0.5/  1.9     0.0/  0.0/  0.2       4.5     0.0/  1.1/  6.6     0.0                 -    100
+oval_s4_pp               0   100.2     0.0/  0.0/  1.1     0.0/  0.0/  0.0       3.7     0.2/  2.1/  4.4     0.0                 -    100
+s_bend_s0_pp             0    88.9     3.0/  0.3/  2.1     0.0/  0.0/  0.1       8.8     3.1/  1.2/  9.0     0.0                 -    100
+s_bend_s1_pp             0    77.2     8.7/ 11.7/ 11.1     8.7/  6.7/  6.3      26.6     9.9/ 12.4/ 22.4     6.0          11/19/20     94
+s_bend_s2_pp             0    89.5     0.0/  0.3/  0.3     0.0/  0.0/  0.0       3.4     2.5/  0.6/  7.6     0.0                 -    100
+s_bend_s3_pp             0    90.5     0.0/  0.0/  0.9     0.0/  0.0/  0.0       5.7     2.5/  0.3/  7.9     0.0                 -    100
+s_bend_s4_pp             0    90.2     0.0/  0.0/  1.2     0.0/  0.0/  0.1       3.6     1.5/  0.3/ 10.7     0.0                 -    100
+chicane_s0_pp            0    89.7    11.1/  1.8/  3.6     0.0/  0.6/  1.2       9.2     0.0/  3.5/ 10.7     0.0                 -    100
+chicane_s1_pp            0    74.3    25.0/ 13.7/ 18.6     0.0/  4.9/ 13.6      24.6    50.0/ 21.6/ 25.4    10.0           8/14/21     90
+chicane_s2_pp            0    89.6     0.0/  0.0/  2.3     0.0/  0.0/  0.4       5.9     0.0/  3.1/ 10.0     0.0                 -    100
+chicane_s3_pp            0    91.2     0.0/  0.0/  2.3     0.0/  0.0/  0.0       5.5     0.0/  1.3/ 10.3     0.0                 -    100
+chicane_s4_pp            0    90.4     0.0/  0.4/  1.4     0.0/  0.0/  0.4       4.5     0.0/  1.5/ 10.4     0.0                 -    100
+holdout_s0_pp            0    95.7     1.9/  1.0/  2.7     1.5/  0.0/  1.5       5.1     1.9/  0.7/  7.4     0.0                 -    100
+holdout_s1_pp            1    82.7    17.9/ 11.6/ 13.1    14.4/  4.8/  7.1      17.3    25.1/ 21.2/ 24.8    14.0          10/41/60     94
+holdout_s2_pp            0    96.9     1.2/  0.0/  1.6     0.0/  0.0/  0.2       2.8     0.0/  0.0/  6.2     0.0                 -    100
+holdout_s3_pp            0    97.7     1.6/  0.0/  1.6     1.2/  0.0/  0.5       3.2     0.8/  0.0/  4.3     0.0                 -    100
+holdout_s4_pp            0    97.7     0.4/  0.0/  1.9     0.0/  0.0/  0.3       2.3     0.8/  0.0/  5.2     0.0                 -    100
+{
+ "runs": 25,
+ "exits": 1,
+ "wall_s": 244.5,
+ "pp": {
+  "exits": 1,
+  "distance_m": 2287.9,
+  "wrong_det": {
+   "straight": 0.0327,
+   "entry": 0.0294,
+   "bend": 0.0412
+  },
+  "wrong_filt": {
+   "straight": 0.0174,
+   "entry": 0.0105,
+   "bend": 0.0209
+  },
+  "sanity_fail": {
+   "straight": 0.0521,
+   "entry": 0.0494,
+   "bend": 0.1107
+  },
+  "mislabel": {
+   "straight": 0.0298,
+   "entry": 0.0226,
+   "bend": 0.1239
+  },
+  "switches_per_min": 2.0,
+  "switch_jump_max": 60.1
+ }
+}

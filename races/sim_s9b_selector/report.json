@@ -1,0 +1,226 @@
+{
+  "pp_s9": {
+    "controller": "pp",
+    "config": "app/control/config/tuned.yaml",
+    "holdout_bypass": {
+      "p10": 14.88,
+      "exits": 20,
+      "clean": "17/20",
+      "dist": 86.0,
+      "laps": 104,
+      "pp_share": 1.0
+    },
+    "holdout_full": {
+      "p10": 30.1,
+      "exits": 22,
+      "clean": "15/20",
+      "dist": 75.5,
+      "laps": 89,
+      "pp_share": 0.69
+    },
+    "gap": 1.0226,
+    "gate_full": {
+      "p10": 70.49,
+      "exits": 0,
+      "clean": "5/5",
+      "dist": 79.1,
+      "laps": 24,
+      "pp_share": 0.74
+    },
+    "gate_per_track": {
+      "video": [
+        0,
+        83.3,
+        6
+      ],
+      "oval": [
+        0,
+        87.1,
+        6
+      ],
+      "s_bend": [
+        0,
+        69.1,
+        4
+      ],
+      "chicane": [
+        0,
+        72.5,
+        3
+      ],
+      "holdout": [
+        0,
+        83.3,
+        5
+      ]
+    }
+  },
+  "pp_s9b": {
+    "controller": "pp",
+    "config": "data/tune/s9b/C.yaml",
+    "holdout_bypass": {
+      "p10": 14.9,
+      "exits": 28,
+      "clean": "15/20",
+      "dist": 85.2,
+      "laps": 103,
+      "pp_share": 1.0
+    },
+    "holdout_full": {
+      "p10": 27.98,
+      "exits": 28,
+      "clean": "16/20",
+      "dist": 84.6,
+      "laps": 107,
+      "pp_share": 0.99
+    },
+    "gap": 0.8781,
+    "gate_full": {
+      "p10": 88.93,
+      "exits": 0,
+      "clean": "5/5",
+      "dist": 93.3,
+      "laps": 30,
+      "pp_share": 1.0
+    },
+    "gate_per_track": {
+      "video": [
+        0,
+        94.9,
+        7
+      ],
+      "oval": [
+        0,
+        97.1,
+        7
+      ],
+      "s_bend": [
+        0,
+        89.9,
+        6
+      ],
+      "chicane": [
+        0,
+        88.3,
+        4
+      ],
+      "holdout": [
+        0,
+        96.0,
+        6
+      ]
+    }
+  },
+  "pd_s9": {
+    "controller": "pd",
+    "config": "app/control/config/tuned.yaml",
+    "holdout_bypass": {
+      "p10": 28.91,
+      "exits": 9,
+      "clean": "17/20",
+      "dist": 56.8,
+      "laps": 64,
+      "pp_share": 0.0
+    },
+    "holdout_full": {
+      "p10": 29.35,
+      "exits": 11,
+      "clean": "17/20",
+      "dist": 55.9,
+      "laps": 63,
+      "pp_share": 0.0
+    },
+    "gap": 0.0151,
+    "gate_full": {
+      "p10": 50.15,
+      "exits": 0,
+      "clean": "5/5",
+      "dist": 54.3,
+      "laps": 16,
+      "pp_share": 0.0
+    },
+    "gate_per_track": {
+      "video": [
+        0,
+        58.8,
+        4
+      ],
+      "oval": [
+        0,
+        60.2,
+        4
+      ],
+      "s_bend": [
+        0,
+        50.2,
+        3
+      ],
+      "chicane": [
+        0,
+        50.1,
+        2
+      ],
+      "holdout": [
+        0,
+        52.3,
+        3
+      ]
+    }
+  },
+  "pd_s9b": {
+    "controller": "pd",
+    "config": "data/tune/s9b/C.yaml",
+    "holdout_bypass": {
+      "p10": 26.48,
+      "exits": 8,
+      "clean": "17/20",
+      "dist": 56.9,
+      "laps": 64,
+      "pp_share": 0.0
+    },
+    "holdout_full": {
+      "p10": 25.95,
+      "exits": 13,
+      "clean": "17/20",
+      "dist": 55.9,
+      "laps": 62,
+      "pp_share": 0.0
+    },
+    "gap": -0.0201,
+    "gate_full": {
+      "p10": 50.67,
+      "exits": 0,
+      "clean": "5/5",
+      "dist": 55.1,
+      "laps": 16,
+      "pp_share": 0.0
+    },
+    "gate_per_track": {
+      "video": [
+        0,
+        60.5,
+        4
+      ],
+      "oval": [
+        0,
+        60.6,
+        4
+      ],
+      "s_bend": [
+        0,
+        51.6,
+        3
+      ],
+      "chicane": [
+        0,
+        50.1,
+        2
+      ],
+      "holdout": [
+        0,
+        52.9,
+        3
+      ]
+    }
+  }
+}
