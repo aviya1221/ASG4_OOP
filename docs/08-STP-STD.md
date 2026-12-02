@@ -282,3 +282,201 @@ Each test case lists the automated tests (`file::test`, all in `app/tests/`) or 
 - **Input data:** `wheel` 0 / 50 / 100 %, `speed` steps.
 - **Expected result:** `wheel` 100 % turns right (clockwise) with radius = wheelbase / tan(max steer); the car does not move within the configured latency, then reaches the speed curve value; deadzone and coast-down follow `car.yaml`; nominal and randomisation ranges come from `car.yaml`.
 - **Result:** Pass (sim). Replacing the guessed values with measured micro-car values is S14.
+
+### TC-023: Tracks generated from a seed, with obstacles
+
+- **Verifies:** REQ-43, REQ-44, UC-05, UC-06
+- **Preconditions:** none.
+- **Steps:** run `test_sim.py::test_track_from_seed_is_reproducible`, `::test_tracks_close_and_do_not_overlap`, `::test_catalogue_has_both_obstacle_kinds`, `::test_occluder_hides_centre_and_decoy_pulls`.
+- **Input data:** `rand7` twice, `rand8`; all catalogue tracks.
+- **Expected result:** the same seed gives an identical track and another seed a different one; every track is closed, does not overlap itself and has drivable bends; the catalogue places both obstacle kinds (occluder, decoy), which hide the centre line or pull the detection as configured.
+- **Result:** Pass.
+
+### TC-024: Lane exit detection in the simulation
+
+- **Verifies:** REQ-45, UC-05
+- **Preconditions:** none.
+- **Steps:** run `test_sim_full.py::test_simcar_exit_is_counted_and_flagged` and `test_sim.py::test_benchmark_counts_exits_with_wrong_sign_steering`.
+- **Input data:** full right lock at 60 % speed on `oval`; a PD controller with inverted steering gain.
+- **Expected result:** at least one exit is counted with its time, the car is put back on the centre line and the reset is flagged to the pipeline; distance to first exit < total distance.
+- **Result:** Pass.
+
+### TC-025: Simulated camera latency
+
+- **Verifies:** REQ-46, UC-05
+- **Preconditions:** `car.yaml` latency 100 ms.
+- **Steps:** run `test_sim.py::test_latency_and_speed_curve`.
+- **Input data:** a 50 % speed command at t = 0, steps of 10 ms.
+- **Expected result:** the car has not moved after 90 ms (inside the latency) and reaches the speed-curve value afterwards.
+- **Result:** Pass.
+
+### TC-026: Loop counting with loop times
+
+- **Verifies:** REQ-47, UC-05
+- **Preconditions:** none.
+- **Steps:** run `test_sim.py::test_benchmark_nominal_clean_run`.
+- **Input data:** `oval`, seed 0, 20 s, nominal car, no noise.
+- **Expected result:** `laps` ≥ 1 and `lap_times` is in the result JSON.
+- **Result:** Pass.
+
+### TC-027: Benchmark run, metrics and JSON result with configuration hash
+
+- **Verifies:** REQ-50, REQ-51, REQ-55, UC-06
+- **Preconditions:** none.
+- **Steps:** run `test_sim.py::test_benchmark_nominal_clean_run`, `test_sim_full.py::test_full_benchmark_drives_the_real_pipeline`, `::test_full_benchmark_is_reproducible`.
+- **Input data:** `oval` in bypass and full-render modes, fixed seeds.
+- **Expected result:** one call runs the controller with no operator input; each run's JSON has `config_hash`, `mean_abs_cte`, `fps`, `exits`, `laps`, `distance_to_first_exit_m`; `aggregate.json` is written; the same seed gives the same result.
+- **Result:** Pass.
+
+### TC-028: Automatic tuning of at most 8 parameters, scored on hold-out
+
+- **Verifies:** REQ-53, REQ-54, UC-06
+- **Preconditions:** none for the unit part; the S9 study for the system part.
+- **Steps:** (1) run `test_sim.py::test_tuner_searches_at_most_8_parameters`, `::test_aggregate_p10_split_by_holdout`, `test_pure_pursuit.py::test_real_guard_replay_and_limits`; (2) system: `python -m app.training.tune` then `app/training/holdout_report.py` on hold-out cars.
+- **Input data:** `PD_SPACE`, `PP_SPACE`; `oval` + `holdout` tracks; hold-out cars 100–119.
+- **Expected result:** each search space has ≤ 8 parameters (PD 8, PP 7); the aggregate reports the hold-out p10 separately from the training tracks; the selected parameters are reported on hold-out cars not used for tuning.
+- **Result:** Pass (S9: full-render hold-out p10 PD 20.5 → 29.4 m, PP 4.7 → 30.1 m).
+
+### TC-029: Hand-marking lane points on video frames
+
+- **Verifies:** REQ-56, UC-06
+- **Preconditions:** extracted frames in `data/frames/` or `data/frames_paper/`.
+- **Steps:** (1) run `python -m app.tools.label_frames` (dark mat) or `python -m app.tools.label_paper` (paper mat); (2) click lane points on a frame and save; (3) run the scoring tool.
+- **Input data:** extracted PNG frames.
+- **Expected result:** the clicked points are saved in `labels.json` and the scoring tool reads them.
+- **Result:** Pass (manual, S4 and S9c: `data/frames/labels.json`, `data/frames_paper/labels.json` with 30 frames).
+
+### TC-030: Generalisation to hold-out tracks in the simulation
+
+- **Verifies:** NFR-07, UC-06
+- **Preconditions:** `tuned.yaml`; 20 or more hold-out tracks not used for tuning.
+- **Steps:** (1) run `python -m app.tools.eval_sim --config app/control/config/tuned.yaml` on 20+ hold-out tracks (e.g. `rand<seed>` seeds outside the training set) for 60 s each; (2) count runs with ≥ 1 loop and 0 exits.
+- **Input data:** ≥ 20 hold-out tracks, randomised hold-out cars.
+- **Expected result:** ≥ 90 % of the runs complete 1 loop with 0 lane exits.
+- **Result:** Not run as specified. Evidence so far: S9b hold-out cars 120–139 on the `holdout` track, PP p10 40.5 m; `eval_sim` 0/50 exits on the 5 gate tracks. The 20-track run is planned with the paper-mat renderer (S14).
+
+### TC-031: Closed-loop autonomous driving in the FPV simulation (Gate 2b)
+
+- **Verifies:** REQ-02, REQ-45, REQ-47, UC-05
+- **Preconditions:** `tuned.yaml` (S9b).
+- **Steps:** run `python -m app.tools.eval_sim --config app/control/config/tuned.yaml --controller both` on the 5 gate tracks (`video`, `oval`, `s_bend`, `chicane`, `holdout`), 60 s each.
+- **Input data:** nominal and randomised cars, render noise on.
+- **Expected result:** 0 lane exits on every run; laps counted; the real `Pipeline` drives through the rendered FPV frames.
+- **Result:** Pass (Gate 2b, S8; S9 gate sweep 0 exits, PP 79.1 m / 24 laps; S9b `races/eval_sim/s9b_ramp2`: 0/50 exits).
+
+### TC-032: Web app served to a phone browser, one screen with KILL and Start race
+
+- **Verifies:** REQ-60, REQ-64, NFR-08, UC-01, UC-02
+- **Preconditions:** `python -m app.web.server --source sim`; phone on USB tethering (or `localhost`).
+- **Steps:** (1) run `test_web.py::test_http_and_websocket` (`GET /` returns the page); (2) manual: open `http://<laptop-ip>:8000` in the phone browser with no app installed, at 360 px width; (3) count the taps from the home screen to a running race.
+- **Input data:** phone browser.
+- **Expected result:** the page loads; the KILL button is visible on the page's only screen; Start race is one tap from the home screen (≤ 2 taps).
+- **Result:** Pass (automated part; S11 live check on the laptop browser). The phone check over USB tethering is open (S13 rehearsal).
+
+### TC-033: Manual driving with on-screen controls and a dead man
+
+- **Verifies:** REQ-61, UC-02
+- **Preconditions:** web session with a fake car (logs every command).
+- **Steps:** run `test_web.py::test_manual_joystick_drives_and_dead_man` and `::test_http_and_websocket` (joystick over WebSocket).
+- **Input data:** joystick `wheel` 70 / `speed` 40; `wheel` 30 / `speed` 20 over `/ws`; then no message.
+- **Expected result:** the car receives the joystick values; with no joystick message for 0.5 s `speed` drops to 0 % and `wheel` is kept.
+- **Result:** Pass.
+
+### TC-034: Start race, race timer and Stop from the web app
+
+- **Verifies:** REQ-62, REQ-63, REQ-68, UC-01
+- **Preconditions:** web session (fake car or sim).
+- **Steps:** run `test_web.py::test_sim_race_writes_bundle` and `::test_race_timer_counts_down_and_stop_ends_the_race`.
+- **Input data:** Start race, then Stop after ~0.3 s.
+- **Expected result:** Start race starts the autonomous race and a bundle; `race_left_s` starts at ≤ 60 s and counts down; Stop sets `speed` 0 %, mode `idle`, clears the timer and closes the bundle.
+- **Result:** Pass.
+
+### TC-035: Emergency stop within 200 ms, latched
+
+- **Verifies:** REQ-04, NFR-05, UC-01, UC-02
+- **Preconditions:** web session with a fake car driving at 80 %.
+- **Steps:** (1) run `test_web.py::test_kill_sends_zero_speed_within_200ms_and_latches` and `::test_http_and_websocket` (`POST /api/kill`); (2) on the real car, wheels off the ground: press KILL on the phone and measure the time to wheel stop on video.
+- **Input data:** `kill()` while `speed` 80 %; joystick messages after the kill.
+- **Expected result:** `speed` 0 % reaches the car < 200 ms after the request; joystick, Manual and Start race are ignored until Arm.
+- **Result:** Pass (session: 0.01–0.03 ms server side, ~1 ms WebSocket round trip). Real-car measurement not run (S13).
+
+### TC-036: Frame watchdog and client watchdog
+
+- **Verifies:** REQ-05, UC-01
+- **Preconditions:** web session driving at 60 %.
+- **Steps:** run `test_web.py::test_frame_watchdog_zero_speed_after_500ms` and `::test_client_watchdog_kills_when_phone_goes_silent`.
+- **Input data:** the fake camera freezes; the phone goes silent for 0.3 s (client timeout).
+- **Expected result:** `speed` 0 % is sent 450–650 ms after the last frame and `watchdog` is set in the status; a silent phone kills the session with reason `client lost`.
+- **Result:** Pass.
+
+### TC-037: Live overlay video stream
+
+- **Verifies:** REQ-65, UC-01, UC-02
+- **Preconditions:** web session running.
+- **Steps:** run `test_web.py::test_mjpeg_stream_gets_overlay_jpegs`; manual: watch `/video.mjpg` on the page.
+- **Input data:** fake car frames at 25 fps.
+- **Expected result:** the output thread publishes new JPEG overlay frames (sequence number grows, JPEG header `FF D8`); the page shows the live overlay.
+- **Result:** Pass.
+
+### TC-038: Record and close a race bundle from the web app
+
+- **Verifies:** REQ-66, REQ-67, UC-03
+- **Preconditions:** web session; `races_dir` set to a temporary folder.
+- **Steps:** run `test_web.py::test_http_and_websocket` (`record`, joystick, `stop_record`, bundle zip download).
+- **Input data:** WebSocket commands `record` / `stop_record`.
+- **Expected result:** Record starts a `web_*` bundle; stop closes it (`summary.json` written); `GET /api/bundle/<id>` returns a zip with `telemetry.csv`; a path outside `races/` returns 404.
+- **Result:** Pass.
+
+### TC-039: Lap count on the web app
+
+- **Verifies:** REQ-69, UC-01
+- **Preconditions:** web session with and without a lap counter.
+- **Steps:** run `test_web.py::test_race_lap_count_in_status`, `::test_no_lap_counting_reports_na`, `::test_sim_session_counts_laps`.
+- **Input data:** a lap counter at 3 before the race, then 5, then 0 (source restarted); a source with no lap counter.
+- **Expected result:** `laps` = loops since the race started (0, then 2), never negative after a restart; without lap counting `lap_counting` is false, `laps` is empty and the page shows `N/A`; the sim session counts laps from the referee.
+- **Result:** Pass.
+
+### TC-040: Drive session state machine (Idle / Manual / Race / Killed)
+
+- **Verifies:** REQ-03, REQ-04, REQ-05, REQ-63, UC-01, UC-02
+- **Preconditions:** web session with a fake car (`EDD-WebApp` state machine).
+- **Steps:** run `test_web.py::test_manual_joystick_drives_and_dead_man` (Idle → Manual), `::test_race_timer_counts_down_and_stop_ends_the_race` (Idle → Race, Race → Idle on Stop), `::test_sim_race_writes_bundle` (Race → Idle after the race time), `::test_kill_sends_zero_speed_within_200ms_and_latches` (Manual → Killed, Killed → Idle on Arm), `::test_kill_during_race_stops_race_and_bundle` (Race → Killed), `::test_client_watchdog_kills_when_phone_goes_silent` (Manual → Killed on a silent phone), `::test_frame_watchdog_zero_speed_after_500ms` (FrameStall), `test_pd_image.py::test_no_state_stops_straight` (LaneLost: `speed` 0 %).
+- **Input data:** command sequences on the session.
+- **Expected result:** every transition of the state machine in `EDD-WebApp` happens on its trigger; `Killed` is left only by Arm; every transition into `Idle` or `Killed` sends `speed` 0 %.
+- **Result:** Pass.
+
+### TC-041: Operating mode selected at start
+
+- **Verifies:** REQ-01, UC-01, UC-04, UC-05
+- **Preconditions:** none.
+- **Steps:** run `test_web.py::test_video_source_session`, `::test_sim_session_counts_laps`; later: `python -m app.web.server --source car` (S13).
+- **Input data:** `--source video`, `--source sim`; an unknown source.
+- **Expected result:** the session uses `VideoFileCar` or `SimCar`; an unknown source is rejected.
+- **Result:** Pass (video and sim). Live RC car mode not run (`RealCar`, S13).
+
+### TC-042: One-minute autonomous race on the physical track
+
+- **Verifies:** NFR-04, REQ-07, UC-01
+- **Preconditions:** `RealCar` (S13); car calibrated (S14); race mat; web app on the phone.
+- **Steps:** (1) place the car on the start line; (2) press Start race; (3) do not touch the phone until the race ends; (4) count loops and lane exits from `overlay.mp4`.
+- **Input data:** the classroom race track (hand-drawn white mat, black lines).
+- **Expected result:** at least 1 full loop in 60 s with 0 lane exits; the car stops by itself at 60 s.
+- **Result:** Not run (needs the car, S15).
+
+### TC-043: Full race with no internet connection
+
+- **Verifies:** NFR-09, UC-01
+- **Preconditions:** Windows laptop with Python 3.12 and `.venv`; internet disconnected (WiFi only to the car, phone on USB tethering with mobile data off).
+- **Steps:** (1) start `python -m app.web.server`; (2) run a 60 s race from the phone; (3) download the bundle.
+- **Input data:** sim source now; the real car later.
+- **Expected result:** the page, the race and the bundle work with no internet access.
+- **Result:** Not run (planned for the S15 rehearsal).
+
+### TC-044: Real-car race recording (To Do #9)
+
+- **Verifies:** REQ-33, REQ-34, REQ-35, REQ-36, NFR-06, UC-03
+- **Preconditions:** TC-042 set-up.
+- **Steps:** (1) record a race from the web app; (2) open the bundle; (3) run `check_docs.py`; (4) compare the row count with the number of received camera frames.
+- **Input data:** a real race.
+- **Expected result:** `original.mp4`, `overlay.mp4`, `telemetry.csv` (`time,frame,wheel,speed`, one row per source frame at the original frame rate) in a new `races/real_*` folder.
+- **Result:** Not run (needs the car, S15).
