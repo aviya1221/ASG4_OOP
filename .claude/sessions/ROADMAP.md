@@ -218,6 +218,9 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 ### S12: STP/STD + tests ⬜ (after S10b)
 - **Goal:** `docs/08-STP-STD.md` (a TC-nnn for every REQ and NFR-01..09) + filling coverage gaps in `app/tests/` (including synthetic obstacle frames, if they are still missing); fill the Test column of the SRS traceability matrix.
 - **Read:** `docs/08`, `docs/03`, the test list, the Backlog "Doc 08" item.
+- **Follow-ups from S10b (must be closed or formally tracked here):**
+  - [ ] `docs/03-SRS.md` traceability matrix: refresh the outdated **Status** column (still Gate 2a era: S8–S11 work such as the sim, PP, paper mat and web app is not reflected) in the same pass as filling the **Test** column.
+  - [ ] **REQ-69 (lap count on the web app) is not built:** `Status` in `app/web/session.py` has no laps field and the page shows none. Either add it (laps from the sim `Referee` into the status snapshot + UI, shown as `N/A` when the source has no lap counting, e.g. the real car or recorded video) with a TC, or record it as a known gap (SRS Status + a TC marked not run, plus an R-n entry if it is not fixed before the race).
 - **Done:** every TC traces to a REQ/UC; `check_docs` WARN gone; pytest green; TODO Step 8 items ticked.
 - **Handoff:**
 
