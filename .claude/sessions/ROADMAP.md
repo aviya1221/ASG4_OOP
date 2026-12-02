@@ -17,7 +17,7 @@ The full plan is in [PLAN.md](PLAN.md). This file splits it into session cards. 
 - Hitting the card's timebox → stop, write a Handoff, and split the card.
 - Documentation sessions are lighter and can run on a cheaper model (`/model`). Code sessions with design work stay on the strong model.
 
-Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an answer from the lecturer
+Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an answer from the lecturer, or deferred until a decision (the card says which)
 
 ---
 
@@ -163,7 +163,8 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
   Finding: on the nominal car the bend fails carry no information (bad-perception rate 10.8 % failed vs 12.7 % passed), and gains 0.5/0.5 + trust 0.1/0.4 (`tuned_calibrated.yaml`) give 0 exits, bend fails 33 -> 14 %, switches 48 -> 1.2/min, distance +18 %. **But on randomised cars (wrong FOV / pitch) those fails are real**: fresh-car PP p10 41 -> 7 m (gains alone 13, trust alone 3). Not shipped. Hold-out cars 100-119 are selection-biased (S9 picked tuned.yaml on them): compare on 120-139.
   Open: card criterion "bend fails / switches down" is not met for the shipped config (only for the calibrated candidate) -> S14 tries `tuned_calibrated.yaml` once the camera is measured. PD ramp effect on the tail unresolved (p10 swings +-10 m between car sets). PP bypass fidelity / sanity proxy in the bypass not done.
 
-### S9c: Dark-on-light track (paper mat) ⬜ (needs S8d; can run now on `data/newData/`)
+### S9c: Dark-on-light track (paper mat) ⏸ (deferred: only once the race mat is known to be the white paper mat; needs S8d)
+- **Status (2026-12-02):** deferred, not in the immediate sequence. The race mat will be either dark or light; do not build both until the actual race mat is confirmed. Un-defer when it is the paper mat.
 - **Goal:** detector `polarity: light_on_dark | dark_on_light | auto` in `DetectorConfig` / `real.yaml` (default `light_on_dark`, so the dark-mat results and `test_detector_golden.py` stay bit-identical). Inversion alone is not enough: make the masks polarity-aware (line paint = dark + low saturation; road surface = bright + low saturation, instead of the hue-based `asphalt` range); `auto` decides once at start-up (and after a reset) from the median V of the scan bands, with hysteresis, never per frame (feet / off-mat frames would flip it); per-track geometry profile (`lane_width.k`), since the paper track measures k 1.5-1.9 vs 2.47.
 - **Finding (2026-12-02, scratch run, no `app/` change):** `data/newData/4-8.mp4` (5 clips, 3.4 min): **848x478** H.264, VFR (median 35 ms, p95 ~75 ms, max 233 ms), **2-21 % duplicate frames** (4.mp4 175/818); white paper mat, solid black edges, dashed black centre, wood / grey floor around it. Current detector on `255 - frame`: tier 0 64-80 %, held (tier 3) 16-26 %, conf median 0.85-0.94; VP row 177-179 px (real.yaml 179.3, matches); width slope k 1.5-1.9 (real.yaml 2.47). Without inversion it locks onto noise (k stuck at the 2.47 prior). Straights are right (L / C / R on edge / dashes / edge). Failure modes: dashes labelled as an edge on bends and when the car is turned; one-line frames at sharp turns; grey floor or another mat in view inverts to "white"; feet on the mat; **inverted brown wood falls inside the `asphalt` hue range** (the cue lands on the floor, not the track). No glare / shadow problem seen (matte paper; ceiling lights only above the horizon). ms_det 11 ms vs 5-7 (more runs).
 - **Read:** this card, the S8d Handoff, `lane_detector.py` (`DetectorConfig.from_yaml`, `_scan`, run typing), `app/vision/config/real.yaml`, `test_detector_golden.py`.
@@ -205,24 +206,35 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 
 ## Track B: after the car arrives
 
-### S13: System ID + `RealCar` + capture thread ⏸ (needs the car + lecturer answers L-1..L-3)
-- **Goal:** `real_car.py` (`RealCar(CarInterface)`, capture thread keeping the newest frame only, control channel), `app/training/sysid.py` (steer step → latency, deadzone, speed%→v, coast-down, real FPS/jitter), measured `car.yaml`; camera yaw, pitch and lens distortion for `CameraModel`; the real minimum turning radius (R_min from wheelbase and steering lock, both directions) against the tightest track bend, to know whether steering saturation is a risk on the real car (sim draws: 15% cannot follow R 0.8 m).
-- **Read:** PLAN "After the Gate" 6a/6b, R-2, R-5, the S1 Handoff (open items), `CarInterface`, `app/run_video.py` (Pipeline).
-- **Done:** `car.yaml` with uncertainty ranges; end-to-end latency measured and documented; `Pipeline.step` drives `RealCar` with a working kill switch. Timebox: 2.5 person-days; past it, split RealCar and sysid.
-- **Hardware findings (manual NO.6401/6405/6406, camera "FPV CAR HD720", 2026-12-02):** proportional throttle/steering with app rate settings 30–100% (likely max-limit dual rates; app-side or in-packet unknown); built-in **gyroscope** (may turn the steering command into a yaw-rate setpoint); 3.7 V 100 mAh, ~15 min runtime, < 30 min USB-C charge (likely a **micro car**: `car.yaml` wheelbase/cam_forward/speed ranges may not contain it); WiFi AP 802.11g 6 Mbps, **max 1 link**; live stream **1280×720 @ 20 FPS H.265**; app recording 1920×1080 @ 25 FPS H.264; lens "120°" (probably **diagonal** → ~113° HFOV for 16:9). Duplicate-frame check on `data/raw/*.mp4`: **no periodic 1-in-5 duplicates**; timestamps sit on a ~30 Hz grid (33 / 67 ms modes, ~25 unique fps), near-identical frames only in stationary runs. So the recordings are not an upsampled 20 FPS stream → measure the live FPS, not assume it.
-- **Day-1 checklist (car arrives, before writing `real_car.py`):**
+### S13a: Real-car investigation: protocol, gyro, end-to-end latency ⏸ (needs the car + lecturer answers L-1..L-3; after S11 and the other car-independent cards)
+- **Goal:** hands-on findings only, no integration code: how the laptop talks to the car (video + control protocol), how the car behaves (gyro, failsafe), and where the end-to-end latency goes (camera, network, decode, command). Output: a findings note (`docs/assets/real_car_findings.md` or a race-folder report) with numbers that S13 builds `RealCar` and `car.yaml` from.
+- **Read:** this card, PLAN "After the Gate" 6a/6b, R-2, R-5, the S1 Handoff (open items), S13's hardware findings.
+- **Done:** protocol documented (video URL / transport, control packet layout + send rate + keepalive); failsafe behaviour known; gyro mode known; latency split measured with p50 / p95 (camera, network + decode, command); decode path and WiFi settings chosen. Timebox: 1.5 person-days.
+- **Connection and protocol:**
   - [ ] Laptop on the car AP: gateway IP, `nmap -sT -sU` ports; try `ffplay rtsp://…` / HTTP; else assume proprietary UDP with a start/keepalive packet.
   - [ ] Capture the official app on the phone (PCAPdroid, no root): throttle only, steering only, trim, gyro toggle, 30/100% rate sliders → packet layout (bytes, centre, checksum, header/footer), send rate, whether rates/gyro are in the packet. Fallback: jadx on the APK.
   - [ ] **Failsafe test, wheels off the ground:** what the car does when commands stop (stop vs. hold last) — decides whether a lost link is a runaway.
-  - [ ] Ruler: wheelbase, track, camera height, pitch, camera ahead of rear axle.
-  - [ ] One live 720p frame resized to 640×360 vs. `real.yaml` (VP row 0.498, `k` 2.47 within ~2%; same crop as the recordings).
-  - [ ] Live stream FPS and gap jitter over 60 s.
-- **S13 verification checklist:**
+- **Car behaviour:**
   - [ ] Gyro: steady-state yaw rate vs. steer command at 2–3 speeds (∝ v → wheel angle, model OK; ~constant → yaw-rate mode, S14 adds `steer_mode`); can the gyro be turned off?
+- **End-to-end latency:**
   - [ ] Latency split: camera (LED in view → frame arrival) and command (steer step → visible motion); total glass-to-actuator expected ~150–300 ms.
+  - [ ] Live stream FPS and frame-gap jitter over 60 s; duplicate / smeared frames after packet loss.
+  - [ ] H.265 decode delay, **CPU vs. GPU** (FFmpeg/PyAV software vs. hardware decode, e.g. d3d11va / dxva2 / qsv / cuda on the laptop): per-frame decode ms, added pipeline delay, CPU load.
+  - [ ] Low-delay FFmpeg/PyAV options (`fflags=nobuffer`, `flags=low_delay`, small `probesize` / `analyzeduration`): latency with vs. without (feeds S13's capture thread).
+  - [ ] **WiFi jitter / power saving:** ping and frame-arrival jitter with the laptop adapter's power saving on vs. off (Windows power plan / adapter "maximum performance"), background scans; 2.4 GHz channel congestion in the race room.
+- **Handoff:**
+
+### S13: `RealCar` integration + System ID + capture thread ⏸ (needs S13a)
+- **Goal:** `real_car.py` (`RealCar(CarInterface)`, capture thread keeping the newest frame only, control channel) on top of the S13a findings, `app/training/sysid.py` (steer step → latency, deadzone, speed%→v, coast-down, real FPS/jitter), measured `car.yaml`; camera yaw, pitch and lens distortion for `CameraModel`; the real minimum turning radius (R_min from wheelbase and steering lock, both directions) against the tightest track bend, to know whether steering saturation is a risk on the real car (sim draws: 15% cannot follow R 0.8 m).
+- **Read:** the S13a Handoff + findings note, PLAN "After the Gate" 6a/6b, `CarInterface`, `app/run_video.py` (Pipeline).
+- **Done:** `car.yaml` with uncertainty ranges; end-to-end latency (from S13a) documented; `Pipeline.step` drives `RealCar` with a working kill switch. Timebox: 2 person-days; past it, split RealCar and sysid.
+- **Hardware findings (manual NO.6401/6405/6406, camera "FPV CAR HD720", 2026-12-02):** proportional throttle/steering with app rate settings 30–100% (likely max-limit dual rates; app-side or in-packet unknown); built-in **gyroscope** (may turn the steering command into a yaw-rate setpoint); 3.7 V 100 mAh, ~15 min runtime, < 30 min USB-C charge (likely a **micro car**: `car.yaml` wheelbase/cam_forward/speed ranges may not contain it); WiFi AP 802.11g 6 Mbps, **max 1 link**; live stream **1280×720 @ 20 FPS H.265**; app recording 1920×1080 @ 25 FPS H.264; lens "120°" (probably **diagonal** → ~113° HFOV for 16:9). Duplicate-frame check on `data/raw/*.mp4`: **no periodic 1-in-5 duplicates**; timestamps sit on a ~30 Hz grid (33 / 67 ms modes, ~25 unique fps), near-identical frames only in stationary runs. So the recordings are not an upsampled 20 FPS stream → measure the live FPS, not assume it.
+- **Integration checklist:**
   - [ ] **Latest-frame-only capture:** a background thread drains the stream continuously and overwrites one "latest frame" slot (lock or atomic swap: frame + capture timestamp + sequence number); `Pipeline.step()` always takes the newest and older frames are dropped, never queued. PyAV/FFmpeg low-delay options (`fflags=nobuffer`, `flags=low_delay`, small `probesize` / `analyzeduration`, no reorder delay); H.265 decode time; count smeared/corrupted frames after packet loss.
   - [ ] **Telemetry for it:** per step `cap_seq`, `dropped` (sequence gap since the last step), `frame_age_ms` (step start - capture time) and duplicate flag (S9c finding: the 848x478 recordings have 2-21 % duplicate frames, so skip or flag repeats before the filter counts them as new measurements); report p50/p95 age and drop rate in the latency write-up.
   - [ ] **Early ROI crop (decide here, once the live resolution is known):** today `LaneDetector.preprocess` resizes the whole frame to 640x360 and only proc rows >= 205 (scan bands) are read. Cropping before the resize, written into a zero-filled 640x360 proc frame so all coordinates (VP, `camera_model.py`, BEV, golden test) stay the same, is **bit-exact** when the crop starts on a resize block boundary (1080p: src row 615; 720p: 410; 848x478: 239 -> proc 180). Measured (1 thread): saves **2.1 ms** of 4.1 ms at 1080p, **2.0 ms** of 3.9 at 848x478, but only **0.23 ms** of 0.5 at 720p (OpenCV's 2x fast path). Detect is ~7-8 ms and decode 3.4 ms (1080p) / 0.8 ms (848x478). So it is worth it only if the live stream is not 720p; asking the camera for a lower stream resolution saves more (decode).
+  - [ ] Ruler: wheelbase, track, camera height, pitch, camera ahead of rear axle.
+  - [ ] One live 720p frame resized to 640×360 vs. `real.yaml` (VP row 0.498, `k` 2.47 within ~2%; same crop as the recordings).
   - [ ] Checkerboard lens calibration at 720p (pinhole vs. fisheye) before any FOV tuning; `hfov_deg` from it.
   - [ ] Real deadzone, stiction speed, speed%→v at full and half battery (voltage sag over ~15 min).
   - [ ] Plan sysid in ~10-minute battery blocks; spare battery if allowed.
@@ -230,7 +242,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 
 ### S14: Sim calibration + retuning + latency compensation ⬜ (needs S13)
 - **Goal:** narrow randomization around the measured `car.yaml`, overnight retuning, latency compensation (predict the pose from the commands sent during the last `latency_s`); the measured latency and steering deadzone go into PP's `latency_s` and deadzone compensation.
-- **Read:** PLAN 6c/6d, `car.yaml`, `tune.py`, the S9 and S13 Handoffs.
+- **Read:** PLAN 6c/6d, `car.yaml`, `tune.py`, the S9, S9b, S13a and S13 Handoffs.
 - **Done:** a new `tuned.yaml` that passes hold-out; compensation gives a measurable benchmark gain (otherwise it stays at `latency_s` = 0 with the reason recorded).
 - **Hardware-driven checklist (from the S13 findings):**
   - [ ] `latency_s` must cover capture → laptop too (the sim shows the frame at capture time): re-centre on the measured total (guess ~0.18, range [0.10, 0.35]) or split into `cam_latency_s` + `cmd_latency_s`.
@@ -261,7 +273,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 - **Handoff:**
 
 ## Recommended order
-S0 → S1 → S4 → S5 (Gate 2a) → S4b → S6 → S7 → S8 (Gate 2b) → S9 → S9b → S9c (paper track, before the car if the race mat may be white) → *car arrives* → S13 → S14 → S15 → (S16). Documentation sessions (S2, S3, S10a–c, S12, S17) and S11 go in between, whenever you want a lighter session.
+S0 → S1 → S4 → S5 (Gate 2a) → S4b → S6 → S7 → S8 (Gate 2b) → S9 → S9b → **S11** → remaining car-independent cards (S10a–c, S12) → *car arrives* → S13a (investigation) → S13 (RealCar) → S14 → S15 → (S16). S9c is deferred until the race mat is known (un-defer only for the white paper mat). Documentation sessions (S2, S3, S10a–c, S12, S17) and S11 go in between, whenever you want a lighter session.
 
 ---
 
