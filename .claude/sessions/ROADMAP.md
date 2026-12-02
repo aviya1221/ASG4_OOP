@@ -138,7 +138,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
   **calibrate_bypass is stale:** it now measures kappa_gain 0.914 (S8: 0.666; S8b/S8d detector follows bends better), but 0.914 gives gap +10.1 % vs -0.7 % with 0.666 -> kept 0.666; the gain estimator no longer predicts the gap-minimising value (S9 input). ADR-1 written in `docs/05` (own two-mode sim; DonkeyCar rejected on a desk review, spike never ran; residual risks -> R-1/2/4/5/10).
   Demo: `run_sim --show` (live, real-time paced, q quits) + demo overlay (edge points, PD/PP + trust bar, sanity, true CTE/speed/exits/laps; `--plain-overlay` = old). Recordings 60 s, 0 exits: `races/sim_chicane_s2` PD 43 m / `_pp` 77 m, `sim_oval_pp` 89 m, `sim_video_pp` 88 m (mp4s local, to Drive).
 
-### S9: Optuna ⬜ (needs S8b, S8d, S8c)
+### S9: Optuna ✅ (needs S8b, S8d, S8c)
 - **Goal:** `tune.py` on bypass (≤8 parameters each for PD and for PP, since the S5 PD gains are untuned), `tuned.yaml`, top-k checked in full render, a hold-out report. Objective stays p10 distance (on the centre line, more distance = more laps).
 - **PP fixes before tuning** (lateral-offset review, 2026-12-01: in `s8b_after`, PP drifts ~0.1 W outward mid-bend, oval +3.6 cm mean / +10 cm p90):
   1. PP `latency_s` = the sim latency (0.1 s), not 0.
@@ -147,6 +147,16 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
   4. `k_err` slow-down measures the error from the target line, not the road centre.
 - **Read:** PLAN §1 rows 4 and 9, §4 ControllerConfig, `benchmark.py`, `pd_image.py`, `pure_pursuit.py`.
 - **Done:** p10 distance-to-first-exit on hold-out improves measurably over the default config, for full render as well; the report is in `races/sim_*`.
+- **Handoff:** `app/control/config/tuned.yaml` (pd + pp sections; every runner takes it via `--pd-config/--pp-config`, `eval_sim --config`). **Full-render hold-out p10 (cars 100-119): PD 20.5 -> 29.4 m, PP 4.7 -> 30.1 m**; gate sweep (nominal car, 5 tracks) 0 exits, PD 46.9 -> 54.3 m / 12 -> 16 laps, PP 82.3 -> 79.1 m / 25 -> 24 laps; eval_sim 50/50 clean, PP switch jump max 100 -> 67.5 %. Report `races/sim_s9_tuning/report.md`. pytest 173.
+  Built: BEV bypass for PP (`benchmark --controller pp`), `tune.py` (Optuna TPE, PD 8 / PP 7 params, p10 over 8 tracks x 6 runs, **a different car per run**: one car per seed made p10 = the seed-0 car), `real_guard.py` (replays configs on cached Gate 2a states; constraint: no more wheel saturation / >= 50 % steps than default), `holdout_report.py`. PP fixes: latency_s 0.1, `compensate_deadzone` (both controllers, 3 %), k_err on `track_err` = near offset - kappa D^2/2 (axle extrapolation was worse); k_i integral kept off (hurt p10).
+  Lessons: the unguarded PD study pinned the real-video wheel on 290/712 frames and collapsed in full render (p10 40 bypass -> 6.5 full); top-1 by bypass p10 overfits (PD t1/t2, PP t1 lose in full) -> always pick from top-k on the full-render hold-out. PP bypass gap -47 %..+25 % (no sanity / PD fallback in the bypass); PD gap ~0.
+  Real video (`run_video`): held 112 unchanged; PD sat 34 -> 23, >= 50 % steps 12 -> 12; PP sat 27 -> 26 but steps 10 -> 11 and step p90 11 -> 15 vs pre-S9 (deadzone/latency compensation). All >= 50 % steps are the first frame after a held run (perception re-lock), not the controller.
+  Open -> S9b: selector trust / BEV sanity thresholds (mid-bend fails ~31 %, ~48 switches/min) are full-render-only; PP bypass fidelity; `calibrate_bypass` kappa_gain still 0.666. TODO Step 7 "training + benchmark runner" left unticked (real-video recalibration not built).
+
+### S9b: Selector + sanity thresholds in full render ⬜ (needs S9)
+- **Goal:** wire `SelectorConfig` (trust_off/on, alpha, blend_s, min_pd_s) and BEV `SanityConfig` (max_angle, width_change) through `Pipeline`/benchmark/eval_sim; small full-render grid or Optuna on top of `tuned.yaml` with the real-video guard; optionally a sanity proxy in the bypass so PP's bypass gap shrinks; wheel slew limit on re-lock after held runs (real-video 100 % steps).
+- **Read:** S8d + S9 Handoffs, `selector.py`, `bev.py` (sanity), `pipeline.py`, `tune.py`, `real_guard.py`, `eval_sim.py`.
+- **Done:** mid-bend sanity fails and switches/min down vs `races/eval_sim/s9_tuned` with 0 exits; full-render hold-out p10 for PP not worse than S9; real-video guard passes.
 - **Handoff:**
 
 ### S10a: Docs: 05 simulation review ⬜ (after S8; documentation session)
