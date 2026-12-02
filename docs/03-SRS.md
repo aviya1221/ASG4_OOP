@@ -91,7 +91,7 @@ Each requirement row cites the SoW deliverable it comes from (D-n) and its MoSCo
 **Assumptions.**
 
 - The car and camera stay fixed, so their geometry is measured once (camera height, pitch, field of view).
-- The track has light lane lines on a darker floor, like the sample videos; a different track or small obstacles are possible (`R-3`, `R-10`).
+- The race track is a hand-drawn white mat with black lane lines (confirmed by the lecturer); line thickness, dash length and lane width vary a little, and the race-day layout can differ from the practice mat (`R-14`, `R-15`). The sample videos show light lines on a darker floor, so the system detects either polarity. Small obstacles are possible (`R-3`, `R-10`).
 - The source video can have a variable frame rate; each frame carries its own timestamp (`R-13`).
 
 ## Specific Requirements
