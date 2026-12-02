@@ -22,3 +22,10 @@ pp:
   k_v: 0.1656
   steer_gain: 1.2658
   v_max: 59.8977
+# S9b: selector re-lock ramp. Real video: every >= 50 % wheel step was the first frame after a
+# held run; a 2-frame ramp caps them at 50 % (PD 12 -> 1, PP 11 -> 1 at exactly 50 %). 3 frames
+# removed them all but cost a Gate 2b exit (chicane s2 PP), so 2. Trust and BEV sanity stay at
+# their defaults: looser bend limits / slower trust lost the hold-out tail (fresh cars p10
+# 41 -> 3-13 m). See races/sim_s9b_selector/report.md and tuned_calibrated.yaml.
+selector:
+  relock_frames: 2
