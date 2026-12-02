@@ -1,0 +1,17 @@
+{
+  "frames": 1501,
+  "duration_s": 60.0,
+  "fps": 25.017,
+  "proc_ms_p50": 9.23,
+  "proc_ms_p95": 14.66,
+  "tier_counts": {
+    "centre": 1241,
+    "edges": 87,
+    "one_row": 0,
+    "held": 173,
+    "none": 0
+  },
+  "mode": "web_race",
+  "source": "SimCar",
+  "controller": "pipeline"
+}
