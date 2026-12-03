@@ -71,6 +71,19 @@ class RealCar:
             self._deadman_on = False
             self._send(pkt)
 
+    def set_raw(self, steer_off: int, throttle_off: int) -> None:
+        """System ID only: CH1 = 0x80 + steer_trim + steer_off, CH2 = 0x80 + throttle_off, bypassing the
+        percentage mapping. The no-reverse clamp still holds (throttle_off < 0 -> neutral)."""
+        if self._closed.is_set():
+            return
+        ch1 = max(0, min(255, NEUTRAL + self.map.steer_trim + int(steer_off)))
+        ch2 = max(NEUTRAL, min(255, NEUTRAL + int(throttle_off)))
+        with self._lock:
+            self._pkt, self._ch = control_packet(ch1, ch2), (ch1, ch2)
+            self._last_set = time.perf_counter()
+            self._deadman_on = False
+            self._send(self._pkt)
+
     def _send(self, pkt: bytes) -> None:
         try:
             self._sock.sendto(pkt, self._dst)

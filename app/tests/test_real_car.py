@@ -198,3 +198,22 @@ def test_session_kill_reaches_the_car_fast(rig):
     finally:
         s.close()
     assert np.isfinite(s.status.proc_ms)
+
+
+# ---------------- sysid helpers ----------------
+def test_set_raw_never_reverses(rig):
+    fake, car = rig
+    car.set_raw(40, -60)
+    time.sleep(0.05)
+    assert fake.controls[-1][1:] == (NEUTRAL + 40, NEUTRAL)
+
+
+def test_sysid_steering_suggestion_equalises_sides():
+    from app.training.sysid import suggest_steering
+    yaw_r = {32: 50.0, 64: 120.0, 96: 128.0, 127: 130.0}            # saturates at 64
+    yaw_l = {32: -70.0, 64: -150.0, 96: -160.0, 127: -160.0}        # left stronger
+    s = suggest_steering(yaw_r, yaw_l)
+    assert s["sat_right"] == 64 and s["sat_left"] == 64
+    assert s["steer_right_max"] == 64
+    assert 32 < s["steer_left_max"] < 64                             # left needs less command for 120 deg/s
+    assert s["asymmetry_left_over_right"] == 1.4
