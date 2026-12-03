@@ -1,8 +1,10 @@
 # S13a: connect to the car AP, run one probe script (-Probe, next to this file), ALWAYS return to the home WiFi.
 # Run from the repo root: .\app\tools\car_probe\car_hop.ps1 -Probe car_latency.py -Out car_latency5.json [-ProbeArgs '--jitter-only']
 #   or a repo module: .\app\tools\car_probe\car_hop.ps1 -Module app.training.sysid -Out sysid_mat1.json
+#   or the web app on the car for a fixed time, then home again (S13b; drive from http://localhost:8000):
+#   .\app\tools\car_probe\car_hop.ps1 -Module app.web.server -ServeS 240 -ProbeArgs '--source real'
 # Outputs (log, JSON, captures) go to data\raw\s13a (gitignored).
-param([string]$Car = 'WL_FPV_CAR_64933830', [string]$HomeNet = '', [string]$Probe = 'car_failsafe.py', [string]$Out = 'car_probe_out.json', [string]$OutDir = 'data\raw\s13a', [string]$ProbeArgs = '', [string]$Module = '')
+param([string]$Car = 'WL_FPV_CAR_64933830', [string]$HomeNet = '', [string]$Probe = 'car_failsafe.py', [string]$Out = 'car_probe_out.json', [string]$OutDir = 'data\raw\s13a', [string]$ProbeArgs = '', [string]$Module = '', [int]$ServeS = 0)
 $dir = Split-Path -Parent $MyInvocation.MyCommand.Path
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 $log = Join-Path $OutDir 'car_hop.log'
@@ -33,7 +35,23 @@ try {
         $ping = Test-Connection $gw -Count 5 -TimeoutSeconds 1 -ErrorAction SilentlyContinue
         Log ("ping ok {0}/20, ms: {1}" -f @($ping | Where-Object Status -eq 'Success').Count, (($ping | ForEach-Object Latency) -join ','))
         $target = if ($Module) { @('-m', $Module) } else { @('-I', (Join-Path $dir $Probe)) }   # -Module: repo package (cwd = repo root)
+        if ($ServeS -gt 0) {   # a server: no gw / out args; stop it after ServeS (the car's dead man stops the wheels)
+            $pargs = @('-X', 'faulthandler') + $target + @($ProbeArgs -split ' ' | Where-Object { $_ })
+            $so = Join-Path $OutDir 'serve_out.txt'; $se = Join-Path $OutDir 'serve_err.txt'
+            $pr = Start-Process "$PWD\.venv\Scripts\python.exe" -ArgumentList $pargs -PassThru -NoNewWindow -RedirectStandardOutput $so -RedirectStandardError $se
+            Log "serving pid $($pr.Id) for $ServeS s"
+            if (-not $pr.WaitForExit($ServeS * 1000)) {
+                # close the recording first: a force-stopped recorder leaves mp4s without their moov index (S13b clip 1)
+                foreach ($c in 'stop_record', 'kill') {
+                    try { Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8000/api/$c" -TimeoutSec 3 | Out-Null; Log "sent $c" } catch { Log "api $c failed: $_" }
+                }
+                Start-Sleep -Seconds 8   # the recorder drains its queue and writes the index
+                Stop-Process -Id $pr.Id -Force; Log "server stopped after $ServeS s"
+            }
+            Get-Content $so, $se -ErrorAction SilentlyContinue | Select-Object -Last 40 | ForEach-Object { Log $_ }
+        } else {
         & "$PWD\.venv\Scripts\python.exe" -X faulthandler @target $gw (Join-Path (Resolve-Path $OutDir) $Out) @($ProbeArgs -split ' ' | Where-Object { $_ }) 2>&1 | ForEach-Object { Log $_ }; Log "python exit=$LASTEXITCODE"
+        }
         arp -a | Out-File (Join-Path $OutDir 'car_arp.txt')
     }
 } catch { Log "ERROR $_" }
