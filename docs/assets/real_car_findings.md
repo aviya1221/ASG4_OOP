@@ -267,3 +267,52 @@ Conclusions:
 - The stalled steps are flagged by the analysis and get no radius.
 
 **Ruler (2026-12-03, verified by the operator):** wheelbase **0.044 m**, track **0.026 m front / 0.028 m rear**, camera height **0.032 m**, camera ahead of the rear axle **0.036 m**. For S14's `car.yaml`. Camera pitch not measured yet (S13b, from a live frame of the mat).
+
+## 9. S13c-a: stream instrumentation and latest-frame audit (2026-12-03, laptop only)
+
+**Per-frame stage timing.** Every published frame now carries the car timestamp, arrival `t_rx`, decode done, published, read start / end, the IDR flag (NAL 5) and the encoded size. `RealCar.stage_row` turns it into debug.csv columns (`cap_seq`, `cap_fidx`, `cap_idr`, `cap_bytes`, `cap_skipped`, `cap_dropped`, `rx_cts_ms`, `ms_decode`, `ms_publish`, `ms_wait`, `ms_copy`, `ms_step`, `ms_send`, `ms_rx_to_send`); the web session writes them for `--source real`, and `real_check latency` prints the table and checks per flip that flip -> arrival + laptop stages = flip -> in loop. `rx_cts_ms` minus its minimum is the WiFi / queueing jitter per frame.
+
+Stage table, offline soak (`real_soak`, fake car replaying `car_floor1_aus.bin`, Pipeline.step on every frame, 4 busy processes, 300 s, 7488 frames), ms p50 / p95:
+
+| Stage | All | IDR (300) | P (7188) |
+|---|---|---|---|
+| decode (arrival -> decoded) | 3.0 / 5.3 | 7.3 / 10.3 | 3.0 / 4.9 |
+| publish (BGR + shared memory) | 2.3 / 3.5 | 2.6 / 4.0 | 2.3 / 3.5 |
+| wait (published -> read) | 0.8 / 1.6 | 0.8 / 1.7 | 0.8 / 1.6 |
+| copy (shared memory -> loop) | 0.35 / 1.0 | 0.35 / 1.2 | 0.35 / 1.0 |
+| step (pipeline) | 5.5 / 13.2 | 4.9 / 11.9 | 5.6 / 13.3 |
+| send | 0.13 / 0.2 | 0.12 / 0.15 | 0.13 / 0.2 |
+| arrival -> command sent | 12.8 / 21.2 | 16.9 / 23.4 | 12.7 / 21.1 |
+
+Arrival -> in the loop is ~6.5 ms p50 on this load (S13 estimate 8.2 / 21.2). The IDR costs ~4 ms more decode. The live split against the 168 / 196 ms (flip -> in loop) is measured in S13b with `real_check latency`.
+
+**Latest-frame audit.**
+
+| Buffer | Before | Now |
+|---|---|---|
+| OS socket `SO_RCVBUF` | 8 MB (~30 s of stream) | **512 kB** (`link.rcvbuf_kb`, ~2 s, > 7 IDRs); 300 s soak: 0 incomplete frames |
+| Worker | BGR + publish for every decoded frame | decodes everything the socket holds, converts + publishes only the newest of the burst |
+| Stale frames | arrival time only (a kernel backlog looks fresh) | `StaleGate`: a frame > 150 ms late by its car timestamp (`t_rx - cts` vs. its 10 s minimum) is decoded but not shown; a stale run > 0.5 s re-anchors (car clock jump) |
+| `Reassembler`, 2-slot seqlock, control loop | not FIFOs | unchanged (OK) |
+| Output queue (overlay / recorder / MJPEG) | up to 512 items for stream frames too | stream-only frames dropped once 4 wait (`stream_drops`); bundle frames still queue; `out_q` = deepest queue per second |
+
+Injected-stall soaks (worker frozen, the socket keeps filling, 6 busy processes):
+
+| Stall | Recovery to age <= 2 frames | Max frame age (car timestamp) | Not shown (stale / skipped) |
+|---|---|---|---|
+| 1.0 s every 5 s, first version (no gate, publish every 50 ms while draining) | <= 62 ms | **534 ms** (a mid-backlog frame was published) | 0 / 243 |
+| 1.0 s every 5 s | 0 s (first frame after the stall is fresh) | 42.5 ms | 138 / 21 |
+| 3.0 s every 8 s (longer than the buffer) | 0 s | 21.9 ms (gate off: 1.1 s) | 156 / 0 |
+
+Pass: after every stall the age is back to <= 2 frames within 0.5 s (in fact at once), never a frame older than ~45 ms shown.
+
+**Decoder knobs** (offline, 1500 frames of `car_floor1_aus.bin`, 1 thread, ms p50 / p95):
+
+| Knob | Result | Decision |
+|---|---|---|
+| `flags=low_delay` | decode 1.15 / 2.2-2.6 both ways, 0 frames held back both ways | **not used** (no effect on Baseline) |
+| `skip_loop_filter=all` | decode 1.0 vs. 1.3 (-0.3 ms) | **rejected** (< 2 ms; deblocking off could make block edges look like lines) |
+| BGR for the scan band only (rows 410-720 from I420) | 2.3 / 3.1 vs. full BGR 0.45 / 0.8 (getting the YUV planes out of PyAV costs 2 ms) | **rejected** (slower) |
+| `thread_count=1` | unchanged | kept |
+
+The remaining publish cost (~2.3 ms) is BGR 0.45 ms + the 2.7 MB shared-memory copy; no knob saves >= 2 ms.
