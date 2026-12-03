@@ -325,20 +325,26 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
   **Offline (300 s, 4 busy processes):** arrival -> loop ~6.5 ms p50 (decode 3.0, publish 2.3, wait 0.8, copy 0.35), IDR +4 ms decode; 0 incomplete with 512 kB. **Stalls:** 1 s and 3 s worker stalls -> the first frame shown is fresh (max age 42 / 22 ms; before the gate 534 ms / 1.1 s). **Knobs:** low_delay no effect, skip_loop_filter -0.3 ms, band-only BGR slower (+1.8 ms): none kept.
   **Open for S13b:** run `real_check latency` live and check the stage sum against 168 / 196 ms (`stage_sum_residual_ms` ~0, `rx_cts_ms` jitter); `rc_stale` should stay 0 in clean runs.
 
-### S13b: Similar-track car session: camera geometry, recordings, sysid dry run ⬜ (needs S13, best after S13c-a; ~45 min with the car)
+### S13b: Home-board car session: camera geometry, recordings, latency split ⬜ (needs S13, best after S13c-a; battery blocks, see below)
 - **Context (2026-12-03):** a **similar track** is available now (close to the race mat, but lighting, surface and room congestion differ). Use it for everything geometric or perceptual; surface- and room-specific numbers are marked provisional and re-measured quickly in S13r.
-- **Goal:** live camera geometry (horizon, tilt, FOV, hood), a recorded dataset for S13d, provisional sysid values, the stage-split latency rerun, and the `0x20` stream probe.
+- **The home board (photos 2026-12-03, `data/*.jfif`):** white foam board **70 x 100 cm**, lanes drawn in black marker (solid edges, dashed centre, S-section + one loop): the same look as the `data/newData` paper clips (S9c / S9d). It is **warped (got wet): the edges and corners lift off the floor**, the centre lies flat. Camera height is only 3.2 cm, so ~1 cm of lift over ~35 cm tilts the camera ~1.6 deg: geometry frames only on the flat centre or with the edges weighted / taped down. Too small for sysid (steer 32 circles are ~0.84 m across; the 1.5 s straight is ~0.56 m): **sysid moves to S13r** (home floor already has 2 runs, §8).
+- **Battery blocks (operator rule):** the battery lasts 10-15 min, so **charge after every > 3 min of running**, and the car changes ~20-30 % with charge (§8). Stationary items run **with the car on its charger** (S13a's latency run did); every driving block is <= 3 min and starts on a full battery.
+  - Block 0, no car: tape-measure lane width (edge to edge, both lanes) and the **tightest bend's centre-line radius** (photo estimate ~10-14 cm vs. the car's R_min 0.13 m: if tighter, the car cannot follow it at any speed; write it down for S14's track).
+  - Block 1, on the charger, stationary: geometry frames, hood rows, exposure, latency rerun, `0x20` probe, 1 min still recording, jitter rehearsal.
+  - Block 2, driving <= 3 min: manual recordings (board weighted flat). Charge.
+  - Block 3, driving <= 3 min (optional): the same on the warped board as found (robustness clip for S13d).
+- **Goal:** live camera geometry (horizon, tilt, FOV, hood), a recorded dataset for S13d, the stage-split latency rerun, and the `0x20` stream probe.
 - **Read:** the S13 and S13c-a Handoffs, findings §3 and §8, `app/real/config/real_car.yaml`, `app/vision/config/real.yaml`.
 - **Checklist:**
   - [ ] **Camera geometry from live 720p frames of the mat:** VP row and `k` vs. `real.yaml` (VP 0.498 H, `k` 2.47; the camera is only 3.2 cm high); camera **pitch / tilt**; checkerboard lens calibration at 720p if time allows (`hfov_deg`, else S14 keeps ~[105, 125]).
   - [ ] **ROI from the measured horizon:** propose `roi_top` and `roi_bottom` (both configurable in `real_car.yaml`, never hardcoded). `roi_top` stays far enough above the farthest scan row that bend lookahead for ~170 ms of latency is never cut (pitch bounce margin: `width_y0_tol` 60 px). Check whether the car's **hood / bumper** enters the bottom rows and needs a small bottom crop.
   - [ ] **Exposure:** the car's own auto-exposure works on the full frame (the laptop cannot change it); check whether ceiling lights in view darken the mat in the scan band (band median V with and without lights in view). The detector itself normalises nothing on the full frame (thresholds come from the scan bands only; checked 2026-12-03).
-  - [ ] **Recordings through `RealCar`** with the S13c-a stage log: 2-3 min of manual driving on the similar track (straights, tightest bends, people / other mats at the edges), plus 1 min still. This is S13d's dataset.
-  - [ ] **sysid dry run x 2** on the similar track (full battery, clean wheels; `car_hop.ps1 -Module app.training.sysid -Out sysid_sim1.json`, tape-measure the straight run, `--analyze ... --dist-m X --wheelbase-m 0.044`). Values marked "provisional, similar track" in findings §8; `real_car.yaml` gets them only if both runs agree, still to be confirmed in S13r.
+  - [ ] **Recordings through `RealCar`** with the S13c-a stage log (web app, manual, record): <= 3 min per battery block on the board (straights, the S-bends, people / floor at the edges), plus 1 min still on the charger. This is S13d's dataset; one clip kept aside as hold-out. Note per clip: board flat or warped.
+  - [ ] ~~sysid dry run x 2~~ **moved to S13r**: the 70 x 100 cm board cannot hold the sysid circles or straight run.
   - [ ] **Latency rerun** with the stage split (`real_check latency`).
   - [ ] **`0x20` stream probe:** send the start packet with the unexplained field (`0100 0200 ...`, now 2) set to 1 / 3 and watch resolution, bit rate, fps and GOP (S13c-a parser). If anything changes: latency and IDR size per setting. Telnet (port 23): read the banner only, no login or firmware change (risk: our only car; fairness: ask the lecturer).
   - [ ] **Jitter rehearsal, 5 min** in this room (`car_floor.py --jitter-only`), with power saving = Maximum Performance on battery.
-- **Done:** geometry numbers (VP, k, pitch, hood rows, proposed ROI) recorded in findings; dataset recorded; two sysid runs analysed; stage-split latency table; `0x20` probe result (knob or "fixed").
+- **Done:** board measurements (lane width, tightest radius vs. R_min); geometry numbers (VP, k, pitch, hood rows, proposed ROI) recorded in findings; dataset recorded; stage-split latency table; `0x20` probe result (knob or "fixed").
 - **Handoff:**
 
 ### S13d: Perception + ROI on the similar-track recordings ⬜ (needs S13b; offline, no car)
@@ -353,13 +359,13 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 - **Done:** label error / held % on the similar track reported; ROI in `real_car.yaml` (or recorded as not needed); IDR verdict; golden + Gate 2a bit-identical; pytest green.
 - **Handoff:**
 
-### S13r: Race-mat + race-room recalibration ⬜ (when the race room is accessible; before S15; ~15 min, scripted)
+### S13r: Race-mat + race-room recalibration ⬜ (when the race room is accessible; before S15; ~15 min scripted + a charge between the two sysid runs)
 - **Goal:** re-measure only what depends on the race surface and room, quickly, starting from the S13b provisional values. Shares its checklist with S15's 30-second `real.yaml` recalibration (R-4).
 - **Read:** the S13b Handoff, findings §8, `app/real/config/real_car.yaml`.
 - **Checklist:**
   - [ ] Windows 11 power plan / WiFi adapter power saving = **Maximum Performance on battery too** (there may be no outlet near the track); roaming aggressiveness lowest.
   - [ ] **Race-room jitter, 5 min:** `.\app\tools\car_probe\car_hop.ps1 -Probe car_floor.py -Out jitter_room.json -ProbeArgs --jitter-only` (real 2.4 GHz congestion; home: gap p95 69 ms, max 107 ms vs. the 500 ms watchdog).
-  - [ ] **sysid on the race mat** x 2, full battery, clean wheels: final deadzone, speed at +28 / +38, throttle cap for grip (`throttle_max`); paste the `mapping:` block into `real_car.yaml` if both runs agree.
+  - [ ] **sysid on the race mat** x 2 (also takes over S13b's sysid: the home board is too small), each run its own battery block (<= 3 min, charge between, full battery), clean wheels: final deadzone, speed at +28 / +38, throttle cap for grip (`throttle_max`); paste the `mapping:` block into `real_car.yaml` if both runs agree.
   - [ ] One live frame: VP row / `k` / ROI still match S13b (lighting and exposure of the race room).
 - **Done:** `real_car.yaml` from two agreeing race-mat runs; race-room jitter max < 250 ms; ROI confirmed.
 - **Handoff:**
