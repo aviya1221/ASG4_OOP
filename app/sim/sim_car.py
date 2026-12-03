@@ -51,6 +51,7 @@ class SimCar:
         self.stopped = False
         self._t_got = 0.0
         self.wall_render = 0.0
+        self._next_gap = noise_model.gap_fn(self.rng) if noise_model is not None else None
 
     @property
     def size(self) -> tuple[int, int]:
@@ -60,7 +61,7 @@ class SimCar:
         if self.fps:
             return 1.0 / self.fps
         if self.nm is not None:
-            return max(self.nm.sample_gap_s(self.rng), 1e-3)
+            return max(self._next_gap(), 1e-3)
         return 0.04
 
     def _advance(self, t_next: float) -> None:

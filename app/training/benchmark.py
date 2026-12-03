@@ -1,6 +1,6 @@
 """Benchmark: N tracks x seeds in the simulator -> one `BenchmarkResult` per run + an aggregate.
 
-    python -m app.training.benchmark [--tracks video oval s_bend chicane holdout] [--seeds 5]
+    python -m app.training.benchmark [--tracks video oval s_bend chicane holdout] [--seeds 5] [--car real]
         [--duration 60] [--mode bypass|full|both] [--controller pd|pp] [--latency 0.1]
         [--pd-config y] [--pp-config y] [--no-randomize] [--no-noise] [--workers N] [--out dir]
 
@@ -40,9 +40,10 @@ from app.sim import track_gen
 from app.sim.bypass import Bypass
 from app.sim.calibrate_bypass import CALIB_YAML
 from app.sim.noise_model import DEFAULT_PATH as NOISE_YAML
+from app.sim.noise_model import REAL_PATH as NOISE_REAL_YAML
 from app.sim.noise_model import NoiseModel
 from app.sim.referee import Referee
-from app.sim.vehicle import CAR_YAML, CarParams, Vehicle
+from app.sim.vehicle import CAR_YAML, CarParams, Vehicle, car_yaml_path
 from app.vision.bev import BevProjector, SanityConfig
 from app.vision.lane_detector import DetectorConfig
 
@@ -94,20 +95,28 @@ class RunSpec:
     cfg_hash: str = ""
     sel_cfg: SelectorConfig | None = None      # S9b: selector / BEV sanity (None = defaults)
     san_cfg: SanityConfig | None = None
+    car: str = "default"                       # S14: car profile ('default' = car.yaml, 'real' = car_real.yaml)
+
+
+NOISE_FOR_CAR = {"default": NOISE_YAML, "real": NOISE_REAL_YAML}
+
+
+def noise_path(car: str) -> Path:
+    return NOISE_FOR_CAR.get(car, NOISE_YAML)
 
 
 def draw_car(seed: int, spec: RunSpec) -> tuple[np.random.Generator, CarParams]:
     """The run's rng and car. Same seed -> same car in both modes."""
     rng = np.random.default_rng(seed)
-    car = CarParams.from_yaml(rng=rng if spec.randomize else None)
+    car = CarParams.from_yaml(car_yaml_path(spec.car), rng=rng if spec.randomize else None)
     if spec.latency_s is not None:
         car = replace(car, latency_s=spec.latency_s)
     return rng, car
 
 
-def config_hash(pd_cfg: PDImageConfig, extra: str = "") -> str:
+def config_hash(pd_cfg: PDImageConfig, extra: str = "", car: str = "default") -> str:
     blob = json.dumps(asdict(pd_cfg), sort_keys=True) + extra
-    for p in (CAR_YAML, NOISE_YAML, CALIB_YAML):
+    for p in (car_yaml_path(car), noise_path(car), CALIB_YAML):
         if Path(p).exists():
             blob += Path(p).read_text(encoding="utf-8")
     return hashlib.sha1(blob.encode()).hexdigest()[:10]
@@ -120,7 +129,9 @@ def spec_hash(spec: RunSpec) -> str:
     for c in (spec.sel_cfg, spec.san_cfg):      # S9b; absent -> old hashes unchanged
         if c is not None:
             extra += json.dumps(asdict(c), sort_keys=True)
-    return config_hash(spec.pd_cfg, extra)
+    if spec.car != "default":
+        extra += f"car={spec.car}"
+    return config_hash(spec.pd_cfg, extra, spec.car)
 
 
 def _result(spec: RunSpec, mode: str, track: track_gen.Track, seed: int, car: CarParams, ref: Referee,
@@ -141,7 +152,7 @@ def run_bypass(track_id: str, seed: int, spec: RunSpec, det_cfg: DetectorConfig 
     rng, car = draw_car(seed, spec)
     track = track_gen.get_track(track_id, lane_w=car.lane_w_m)
     det_cfg = det_cfg or DetectorConfig.from_yaml()
-    nm = (noise_model or NoiseModel.load()) if spec.noise else None
+    nm = (noise_model or NoiseModel.load(noise_path(spec.car))) if spec.noise else None
     bp = Bypass(track, car, nm, rng, det_cfg)
     ctrl, bev = _bypass_controller(det_cfg, spec)
     x, y, psi = track.pose_at(0.0)
@@ -149,6 +160,7 @@ def run_bypass(track_id: str, seed: int, spec: RunSpec, det_cfg: DetectorConfig 
     ref = Referee(track, veh)
     proc_ms, pp_frames = [], 0
     t, frames, duration_s = 0.0, 0, spec.duration_s
+    next_gap = nm.gap_fn(rng) if nm is not None else None
     wall0 = time.perf_counter()
     while t < duration_s:
         c0 = time.perf_counter()
@@ -160,7 +172,7 @@ def run_bypass(track_id: str, seed: int, spec: RunSpec, det_cfg: DetectorConfig 
         frames += 1
         delay = nm.sample_proc_s(rng) if nm is not None else 0.012
         veh.command(t + delay, cmd.wheel, cmd.speed)
-        gap = nm.sample_gap_s(rng) if nm is not None else 0.04
+        gap = next_gap() if next_gap is not None else 0.04
         t_next = min(t + max(gap, 1e-3), duration_s)
         moved = 0.0
         while veh.t < t_next - 1e-9:
@@ -205,7 +217,7 @@ def run_full(track_id: str, seed: int, spec: RunSpec, det_cfg: DetectorConfig | 
     rng, car = draw_car(seed, spec)
     track = track_gen.get_track(track_id, lane_w=car.lane_w_m)
     det_cfg = det_cfg or DetectorConfig.from_yaml()
-    nm = (noise_model or NoiseModel.load()) if spec.noise else None
+    nm = (noise_model or NoiseModel.load(noise_path(spec.car))) if spec.noise else None
     sim = SimCar(track, car, rng=rng, det_cfg=det_cfg, noise_model=nm, duration_s=spec.duration_s,
                  proc_s=proc_s, effects=None if spec.noise else _no_effects(), texture_seed=seed if spec.noise else None)
     pipe = Pipeline(det_cfg, spec.pd_cfg, spec.controller, spec.pp_cfg, spec.sel_cfg, spec.san_cfg)
@@ -300,9 +312,9 @@ def run_benchmark(tracks: list[str], seeds: list[int], pd_cfg: PDImageConfig | N
                   out: Path | None = None, modes: tuple[str, ...] = ("bypass",), controller: str = "pd",
                   pp_cfg: PurePursuitConfig | None = None, latency_s: float | None = None,
                   workers: int = 1, sel_cfg: SelectorConfig | None = None,
-                  san_cfg: SanityConfig | None = None) -> tuple[list[BenchmarkResult], dict]:
+                  san_cfg: SanityConfig | None = None, car: str = "default") -> tuple[list[BenchmarkResult], dict]:
     spec = RunSpec(pd_cfg or PDImageConfig(), pp_cfg, controller, duration_s, randomize, noise, latency_s,
-                   sel_cfg=sel_cfg, san_cfg=san_cfg)
+                   sel_cfg=sel_cfg, san_cfg=san_cfg, car=car)
     spec = replace(spec, cfg_hash=spec_hash(spec))
     jobs = [(m, tid, s, spec) for m in modes for tid in tracks for s in seeds]
     if workers > 1 and len(jobs) > 1:
@@ -310,7 +322,7 @@ def run_benchmark(tracks: list[str], seeds: list[int], pd_cfg: PDImageConfig | N
             results = list(ex.map(_job, jobs))
     else:
         det_cfg = DetectorConfig.from_yaml()
-        nm = NoiseModel.load() if noise else None
+        nm = NoiseModel.load(noise_path(car)) if noise else None
         results = [(run_bypass if m == "bypass" else run_full)(tid, s, sp, det_cfg, nm) for m, tid, s, sp in jobs]
     agg = aggregate(results)
     if out is not None:
@@ -324,7 +336,9 @@ def run_benchmark(tracks: list[str], seeds: list[int], pd_cfg: PDImageConfig | N
 
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description="Simulator benchmark (bypass and/or full render)")
-    ap.add_argument("--tracks", nargs="+", default=list(track_gen.ALL))
+    ap.add_argument("--tracks", nargs="+", help="default: track_gen.ALL, or MICRO_ALL with --car real")
+    ap.add_argument("--car", default="default", help="car profile: default (car.yaml) | real (car_real.yaml + "
+                    "noise_real.yaml, S14) | path to a car yaml")
     ap.add_argument("--seeds", type=int, default=5)
     ap.add_argument("--duration", type=float, default=60.0)
     ap.add_argument("--mode", choices=("bypass", "full", "both"), default="bypass")
@@ -345,14 +359,15 @@ def main(argv: list[str] | None = None) -> None:
     sel_cfg = SelectorConfig.from_yaml(a.config, a.controller) if a.config else None
     san_cfg = SanityConfig.from_yaml(a.config) if a.config else None
     modes = MODES if a.mode == "both" else (a.mode,)
+    tracks = a.tracks or list(track_gen.MICRO_ALL if a.car == "real" else track_gen.ALL)
     spec = RunSpec(pd_cfg, pp_cfg, a.controller, a.duration, not a.no_randomize, not a.no_noise, a.latency,
-                   sel_cfg=sel_cfg, san_cfg=san_cfg)
+                   sel_cfg=sel_cfg, san_cfg=san_cfg, car=a.car)
     out = a.out or Path("data/bench") / spec_hash(spec)
     t0 = time.perf_counter()
-    results, agg = run_benchmark(a.tracks, list(range(a.seeds)), pd_cfg, duration_s=a.duration,
+    results, agg = run_benchmark(tracks, list(range(a.seeds)), pd_cfg, duration_s=a.duration,
                                  randomize=not a.no_randomize, noise=not a.no_noise, out=out, modes=modes,
                                  controller=a.controller, pp_cfg=pp_cfg, latency_s=a.latency, workers=a.workers,
-                                 sel_cfg=sel_cfg, san_cfg=san_cfg)
+                                 sel_cfg=sel_cfg, san_cfg=san_cfg, car=a.car)
     wall = time.perf_counter() - t0
     print(f"{'mode':<7}{'track':<10}{'seed':>5}{'exits':>6}{'laps':>5}{'d_first':>9}{'dist':>8}{'v':>6}"
           f"{'maxcte':>8}{'xRT':>7}{'pp%':>6}")

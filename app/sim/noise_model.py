@@ -27,6 +27,7 @@ import numpy as np
 import yaml
 
 DEFAULT_PATH = Path(__file__).resolve().parent / "config" / "noise.yaml"
+REAL_PATH = Path(__file__).resolve().parent / "config" / "noise_real.yaml"    # S14, `--car real`
 Q = np.linspace(0, 1, 21)       # quantile grid for the sampled tables
 PATTERNS = [(bool(i & 4), bool(i & 2), bool(i & 1)) for i in range(8)]   # (left, centre, right)
 
@@ -46,6 +47,12 @@ class NoiseModel:
     bias_sd: float = 0.037            # slow bias sd (lane widths), from S4b ground truth p95 6.1%
     bias_tau_s: float = 0.5           # slow bias correlation time
     source: str = ""
+    # S14: periodic frame timing of the real stream instead of the gap table (None = table).
+    # Live car (S13a / S13c-a): a 30 fps sensor with every 6th frame skipped -> 25 fps as
+    # 33, 33, 33, 33, 67 ms, so a 2-gap step every 5 frames; the phase is random per run.
+    gap_cycle_ms: list[float] | None = None
+    gap_jitter_ms: float = 0.0        # Gaussian jitter on each cycle gap
+    gap_lost_p: float = 0.0           # per-frame chance of one more lost frame (+ one sensor period)
 
     # --- io ------------------------------------------------------------------------------
     @classmethod
@@ -68,6 +75,25 @@ class NoiseModel:
 
     def sample_gap_s(self, rng: np.random.Generator) -> float:
         return float(np.interp(rng.random(), Q, self._gap))
+
+    def gap_fn(self, rng: np.random.Generator):
+        """Per-run frame gap sampler (s). Without `gap_cycle_ms` it is `sample_gap_s` (same rng
+        draws as before S14, so old runs replay exactly)."""
+        if not self.gap_cycle_ms:
+            return lambda: self.sample_gap_s(rng)
+        cyc = np.asarray(self.gap_cycle_ms, float) / 1e3
+        period = float(cyc.min())
+        state = {"i": int(rng.integers(len(cyc)))}
+
+        def gap() -> float:
+            g = cyc[state["i"] % len(cyc)]
+            state["i"] += 1
+            if self.gap_jitter_ms > 0:
+                g += self.gap_jitter_ms / 1e3 * rng.normal()
+            if self.gap_lost_p > 0 and rng.random() < self.gap_lost_p:
+                g += period
+            return float(max(g, 1e-3))
+        return gap
 
     def sample_proc_s(self, rng: np.random.Generator) -> float:
         return float(np.interp(rng.random(), Q, self._proc))
