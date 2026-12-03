@@ -225,4 +225,26 @@ Run 2 (2026-12-02, `cmdlat2.mp4`): phone Slow motion, `com.android.capture.fps =
 | Left sweep at +28 | 32: 63, 64: 110, **96: 125**, 127: 125 deg/s | left saturates at 96 |
 | Minimum radius | ~0.14 m each side | far below the 0.8 m tightest bend |
 
-Conclusions: steering saturation is not a risk for the track's bends; right lock beyond ~64 must never be sent (stall), so `steer_right_max` stays 64; left reaches the same turn rate only at ~96, so left and right need separate scales (the sysid suggestion is 64 / 95). `real_car.yaml` keeps the home baselines (deadzone 14, max 38, 64 / 64) until the race-surface sysid (ROADMAP S13b); the stalled steps are now flagged by the analysis and get no radius.
+**Run 2** (same floor, wheels cleaned, battery fully charged, `--pause 5`, 4720 frames, 0 errors), with run 1 re-analysed by the fixed onset rule:
+
+| Quantity | Run 1 (hair, used battery) | Run 2 (clean, full battery) |
+|---|---|---|
+| Breakaway deadzone (frames) | +14 / +11 | **+9 / +8** (operator: rolling from ~+7) |
+| Straight run +28, 1.5 s | 0.47 m (0.31 m/s) | 0.56 m (0.37 m/s) |
+| Speed at steer +48 | | 0.16 / 0.37 / 0.47 m/s at +20 / +28 / +38 |
+| Right 32 / 64 / 96 / 127 (deg/s) | 75 / 125 / **11 / 10 (stall)** | 51 / 152 / 169 / 169 |
+| Left 32 / 64 / 96 / 127 (deg/s) | 63 / 110 / 125 / 125 | 80 / 165 / 161 / 159 |
+| Saturation right / left | 64 / 96 | 96 / 64 |
+| Minimum radius | ~0.14 m | **0.13 m** both sides |
+| Max steer angle (wheelbase 0.044 m) | 17.4 deg | **18.7 deg** |
+| Drift / stop after neutral | -1.4 deg/s / 0.2 s | -0.3 deg/s / 0.29 s |
+
+**Deadzone detector bug (fixed):** the live onset limit came from the p99 of the still-camera frame differences. The stream has a single-frame spike about once a second (~8x the median, likely keyframes), so the limit sat above a slow crawl: both runs reported +25 / +26 or no onset, while the operator saw the car roll for 3-5 s before it stopped. The limit is now 3x the **median** still difference with 3 consecutive moving frames; the analysis recomputes the onsets from the recorded frames (`deadzone_onsets_frames`). A 2x limit also fired on motor vibration (5-11).
+
+Conclusions:
+- Steering saturation is not a risk for the track's bends (R_min 0.13 m vs. 0.8 m).
+- **The run-1 right stall and the left/right asymmetry did not repeat:** with clean wheels and a full battery both sides reach ~165 deg/s, saturating between 64 and 96, and the asymmetry flipped sides between runs. So no per-side scale is justified yet; `real_car.yaml` keeps 64 / 64 (both sides already near saturation) and the deadzone baseline 14 (run 1: 11-14; full battery: 8-9) until two agreeing race-mat runs (S13b).
+- **Battery charge changes the car by ~20-30 %** (speed at +28: 0.31 -> 0.37 m/s; deadzone 14 -> 9). S13b and every race start on a full battery; S14 randomises speed gain at least +-20 %.
+- The stalled steps are flagged by the analysis and get no radius.
+
+**Ruler (2026-12-03, verified by the operator):** wheelbase **0.044 m**, track **0.026 m front / 0.028 m rear**, camera height **0.032 m**, camera ahead of the rear axle **0.036 m**. For S14's `car.yaml`. Camera pitch not measured yet (S13b, from a live frame of the mat).
