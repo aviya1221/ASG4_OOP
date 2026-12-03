@@ -224,3 +224,12 @@ def test_sysid_steering_suggestion_equalises_sides():
     assert s["steer_right_max"] == 64
     assert 32 < s["steer_left_max"] < 64                             # left needs less command for 120 deg/s
     assert s["asymmetry_left_over_right"] == 1.4
+
+
+def test_sysid_flags_stalled_steps():
+    """Home run 2026-12-03: right 96 / 127 at +28 gave ~10 deg/s (car nearly stopped) -> no radius from them."""
+    from app.training.sysid import stalled_steps, suggest_steering
+    sweep = {32: 75.4, 64: 124.5, 96: 10.7, 127: 9.5, -32: -62.7, -64: -110.2, -96: -125.0, -127: -124.9}
+    assert stalled_steps(sweep) == [96, 127]
+    s = suggest_steering({c: sweep[c] for c in (32, 64, 96, 127)}, {c: sweep[-c] for c in (32, 64, 96, 127)})
+    assert s["steer_right_max"] == 64 and s["sat_left"] == 96

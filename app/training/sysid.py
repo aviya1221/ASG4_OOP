@@ -259,6 +259,20 @@ def suggest_steering(yaw_r: dict[int, float], yaw_l: dict[int, float], sat_frac:
             "asymmetry_left_over_right": round(wl[0] / wr[0], 2) if wr[0] > 0 else None}
 
 
+def stalled_steps(sweep: dict[int, float], frac: float = 0.5) -> list[int]:
+    """Steer commands whose |yaw| fell below `frac` of the best smaller command on the same side: the car
+    (nearly) stopped there (binding at full lock, wheel scrub, a snag), so v is not the straight-run speed."""
+    out = []
+    for sign in (1, -1):
+        best = 0.0
+        for c in sorted(abs(k) for k in sweep if k * sign > 0):
+            w = abs(sweep[sign * c])
+            if best > 0 and w < frac * best:
+                out.append(sign * c)
+            best = max(best, w)
+    return out
+
+
 def analyze(run_json: Path, dist_m: float | None = None, wheelbase_m: float | None = None,
             track_r_min: float = 0.8) -> dict:
     d = json.loads(Path(run_json).read_text(encoding="utf-8"))
@@ -306,6 +320,7 @@ def analyze(run_json: Path, dist_m: float | None = None, wheelbase_m: float | No
                 break
         res["stop_time_s"] = round(stop_t, 2) if stop_t is not None else None
     sweep = {v["steer"]: v["yaw_dps"] for k, v in seg.items() if k.startswith("sweep_")}
+    res["stalled_steer"] = stalled_steps(sweep)          # home run 1: right 96 / 127 at +28 -> ~10 deg/s
     yaw_r = {c: sweep[c] for c in SWEEP if c in sweep}
     yaw_l = {c: sweep[-c] for c in SWEEP if -c in sweep}
     if len(yaw_r) == len(SWEEP) and len(yaw_l) == len(SWEEP):
@@ -331,7 +346,9 @@ def analyze(run_json: Path, dist_m: float | None = None, wheelbase_m: float | No
             res["speed_curve_ch2"] = [[thr, round(math.radians(abs(w)) * r48, 2)] for thr, w in spd]
             span = max(1, m["throttle_max"] - dz)
             res["speed_curve_pct"] = [[0, 0.0]] + [[round(100 * (thr - dz) / span), v] for thr, v in res["speed_curve_ch2"]]
-        radius = {c: round(v_mid / math.radians(abs(w)), 2) for c, w in sweep.items() if abs(w) > 1}
+        # R = v / omega assumes the straight-run speed; a stalled step breaks that, so it gets no radius
+        radius = {c: round(v_mid / math.radians(abs(w)), 2) for c, w in sweep.items()
+                  if abs(w) > 1 and c not in res["stalled_steer"]}
         res["radius_m"] = radius
         rr = [radius[c] for c in radius if c > 0]
         rl = [radius[c] for c in radius if c < 0]
