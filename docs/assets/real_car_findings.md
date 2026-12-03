@@ -376,3 +376,18 @@ Stage sum residual 0.0 ms on every flip (arrival + laptop stages = in the loop; 
 - **Horizon and pitch with distortion corrected:** the toothpick rows undistort to 479.1 / 431.5 -> horizon **383.9 px (0.533 H)**, f x h = 1903 -> h = **3.34 cm** (ruler 3.2 cm: the toothpick distances agree within ~4 %). The optical axis is **4.6 deg above the horizon** (horizon 46 px below the principal point; the 2.4 deg estimate assumed cy = 360).
 - **Coverage gap:** all views sit in the top half of the image (rows 0-360); the scan band (rows 410-720) is covered only through the radially symmetric model (radius covered up to ~600 px; the bottom corners are at ~730 px). A short second run with the checkerboard lying flat on the floor in front of the car would close it.
 - **Second run (21:24, car raised ~15-20 cm on books, checkerboard held below the camera, 60 s):** 210 detections; combined with run 1: 698 detections, 51 views, **62 % of the image covered** (rows 360-540 now included; the bottom quarter, the floor 5-12 cm ahead, still not). Combined: pinhole RMS 0.286 px, **fx / fy 572.1 / 572.3, cx / cy 627.9 / 337.3, k1 -0.172, k2 0.031, k3 -0.003, HFOV 113.0 deg**; fisheye 113.3 / VFOV 68.0 deg. The parameters moved < 0.5 % from run 1 alone, so the model holds in the newly covered rows. **Use the combined values** (`data/raw/s13a/calib12_result.json`).
+
+**Warped-board drive (21:33, `-ServeS 215 -Beeps '20:1,200:3'`).** `web_manual_20261203_213331`, **board warped as found**: 192 s, 4764 frames, 24.9 fps, 0 dropped, rx jitter p95 14.2 / max 46.3 ms; ceiling lamp in view ~12 / 48 / 108 / 156 s (the whole frame darkens: auto-exposure, as predicted above), lifted by hand ~24 / 120 / 168 s.
+
+**Final S13b dataset (all 720p through `RealCar`, stage columns in debug.csv, `NOTE.txt` per bundle):**
+
+| Clip | Board | Length | Use |
+|---|---|---|---|
+| `web_manual_20261203_203512` (recovered `.m4v`) | flat | 131 s | train / label |
+| `web_manual_20261203_204940` | flat | 103 s | **hold-out** |
+| `web_manual_20261203_205131` | warped | 27 s (ends when the car fell off) | robustness |
+| `web_manual_20261203_213331` | warped | 192 s | robustness, lamp-in-view exposure |
+| `data/raw/s13a/still1`, `still2_jitter` | flat, stationary | 60 + 300 s | geometry, exposure |
+| `data/raw/s13a/calib1`, `calib2` | checkerboard | 90 + 60 s | lens calibration |
+
+Stale gate: 0 healthy frames dropped in every run of the session; the worst rx jitter was 110.7 ms (laptop on battery), 99.8 ms in a drive.
