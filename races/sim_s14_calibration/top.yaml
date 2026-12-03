@@ -1,0 +1,94 @@
+meta:
+  controller: pd
+  car: real
+  trials: 80
+  tracks:
+  - m_oval
+  - m_tight
+  - m_uturn
+  - m_hairpin
+  - m_chicane
+  - mrand1
+  - mrand2
+  - mrand3
+  seeds:
+  - 0
+  - 1
+  - 2
+  - 3
+  - 4
+  - 5
+  duration_s: 60.0
+  default:
+    trial: 0
+    p10: 8.5939
+    exits: 31
+    dist_mean: 11.037833333333333
+    laps: 204
+    clean: 42
+    real_ok: true
+    real_sat: 23
+    real_big_steps: 12
+    kp: 0.7166
+    kd: 0.0303
+    kf: 0.1825
+    v_max: 67.5399
+    v_min: 25.6288
+    k_curv: 3.1403
+    k_bend: 0.8105
+    k_err: 1.3552
+top:
+- trial: 61
+  train:
+    p10: 12.4199
+    exits: 23
+    clean: 43
+    dist_mean: 15.221333333333334
+    laps: 292
+    real_sat: 33
+    real_big_steps: 13
+  params:
+    kp: 0.2199
+    kd: 0.0836
+    kf: 0.3107
+    v_max: 86.6087
+    v_min: 36.0919
+    k_curv: 2.1769
+    k_bend: 2.3341
+    k_err: 1.7323
+- trial: 58
+  train:
+    p10: 12.3267
+    exits: 25
+    clean: 44
+    dist_mean: 15.123229166666667
+    laps: 288
+    real_sat: 12
+    real_big_steps: 11
+  params:
+    kp: 0.2099
+    kd: 0.0544
+    kf: 0.2853
+    v_max: 88.5799
+    v_min: 36.0152
+    k_curv: 2.4904
+    k_bend: 2.2907
+    k_err: 1.7661
+- trial: 70
+  train:
+    p10: 12.1753
+    exits: 17
+    clean: 45
+    dist_mean: 14.798020833333334
+    laps: 288
+    real_sat: 32
+    real_big_steps: 12
+  params:
+    kp: 0.2078
+    kd: 0.0777
+    kf: 0.3061
+    v_max: 87.8988
+    v_min: 35.9208
+    k_curv: 3.1231
+    k_bend: 2.6154
+    k_err: 2.0981
