@@ -1,6 +1,6 @@
 # Real-car findings (S13a)
 
-Hands-on findings for the physical car ("FPV CAR HD720", manual NO.6401/6405/6406), measured on 2026-12-02 from the Windows laptop. S13 builds `RealCar` and `car.yaml` from this note. Status per item: **measured**, **inferred** (from one capture, still to confirm on the car), or **open**.
+Hands-on findings for the physical car ("FPV CAR HD720", manual NO.6401/6405/6406), measured on 2026-12-02 and 2026-12-03 from the Windows laptop. S13 builds `RealCar` and `car.yaml` from this note. Status per item: **measured**, **inferred** (from one capture, still to confirm on the car), or **open**.
 
 ## 1. Link
 
@@ -82,9 +82,22 @@ Decoder hold-back during the run: 0 frames. Almost all of the delay is in the ca
 
 Risk found: one live run with `thread_type=SLICE` crashed the Python process inside `CodecContext.decode` (Windows access violation, no Python exception). Not reproduced offline on the 12 s capture, with or without the SPS guard. The clean 30/30 run used `thread_count=1` + the SPS guard + logging every frame before decode (`*_aus.bin`). S13 should keep both, and run decode so that a native crash cannot take the kill switch down with it (e.g. a watchdog on the capture thread / process).
 
+**Crash reproduced (2026-12-03, measured offline on the 205 s floor recording, 5147 frames, PyAV 19.0.2, `thread_count=1`, SPS guard):** `CodecContext.decode` crashes the process (access violation) at a random frame (seen at 469, 2778, 3004, ...) in **every** run where the decoded frames are read: plane buffer via `np.frombuffer`, `to_ndarray()`, `to_ndarray(format="gray")`, `bytes(plane)` copy, packets kept alive, `ctx.parse()` packets (9/9 runs crashed). The same loop that decodes but never reads a frame finished 4/4 runs. OpenCV 5.1's FFmpeg decoded the same stream (written out as raw `.h264`) 2/2 runs, all 5147 frames. So the fault is in this PyAV build's decode path, not in the stream. **S13 decision:** do not run PyAV 19.0.2 in the drive process. Either decode in a separate capture process (a crash restarts it; the control and kill path never shares its memory), or use another decoder (OpenCV FFmpeg on a pipe or another PyAV version) after a 5-minute soak on the recordings in `data/raw/s13a/`. Pin whichever version passes the soak.
+
 ### Live arrival at the laptop
 
 Live arrival at the laptop (measured, 3 runs, 12–40 s each): 25.0 fps, frame gap p50 33.3–33.7 ms, p95 ~70 ms (one 25 fps frame late), max 345 ms in a clean run.
+
+**Clean 60 s run (2026-12-03, `car_floor.py` phase 1):** car still on the floor, laptop on AC power ~1–3 m away, neutral control at 20 Hz, no beeps or decoding in the loop.
+
+| Item | Value |
+|---|---|
+| Frames | 1500 / 1500 in 59.95 s = **25.00 fps**, 0 missing frame indices, 0 incomplete frames |
+| Arrival gap | p50 **33.6 ms**, p95 **68.8 ms**, p99 72.0 ms, **max 107.4 ms** |
+| Gaps over 100 / 200 / 500 ms | 1 / 0 / 0 |
+| Car timestamp gap | p50 33.3, p95 66.6, max 66.6 ms |
+
+The ~67 ms gaps are already in the car's own timestamps: the encoder emits a 30 fps sensor at 25 fps by skipping every 6th sensor frame. So the WiFi added at most ~41 ms over the camera's own timing in 60 s. Over the whole 205 s session, with the car driving circles 1–3 m away, the max gap was 113.4 ms (3 gaps over 100 ms, 0 over 200 ms). **Against the 500 ms frame watchdog (REQ-05): at least 4.4× margin.** The 345 ms gap of the earlier run was most likely the probe itself: `car_failsafe.py` calls `winsound.Beep` (blocks ~0.3 s) inside its receive loop. That is a laptop-side stall, so a capture thread must never share a loop with anything that blocks.
 
 A frame is complete when its fragment lengths add up to the total frame length. The decoder must start at an IDR (the first 1–2 P frames before it are dropped).
 
@@ -135,11 +148,33 @@ The screen lags the packet by the display delay (DWM + panel, not measured), so 
 Car LED (observed): **blinking white** = no controller (also while the laptop streams video without sending control packets); **purple** = control packets arriving on UDP 23458 (laptop or app). It is a visible "control link alive" check for race-day setup and for timing the failsafe.
 
 Video does not need control packets: frames kept arriving at 25 fps while no control was sent (150 frames in 6 s); only the 1 Hz `0x20` packet on UDP 23459 was sent.
-In the capture (app rate setting 30 %) CH1 spans `0x5a`–`0xa6` and CH2 `0x5f`–`0xa5`, i.e. **±38 around 0x80 = 30 % of 128**: the rate limit is applied by the app inside the packet, so the laptop can command the full range (100 % assumed `0x00`–`0xff`, open).
+In the capture (app rate setting 30 %) CH1 spans `0x5a`–`0xa6` and CH2 `0x5f`–`0xa5`, i.e. **±38 around 0x80 = 30 % of 128**: the rate limit is applied by the app inside the packet, so the laptop can command the full range: steering beyond ±38 turns further (measured, next subsection); the exact saturation points are open.
+
+### Car on the floor: gyro, 100 % range, deadzone, braking (2026-12-03)
+
+Method: `car_floor.py` (one session, car on a smooth tiled floor in a ~3 × 3 m clear area; each stage starts after 2.5 s at neutral with a spoken + on-screen announcement), recorded with the car's own camera. `car_floor_an.py` measures yaw from the camera. The horizontal shift of the upper image half between frames (phase correlation, 160 × 90 gray) gives a yaw-rate proxy in px/s. For the segments that circle cleanly, the lap period from frame self-similarity gives yaw = 360° / period with no focal length needed. Four such segments gave 0.90–0.98 °/px (median **0.92 °/px at 160 px width**), which converts the other segments' px/s to °/s. Steady values below skip the first 2 s of each 8 s step. A phone video was also filmed but is not analysed here.
+
+| Steer | Throttle | Yaw rate (steady) | Note |
+|---|---|---|---|
+| +38 (right) | +22 | **11 °/s** | barely rolling |
+| +38 | +30 | **63 °/s** | |
+| +38 | +38 | **125 °/s** | period 2.87 s |
+| +64 | +30 | **137 °/s** | period 2.63 s |
+| +127 | +30 | **0 after ~1 s** | the car stalled facing open floor (frames show no obstacle ahead); cause open |
+| −38 (left) | +30 | **84 °/s** (period method 90) | |
+| −127 | +30 | **146 °/s** | period 2.47 s |
+| +127 | +64 (4 s) | 30–125 °/s, median ~59 | erratic: wheel scrub / skids at full lock |
+| +127 | +127 (3 s) | 66–121 °/s, median ~90 | erratic, as above |
+
+- **Gyro / steering mode (inferred):** at fixed steer +38 the yaw rate rises ~11 → 63 → 125 °/s for throttle +22 → +30 → +38. That is roughly ∝ (throttle − ~20), with no plateau. A yaw-rate (gyro) mode would hold the yaw rate near a set value once the car rolls. The car instead behaves like the wheel-angle (bicycle) model the simulator uses, so S14 needs no `steer_mode` for the race speed range. Not measured: the speed itself (the camera floor-flow proxy was too weak), so a constant circle diameter across the three speeds is the remaining confirmation (phone video, or S13 sysid). Whether a gyro can be switched off is still open: the app's gyro toggle was never captured, and bytes 12/13 stayed 0.
+- **100 % steering range (measured):** values beyond ±38 steer further. At throttle +30, steer +64 gives 2.2× the yaw rate of +38, and −127 gives 1.7× that of −38. The packet range is not capped at the app's 30 %. Where the lock saturates (between 64 and 127) is open, because +127 stalled.
+- **Left/right asymmetry (measured):** at ±38 and throttle +30, left gives 84 °/s and right 63 °/s. Steering centre / trim is off or the linkage is asymmetric, so S13 sysid fits the steer offset and gain per side.
+- **Throttle deadzone (measured, floor, steer +38, ramp 1 step per 0.25 s):** creep from about ±6 to ±9 (1–3 px/s), sustained motion from **+14 forward / −15 reverse**, real rolling from ~±20. So about **±14 of 127 (≈ 11 %)** does nothing, and +22 is still only a crawl at full lock. Forward and reverse are symmetric. Values beyond +38: the ramp was still speeding up linearly at +40, and +64 / +127 ran at full lock, where the tyres scrub, so whether they move faster than +38 on a straight is not shown by these yaw numbers (open, S13 straight-line sysid).
+- **Braking / reverse on CH2 < 0x80 (measured):** no ESC brake-then-reverse lockout. Throttle −30 while rolling forward at +30 reverses at once: the yaw sign flips within the first 0.25 s bin (−88 → +29 px/s) and reaches a steady reverse in ~0.75 s. A second −30 after 1 s at neutral behaves the same. **Neutral stops the car within 0.25 s** (48 → 0 px/s in one bin), a strong drag brake with almost no coast. For S13: a kill = active neutral already stops the car in under 0.25 s, so reverse is never needed to brake, and must not be sent as a "brake", because it drives backward.
 
 ## 5. Tools and raw data
 
-Scripts in `app/tools/car_probe/` (investigation only, not the S13 `RealCar`). `car_hop.ps1` joins the car AP, runs one probe and always returns to the home WiFi (the laptop has no internet while on the car AP): `car_failsafe.py` (channel / failsafe), `car_latency.py` (screen-flip camera latency, PyAV single-thread), `car_cmdlat.py` (command latency + failsafe timeout, filmed by a phone in slow motion), offline `cmdlat_video.py` (slow-motion video → command latency + motor cut), `pcap_dump.py`, `vid_parse.py`, `buffering_test.py`, `decode_bench.py`. Raw captures (app pcap, video, frames that show the room) stay local in `data/raw/s13a/` (gitignored).
+Scripts in `app/tools/car_probe/` (investigation only, not the S13 `RealCar`). `car_hop.ps1` joins the car AP, runs one probe and always returns to the home WiFi (the laptop has no internet while on the car AP): `car_failsafe.py` (channel / failsafe), `car_latency.py` (screen-flip camera latency, PyAV single-thread), `car_cmdlat.py` (command latency + failsafe timeout, filmed by a phone in slow motion), offline `cmdlat_video.py` (slow-motion video → command latency + motor cut), `car_floor.py` (one floor session: clean 60 s jitter run, then deadzone ramps, circles at 3 speeds, ±38 / ±64 / ±127 steer, throttle bursts, brake test; spoken + on-screen stage names; logs every frame) and offline `car_floor_an.py` (yaw rate from the car camera, `python app/tools/car_probe/car_floor_an.py data/raw/s13a/car_floor1.json`), `pcap_dump.py`, `vid_parse.py`, `buffering_test.py`, `decode_bench.py`. Raw captures (app pcap, video, frames that show the room) stay local in `data/raw/s13a/` (gitignored).
 
 Next measurement (planned): phone slow motion (240 fps, ~4 ms per frame) filming the laptop screen, the wheels and the LED while `car_cmdlat.py` runs: screen WHITE = command sent (6 × steer right +38, 6 × throttle +20), RED = control packets stopped. Gives command latency (screen → wheel motion, p50/p95; biased low by the display lag, ~1 screen frame) and the failsafe timeout (red → LED leaves purple, red → wheels stop). Use the phone's per-frame timestamps, not a nominal fps; copy the original file (not via WhatsApp).
 
@@ -147,14 +182,25 @@ Run 1 (2026-12-02, `cmdlat1.mp4`): the phone recorded **normal video at 30 fps**
 
 Run 2 (2026-12-02, `cmdlat2.mp4`): phone Slow motion, `com.android.capture.fps = 240`, stored at 29.9 fps (20 037 frames, 670 s playback = 83.5 s real). The phone's per-frame step is constant in the file, so real time = pts × stored fps / 240, then fitted to the probe log (scale 1.003 from STEER 1 to RED). Command latency and the motor cut are in §4. Analysis: `python app/tools/car_probe/cmdlat_video.py data/raw/s13a/cmdlat2.mp4 data/raw/s13a/car_cmdlat2.json 240 660,860,120,230 875,355 825,190` (patch and wheel crop positions are per video).
 
-## 6. Open (next S13a steps)
+## 6. Status (S13a closed 2026-12-03)
 
 - [x] Which channel is throttle and which is steering, and their sign (§4).
-- [ ] Full range at 100 %: do values beyond ±38 move further?
+- [x] Full range at 100 %: steering beyond ±38 turns further (+64: 2.2×, −127: 1.7× the yaw rate of ±38); throttle deadzone ±14; CH2 < 0x80 = immediate reverse, neutral brakes in < 0.25 s (§4, floor). Open: steer saturation point, +127 right stall, straight-line speed at +64 / +127.
 - [x] Failsafe exists: the car stops when control packets stop; video needs no control keepalive (§4).
 - [x] Failsafe timeout in seconds: ≈ 0.9–1.0 s after the last packet; the motor cuts together with the LED (§4).
-- [ ] Gyro: yaw-rate mode or wheel-angle mode; can it be switched off (bytes 12/13?).
+- [x] Gyro: wheel-angle behaviour (yaw rate ∝ speed at fixed steer, no plateau), no yaw-rate mode seen (inferred, §4 floor). Open: switching a gyro off (app toggle never captured).
 - [x] Camera latency p50 / p95 on the S13 decode path: 157 / 180 ms (§3).
 - [x] Command latency (screen → visible motion): steer 22.5 / 28.9 ms, throttle 13.7 / 14.8 ms p50 / p95 + display lag; glass → wheel ≈ 170–180 ms p50 (§4).
 - [x] Decode ms per frame (CPU, §3); hardware decode not needed.
-- [ ] 60 s jitter run without beeps; WiFi power-saving on vs. off; Telnet (port 23) left unexplored.
+- [x] Clean 60 s jitter run: 1500/1500 frames, gap p95 68.8 ms, max 107.4 ms, at least 4.4× under the 500 ms frame watchdog (§3).
+- [ ] Left for S13 (not S13a): WiFi power saving on vs. off (race laptop runs on AC = Maximum Performance), Telnet (port 23) unexplored, PyAV decode crash (§3).
+
+## 7. Implementation notes for S13 / S14 (from the overnight hardening review, 2026-12-03)
+
+- `RealCar.get_frame()` must not block: it returns the newest decoded frame or `None`. `set_control()` is thread-safe and only stores the command plus a send. Then `_car_lock` never blocks the kill switch or the frame watchdog.
+- The 20 Hz keepalive has its own dead man of ~0.3 s: if the last `set_control()` is older than that, it sends neutral. A hung control loop then never keeps the last command alive for the car's ~1 s failsafe. Every `set_control()` also sends a packet at once (§4: a fixed tick adds up to 50 ms).
+- Frame timestamps for `DriveSession` come from `time.perf_counter()` at frame completion (or the source runs with `realtime=False`). Pacing on the stream's PTS drifts and adds sleeps.
+- Pin `av` (PyAV) in `requirements.txt`, at a version that passes a soak on the S13a recordings. 19.0.2 crashes natively when decoded frames are read (§3), so it is not the pinned version as is.
+- Check that the 720p live stream has the same field of view / crop as the 1080p calibration videos behind `app/vision/config/real.yaml` (vanishing point, ROI top, lane-width k), before reusing those values. The floor run gives ~0.92 °/px at 160 px width as a rough effective scale near the image centre (not a calibration).
+- S14 re-tunes the controllers at `--latency 0.18` (glass → wheel ≈ 170–180 ms p50, §4). With the 100 ms tuning, pure pursuit collapsed at 180 / 210 ms. PD stays the safe baseline until the re-tune passes.
+
