@@ -1,0 +1,149 @@
+"""Live checks of the RealCar path on the car (S13). Run on the car AP through car_hop:
+
+    ./app/tools/car_probe/car_hop.ps1 -Module app.tools.real_check -Out real_latency1.json -ProbeArgs latency
+    ./app/tools/car_probe/car_hop.ps1 -Module app.tools.real_check -Out real_kill1.json -ProbeArgs kill
+
+latency: the car camera faces the laptop screen (~30 cm); the screen flips full-screen black <-> white 30 times
+  at random 0.6-1.0 s intervals (OpenCV window). Frames come through RealCar (capture worker, shared memory,
+  newest-only). Latency = time the frame showing the step is in the loop (get_frame returned) - flip time;
+  also flip -> frame arrival (t). Includes the display's own lag (as in S13a). Saves 3 live frames (PNG).
+kill: the car on a stand, WHEELS OFF THE GROUND. Through the web DriveSession: 3 x (manual throttle 2 s ->
+  KILL -> arm), then a 3 s autonomous race (Pipeline.step drives RealCar) -> KILL. Reports each kill's ms
+  (request -> packet sent) and the session/RealCar counters; you watch the wheels stop at each "kill".
+JSON -> argv[2]."""
+from __future__ import annotations
+
+import json
+import random
+import sys
+import time
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+from app.real.config import RealCarConfig
+from app.real.real_car import RealCar
+from app.training.sysid import UI
+
+
+def stats(xs):
+    xs = sorted(xs)
+    if not xs:
+        return {}
+    q = lambda p: round(xs[min(len(xs) - 1, int(p * len(xs)))], 1)   # noqa: E731
+    return {"n": len(xs), "p50": q(.5), "p95": q(.95), "min": round(xs[0], 1), "max": round(xs[-1], 1)}
+
+
+def latency(car: RealCar, outp: Path, flips: int = 30) -> dict:
+    win = "flip"
+    cv2.namedWindow(win, cv2.WND_PROP_FULLSCREEN)
+    cv2.setWindowProperty(win, cv2.WND_PROP_FULLSCREEN, cv2.WINDOW_FULLSCREEN)
+    black = np.zeros((720, 1280, 3), np.uint8)
+    white = black + 255
+    rec = []                       # (t_arrival, t_in_loop, luma)
+    saved = 0
+
+    def pump(dur):
+        nonlocal saved
+        end = time.perf_counter() + dur
+        while time.perf_counter() < end:
+            car.set_control(50, 0)                 # keep the control link alive (LED purple), neutral
+            if not car.wait_frame(0.02):
+                continue
+            f = car.get_frame()
+            if f is None:
+                continue
+            img, t, _ = f
+            now = time.perf_counter()
+            h, w = img.shape[:2]
+            rec.append((t, now, float(img[h // 4:3 * h // 4, w // 4:3 * w // 4].mean())))
+            if saved < 3 and len(rec) % 40 == 0:
+                cv2.imwrite(str(outp.with_name(f"{outp.stem}_live{saved}.png")), img)
+                saved += 1
+    cv2.imshow(win, black)
+    cv2.waitKey(1)
+    end = time.perf_counter() + 10
+    while not car.wait_frame(0.2) and time.perf_counter() < end:
+        car.set_control(50, 0)
+    pump(3.0)
+    flip_t, state = [], 0
+    for _ in range(flips):
+        state ^= 1
+        cv2.imshow(win, white if state else black)
+        cv2.waitKey(1)
+        flip_t.append((time.perf_counter(), bool(state)))
+        pump(random.uniform(0.6, 1.0))
+    cv2.destroyAllWindows()
+    pump(0.5)
+    lum = np.array([r[2] for r in rec])
+    lo, hi = np.percentile(lum, 5), np.percentile(lum, 95)
+    step = 0.3 * (hi - lo)
+    lat_loop, lat_rx = [], []
+    for tf, to_white in flip_t:
+        before = [r for r in rec if r[1] <= tf]
+        if not before:
+            continue
+        base, sgn = before[-1][2], (1 if to_white else -1)
+        for t, tl, L in rec:
+            if tl > tf and (L - base) * sgn > step:
+                lat_loop.append((tl - tf) * 1e3)
+                lat_rx.append((t - tf) * 1e3)
+                break
+    return {"flip_to_frame_in_loop_ms": stats(lat_loop), "flip_to_frame_arrival_ms": stats(lat_rx),
+            "frames": len(rec), "luma_lo_hi": [round(lo), round(hi)]}
+
+
+def kill(car: RealCar, ui: UI) -> dict:
+    from app.pipeline import Pipeline
+    from app.web.session import DriveSession, SessionConfig
+
+    s = DriveSession(car, Pipeline(), SessionConfig(require_client=False, realtime=False), truth=car.stats).start()
+    kills = []
+    try:
+        ui.show("Wheels up!", "car on a stand, wheels in the air", "Put the car on a stand. Wheels in the air.")
+        time.sleep(6.0)
+        for k in range(1, 4):
+            ui.show(f"Manual {k} of 3", "wheels spin, then KILL", f"Manual drive {k}. Wheels spin, then kill.")
+            time.sleep(2.0)
+            s.manual()
+            end = time.perf_counter() + 2.0
+            while time.perf_counter() < end:
+                s.joystick(50 + 15 * (k - 2), 40)
+                time.sleep(0.03)
+            ui.show("KILL", "wheels must stop now")
+            kills.append({"what": f"manual{k}", "kill_ms": round(s.kill("real_check"), 2), "ch_after": list(car.channels)})
+            time.sleep(1.5)
+            s.arm()
+        ui.show("Race 3 seconds", "pipeline drives the car, then KILL", "Race mode for three seconds. Then kill.")
+        time.sleep(3.0)
+        s.start_race()
+        time.sleep(3.0)
+        ui.show("KILL", "wheels must stop now")
+        kills.append({"what": "race", "kill_ms": round(s.kill("real_check"), 2), "ch_after": list(car.channels)})
+        time.sleep(1.5)
+        snap = s.snapshot()
+    finally:
+        s.close()
+        ui.show("Done", "", "Done.")
+    return {"kills": kills, "session": {k: snap[k] for k in ("errors", "fps", "proc_ms", "frame") if k in snap},
+            "realcar": {k: v for k, v in snap.items() if k.startswith("rc_")}}
+
+
+def main() -> None:
+    gw, outp = sys.argv[1], Path(sys.argv[2])
+    what = sys.argv[3] if len(sys.argv) > 3 else "latency"
+    car = RealCar(RealCarConfig.from_yaml(car_ip=gw))
+    ui = UI(what == "kill")
+    try:
+        res = latency(car, outp) if what == "latency" else kill(car, ui)
+    finally:
+        car.stop()
+        ui.close()
+    res["realcar_stats"] = {k: v for k, v in car.stats().items()}
+    outp.write_text(json.dumps(res, indent=1), encoding="utf-8")
+    print(json.dumps(res))
+
+
+if __name__ == "__main__":
+    main()
