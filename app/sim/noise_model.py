@@ -28,6 +28,7 @@ import yaml
 
 DEFAULT_PATH = Path(__file__).resolve().parent / "config" / "noise.yaml"
 REAL_PATH = Path(__file__).resolve().parent / "config" / "noise_real.yaml"    # S14, `--car real`
+REAL_HARD_PATH = Path(__file__).resolve().parent / "config" / "noise_real_hard.yaml"   # S14e, `--car real_hard`
 Q = np.linspace(0, 1, 21)       # quantile grid for the sampled tables
 PATTERNS = [(bool(i & 4), bool(i & 2), bool(i & 1)) for i in range(8)]   # (left, centre, right)
 
@@ -53,6 +54,31 @@ class NoiseModel:
     gap_cycle_ms: list[float] | None = None
     gap_jitter_ms: float = 0.0        # Gaussian jitter on each cycle gap
     gap_lost_p: float = 0.0           # per-frame chance of one more lost frame (+ one sensor period)
+    # S14e realism (`--car real_hard`, noise_real_hard.yaml); all off by default, and an off item
+    # draws no random numbers, so older profiles replay exactly.
+    # detection dropouts in runs (S13d: held stretches of <= 5 frames): per-frame start chance,
+    # run length uniform in [min, max] frames; the last state is held (tier 3) meanwhile
+    dropout_p: float = 0.0
+    dropout_frames: list[int] | None = None
+    # lane width varying along the track (S13b: road 9-15 cm): relative sd, clip [lo, hi] m at the
+    # micro lane, correlation wavelength m (track_gen.lane_profile); traced tracks use their measured widths
+    lane_w_rel_sd: float = 0.0
+    lane_w_range_m: list[float] | None = None
+    lane_w_wavelength_m: float = 0.6
+    # curvature-dependent centre error (S13d board labels): per row, for track curvature |k| above
+    # curv_k0 (1/m) the centre estimate is pulled by curv_bias lane widths per 1/m (+ = towards the
+    # inside of the bend) plus a slow AR(1) error of curv_sd lane widths per 1/m; capped at curv_max
+    curv_k0: float = 0.0
+    curv_bias: float = 0.0
+    curv_sd: float = 0.0
+    curv_max: float = 0.5
+
+    def lane_vary(self) -> tuple | None:
+        """`track_gen.get_track(lane_vary=...)` argument, or None when the width is constant."""
+        if self.lane_w_rel_sd <= 0:
+            return None
+        lo, hi = self.lane_w_range_m or (0.045, 0.075)
+        return (self.lane_w_rel_sd, lo, hi, self.lane_w_wavelength_m)
 
     # --- io ------------------------------------------------------------------------------
     @classmethod

@@ -22,11 +22,13 @@ import yaml
 CAR_YAML = Path(__file__).resolve().parent / "config" / "car.yaml"
 # S14: the measured micro car (S13 / S13b ruler, sysid, lens, latency); select with --car real
 CAR_REAL_YAML = Path(__file__).resolve().parent / "config" / "car_real.yaml"
-CAR_PROFILES = {"default": CAR_YAML, "real": CAR_REAL_YAML}
+# S14e: real_hard = the same car with noise_real_hard.yaml (dropout runs, varying lane width,
+# curvature-dependent detector error; benchmark.NOISE_FOR_CAR)
+CAR_PROFILES = {"default": CAR_YAML, "real": CAR_REAL_YAML, "real_hard": CAR_REAL_YAML}
 
 
 def car_yaml_path(name_or_path: str | Path | None) -> Path:
-    """'default' / 'real' / None (= default) or a path to a car yaml."""
+    """'default' / 'real' / 'real_hard' / None (= default) or a path to a car yaml."""
     if name_or_path is None:
         return CAR_YAML
     return CAR_PROFILES.get(str(name_or_path), Path(name_or_path))

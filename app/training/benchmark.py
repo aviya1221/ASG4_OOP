@@ -40,6 +40,7 @@ from app.sim import track_gen
 from app.sim.bypass import Bypass
 from app.sim.calibrate_bypass import CALIB_YAML
 from app.sim.noise_model import DEFAULT_PATH as NOISE_YAML
+from app.sim.noise_model import REAL_HARD_PATH as NOISE_REAL_HARD_YAML
 from app.sim.noise_model import REAL_PATH as NOISE_REAL_YAML
 from app.sim.noise_model import NoiseModel
 from app.sim.referee import Referee
@@ -98,7 +99,7 @@ class RunSpec:
     car: str = "default"                       # S14: car profile ('default' = car.yaml, 'real' = car_real.yaml)
 
 
-NOISE_FOR_CAR = {"default": NOISE_YAML, "real": NOISE_REAL_YAML}
+NOISE_FOR_CAR = {"default": NOISE_YAML, "real": NOISE_REAL_YAML, "real_hard": NOISE_REAL_HARD_YAML}
 
 
 def noise_path(car: str) -> Path:
@@ -150,9 +151,11 @@ def _result(spec: RunSpec, mode: str, track: track_gen.Track, seed: int, car: Ca
 def run_bypass(track_id: str, seed: int, spec: RunSpec, det_cfg: DetectorConfig | None = None,
                noise_model: NoiseModel | None = None) -> BenchmarkResult:
     rng, car = draw_car(seed, spec)
-    track = track_gen.get_track(track_id, lane_w=car.lane_w_m)
     det_cfg = det_cfg or DetectorConfig.from_yaml()
     nm = (noise_model or NoiseModel.load(noise_path(spec.car))) if spec.noise else None
+    # S14e: lane width varying along the track when the noise profile asks for it (real_hard)
+    track = track_gen.get_track(track_id, lane_w=car.lane_w_m, lane_vary=nm.lane_vary() if nm else None,
+                                vary_seed=seed)
     bp = Bypass(track, car, nm, rng, det_cfg)
     ctrl, bev = _bypass_controller(det_cfg, spec)
     x, y, psi = track.pose_at(0.0)
@@ -215,9 +218,11 @@ def run_full(track_id: str, seed: int, spec: RunSpec, det_cfg: DetectorConfig | 
     from app.sim.sim_car import SimCar
 
     rng, car = draw_car(seed, spec)
-    track = track_gen.get_track(track_id, lane_w=car.lane_w_m)
     det_cfg = det_cfg or DetectorConfig.from_yaml()
     nm = (noise_model or NoiseModel.load(noise_path(spec.car))) if spec.noise else None
+    # S14e: lane width varying along the track when the noise profile asks for it (real_hard)
+    track = track_gen.get_track(track_id, lane_w=car.lane_w_m, lane_vary=nm.lane_vary() if nm else None,
+                                vary_seed=seed)
     sim = SimCar(track, car, rng=rng, det_cfg=det_cfg, noise_model=nm, duration_s=spec.duration_s,
                  proc_s=proc_s, effects=None if spec.noise else _no_effects(), texture_seed=seed if spec.noise else None)
     pipe = Pipeline(det_cfg, spec.pd_cfg, spec.controller, spec.pp_cfg, spec.sel_cfg, spec.san_cfg)
@@ -338,8 +343,9 @@ def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description="Simulator benchmark (bypass and/or full render)")
     ap.add_argument("--tracks", nargs="+", help="default: track_gen.ALL, or MICRO_ALL with --car real")
     ap.add_argument("--car", default="default", help="car profile: default (car.yaml) | real (car_real.yaml + "
-                    "noise_real.yaml, S14) | path to a car yaml")
+                    "noise_real.yaml, S14) | real_hard (+ noise_real_hard.yaml, S14e) | path to a car yaml")
     ap.add_argument("--seeds", type=int, default=5)
+    ap.add_argument("--seed0", type=int, default=0, help="first car seed (hold-out cars: 100)")
     ap.add_argument("--duration", type=float, default=60.0)
     ap.add_argument("--mode", choices=("bypass", "full", "both"), default="bypass")
     ap.add_argument("--controller", choices=("pd", "pp"), default="pd", help="pp: Pure Pursuit (BEV bypass in bypass mode; selector with PD fallback in full)")
@@ -359,12 +365,12 @@ def main(argv: list[str] | None = None) -> None:
     sel_cfg = SelectorConfig.from_yaml(a.config, a.controller) if a.config else None
     san_cfg = SanityConfig.from_yaml(a.config) if a.config else None
     modes = MODES if a.mode == "both" else (a.mode,)
-    tracks = a.tracks or list(track_gen.MICRO_ALL if a.car == "real" else track_gen.ALL)
+    tracks = a.tracks or list(track_gen.MICRO_ALL if a.car.startswith("real") else track_gen.ALL)
     spec = RunSpec(pd_cfg, pp_cfg, a.controller, a.duration, not a.no_randomize, not a.no_noise, a.latency,
                    sel_cfg=sel_cfg, san_cfg=san_cfg, car=a.car)
     out = a.out or Path("data/bench") / spec_hash(spec)
     t0 = time.perf_counter()
-    results, agg = run_benchmark(tracks, list(range(a.seeds)), pd_cfg, duration_s=a.duration,
+    results, agg = run_benchmark(tracks, list(range(a.seed0, a.seed0 + a.seeds)), pd_cfg, duration_s=a.duration,
                                  randomize=not a.no_randomize, noise=not a.no_noise, out=out, modes=modes,
                                  controller=a.controller, pp_cfg=pp_cfg, latency_s=a.latency, workers=a.workers,
                                  sel_cfg=sel_cfg, san_cfg=san_cfg, car=a.car)

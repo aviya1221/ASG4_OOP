@@ -23,6 +23,10 @@ Per frame, on top of the true geometry (fitted in `noise_model.py` from debug.cs
 - decoys (line-coloured obstacles) pull the centre estimate towards themselves without
   lowering the confidence (plan-review-notes §3);
 - confidence is drawn from the video's distribution for that tier.
+S14e realism (noise fields, `--car real_hard`; off in older profiles): detection dropouts in runs
+of 2-5 frames (held), a lane width that varies along the track (the LaneState is normalised by
+the local width, as the detector measures it), and a centre error that grows with the track
+curvature at each row (S13d: the worst rows are sharp bends, where the line runs along the rows).
 Curvature: the quadratic term is scaled by `kappa_gain` (bypass_calib.yaml, fitted by
 app/sim/calibrate_bypass.py against the full render, where the detector flattens bends).
 """
@@ -102,6 +106,9 @@ class Bypass:
         self.w_far = self.k_eff * (c.far_row - self.vp)
         self._zero = np.zeros(len(self.ys))
         self.n_ahead = min(int(self.d_rows.max() * 1.8 / DS), PAD)
+        # track samples ahead of the camera for each row / the near row (curvature, local width)
+        self._row_i = np.round(self.d_rows / DS).astype(int)
+        self._near_i = int(round(f_px * self.W / (self.k_eff * (c.near_row - self.vp)) / DS))
         self._pinv: dict[bytes, np.ndarray] = {}
         self._offsets = (-self.W, 0.0, self.W)
         self.reset()
@@ -113,6 +120,8 @@ class Bypass:
         self._t_prev: float | None = None
         self._bias = 0.0
         self._wf = 0.0
+        self._drop = 0          # frames left in a dropout run (S14e)
+        self._cerr = 0.0        # slow curvature-error state, unit sd (S14e)
 
     # --- geometry -----------------------------------------------------------------------
     def geometry(self, veh: Vehicle) -> tuple[np.ndarray, float]:
@@ -167,6 +176,18 @@ class Bypass:
     def observe(self, veh: Vehicle, t: float) -> LaneState | None:
         c, nm, rng = self.c, self.noise, self.rng
         lat, s_cam = self.geometry(veh)
+        if nm is not None and nm.dropout_p > 0:
+            if self._drop > 0:
+                self._drop -= 1
+                if self._drop == 0:
+                    self._drop = -1     # at least one seen frame before the next run (runs stay <= max)
+                return self._hold(t)
+            if self._drop < 0:
+                self._drop = 0
+            elif rng.random() < nm.dropout_p:
+                lo, hi = nm.dropout_frames or (2, 5)
+                self._drop = int(rng.integers(lo, hi + 1)) - 1
+                return self._hold(t)
         hidden, pull = self._obstacle_effects(s_cam)
         x_true = c.cam_x + self.w_rows * lat / self.W
         seen = ~np.isnan(x_true) & (x_true >= 0) & (x_true <= c.proc_w) & ~hidden
@@ -194,6 +215,8 @@ class Bypass:
             if rng.random() < nm.p_outlier:
                 white += nm.sigma_outlier * z[1]
             n_rows = self._bias + white + pull
+            if nm.curv_bias or nm.curv_sd:
+                n_rows = n_rows + self._curv_err(nm, a, sd_ar)
             # far-row error as a tilt about the near row, linear in image x (S8: in lane widths
             # times w(y) it was quadratic in y, i.e. false curvature on every frame)
             tilt_px = self.w_far * nm.sigma_far_extra * z[2] * self.frac
@@ -202,21 +225,36 @@ class Bypass:
             n_rows, tilt_px, conf = pull, self._zero, 1.0
 
         n_rows = np.broadcast_to(n_rows, lat[1].shape)
+        # local lane width at the near row / reference width (1 unless the width varies, S14e):
+        # positions stay in metres, the errors and the normalisation follow the local width
+        wl = float(self.track.w_s[(self._hint + self._near_i) % self.track.n]) / self.W
 
         def fit(k: int, rows: np.ndarray):
-            x = c.cam_x + self.w_rows[rows] * (lat[k, rows] / self.W + n_rows[rows]) + tilt_px[rows]
+            x = c.cam_x + self.w_rows[rows] * (lat[k, rows] / self.W + wl * n_rows[rows]) + wl * tilt_px[rows]
             return self._solve(rows) @ x
 
         cpoly = fit(1, centre_rows)
         left = fit(0, seen[0]) if vis[0] else None
         right = fit(2, seen[2]) if vis[2] else None
-        wf = 1.0 + self._wf
+        wf = (1.0 + self._wf) * wl
         width_near = float(self.k_eff * (c.near_row - self.vp) * wf)
         lat_e, head, kap = describe_quadratic(cpoly, c.near_row, c.mid_row, c.far_row, c.cam_x, width_near,
                                               self.k_eff * wf, self.vp)
         s = LaneState(t, cpoly, left, right, width_near, lat_e, head, kap, vis, tier, float(conf))
         self._last = s
         return s
+
+    def _curv_err(self, nm: NoiseModel, a: float, sd_ar: float) -> np.ndarray:
+        """Per-row centre error (lane widths) from the track curvature at each row's distance:
+        a pull towards the inside of the bend plus a slow random part, both proportional to
+        |k| - curv_k0 (S13d board labels, S14e)."""
+        kap = self.track.kappa[(self._hint + self._row_i) % self.track.n]
+        ex = np.maximum(np.abs(kap) - nm.curv_k0, 0.0)
+        if nm.curv_sd:
+            self._cerr = a * self._cerr + sd_ar * self.rng.normal()
+        # + image x = right; the inside of a left bend (k > 0) is to the left
+        e = ex * (-np.sign(kap) * nm.curv_bias + nm.curv_sd * self._cerr)
+        return np.clip(e, -nm.curv_max, nm.curv_max)
 
     def _hold(self, t: float) -> LaneState | None:
         if self._last is None:
