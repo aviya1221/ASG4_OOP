@@ -1,6 +1,7 @@
 """Web app (S11): phone UI for driving, racing and recording, over one `DriveSession`.
 
-    python -m app.web.server [--source sim|video] [--track video] [--video data/raw/sample_fpv.mp4]
+    python -m app.web.server [--source sim|video|real] [--track video] [--video data/raw/sample_fpv.mp4]
+        [--real-config app/real/config/real_car.yaml]
         [--controller pd|pp] [--host 0.0.0.0] [--port 8000] [--no-client-watchdog]
         [--race-client-watchdog]
 
@@ -191,7 +192,7 @@ def local_kill_thread(session: DriveSession) -> threading.Thread:
 
 
 def build_session(source: str, *, track: str = "video", video: Path | None = None, controller: str = "pd",
-                  seed: int = 0, cfg: SessionConfig | None = None) -> DriveSession:
+                  seed: int = 0, cfg: SessionConfig | None = None, real_config: Path | None = None) -> DriveSession:
     pipe = Pipeline(controller=controller)
     if source == "sim":
         from app.sim import track_gen
@@ -213,6 +214,13 @@ def build_session(source: str, *, track: str = "video", video: Path | None = Non
     if source == "video":
         path = video or Path("data/raw/sample_fpv.mp4")
         return DriveSession(VideoFileCar(path), pipe, cfg, make_car=lambda: VideoFileCar(path))
+    if source == "real":
+        from app.real.config import RealCarConfig
+        from app.real.real_car import RealCar
+
+        car = RealCar(RealCarConfig.from_yaml(real_config) if real_config else None)
+        cfg = replace(cfg or SessionConfig(), realtime=False)   # frames arrive in real time: never pace them
+        return DriveSession(car, pipe, cfg, truth=car.stats)
     raise ValueError(source)
 
 
@@ -224,7 +232,9 @@ def _sim_truth(car) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--source", choices=("sim", "video"), default="sim")
+    ap.add_argument("--source", choices=("sim", "video", "real"), default="sim",
+                    help="real = the car over its WiFi (laptop already joined the car AP)")
+    ap.add_argument("--real-config", type=Path, help="real_car.yaml override (default app/real/config)")
     ap.add_argument("--track", default="video")
     ap.add_argument("--video", type=Path)
     ap.add_argument("--controller", choices=("pd", "pp"), default="pd")
@@ -238,7 +248,7 @@ def main() -> None:
     a = ap.parse_args()
     cfg = SessionConfig(require_client=not a.no_client_watchdog, race_client_kill=a.race_client_watchdog)
     session = build_session(a.source, track=a.track, video=a.video, controller=a.controller, seed=a.seed,
-                            cfg=cfg).start()
+                            cfg=cfg, real_config=a.real_config).start()
     local_kill_thread(session)
     print(f"web app on http://{a.host}:{a.port}  (console: k/space/Enter = kill, a = arm)", flush=True)
     import uvicorn

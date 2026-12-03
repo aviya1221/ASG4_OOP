@@ -31,7 +31,9 @@ control thread (`start_race` asks for it), never while it is mid-step. Frames th
 output thread after their bundle was closed are dropped, not written. `close()` is idempotent.
 
 Car access is serialised by one lock, because SimCar is not thread-safe (set_control from the
-kill thread would race the vehicle step in get_frame).
+kill thread would race the vehicle step in get_frame). A live car (`RealCar`, `live = True`) has a
+non-blocking `get_frame` (None = no new frame yet) and a `wait_frame(timeout)` that the control thread
+calls *outside* the lock, so a kill or watchdog send never waits for video.
 """
 from __future__ import annotations
 
@@ -319,6 +321,9 @@ class DriveSession:
 
     # ---------------- threads ----------------
     def _get_frame(self):
+        wait = getattr(self.car, "wait_frame", None)
+        if wait is not None:                         # live car (RealCar): block here, never under the car lock
+            wait(0.1)
         with self._car_lock:
             f = self.car.get_frame()
         if f is None and self.make_car is not None and not self._stop.is_set():
@@ -342,8 +347,9 @@ class DriveSession:
 
     def _control_step(self) -> None:
         f = self._get_frame()
-        if f is None:
-            time.sleep(0.05)
+        if f is None:                               # live car: no new frame yet (wait_frame already waited)
+            if not getattr(self.car, "live", False):
+                time.sleep(0.05)
             return
         frame, t, idx = f
         if not valid_frame(frame):                  # corrupt frame: not a new frame for REQ-05
