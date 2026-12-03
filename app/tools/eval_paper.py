@@ -2,7 +2,7 @@
 
 Usage:
     python -m app.tools.eval_paper [--config real.yaml] [--set key=value ...] [--worst 8]
-        [--no-clips] [--dark]
+        [--no-clips] [--dark] [--board]
 
 Three measures, each with ONE detector config for every clip (no per-mat constants):
 1. single frame: the detector alone (no prior) on each labelled frame
@@ -14,6 +14,8 @@ Three measures, each with ONE detector config for every clip (no per-mat constan
 Error = |centre x - label| / lane width at that row, lane width from the label file
 (per-frame a * (y - vp_y), measured from the hand-drawn edges). A miss scores 1.0.
 --dark also runs `auto` on the three dark-mat videos (data/raw) and prints its decision.
+--board (S13d) scores the S13b home-board recordings instead: data/frames_board/labels.json
+(app/tools/label_board.py), clips from its "clips" map; the split is per clip (hold-out 204940).
 """
 from __future__ import annotations
 
@@ -30,6 +32,7 @@ from app.vision.lane_detector import DEFAULT_CONFIG, DetectorConfig, LaneDetecto
 from app.vision.lane_filter import FilterConfig, LaneFilter
 
 LABELS = Path("data/frames_paper/labels.json")
+BOARD_LABELS = Path("data/frames_board/labels.json")
 VIDEOS = Path("data/newData")
 DARK = [Path("data/raw/2026110811243200.mp4"), Path("data/raw/2026110811270800.mp4"),
         Path("data/raw/sample_fpv.mp4")]
@@ -58,7 +61,7 @@ def _stats(e: list[float]) -> str:
     return f"n={len(a):3d} median {100 * np.median(a):5.1f}%  p95 {100 * np.percentile(a, 95):6.1f}%  max {100 * a.max():6.1f}%"
 
 
-def single_frame(cfg: DetectorConfig, labels: dict) -> dict[str, list]:
+def single_frame(cfg: DetectorConfig, labels: dict, root: Path = LABELS.parent) -> dict[str, list]:
     out = {"calibration": [], "holdout": [], "rows": []}
     det = LaneDetector(cfg)
     vp = labels["vp_y"]
@@ -66,7 +69,7 @@ def single_frame(cfg: DetectorConfig, labels: dict) -> dict[str, list]:
         if lab.get("unusable"):
             continue
         det.reset()
-        img = cv2.imread(str(LABELS.parent / f"{name}.png"))
+        img = cv2.imread(str(root / f"{name}.png"))
         d = det.detect(img)
         for y_s, x in lab["rows"].items():
             y = float(y_s)
@@ -117,13 +120,20 @@ def main() -> None:
     ap.add_argument("--worst", type=int, default=8)
     ap.add_argument("--no-clips", action="store_true", help="single-frame scores only (fast)")
     ap.add_argument("--dark", action="store_true", help="also check auto polarity on the dark-mat videos")
+    ap.add_argument("--board", action="store_true", help="S13d: the S13b home-board recordings")
     a = ap.parse_args()
     cfg = replace(DetectorConfig.from_yaml(a.config), **parse_set(a.set))
-    labels = json.loads(LABELS.read_text(encoding="utf-8"))
+    lab_path = BOARD_LABELS if a.board else LABELS
+    root = lab_path.parent
+    labels = json.loads(lab_path.read_text(encoding="utf-8"))
+    if a.board:
+        videos = [(c, Path(v["path"])) for c, v in labels["clips"].items()]
+    else:
+        videos = [(v.stem, v) for v in sorted(VIDEOS.glob("*.mp4"))]
     vp = labels["vp_y"]
     print(f"polarity={cfg.polarity}  k_width={cfg.k_width}")
 
-    sf = single_frame(cfg, labels)
+    sf = single_frame(cfg, labels, root)
     print("single frame (no prior):")
     for split in ("calibration", "holdout"):
         print(f"  {split:12s} {_stats(sf[split])}")
@@ -141,13 +151,13 @@ def main() -> None:
         filt = {"calibration": [], "holdout": []}
         rows = []
         print("clips (detector + filter, whole clip):")
-        for video in sorted(VIDEOS.glob("*.mp4")):
-            want = by_clip.get(video.stem, {})
-            pngs = {idx: cv2.imread(str(LABELS.parent / f"{name}.png")) for idx, name in want.items()}
+        for stem, video in videos:
+            want = by_clip.get(stem, {})
+            pngs = {idx: cv2.imread(str(root / f"{name}.png")) for idx, name in want.items()}
             r = run_clip(cfg, video, pngs)
             tiers = r["tiers"]
             counts = {k: int((tiers == k).sum()) for k in (-1, 0, 1, 2, 3)}
-            print(f"  {video.name}: n={len(tiers)} held {100 * counts[3] / len(tiers):4.1f}%  "
+            print(f"  {stem} ({video.name}): n={len(tiers)} held {100 * counts[3] / len(tiers):4.1f}%  "
                   f"tier0 {100 * counts[0] / len(tiers):4.1f}%  tiers {counts}  auto -> {r['polarity']}  "
                   f"ms med {np.median(r['ms']):.1f}")
             for idx, name in want.items():
