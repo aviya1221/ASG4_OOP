@@ -78,3 +78,58 @@ tracks still exit: R_min itself is the limit there (section 2), not the gains.
 - `tuned_calibrated.yaml` re-test: needs the full render with the measured camera (S14b).
 
 Raw data: `holdout.json`, `top.yaml` (this folder).
+
+## 6. S14e: friend's track as hold-out + observed perception issues
+
+**`x_friend`** (`app/sim/tracks/x_friend.csv`, traced from the operator's photo of a friend's board with
+`python -m app.tools.trace_track`): the dashed centre line is chained along the loop. The perspective is
+corrected from the board edges, and the remaining stretch is the one that makes the road width the same
+in every direction. The scale comes from a median lane of 0.05 m (road 10 cm, S13b), because the photo
+has no ruler. The loop is 8.39 m; the lane is measured along it (0.045-0.075 m). 9.5 % of the length is
+tighter than R_min (0.13 m), down to a 3.6 cm centre-line radius (P tip, corners, hairpins). The top-left
+corner was outside the photo (bridged). The track is hold-out only: `track_gen.HOLDOUT_IDS`, refused by
+`tune.py`.
+
+**Realism profile `--car real_hard`** (`noise_real_hard.yaml`; `--car real` is unchanged, and with the
+new items off a run is bit-identical to `real`):
+
+| item | model | calibration |
+|---|---|---|
+| dropouts | runs of 2-5 frames held, start p 0.01 per seen frame, on top of the visibility chain and the 25 fps gap cycle | S13d held stretches <= 5; held frames 15 % -> 18 % (board 8-14 %) |
+| lane width along the track | 0.05 m x (1 + 0.15 z(s)), smooth, clipped to 0.045-0.075 m; `x_friend` uses its measured widths; the referee and the LaneState use the local width | S13b road 9-15 cm, mostly 10 |
+| curvature error | per row, above \|k\| 2 /m: 0.02 lane widths per 1/m pulled to the **outside** of the bend + slow AR(1) 0.025 per 1/m, capped at 0.30 | S13d board labels (53 rows, filtered): \|k\| < 2: median 0.9 %; \|k\| 6-8 (R ~0.15 m): median 3.6 %, max 30 %, mean 10 % to the outside. Only 3 labelled rows at R < 0.2 m |
+
+**Scores:** `tuned_real.yaml`, no tuning on `x_friend`, hold-out cars 100-139, each car with its own
+latency, 60 s per run (`benchmark --seed0 100 --seeds 40`):
+
+| track | profile | p10 to first exit (m) | exits / 40 runs | clean | exits / min |
+|---|---|---|---|---|---|
+| `x_friend` | real | 1.78 | 199 | 0/40 | 4.97 |
+| `x_friend` | real_hard | 1.81 | 218 | 0/40 | 5.45 |
+| `m_tight` | real | 1.02 | 101 | 24/40 | 2.52 |
+| `m_tight` | real_hard | 0.92 | 204 | 9/40 | 5.10 |
+| `m_uturn` | real | 0.81 | 170 | 17/40 | 4.25 |
+| `m_uturn` | real_hard | 0.74 | 176 | 14/40 | 4.40 |
+| `m_holdout` (reference) | real / real_hard | 13.07 / 13.01 | 0 / 0 | 40/40 | 0 |
+
+Ablation, one item alone, exits on `x_friend` / `m_tight` / `m_uturn`: none 199 / 101 / 170; dropouts
+214 / 117 / 179; lane width 213 / 108 / 170; curvature error 214 / 171 / 157; all 218 / 204 / 176. The
+curvature error does most of the damage on `m_tight`, and the items compound. `m_holdout` (tightest
+bend 0.15 m) does not change.
+
+**Where `x_friend` fails:** about 85 % of the exits are at three bends (`x_friend_exits.png`): A, the
+hook below the shared stretch (s 1.9 m, R 4.7 cm); B, the left hairpin of the wiggle (s 2.5 m, R 3.7 cm);
+C, the P-loop tip (s 7.6 m, R 3.7 cm). Each turns roughly 90-135 deg. The first exit is always at A
+(p10 = median, about 1.8-2.1 m). Even the oracle (`bend_check`: true pose, pose prediction, centre-line
+PP, latency 0.18 s) leaves `x_friend` 2.5 / 6.2 times per minute at 25 / 58 % speed (1/4 cars clean).
+The PD config is about twice as bad at the same speed; the rest is geometry.
+
+**Verdict: S14w is needed.** On the centre line these bends cannot be followed by any controller. A
+rough geometric estimate for an isolated corner with a sharp inside (circular out-in-out arc, 10 cm
+road minus the 2.7 cm wheel track) gives the largest arc: about 0.20 m at 105 deg and 0.13 m (= R_min)
+at 135 deg. So a wide entry can carry the car through A / B / C only up to about 130 deg of turn, and a
+race-day corner sharper than that may be impassable for this car at any speed (kinematic limit).
+
+**Not modelled, seen on `x_friend`:** side-by-side roads share one edge line (centre lines 0.10 m apart),
+so the real detector can lock onto the neighbouring road's lines. The bypass only sees the car's own
+road. This needs the full render (S14b) or a clutter / plausibility check (S13d-b).
