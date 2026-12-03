@@ -415,6 +415,28 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 - **Done:** false locks on hold-out `204940` from ~8-10 % to near 0 %; hold-out filtered median error <= 1.0 % of a lane width; added time < 1.0 ms per frame; dark-mat golden test not regressed; pytest green.
 - **Handoff:**
 
+### S14w: Wide entry / outside offset before bends tighter than R_min ⬜ (needs S14 + S13d-b; scheduled right after S13d-b; sim first, then one short drive on the home board)
+- **Why (S13b + S14):** the car's R_min is ~0.13 m (max steer ~18.7-19 deg, sysid run 2), the home board's tightest S-bend centre line is ~0.115 m (road 9-15 cm, mostly 10; outer edge ~0.165 m). In the S14 calibrated sim even the **oracle** (true pose, perfect in-flight pose prediction, `app/tools/bend_check.py`) leaves `m_tight` (0.115 m S) on the centre line for the nominal car (6 exits / 30 s at R_min 0.130, clean only at R_min <= 0.128) and `m_uturn` for 1 of 4 cars; a **constant 1 cm outside offset made `m_tight` worse** (0/4 clean): on an S it flips sides with only 6 cm of straight between the bends. So the useful line is **out-in-out** (enter from the outside edge, apex inside, exit outside), only where the bend radius ahead < R_min.
+- **Goal:** evaluate a bounded wide-entry strategy: when the curvature ahead (lane state / BEV `curvature_ahead`) says R < `r_min_m` (configurable, from `car_real.yaml`), shift the target line towards the outside **before** the bend, then let it cross to the inside at the apex; bounded offset (<= ~0.3-0.4 lane width, so the inner wheels keep >= ~1 cm to the edge) and a ramp so it never steps the wheel.
+- **Gates (keep it only if all hold, on `--car real`, hold-out car seeds 100+):** p10 distance to the first exit on `m_tight` / `m_uturn` / `m_holdout` / micro training tracks **not worse** than the S14 tuned config at latency 0.155, 0.18 and 0.22 s; **lane-margin safety**: min distance from the inner / outer wheels to the edge line (new referee stat) not below the S14 baseline on the non-tight tracks; **no exit increase** with the detector's sharp-bend error injected (S13d: up to 30 % of a lane width on the loop's sharp bend; bypass bias on high-curvature rows) and with curvature misread (+-30 %); oracle first (`bend_check` with an out-in-out goal) to bound the gain, then the controller.
+- **Read:** this card, the S14 Handoff, `app/tools/bend_check.py`, `pd_image.py` / `pure_pursuit.py` (target offset hooks), `app/sim/referee.py`.
+- **Done:** go / no-go with the numbers above; if go, a config flag (off by default) + `tuned_real.yaml` entry and one board drive through the S-bend; else the reason recorded.
+- **Handoff:**
+
+### S14c: Command-history latency compensation in the controller ⬜ (needs S14; with or after S14w — both touch the controller)
+- **Why (S14):** the oracle with the short look-ahead that tight bends need (~6.5 cm) is unstable at 0.18-0.22 s latency **without** pose prediction (13-23 exits / 30 s on every micro track) and clean **with** it (perfect replay of the in-flight commands). PP's current compensation drives only the *last* commanded arc for `latency_s`; PD has none (it relies on the tuned feedforward `kf`).
+- **Goal:** a command history buffer (t_sent, curvature, speed) in the controller; predict the rear-axle pose at landing time by replaying every command still in flight, run PP (and PD through a small metric conversion with the measured camera) on the predicted pose. Benchmark vs. `latency_s` = 0 and vs. the last-arc version at 0.155 / 0.18 / 0.22 s on hold-out cars; keep only with a measurable p10 gain.
+- **Read:** the S14 Handoff, `pure_pursuit.py` (`_path`), `pd_image.py`, `app/tools/bend_check.py` (`_predict`).
+- **Done:** p10 gain or recorded no-go; pytest green.
+- **Handoff:**
+
+### S14b: Full render at the real car's scale ⬜ (needs S14; before S15 if the bypass numbers are used for race settings)
+- **Why (S14):** the S14 calibration lives in the bypass (Optuna mode). The full render still draws the S6 big-car mat (2.5 cm lines, red curbs, navy asphalt) and builds its camera from `real.yaml` (h = W / k), so it cannot validate `--car real` yet.
+- **Goal:** `render_topdown` at micro scale (white paper, black hand-drawn lines ~3-5 mm with varying thickness / wobble / dash gaps, S9c look), `FpvRenderer` camera from `CarParams.cam_height_m` / `cam_vp_y` (+ k1 -0.17 barrel distortion, principal point 23 px up), then `holdout_report` in full render for the S14 config; PP's BEV camera from the S13b measurement (real.yaml / real_car.yaml key) so PP can be re-tested on the real car.
+- **Read:** the S14 Handoff, `app/sim/render.py`, `track_gen.render_topdown`, `app/vision/camera_model.py`, findings §10.
+- **Done:** full-render hold-out for the S14 config with the bypass-vs-full gap; golden + Gate 2b unchanged (big-car profile).
+- **Handoff:**
+
 ### S15: Speed-up on the real track + recorded races ⬜ (needs S14)
 - **Goal:** raise speed step by step on the real track, the 30-second `real.yaml` recalibration script (R-4), real races in `races/real_*` indexed in `races/README.md`, a conservative backup preset for the demo.
 - **Read:** PLAN 6e, R-3, R-4, the S14 Handoff, `races/README.md`.
@@ -434,7 +456,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 - **Handoff:**
 
 ## Recommended order
-S0 → S1 → S4 → S5 (Gate 2a) → S4b → S6 → S7 → S8 (Gate 2b) → S9 → S9b → S9c (race mat = hand-drawn white mat, confirmed) → **S9d** (paper mat bends) → S11 → remaining car-independent cards (S10a–c, S12, S12b) → TC-032 phone check (whenever convenient) → *car arrives* → S13a (investigation) → S13 (RealCar) → S13c-a (stream instrumentation, laptop only) → S13b (similar track) → S13d (perception + ROI, offline) → S14 → S13d-b (race-day clutter guard, offline) → S13r (race mat + room, whenever accessible, before S15) → S15 → (S16). Documentation sessions (S2, S3, S10a–c, S12, S17) and S11 go in between, whenever you want a lighter session.
+S0 → S1 → S4 → S5 (Gate 2a) → S4b → S6 → S7 → S8 (Gate 2b) → S9 → S9b → S9c (race mat = hand-drawn white mat, confirmed) → **S9d** (paper mat bends) → S11 → remaining car-independent cards (S10a–c, S12, S12b) → TC-032 phone check (whenever convenient) → *car arrives* → S13a (investigation) → S13 (RealCar) → S13c-a (stream instrumentation, laptop only) → S13b (similar track) → S13d (perception + ROI, offline) → S14 → S13d-b (race-day clutter guard, offline) → S14w (wide entry before bends < R_min) → S14c (command-history latency compensation) → S14b (full render at micro scale) → S13r (race mat + room, whenever accessible, before S15) → S15 → (S16). Documentation sessions (S2, S3, S10a–c, S12, S17) and S11 go in between, whenever you want a lighter session.
 
 ---
 
