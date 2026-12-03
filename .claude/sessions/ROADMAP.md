@@ -402,6 +402,19 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
   - [ ] **Predictive latency compensation (evaluate explicitly, not only model the delay):** ~85-90 % of the 168 ms is fixed on the car (S13c-a stage split), so the laptop cannot remove it. Propagate the car pose ~0.17 s forward with the bicycle model and the commands sent during that window (command history buffer), then run perception output / the controller on the predicted pose. Benchmark it against `latency_s` = 0 and against PP's current `latency_s` lookahead at `--latency 0.18` on hold-out cars; keep it only with a measurable p10 gain, else record why.
 - **Handoff:**
 
+### S13d-b: Race-day clutter guard ⬜ (needs S13d; scheduled right after S14; offline, no car)
+- **Why (S13d Handoff, findings §11):** feet / people / objects near the board edges give a wrong tier-0 line in ~8-10 % of sampled hold-out frames (`web_manual_20261203_204940`, around 20-40 s, 60 s and 90 s). The 3-frame gate accepts them, so they are wrong lines, not holds.
+- **Goal:** remove these false line locks with a pre-filter on line candidates on the existing scan rows (205-353), before they reach the filter, without costing latency or frame rate.
+- **Read:** the S13d Handoff, findings §11 (clutter rows), `lane_detector.py` (`_scan`, paper level, candidate selection), `app/tools/eval_paper.py` (`--board`), `app/tools/label_board.py`, `test_detector_golden.py`, `test_board_roi.py`.
+- **Checklist:**
+  - [ ] **Local paper check per edge:** on both sides of each detected edge, test that the pixels look like paper relative to the local paper brightness on that row (not a global threshold, so shadows do not break it).
+  - [ ] **Far rows:** ignore or down-weight far scan rows that fail the paper check; rely on the near-to-mid rows.
+  - [ ] **Lane-width check:** reject candidate pairs whose width in metres is outside 9-15 cm (S13b board: 10 cm road), via the S13b camera geometry.
+  - [ ] **False-lock score:** count wrong accepted lines on hold-out `204940` before / after (frames labelled at the clutter times above, or `eval_paper --board` extended with a wrong-line count).
+  - [ ] **Latency A/B (interleaved, on AC):** added detector time per frame < 1.0 ms; laptop p50 / p95 kept at the S13b baseline of 11 / 29 ms on AC; the full 720p / 25 fps pipeline keeps its frame rate (0 extra dropped frames).
+- **Done:** false locks on hold-out `204940` from ~8-10 % to near 0 %; hold-out filtered median error <= 1.0 % of a lane width; added time < 1.0 ms per frame; dark-mat golden test not regressed; pytest green.
+- **Handoff:**
+
 ### S15: Speed-up on the real track + recorded races ⬜ (needs S14)
 - **Goal:** raise speed step by step on the real track, the 30-second `real.yaml` recalibration script (R-4), real races in `races/real_*` indexed in `races/README.md`, a conservative backup preset for the demo.
 - **Read:** PLAN 6e, R-3, R-4, the S14 Handoff, `races/README.md`.
@@ -421,7 +434,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 - **Handoff:**
 
 ## Recommended order
-S0 → S1 → S4 → S5 (Gate 2a) → S4b → S6 → S7 → S8 (Gate 2b) → S9 → S9b → S9c (race mat = hand-drawn white mat, confirmed) → **S9d** (paper mat bends) → S11 → remaining car-independent cards (S10a–c, S12, S12b) → TC-032 phone check (whenever convenient) → *car arrives* → S13a (investigation) → S13 (RealCar) → S13c-a (stream instrumentation, laptop only) → S13b (similar track) → S13d (perception + ROI, offline) → S14 → S13r (race mat + room, whenever accessible, before S15) → S15 → (S16). Documentation sessions (S2, S3, S10a–c, S12, S17) and S11 go in between, whenever you want a lighter session.
+S0 → S1 → S4 → S5 (Gate 2a) → S4b → S6 → S7 → S8 (Gate 2b) → S9 → S9b → S9c (race mat = hand-drawn white mat, confirmed) → **S9d** (paper mat bends) → S11 → remaining car-independent cards (S10a–c, S12, S12b) → TC-032 phone check (whenever convenient) → *car arrives* → S13a (investigation) → S13 (RealCar) → S13c-a (stream instrumentation, laptop only) → S13b (similar track) → S13d (perception + ROI, offline) → S14 → S13d-b (race-day clutter guard, offline) → S13r (race mat + room, whenever accessible, before S15) → S15 → (S16). Documentation sessions (S2, S3, S10a–c, S12, S17) and S11 go in between, whenever you want a lighter session.
 
 ---
 
