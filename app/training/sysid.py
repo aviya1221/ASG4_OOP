@@ -45,6 +45,34 @@ SAY_PS = ("Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.S
 STEER_SPEED = 48                       # fixed steer for the speed curve
 SWEEP = (32, 64, 96, 127)
 DPP_FALLBACK = 0.92                    # deg/px at 160 px width (S13a floor run), when no lap is clean
+ONSET_RUN = 3                          # consecutive moving frames (~120 ms) = motion onset; a keyframe spike is 1
+GLASS_TO_RX_S = 0.16                   # camera -> frame arrival (S13 live: 157 ms p50)
+
+
+def onset_limit(noise_median: float) -> float:
+    """Frame-difference level that counts as moving: 3x the still median (home floor: still ~0.09-0.12,
+    crawl 0.25-0.6). 2x also fired on motor vibration (onsets 5-11 vs. 8-14 at 3x, which matches the
+    operator's timing); floored so a perfectly static synthetic stream still needs real change."""
+    return max(3.0 * noise_median, noise_median + 0.1)
+
+
+def ramp_onsets(G: list[np.ndarray], T: np.ndarray, steps: list[dict], noise_median: float) -> list[int | None]:
+    """Offline: the throttle at which each recorded deadzone ramp started moving (same rule as live)."""
+    lim, out = onset_limit(noise_median), []
+    for k in (1, 2):
+        rs = [s for s in steps if s["label"].startswith(f"ramp{k}_")]
+        if not rs:
+            continue
+        ix = np.where((T >= rs[0]["t"]) & (T < rs[-1]["t"] + rs[-1]["dur"]))[0]
+        run, hit = 0, None
+        for i in ix[1:]:
+            run = run + 1 if Y.motion_score(G[i - 1], G[i]) > lim else 0
+            if run >= ONSET_RUN:
+                t_move = T[i - ONSET_RUN + 1] - GLASS_TO_RX_S        # first moving frame, at the camera
+                hit = max([s["thr"] for s in rs if s["t"] <= t_move] or [0])
+                break
+        out.append(hit)
+    return out
 
 
 class Abort(Exception):
@@ -155,13 +183,13 @@ class Runner:
         self.step("announce", 0, 0, lead + self.pause)
 
     def ramp(self, label: str, thr_max: int) -> int | None:
-        """CH2 +1 every 0.2 s; neutral as soon as 3 consecutive frames move. Returns the onset value."""
+        """CH2 +1 every 0.2 s; neutral as soon as `ONSET_RUN` consecutive frames move. Returns the onset value."""
         hits = [0]
-        thr_lim = max(self.noise * 3.0, self.noise + 1.5)
+        lim = onset_limit(self.noise)
 
         def onset(score):
-            hits[0] = hits[0] + 1 if score > thr_lim else 0
-            return hits[0] >= 3
+            hits[0] = hits[0] + 1 if score > lim else 0
+            return hits[0] >= ONSET_RUN
         for v in range(0, thr_max + 1):
             if self.step(f"{label}_{v}", 0, v, 0.2, onset):
                 self.step("rest", 0, 0, 1.5)
@@ -195,8 +223,12 @@ def run(car_ip: str, out: Path, *, voice: bool = True, cfg=None, pause: float = 
         r.step("still", 0, 0, 3.0)
         n = len(r.G)
         sc = [Y.motion_score(a, b) for a, b in zip(r.G[max(0, n - 70):-1], r.G[max(1, n - 69):])]
-        r.noise = float(np.percentile(sc, 99)) if sc else 1.0
-        meta["noise"] = round(r.noise, 3)
+        # still-camera noise = the median frame difference: the stream has a single-frame spike about once a
+        # second (~8x the median, keyframes), and a p99 noise put the onset limit above a slow crawl (home run
+        # 2: the car rolled 3-5 s from ~+7 before a p99 limit fired at +26)
+        r.noise = float(np.median(sc)) if sc else 0.1
+        meta["noise"] = round(float(np.percentile(sc, 99)) if sc else 1.0, 3)        # analysis: stop detection
+        meta["noise_median"] = round(r.noise, 3)
         dz = []
         for k in (1, 2):
             r.announce(f"Deadzone {k}", "throttle creeps up until the car moves", f"Deadzone test {k}. Throttle slowly up.")
@@ -302,7 +334,16 @@ def analyze(run_json: Path, dist_m: float | None = None, wheelbase_m: float | No
                  "aborted": meta.get("aborted"), "segments": {k: {kk: vv for kk, vv in v.items() if kk != "period"}
                                                               | {"period_s": round(v["period"][0], 2) if v["period"] else None}
                                                               for k, v in seg.items()}}
-    on = [x for x in meta.get("deadzone_onsets", []) if x is not None]
+    # deadzone from the recorded frames (median still noise; corrects runs whose live onset used a p99 noise)
+    still = next((s for s in steps if s["label"] == "still"), None)
+    nm = meta.get("noise_median")
+    if nm is None and still:
+        ix = sel(still["t"], still["t"] + still["dur"])
+        nm = float(np.median([Y.motion_score(G[i - 1], G[i]) for i in ix[1:]])) if len(ix) > 2 else None
+    res["deadzone_onsets_live"] = meta.get("deadzone_onsets")
+    on_off = ramp_onsets(G, T, steps, nm) if nm is not None else []
+    res["deadzone_onsets_frames"] = on_off
+    on = [x for x in on_off if x is not None] or [x for x in meta.get("deadzone_onsets", []) if x is not None]
     res["throttle_deadzone"] = int(round(float(np.median(on)))) if on else None
     # straight run: drift and stop time
     st = next((s for s in steps if s["label"] == "straight"), None)

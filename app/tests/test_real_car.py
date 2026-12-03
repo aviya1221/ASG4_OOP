@@ -233,3 +233,22 @@ def test_sysid_flags_stalled_steps():
     assert stalled_steps(sweep) == [96, 127]
     s = suggest_steering({c: sweep[c] for c in (32, 64, 96, 127)}, {c: sweep[-c] for c in (32, 64, 96, 127)})
     assert s["steer_right_max"] == 64 and s["sat_left"] == 96
+
+
+def test_sysid_onset_ignores_single_keyframe_spikes():
+    """Home run 2: a 1-frame spike (~8x the still median) about once a second must not count as motion,
+    while a sustained crawl at ~3.5x must; the limit comes from the median, not a p99 that holds the spikes."""
+    import numpy as np
+    from app.training.sysid import ramp_onsets
+    G, T, steps = [], [], []
+    rng = np.random.default_rng(0)
+    base = rng.uniform(0, 255, (90, 160)).astype(np.float32)
+    for v in range(15):                                      # ramp1: thr v for 0.2 s, 5 frames at 25 fps
+        steps.append({"label": f"ramp1_{v}", "t": 0.2 * v, "thr": v, "dur": 0.2})
+        for j in range(5):
+            i = len(G)
+            amp = 0.35 if v >= 10 else (0.7 if i % 25 == 3 else 0.09)      # crawl from thr 10; keyframe spikes
+            G.append(base + (amp if i % 2 else 0.0))
+            T.append(0.2 * v + 0.04 * j + 0.16)                # frames arrive 160 ms after the camera
+    on = ramp_onsets(G, np.asarray(T), steps, noise_median=0.09)
+    assert on == [10]
