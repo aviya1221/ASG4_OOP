@@ -252,3 +252,104 @@ def test_sysid_onset_ignores_single_keyframe_spikes():
             T.append(0.2 * v + 0.04 * j + 0.16)                # frames arrive 160 ms after the camera
     on = ramp_onsets(G, np.asarray(T), steps, noise_median=0.09)
     assert on == [10]
+
+
+# ---------------- S13c-a: stage timing + latest-frame audit ----------------
+def test_is_idr_finds_nal5(frames):
+    from app.real.capture import is_idr
+    assert is_idr(frames[0]) and is_idr(frames[25])          # GOP 25
+    assert not any(is_idr(frames[k]) for k in (1, 2, 24, 26))
+
+
+def test_stale_gate_skips_a_backlog_by_car_timestamp_and_reanchors():
+    from app.real.capture import StaleGate
+    g = StaleGate(stale_ms=150, reanchor_s=0.5)
+    off = 123_456_789                                         # unknown laptop - car clock offset (us)
+    ns = lambda t: int(t * 1e9)                               # noqa: E731
+    us = lambda t: int(t * 1e6)                               # noqa: E731
+    assert all(g.fresh(ns(1 + 0.04 * k + 0.003), us(1 + 0.04 * k) - off) for k in range(25))
+    # a 1 s stall: the backlog arrives at t=3.0 with car times 2.0 .. 2.96, then live frames again
+    assert not any(g.fresh(ns(3.0), us(2.0 + 0.04 * k) - off) for k in range(21))   # >= 160 ms late
+    assert g.fresh(ns(3.0), us(2.96) - off)                  # 37 ms late: shown
+    assert g.fresh(ns(3.003), us(3.0) - off)
+    # car clock jumps 5 s back (reboot): every frame looks late; after 0.5 s the gate re-anchors
+    late = [g.fresh(ns(4 + 0.04 * k), us(4 + 0.04 * k - 5) - off) for k in range(20)]
+    assert not late[0] and late.index(True) <= 14 and all(late[late.index(True):])
+
+
+def test_stage_row_and_idr_flag_come_with_every_frame(rig):
+    from app.real.real_car import STAGE_FIELDS, stage_table
+    fake, car = rig
+    rows, got = [], 0
+    end = time.perf_counter() + 3.0
+    while time.perf_counter() < end:
+        if not car.wait_frame(0.2) or (f := car.get_frame()) is None:
+            continue
+        _, _, idx = f
+        rows.append(car.stage_row(time.perf_counter(), time.perf_counter()))
+        assert car.frame_meta["idr"] == (idx % 25 == 0)      # fake: 50 frames, IDR every 25
+        got += 1
+    assert got > 40 and set(rows[0]) == set(STAGE_FIELDS)
+    for r in rows:
+        assert all(r[k] >= 0 for k in ("ms_decode", "ms_publish", "ms_wait", "ms_copy", "ms_step", "ms_send"))
+        assert r["rx_cts_ms"] < 100                          # fake car stamps with the laptop clock
+    tab = stage_table(rows)
+    assert tab["idr"]["n"] >= 1 and tab["p"]["n"] > 30
+    assert car.stats()["rc_rcvbuf"] >= 256 << 10
+
+
+def test_stalled_worker_shows_the_newest_frame_after_the_stall(frames):
+    """Worker frozen 0.6 s every 1.2 s (socket keeps filling): within 0.5 s after each stall the frame age
+    by car timestamp is <= 2 frames (80 ms), and backlog frames are decoded but not shown."""
+    from app.real.fake_car import FakeCar
+    from app.real.real_car import RealCar, rx_minus_cts_ms
+    from app.tools.real_soak import RECOVER_S, stall_recovery
+    fake = FakeCar(frames)
+    cfg = RealCarConfig(LinkConfig(car_ip="127.0.0.1", car_cmd_port=fake.cmd_port, local_cmd_port=0,
+                                   car_ctl_port=fake.ctl_port, video_port=_free_udp_port(), frame_restart_s=3.0))
+    car = RealCar(cfg, capture_opts={"stall": (1.2, 0.6)})
+    reads = []
+    try:
+        end = time.perf_counter() + 6.0
+        while time.perf_counter() < end:
+            if car.wait_frame(0.2) and car.get_frame() is not None:
+                m = car.frame_meta
+                reads.append((m["t_read"], rx_minus_cts_ms({**m, "t_rx": m["t_read"]})))
+        st = car.stats()
+    finally:
+        car.stop()
+        fake.close()
+    rec = stall_recovery(reads, 0.3)
+    assert st["rc_stalls"] >= 2 and len(rec) >= 2
+    assert all(x <= RECOVER_S for x in rec), rec
+    assert st["rc_stale"] + st["rc_skipped"] > 0             # the backlog was decoded, not shown
+    assert max(age for _, age in reads[5:]) < 200
+
+
+def test_session_writes_stage_columns_and_caps_stream_frames(rig, tmp_path):
+    import csv
+    from app.pipeline import Pipeline
+    from app.web.session import DriveSession, SessionConfig, _Out
+    fake, car = rig
+    s = DriveSession(car, Pipeline(), SessionConfig(require_client=False, realtime=False, races_dir=tmp_path))
+    for _ in range(6):                                       # output thread not started: the queue fills
+        s._enqueue(_Out(np.zeros((16, 16, 3), np.uint8), 0, 0, 50, 0, "idle", None, None, 0, 0))
+    assert s._out_q.qsize() == s.cfg.stream_q_max and s.status.stream_drops == 2
+    while not s._out_q.empty():
+        s._out_q.get_nowait()
+    s.start()
+    try:
+        assert s.manual()
+        s.start_recording()
+        end = time.perf_counter() + 1.5
+        while time.perf_counter() < end:
+            s.joystick(50, 0)
+            time.sleep(0.03)
+        s.stop_recording()
+        time.sleep(0.5)
+    finally:
+        s.close()
+    dbg = next(tmp_path.glob("web_manual_*/debug.csv"))
+    rows = list(csv.DictReader(dbg.open(encoding="utf-8")))
+    assert len(rows) > 10 and "ms_decode" in rows[0] and "ms_rx_to_send" in rows[0]
+    assert all(r["ms_decode"] != "" and float(r["ms_rx_to_send"]) >= 0 for r in rows)

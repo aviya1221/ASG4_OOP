@@ -7,6 +7,10 @@ latency: the car camera faces the laptop screen (~30 cm); the screen flips full-
   at random 0.6-1.0 s intervals (OpenCV window). Frames come through RealCar (capture worker, shared memory,
   newest-only). Latency = time the frame showing the step is in the loop (get_frame returned) - flip time;
   also flip -> frame arrival (t). Includes the display's own lag (as in S13a). Saves 3 live frames (PNG).
+  S13c-a: every frame also runs Pipeline.step (speed stays 0) and logs its stage row (RealCar.stage_row):
+  prints the stage table p50 / p95 (rx jitter, decode, publish, wait, copy, step, send) for all / IDR / P
+  frames, and per flip checks flip -> arrival + (decode + publish + wait + copy) = flip -> in loop.
+  The per-frame rows go to <out>_stages.csv.
 kill: the car on a stand, WHEELS OFF THE GROUND. Through the web DriveSession: 3 x (manual throttle 2 s ->
   KILL -> arm), then a 3 s autonomous race (Pipeline.step drives RealCar) -> KILL. Reports each kill's ms
   (request -> packet sent) and the session/RealCar counters; you watch the wheels stop at each "kill".
@@ -23,7 +27,7 @@ import cv2
 import numpy as np
 
 from app.real.config import RealCarConfig
-from app.real.real_car import RealCar
+from app.real.real_car import STAGE_FIELDS, RealCar, format_stage_table, stage_table
 from app.training.sysid import UI
 
 
@@ -36,6 +40,9 @@ def stats(xs):
 
 
 def latency(car: RealCar, outp: Path, flips: int = 30) -> dict:
+    from app.pipeline import Pipeline
+    pipe = Pipeline()
+    stages: list[dict] = []
     win = "flip"
     cv2.namedWindow(win, cv2.WND_PROP_FULLSCREEN)
     cv2.setWindowProperty(win, cv2.WND_PROP_FULLSCREEN, cv2.WINDOW_FULLSCREEN)
@@ -58,6 +65,10 @@ def latency(car: RealCar, outp: Path, flips: int = 30) -> dict:
             now = time.perf_counter()
             h, w = img.shape[:2]
             rec.append((t, now, float(img[h // 4:3 * h // 4, w // 4:3 * w // 4].mean())))
+            pipe.step(img, t)                      # the race loop's work; the command stays neutral
+            t_step = time.perf_counter()
+            car.set_control(50, 0)
+            stages.append(car.stage_row(t_step, time.perf_counter()))
             if saved < 3 and len(rec) % 40 == 0:
                 cv2.imwrite(str(outp.with_name(f"{outp.stem}_live{saved}.png")), img)
                 saved += 1
@@ -79,18 +90,29 @@ def latency(car: RealCar, outp: Path, flips: int = 30) -> dict:
     lum = np.array([r[2] for r in rec])
     lo, hi = np.percentile(lum, 5), np.percentile(lum, 95)
     step = 0.3 * (hi - lo)
-    lat_loop, lat_rx = [], []
+    lat_loop, lat_rx, resid, flip_idr = [], [], [], 0
     for tf, to_white in flip_t:
         before = [r for r in rec if r[1] <= tf]
         if not before:
             continue
         base, sgn = before[-1][2], (1 if to_white else -1)
-        for t, tl, L in rec:
+        for i, (t, tl, L) in enumerate(rec):
             if tl > tf and (L - base) * sgn > step:
                 lat_loop.append((tl - tf) * 1e3)
                 lat_rx.append((t - tf) * 1e3)
+                s = stages[i]
+                laptop = s["ms_decode"] + s["ms_publish"] + s["ms_wait"] + s["ms_copy"]
+                resid.append(lat_loop[-1] - (lat_rx[-1] + laptop))     # ~0 if the stages cover the path
+                flip_idr += s["cap_idr"]
                 break
+    tab = stage_table(stages)
+    print(format_stage_table(tab))
+    with open(outp.with_name(f"{outp.stem}_stages.csv"), "w", encoding="utf-8") as fh:
+        fh.write(",".join(STAGE_FIELDS) + "\n")
+        for s in stages:
+            fh.write(",".join(str(s[k]) for k in STAGE_FIELDS) + "\n")
     return {"flip_to_frame_in_loop_ms": stats(lat_loop), "flip_to_frame_arrival_ms": stats(lat_rx),
+            "stage_sum_residual_ms": stats(resid), "flips_on_idr": flip_idr, "stages": tab,
             "frames": len(rec), "luma_lo_hi": [round(lo), round(hi)]}
 
 
