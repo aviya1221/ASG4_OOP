@@ -14,6 +14,9 @@ latency: the car camera faces the laptop screen (~30 cm); the screen flips full-
 kill: the car on a stand, WHEELS OFF THE GROUND. Through the web DriveSession: 3 x (manual throttle 2 s ->
   KILL -> arm), then a 3 s autonomous race (Pipeline.step drives RealCar) -> KILL. Reports each kill's ms
   (request -> packet sent) and the session/RealCar counters; you watch the wheels stop at each "kill".
+still [seconds] (S13b): the car stationary on its charger facing the board; 60 s through RealCar -> <out>.mp4,
+  a PNG every 25 frames, <out>_stages.csv, rx jitter (rx - car timestamp, minus its minimum) and rc_stale.
+    ./app/tools/car_probe/car_hop.ps1 -Module app.tools.real_check -Out still1.json -ProbeArgs 'still 60'
 JSON -> argv[2]."""
 from __future__ import annotations
 
@@ -116,6 +119,55 @@ def latency(car: RealCar, outp: Path, flips: int = 30) -> dict:
             "frames": len(rec), "luma_lo_hi": [round(lo), round(hi)]}
 
 
+def still(car: RealCar, outp: Path, dur: float = 60.0, png_every: int = 25) -> dict:
+    """S13b: car stationary (on its charger) facing the board. Records every frame through RealCar to
+    <out>.mp4 (720p, 25 fps: S13d's still clip), a PNG every `png_every` frames (geometry / hood / exposure),
+    the stage rows (<out>_stages.csv) and the stale-gate counter: on a healthy link rc_stale stays 0 and
+    rx_cts - min(rx_cts) stays far below the 150 ms gate."""
+    from app.pipeline import Pipeline
+    pipe = Pipeline()
+    stages: list[dict] = []
+    vw = None
+    n = saved = 0
+    end = time.perf_counter() + 10
+    while not car.wait_frame(0.2) and time.perf_counter() < end:
+        car.set_control(50, 0)
+    end = time.perf_counter() + dur
+    while time.perf_counter() < end:
+        car.set_control(50, 0)
+        if not car.wait_frame(0.02):
+            continue
+        f = car.get_frame()
+        if f is None:
+            continue
+        img, t, _ = f
+        if vw is None:
+            h, w = img.shape[:2]
+            vw = cv2.VideoWriter(str(outp.with_suffix(".mp4")), cv2.VideoWriter_fourcc(*"mp4v"), 25.0, (w, h))
+        vw.write(img)
+        pipe.step(img, t)
+        t_step = time.perf_counter()
+        car.set_control(50, 0)
+        stages.append(car.stage_row(t_step, time.perf_counter()))
+        if n % png_every == 0:
+            cv2.imwrite(str(outp.with_name(f"{outp.stem}_f{saved:03d}.png")), img)
+            saved += 1
+        n += 1
+    if vw is not None:
+        vw.release()
+    with open(outp.with_name(f"{outp.stem}_stages.csv"), "w", encoding="utf-8") as fh:
+        fh.write(",".join(STAGE_FIELDS) + "\n")
+        for s in stages:
+            fh.write(",".join(str(s[k]) for k in STAGE_FIELDS) + "\n")
+    jit = [s["rx_cts_ms"] for s in stages]
+    m = min(jit) if jit else 0.0
+    tab = stage_table(stages)
+    print(format_stage_table(tab))
+    return {"frames": n, "fps": round(n / dur, 2), "pngs": saved, "stages": tab,
+            "rx_jitter_ms": stats([x - m for x in jit]),
+            "rx_jitter_over_100ms": sum(x - m > 100 for x in jit)}
+
+
 def kill(car: RealCar, ui: UI) -> dict:
     from app.pipeline import Pipeline
     from app.web.session import DriveSession, SessionConfig
@@ -155,10 +207,15 @@ def kill(car: RealCar, ui: UI) -> dict:
 def main() -> None:
     gw, outp = sys.argv[1], Path(sys.argv[2])
     what = sys.argv[3] if len(sys.argv) > 3 else "latency"
+    if what not in ("latency", "kill", "still"):
+        sys.exit(f"unknown mode {what!r}: latency | kill | still [seconds]")
     car = RealCar(RealCarConfig.from_yaml(car_ip=gw))
     ui = UI(what == "kill")
     try:
-        res = latency(car, outp) if what == "latency" else kill(car, ui)
+        if what == "still":
+            res = still(car, outp, float(sys.argv[4]) if len(sys.argv) > 4 else 60.0)
+        else:
+            res = latency(car, outp) if what == "latency" else kill(car, ui)
     finally:
         car.stop()
         ui.close()

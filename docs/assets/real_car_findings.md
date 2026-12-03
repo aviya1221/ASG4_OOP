@@ -316,3 +316,44 @@ Pass: after every stall the age is back to <= 2 frames within 0.5 s (in fact at 
 | `thread_count=1` | unchanged | kept |
 
 The remaining publish cost (~2.3 ms) is BGR 0.45 ms + the 2.7 MB shared-memory copy; no knob saves >= 2 ms.
+
+## 10. S13b: home board, stationary block (2026-12-03, car on its charger)
+
+Board: white foam 70 x 100 cm, black marker lines, warped edges (centre flat). Tools: `real_check ... still N` (new: N s through `RealCar`, `.mp4` + PNG every 25 frames + stage CSV + rx jitter + `rc_stale`), `real_check latency`, `car_probe/car_stream_probe.py` (new). Raw files in `data/raw/s13a/` (`still1_*`, `still2_jitter_*`, `real_latency_s13b*`, `stream_probe.json`).
+
+**Board measurements (tape, operator).** Road width between the two solid lines (dashed centre line in the middle): mostly **10 cm**, 9 cm min to 14-15 cm; the race track is hand-drawn in a similar range. Tightest bend (S-section) centre-line radius **~11.5 cm < R_min 0.13 m**: the car cannot follow the centre line there at any speed; the outer edge (~16.5 cm) leaves room for a wider line, so the controller must be allowed to cut wide. **For S14:** add a bend tighter than R_min to the sim track.
+
+**Camera geometry (`still1`, 60 s, car on the dashed centre line of a straight, toothpicks across the road at 20 / 40 cm from the lens; provisional: warped board).**
+
+| Quantity | Live 720p | `real.yaml` | How |
+|---|---|---|---|
+| Horizon row | **384.5 px = 0.534 H** (proc 192) | VP y 0.498 | solved from the two toothpick rows (477.5 / 431) for a flat ground plane |
+| Focal length near the centre | **~581 px** (f x h = 1860 px cm with h = 3.2 cm) | | toothpicks |
+| Pinhole HFOV from that f | ~95 deg | S14 range [105, 125] | the "120 deg" lens implies strong **barrel distortion**: edge lines bend, a VP fitted to the near lane lines comes out at 0.550 |
+| Pitch | ~2.4 deg up (if the principal point is the image centre) | | (360 - 384.5) / 581 |
+| Road width | k = width / (y - horizon) **~3.4** (rows 560-700) -> 3.4 x 3.2 cm = **10.9 cm**, matches the tape | k 2.47 (one lane, race-mat videos) | |
+| Hood / bumper | **none**: the board reaches the bottom row | | |
+| VP x | 0.517 | 0.524 | |
+
+Proposed ROI (for `real_car.yaml`, wired in S13d): `roi_top` **0.50** (24 px / ~2.4 deg above the horizon at 720p; the current 0.514 leaves 1.4 deg), `roi_bottom` **1.0**. Scan rows from proc 205 (= 720p 410) look ~73 cm ahead, far beyond the ~7 cm the car travels in 170 ms at 0.4 m/s. Checkerboard calibration: not done (S14 keeps hfov [105, 125]; the distortion argues for a fisheye model when it is done).
+
+**Exposure.** Band (720p rows 410-720) median V: **129** with a ceiling lamp in view (`still1`) vs. **158** without (`still2`, the room light off, same heading): the lamp in view darkens the board ~18 % (confounded with the room light change). Upper frame V 105 -> 94. **New:** the car's purple status LED lights the bottom ~70 rows of the board in a dim room (visible blue-purple tint): paper masks use saturation, so S13d must check the bottom scan band for false colour.
+
+**Latency rerun with the stage split (`real_check latency`, 30 / 30 flips, 716 frames, 0 decode errors, `rc_stale` 0).**
+
+| Segment | p50 | p95 | max |
+|---|---|---|---|
+| flip -> frame in the loop | **157.5 ms** | **194 ms** | 198 |
+| flip -> frame arrival | 150.3 | 186.5 | 192 |
+| arrival -> command sent (laptop, AC power) | 11.2 | 29.4 | |
+| of which decode / publish / wait / copy / step / send | 2.8 / 1.7 / 0.8 / 0.4 / 5.3 / 0.1 | 8.8 / 3.9 / 1.7 / 1.1 / 13.7 / 0.2 | |
+
+Stage sum residual 0.0 ms on every flip (arrival + laptop stages = in the loop; by construction this proves no hidden stage between arrival and the loop, not the camera part). ~140-150 ms of the total is on the car (camera + encoder + WiFi). Same as S13 (168 / 196) within flip-phase noise.
+
+**Stale gate (150 ms by car timestamp) on healthy streams.** `rc_stale` = **0** in all three runs (60 s, 30 s, 300 s; 9498 frames). rx - car timestamp minus its minimum: `still1` p50 2.6 / p95 16.7 / max 62 ms; `still2` (battery) p50 9.1 / p95 18.0 / **max 110.7 ms** (1 frame > 100, 2 > 80, 6 > 50 in 7300). So no healthy frame was dropped, but the margin to 150 ms is ~40 ms on the worst frame: keep 150, do not lower it.
+
+**Jitter rehearsal, 5 min (`still2_jitter`, laptop on battery).** 7300 frames, 24.3 fps, 0 incomplete, 0 decode errors, 0 stalls, 0 worker restarts. **The power plan was "Battery Optimizer", not Maximum Performance** (`powercfg /getactivescheme` at the start of the run): pipeline step **20.3 / 29.5 ms** vs. 5.3 / 13.7 on AC, arrival -> command **26.6 / 49.4 ms** vs. 11-15 / 27-29, and **181 frames (2.5 %) skipped** by the loop (`rc_dropped`; 0.6 % on AC). Race-day rule: AC power, or check `powercfg /getactivescheme` shows High / Ultimate performance before the run.
+
+**`0x20` stream probe (`car_stream_probe.py`, 8 s per value, car still).** The unexplained payload field (app: 2) set to 2, 1, 3, 0, then 2 again: every value gives the same **1280 x 720, 25.0 fps, GOP 25**, 1.9-2.1 Mbit/s and the same replies (`a88a2000 0200 0000 0100`). **The field has no visible effect: the stream is fixed** (no resolution / bit-rate knob). **Telnet (port 23):** a Linux telnetd login prompt (`(none) login:`); not logged in (only car; fairness).
+
+**car_hop fixes:** the first `netsh wlan connect` often does not take (twice today): it now retries at 10 s and 21 s; a missing SSID line during the switch no longer crashes the wait loop.

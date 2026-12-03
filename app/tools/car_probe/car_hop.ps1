@@ -14,10 +14,11 @@ try {
     Log "connect $Car"
     netsh wlan connect name="$Car" ssid="$Car" interface="Wi-Fi" | Out-Null
     $gw = $null
-    for ($i = 0; $i -lt 30 -and -not $gw; $i++) {
+    for ($i = 0; $i -lt 45 -and -not $gw; $i++) {
         Start-Sleep -Milliseconds 700
+        if ($i -eq 15 -or $i -eq 30) { Log "retry connect"; netsh wlan connect name="$Car" ssid="$Car" interface="Wi-Fi" | Out-Null }   # S13b: the first connect often does not take
         $cfg = Get-NetIPConfiguration -InterfaceAlias 'Wi-Fi' -ErrorAction SilentlyContinue
-        $ssid = (netsh wlan show interfaces | Select-String '^\s+SSID\s+:' | Select-Object -First 1).ToString()
+        $ssid = "$(netsh wlan show interfaces | Select-String '^\s+SSID\s+:' | Select-Object -First 1)"   # "" while the interface is between networks
         if ($ssid -match [regex]::Escape($Car) -and $cfg.IPv4DefaultGateway -and $cfg.IPv4Address.IPAddress -like '172.16.11.*') { $gw = $cfg.IPv4DefaultGateway.NextHop }
     }
     Log "ssid line: $ssid"
