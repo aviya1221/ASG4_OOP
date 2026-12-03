@@ -1,0 +1,200 @@
+"""RealCar (S13): protocol, command mapping (no reverse, deadzone, per-side steering), and the live path
+against a FakeCar on localhost: correct frames, immediate sends, dead man, worker restart, session kill."""
+from __future__ import annotations
+
+import math
+import socket
+import time
+
+import numpy as np
+import pytest
+
+from app.real.config import CommandMap, LinkConfig, RealCarConfig
+from app.real.protocol import (NEUTRAL, NEUTRAL_PACKET, Reassembler, control_packet, fragment,
+                               parse_header, video_start_packet)
+
+
+# ---------------- protocol ----------------
+def test_packets_match_the_s13a_capture():
+    assert video_start_packet(1234) == bytes.fromhex("a88a200008000000010002000000d204")
+    assert NEUTRAL_PACKET == bytes.fromhex("ca47d500000000006680808000008099")
+    p = control_packet(0xA6, 0x5F)
+    assert p[14] == p[9] ^ p[10] ^ p[11] ^ p[12] ^ p[13] and p[15] == 0x99
+
+
+def test_fragment_reassemble_roundtrip_out_of_order():
+    rs = Reassembler()
+    frame = bytes(range(256)) * 20                       # 5120 B -> 4 fragments
+    frags = fragment(frame, 7, 123)
+    assert len(frags) == 4 and parse_header(frags[0]).n_frags == 4
+    for f in (frags[2], frags[0], frags[3]):
+        assert rs.push(f) is None
+    assert rs.push(frags[1]) == (7, 123, frame)
+
+
+def test_late_and_incomplete_frames_are_dropped():
+    rs = Reassembler()
+    a, b = fragment(b"x" * 3000, 1, 0), fragment(b"y" * 100, 2, 0)
+    rs.push(a[0])                                        # frame 1 partial
+    assert rs.push(b[0])[0] == 2                         # frame 2 completes first
+    assert rs.incomplete == 1                            # frame 1 can no longer be shown
+    assert rs.push(a[1]) is None and rs.late == 1        # its late fragment is not delivered
+
+
+# ---------------- mapping ----------------
+@pytest.mark.parametrize("speed", [-100, -1, -0.01, 0, float("nan"), float("-inf"), 1, 50, 100, 1e9])
+def test_no_reverse_ever(speed):
+    assert CommandMap().ch2(speed) >= NEUTRAL
+
+
+def test_throttle_mapping_deadzone_and_cap():
+    m = CommandMap(throttle_deadzone=14, throttle_max=38)
+    assert m.ch2(0) == NEUTRAL                           # exact neutral = the brake
+    assert m.ch2(0.5) == NEUTRAL + 14                    # first non-zero speed starts at the deadzone
+    assert m.ch2(100) == m.ch2(500) == NEUTRAL + 38      # traction-safe cap
+    assert NEUTRAL + 14 < m.ch2(50) < NEUTRAL + 38
+
+
+def test_steering_per_side_scale_and_trim():
+    m = CommandMap(steer_trim=3, steer_right_max=64, steer_left_max=48)
+    assert m.ch1(50) == NEUTRAL + 3
+    assert m.ch1(100) == NEUTRAL + 3 + 64 and m.ch1(0) == NEUTRAL + 3 - 48
+    assert m.ch1(float("nan")) == NEUTRAL + 3 and m.ch1(1e6) == m.ch1(100)
+
+
+def test_bad_mapping_is_rejected():
+    with pytest.raises(ValueError):
+        CommandMap(throttle_deadzone=40, throttle_max=38)
+    with pytest.raises(ValueError):
+        CommandMap(steer_right_max=0)
+
+
+def test_yaml_loads_and_rejects_unknown_keys(tmp_path):
+    cfg = RealCarConfig.from_yaml()
+    assert cfg.link.keepalive_hz == 20 and cfg.link.deadman_s == pytest.approx(0.3)
+    assert cfg.mapping.throttle_max <= 64
+    bad = tmp_path / "bad.yaml"
+    bad.write_text("mapping:\n  throttle_maxx: 30\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        RealCarConfig.from_yaml(bad)
+
+
+# ---------------- live path against a FakeCar ----------------
+def _free_udp_port() -> int:
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.bind(("127.0.0.1", 0))
+    p = s.getsockname()[1]
+    s.close()
+    return p
+
+
+@pytest.fixture(scope="module")
+def frames():
+    from app.real.fake_car import synthetic_frames
+    return synthetic_frames(50, 320, 192)
+
+
+@pytest.fixture
+def rig(frames):
+    from app.real.fake_car import FakeCar
+    from app.real.real_car import RealCar
+    fake = FakeCar(frames)
+    cfg = RealCarConfig(LinkConfig(car_ip="127.0.0.1", car_cmd_port=fake.cmd_port, local_cmd_port=0,
+                                   car_ctl_port=fake.ctl_port, video_port=_free_udp_port(), frame_restart_s=1.5))
+    car = RealCar(cfg)
+    yield fake, car
+    car.stop()
+    fake.close()
+
+
+def _collect(car, seconds):
+    out, end = [], time.perf_counter() + seconds
+    while time.perf_counter() < end:
+        if car.wait_frame(0.2):
+            f = car.get_frame()
+            if f is not None:
+                out.append(f)
+    return out
+
+
+def test_frames_are_the_newest_and_correct(rig):
+    from app.real.fake_car import read_marker
+    fake, car = rig
+    got = _collect(car, 4.0)
+    assert len(got) >= 50                                # ~25 fps after the worker starts
+    assert all(read_marker(img) == idx % 50 for img, _, idx in got)
+    idxs = [i for _, _, i in got]
+    assert idxs == sorted(set(idxs))                     # never repeated, never older
+    t = time.perf_counter()
+    car.get_frame()                                      # non-blocking, also when nothing is new
+    assert time.perf_counter() - t < 0.02
+    ages = [(time.perf_counter() - fake.sent_at[idx]) for _, _, idx in got[-5:]]
+    assert all(math.isfinite(a) for a in ages)
+
+
+def test_set_control_is_sent_at_once_and_dead_man_neutralises(rig):
+    fake, car = rig
+    _collect(car, 1.0)
+    n0 = len(fake.controls)
+    t = time.perf_counter()
+    car.set_control(100, 50)
+    end = t + 0.2
+    while time.perf_counter() < end and not any(c[1] != NEUTRAL for c in fake.controls[n0:]):
+        time.sleep(0.001)
+    first = next(c for c in fake.controls[n0:] if c[1] != NEUTRAL)
+    assert first[0] - t < 0.03                           # not waiting for the 20 Hz tick
+    assert first[2] > NEUTRAL
+    time.sleep(0.6)                                      # no set_control for > deadman_s (0.3 s)
+    assert fake.controls[-1][1:] == (car.map.ch1(50), NEUTRAL)
+    assert car.deadman_trips == 1
+    car.set_control(50, -80)                             # a negative speed never becomes reverse
+    time.sleep(0.05)
+    assert fake.controls[-1][2] == NEUTRAL
+
+
+def test_worker_crash_restarts_and_frames_resume(rig):
+    fake, car = rig
+    assert len(_collect(car, 1.5)) > 10
+    car.src.proc.kill()                                  # native crash stand-in
+    time.sleep(0.2)
+    got = _collect(car, 4.0)
+    assert car.src.restarts >= 1 and len(got) > 10
+
+
+def test_stop_sends_neutral(rig):
+    fake, car = rig
+    car.set_control(80, 60)
+    time.sleep(0.1)
+    car.stop()
+    time.sleep(0.1)
+    assert fake.controls[-1][1:] == (car.map.ch1(50), NEUTRAL)
+
+
+def test_session_kill_reaches_the_car_fast(rig):
+    from app.pipeline import Pipeline
+    from app.web.session import DriveSession, SessionConfig
+    fake, car = rig
+    s = DriveSession(car, Pipeline(), SessionConfig(require_client=False, realtime=False), truth=car.stats).start()
+    try:
+        assert s.manual()
+        end = time.perf_counter() + 3.0
+        while time.perf_counter() < end:
+            s.joystick(70, 60)
+            time.sleep(0.03)
+            if fake.controls and fake.controls[-1][2] > NEUTRAL:
+                break
+        assert fake.controls[-1][2] > NEUTRAL            # manual drive reached the car
+        n0 = len(fake.controls)
+        t = time.perf_counter()
+        ms = s.kill("test")
+        assert ms < 50
+        end = t + 0.2
+        while time.perf_counter() < end and not fake.controls[n0:]:
+            time.sleep(0.001)
+        assert fake.controls[n0][2] == NEUTRAL and fake.controls[n0][0] - t < 0.05
+        time.sleep(0.2)
+        assert all(c[2] == NEUTRAL for c in fake.controls[n0:])
+        assert s.snapshot()["rc_frames"] > 0
+    finally:
+        s.close()
+    assert np.isfinite(s.status.proc_ms)
