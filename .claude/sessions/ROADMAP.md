@@ -305,16 +305,61 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
   **Ruler (verified):** wheelbase 0.044 m, track 0.026 front / 0.028 rear, camera height 0.032 m, camera 0.036 m ahead of the rear axle (pitch: S13b).
   **For S14:** latency 0.17-0.20 s (`--latency 0.18`); `car.yaml` from the ruler values above (micro car: R_min 0.13 m); speed gain randomised at least +-20 % (battery).
 
-### S13b: Race-surface sysid + race-room jitter + ruler ⬜ (needs S13; on the race mat, ~30 min with the car)
-- **Goal:** the final `real_car.yaml` mapping and the measured micro-car values for `car.yaml`, on the race surface, plus the WiFi check in the race room.
-- **Read:** the S13 Handoff, findings §8, `app/real/config/real_car.yaml`.
+### S13c-a: Stream instrumentation + latest-frame audit ⬜ (needs S13; laptop only, no car; do it before S13b so the similar-track session records everything)
+- **Goal:** a per-stage latency split on every live frame, and a proof that no buffer between the UDP socket and the control loop can build up stale frames under 2.4 GHz jitter or CPU load.
+- **Read:** this card, findings §3 (stream table) and §8, `app/real/capture.py`, `app/real/real_car.py`, `app/web/session.py` (`_get_frame`, `_enqueue`), `app/tools/real_check.py`.
+- **Stream facts (measured 2026-12-03 from `car_floor1_aus.bin`, findings §3):** H.264 Baseline, 1 slice, no B-frames, IDR every 25 frames at `fidx % 25 == 1`; I 40.5 kB / P 8.8 kB p50; IDR arrives ~9 ms late; IDR = the 1 Hz frame-difference spike (keyframe pumping, 54/54); the p95 arrival tail is the 30 -> 25 fps skip (67 ms gaps), not the IDR. Laptop share of the 168 / 196 ms: arrival -> loop 8.2 / 21.2 ms.
 - **Checklist:**
-  - [ ] **Race-room jitter, 5 min:** `.\app\tools\car_probe\car_hop.ps1 -Probe car_floor.py -Out jitter_room.json -ProbeArgs --jitter-only` (static car, real 2.4 GHz congestion; S13a home: gap p95 69 ms, max 107 ms vs. the 500 ms watchdog). Before it: Windows 11 power plan / WiFi adapter power saving = **Maximum Performance on battery too** (there may be no outlet near the track).
-  - [ ] **sysid on the race mat**, fully charged battery, no hair in the wheels: `car_hop.ps1 -Module app.training.sysid -Out sysid_mat1.json`, tape-measure the straight run, then `python -m app.training.sysid --analyze data/raw/s13a/sysid_mat1.json --dist-m X --wheelbase-m 0.044` (add `-ProbeArgs '--pause 5'` for a slower pace); run twice and paste the `mapping:` block into `real_car.yaml` if both runs agree.
-  - [x] Ruler: wheelbase, track, camera height, camera ahead of rear axle (done in S13, see its Handoff). Still open: camera **pitch** (from a live mat frame).
-  - [ ] One live 720p frame of the mat resized to 640x360 vs. `real.yaml` (VP row 0.498, `k` 2.47 within ~2%).
-  - [ ] Checkerboard lens calibration at 720p if time allows (else S14 keeps `hfov_deg` ~[105, 125]).
-- **Done:** `real_car.yaml` from two agreeing race-mat runs, ruler values recorded, race-room jitter max < 250 ms.
+  - [ ] **Per-frame stage timestamps:** keep the car timestamp (`S_CTS`, already in shared memory, dropped by `RealCar.get_frame`), arrival `t_rx`, decode done `t_dec`, read, pipeline step end, control send; plus an IDR flag (NAL 5) and frame size. Into `debug.csv` for `--source real` and `real_check`. `t_rx - cts` minus its minimum = WiFi / queueing jitter per frame (the clock offset cancels).
+  - [ ] `real_check latency` prints the stage table p50 / p95 (arrival, decode, copy, wait, step, send) and IDR vs. P frames.
+  - [ ] **Latest-frame audit** (findings from the S13c-a planning review, 2026-12-03):
+    - OS socket: `SO_RCVBUF` is 8 MB = ~30 s of a 2.1 Mbit/s stream, so after a worker stall the backlog sits in the kernel and every frame in it gets a fresh `t_rx` (age under-reported). Size it from data: >= 2 x the largest IDR (66 kB, 46 fragments) with margin, e.g. 256-512 kB, and check 0 incomplete frames on a 5 min soak.
+    - Worker: decodes every frame (required: P-frames depend on the previous one), but also converts to BGR and publishes every frame. Change to: drain the socket, decode everything completed, convert + publish only the newest decoded frame of the burst. Stale publish = car timestamp age, not `t_rx`.
+    - `Reassembler` (keep 8 partials, drops late frames) and the 2-slot seqlock (newest only) are not FIFOs: OK. `wait_frame` polls at 1 ms (+~0.5 ms average).
+    - Control thread reads the newest frame directly (no queue): OK. The output queue (`maxsize=512`, overlay / recorder) is off the control path but can hold ~20 s, so the phone view and recordings can lag: report its depth, and cap it or drop to newest for the MJPEG path.
+    - Test: a CPU-load + injected-stall soak (`real_soak` with a sleep in the worker) shows frame age back under 2 frames within 0.5 s after the stall.
+  - [ ] **Decoder knobs (A/B on the S13a recordings, `real_soak`):** `flags=low_delay` (S13a: 0 frames held back either way for Baseline; keep if harmless), `thread_count=1` stays (no frame threading); `skip_loop_filter` (faster decode, but no deblocking: block edges on the paper mat could look like lines, so only with a detector A/B in S13d); convert only the scan-band rows (+ crop margin) from the YUV planes to BGR instead of the full 1280x720 frame (`cv2.cvtColor` on the I420 slice); Y-plane only is not enough (paper masks use saturation). Keep a change only if it saves >= 2 ms p50 of the 8.2 ms.
+  - [ ] Optional, non-blocking: `jadx` on the official app APK for the `a8 8a` command table (stream / resolution / bit rate / fps commands). Not in the repo; skip if the APK is not at hand, S13b probes `0x20` directly.
+- **Done:** stage table whose parts add up to the live 168 / 196 ms; latest-frame soak passes (age back to <= 2 frames after a stall); decoder knob decision with ms numbers; pytest green.
+- **Handoff:**
+
+### S13b: Similar-track car session: camera geometry, recordings, sysid dry run ⬜ (needs S13, best after S13c-a; ~45 min with the car)
+- **Context (2026-12-03):** a **similar track** is available now (close to the race mat, but lighting, surface and room congestion differ). Use it for everything geometric or perceptual; surface- and room-specific numbers are marked provisional and re-measured quickly in S13r.
+- **Goal:** live camera geometry (horizon, tilt, FOV, hood), a recorded dataset for S13d, provisional sysid values, the stage-split latency rerun, and the `0x20` stream probe.
+- **Read:** the S13 and S13c-a Handoffs, findings §3 and §8, `app/real/config/real_car.yaml`, `app/vision/config/real.yaml`.
+- **Checklist:**
+  - [ ] **Camera geometry from live 720p frames of the mat:** VP row and `k` vs. `real.yaml` (VP 0.498 H, `k` 2.47; the camera is only 3.2 cm high); camera **pitch / tilt**; checkerboard lens calibration at 720p if time allows (`hfov_deg`, else S14 keeps ~[105, 125]).
+  - [ ] **ROI from the measured horizon:** propose `roi_top` and `roi_bottom` (both configurable in `real_car.yaml`, never hardcoded). `roi_top` stays far enough above the farthest scan row that bend lookahead for ~170 ms of latency is never cut (pitch bounce margin: `width_y0_tol` 60 px). Check whether the car's **hood / bumper** enters the bottom rows and needs a small bottom crop.
+  - [ ] **Exposure:** the car's own auto-exposure works on the full frame (the laptop cannot change it); check whether ceiling lights in view darken the mat in the scan band (band median V with and without lights in view). The detector itself normalises nothing on the full frame (thresholds come from the scan bands only; checked 2026-12-03).
+  - [ ] **Recordings through `RealCar`** with the S13c-a stage log: 2-3 min of manual driving on the similar track (straights, tightest bends, people / other mats at the edges), plus 1 min still. This is S13d's dataset.
+  - [ ] **sysid dry run x 2** on the similar track (full battery, clean wheels; `car_hop.ps1 -Module app.training.sysid -Out sysid_sim1.json`, tape-measure the straight run, `--analyze ... --dist-m X --wheelbase-m 0.044`). Values marked "provisional, similar track" in findings §8; `real_car.yaml` gets them only if both runs agree, still to be confirmed in S13r.
+  - [ ] **Latency rerun** with the stage split (`real_check latency`).
+  - [ ] **`0x20` stream probe:** send the start packet with the unexplained field (`0100 0200 ...`, now 2) set to 1 / 3 and watch resolution, bit rate, fps and GOP (S13c-a parser). If anything changes: latency and IDR size per setting. Telnet (port 23): read the banner only, no login or firmware change (risk: our only car; fairness: ask the lecturer).
+  - [ ] **Jitter rehearsal, 5 min** in this room (`car_floor.py --jitter-only`), with power saving = Maximum Performance on battery.
+- **Done:** geometry numbers (VP, k, pitch, hood rows, proposed ROI) recorded in findings; dataset recorded; two sysid runs analysed; stage-split latency table; `0x20` probe result (knob or "fixed").
+- **Handoff:**
+
+### S13d: Perception + ROI on the similar-track recordings ⬜ (needs S13b; offline, no car)
+- **Goal:** the detector on live-stream frames of the similar track, the ROI / crop decision, and whether the 1 Hz IDR step moves the detection.
+- **Read:** the S13b and S13c-a Handoffs, `lane_detector.py` (`preprocess`, `_scan`, polarity / paper level), `app/tools/eval_paper.py`, `app/real/capture.py`.
+- **Checklist:**
+  - [ ] Label ~20 frames from the S13b recordings (`label_paper`), keep one clip as hold-out; `eval_paper`-style score: label error, held %, polarity auto.
+  - [ ] **IDR effect:** `lateral_err` / width / paper level step at IDR frames (`fidx % 25 == 1`) vs. P frames. If it matters, the filter or the sim noise model (S14) gets a 1 Hz perturbation.
+  - [ ] **ROI crop:** set `roi_top` / `roi_bottom` from the S13b horizon + hood rows; crop rows written as zeros in the 640x360 proc frame so VP, `camera_model.py`, BEV and the golden test stay bit-exact (S13: exact on resize block boundaries, 720p src row 410). Check the farthest scan row still sees bend entries at race speed x 0.17 s.
+  - [ ] **Worker-side band conversion / downscale A/B** (from S13c-a): BGR only for the ROI band, or 640x360 out of the worker (2.7 MB -> 0.7 MB per copy). Keep only if >= 2 ms p50 is saved and the recorder / overlay does not need the full frame. `skip_loop_filter` only if label error is unchanged.
+  - [ ] In-band clutter on the similar track (feet, other mats, floor beyond the mat edge): failure rows and whether they cause held frames or wrong lines.
+- **Done:** label error / held % on the similar track reported; ROI in `real_car.yaml` (or recorded as not needed); IDR verdict; golden + Gate 2a bit-identical; pytest green.
+- **Handoff:**
+
+### S13r: Race-mat + race-room recalibration ⬜ (when the race room is accessible; before S15; ~15 min, scripted)
+- **Goal:** re-measure only what depends on the race surface and room, quickly, starting from the S13b provisional values. Shares its checklist with S15's 30-second `real.yaml` recalibration (R-4).
+- **Read:** the S13b Handoff, findings §8, `app/real/config/real_car.yaml`.
+- **Checklist:**
+  - [ ] Windows 11 power plan / WiFi adapter power saving = **Maximum Performance on battery too** (there may be no outlet near the track); roaming aggressiveness lowest.
+  - [ ] **Race-room jitter, 5 min:** `.\app\tools\car_probe\car_hop.ps1 -Probe car_floor.py -Out jitter_room.json -ProbeArgs --jitter-only` (real 2.4 GHz congestion; home: gap p95 69 ms, max 107 ms vs. the 500 ms watchdog).
+  - [ ] **sysid on the race mat** x 2, full battery, clean wheels: final deadzone, speed at +28 / +38, throttle cap for grip (`throttle_max`); paste the `mapping:` block into `real_car.yaml` if both runs agree.
+  - [ ] One live frame: VP row / `k` / ROI still match S13b (lighting and exposure of the race room).
+- **Done:** `real_car.yaml` from two agreeing race-mat runs; race-room jitter max < 250 ms; ROI confirmed.
 - **Handoff:**
 
 ### S14: Sim calibration + retuning + latency compensation ⬜ (needs S13)
@@ -329,6 +374,8 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
   - [ ] After the camera model is measured: re-test `app/control/config/tuned_calibrated.yaml` (S9b: looser bend sanity + slower trust; +18 % distance, 48 -> 1 switches/min on a calibrated car, but it loses the tail on mis-calibrated cars) on hold-out cars 120+ and the real-video guard.
   - [ ] **Race track = hand-drawn white mat with black lines (confirmed 2026-12-02, S9c):** paper-mat texture and dark-on-light lines in the sim renderer, randomised as a hand-drawn track: line thickness varying along the line, wobble, irregular dash length / gaps, lane width varying slightly along the track (around ~30 cm, no exact measurement), random layouts and curve radii (race-day layout differs from the practice mat). Tune for robustness across these draws, not for one measured mat.
   - [ ] Narrow `hfov_deg` (lens calibration; ~[105, 125] until then), `steer_bias_deg` (gyro trims it), and replace wheelbase / track / cam_forward / speed curve with the measured micro-car values.
+  - [ ] **Stream timing from S13c-a / S13b:** frame gaps in `noise.yaml` as the real 25 fps pattern (33 / 67 ms from the 30 -> 25 fps skip), IDR frames ~9 ms late; a 1 Hz IDR perturbation in the renderer only if S13d found a detection effect. Paper-mat texture matched to the similar track's look.
+  - [ ] **Predictive latency compensation (evaluate explicitly, not only model the delay):** ~85-90 % of the 168 ms is fixed on the car (S13c-a stage split), so the laptop cannot remove it. Propagate the car pose ~0.17 s forward with the bicycle model and the commands sent during that window (command history buffer), then run perception output / the controller on the predicted pose. Benchmark it against `latency_s` = 0 and against PP's current `latency_s` lookahead at `--latency 0.18` on hold-out cars; keep it only with a measurable p10 gain, else record why.
 - **Handoff:**
 
 ### S15: Speed-up on the real track + recorded races ⬜ (needs S14)
@@ -350,7 +397,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 - **Handoff:**
 
 ## Recommended order
-S0 → S1 → S4 → S5 (Gate 2a) → S4b → S6 → S7 → S8 (Gate 2b) → S9 → S9b → S9c (race mat = hand-drawn white mat, confirmed) → **S9d** (paper mat bends) → S11 → remaining car-independent cards (S10a–c, S12, S12b) → TC-032 phone check (whenever convenient) → *car arrives* → S13a (investigation) → S13 (RealCar) → S14 → S15 → (S16). Documentation sessions (S2, S3, S10a–c, S12, S17) and S11 go in between, whenever you want a lighter session.
+S0 → S1 → S4 → S5 (Gate 2a) → S4b → S6 → S7 → S8 (Gate 2b) → S9 → S9b → S9c (race mat = hand-drawn white mat, confirmed) → **S9d** (paper mat bends) → S11 → remaining car-independent cards (S10a–c, S12, S12b) → TC-032 phone check (whenever convenient) → *car arrives* → S13a (investigation) → S13 (RealCar) → S13c-a (stream instrumentation, laptop only) → S13b (similar track) → S13d (perception + ROI, offline) → S14 → S13r (race mat + room, whenever accessible, before S15) → S15 → (S16). Documentation sessions (S2, S3, S10a–c, S12, S17) and S11 go in between, whenever you want a lighter session.
 
 ---
 
