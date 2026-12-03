@@ -9,8 +9,9 @@ Flat-ground pinhole camera, matched to the real camera's image model (S1):
 a row y below the vanishing row sees the ground at distance d(y) = f*W / (k*(y - vp_y)),
 so the lane width there is w(y) = k*(y - vp_y) px, and a point with lateral offset `lat`
 appears at x = cam_x + w(y) * lat / W. Here f comes from the (guessed) horizontal FOV,
-k = 2.47 and vp_y from `real.yaml`, and W is the lane width in metres. Camera yaw,
-pitch changes and lens distortion are not modelled (S7/S13).
+k = 2.47 and vp_y from `real.yaml`, and W is the lane width in metres. With a measured
+camera (`CarParams.cam_height_m` > 0, car_real.yaml, S14) k = W / h and vp_y = the true
+horizon instead. Camera yaw, pitch changes and lens distortion are not modelled.
 
 Per frame, on top of the true geometry (fitted in `noise_model.py` from debug.csv):
 - each line must have >= 3 rows in the image and not hidden by an occluder (physics);
@@ -84,11 +85,21 @@ class Bypass:
         self._shrink = np.array([[g, 0, 0], [2 * yn * (1 - g), 1, 0], [-yn * yn * (1 - g), 0, 1]])
         self.W = track.lane_w
         self.ys = np.linspace(c.far_row - 40.0, c.proc_h - 4.0, n_rows)
-        self.w_rows = c.k_width * (self.ys - c.vp_y)
         f_px = (c.proc_w / 2) / np.tan(np.radians(car.hfov_deg) / 2)
+        if car.cam_height_m > 0:
+            # S14: the measured camera (height, true horizon row) instead of the one implied by
+            # the detector's k / vp_y. Lane width in px at row y = W (y - vp) / h, ground distance
+            # d = f h / (y - vp). The LaneState keeps the observed widths (the real detector
+            # measures them), while the controllers still assume real.yaml's geometry.
+            self.vp = car.cam_vp_y or c.vp_y
+            self.k_eff = self.W / car.cam_height_m
+            self.ys = self.ys[self.ys > self.vp + 4.0]
+        else:
+            self.vp, self.k_eff = c.vp_y, c.k_width
+        self.w_rows = self.k_eff * (self.ys - self.vp)
         self.d_rows = f_px * self.W / self.w_rows
         self.frac = (c.near_row - self.ys) / (c.near_row - c.far_row)
-        self.w_far = c.k_width * (c.far_row - c.vp_y)
+        self.w_far = self.k_eff * (c.far_row - self.vp)
         self._zero = np.zeros(len(self.ys))
         self.n_ahead = min(int(self.d_rows.max() * 1.8 / DS), PAD)
         self._pinv: dict[bytes, np.ndarray] = {}
@@ -200,9 +211,9 @@ class Bypass:
         left = fit(0, seen[0]) if vis[0] else None
         right = fit(2, seen[2]) if vis[2] else None
         wf = 1.0 + self._wf
-        width_near = float(c.k_width * (c.near_row - c.vp_y) * wf)
+        width_near = float(self.k_eff * (c.near_row - self.vp) * wf)
         lat_e, head, kap = describe_quadratic(cpoly, c.near_row, c.mid_row, c.far_row, c.cam_x, width_near,
-                                              c.k_width * wf, c.vp_y)
+                                              self.k_eff * wf, self.vp)
         s = LaneState(t, cpoly, left, right, width_near, lat_e, head, kap, vis, tier, float(conf))
         self._last = s
         return s

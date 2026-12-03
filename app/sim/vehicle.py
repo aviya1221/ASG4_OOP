@@ -20,6 +20,16 @@ import numpy as np
 import yaml
 
 CAR_YAML = Path(__file__).resolve().parent / "config" / "car.yaml"
+# S14: the measured micro car (S13 / S13b ruler, sysid, lens, latency); select with --car real
+CAR_REAL_YAML = Path(__file__).resolve().parent / "config" / "car_real.yaml"
+CAR_PROFILES = {"default": CAR_YAML, "real": CAR_REAL_YAML}
+
+
+def car_yaml_path(name_or_path: str | Path | None) -> Path:
+    """'default' / 'real' / None (= default) or a path to a car yaml."""
+    if name_or_path is None:
+        return CAR_YAML
+    return CAR_PROFILES.get(str(name_or_path), Path(name_or_path))
 
 
 @dataclass(frozen=True)
@@ -38,6 +48,10 @@ class CarParams:
     cam_forward_m: float = 0.30
     hfov_deg: float = 120.0
     lane_w_m: float = 0.35
+    # S14: real camera pose for the bypass / render. 0 = legacy: the camera height follows from
+    # the detector's width slope k and lane_w_m (h = W / k), the horizon is the detector's vp_y.
+    cam_height_m: float = 0.0
+    cam_vp_y: float = 0.0           # true horizon row, proc px (640x360)
     speed_curve: tuple = ((0, 0.0), (15, 0.0), (25, 0.6), (50, 1.6), (75, 2.6), (100, 3.5))
 
     @classmethod
@@ -52,12 +66,19 @@ class CarParams:
         for k, v in data.items():
             if k == "speed_curve":
                 kw[k] = tuple((float(a), float(b)) for a, b in v)
+            elif not isinstance(v, dict):
+                kw[k] = float(v)        # fixed value (no range)
             elif rng is None:
                 kw[k] = float(v["nominal"])
             else:
                 lo, hi = v["range"]
                 kw[k] = float(rng.uniform(lo, hi))
         return replace(cls(), **kw)
+
+    @property
+    def r_min_m(self) -> float:
+        """Smallest turning radius of the rear-axle centre at full lock (bicycle model)."""
+        return self.wheelbase_m / math.tan(math.radians(self.max_steer_deg))
 
     def speed_mps(self, speed_pct: float) -> float:
         pct, mps = zip(*self.speed_curve)
