@@ -10,6 +10,9 @@ Video: `FrameSource` (capture.py) decodes in a worker process and keeps only the
 `get_frame` returns it once (frame, t, idx) with t = `perf_counter` seconds at frame arrival (the
 closest laptop time to capture; S13a: glass -> arrival ~151 ms p50). Older frames are dropped, never
 queued: `stats()` counts them. Unlike a video file, `None` means "no new frame yet", not "end".
+Stage timing (S13c-a): `frame_meta` holds the last returned frame's capture metadata (car timestamp, IDR
+flag, size, worker timestamps); `stage_row(t_step, t_send)` turns it into the debug.csv stage columns
+(`STAGE_FIELDS`) once the caller knows when its step ended and its command was sent.
 
 Control (S13a §4): every `set_control` sends a packet immediately (a fixed tick adds up to 50 ms), and a
 keepalive thread repeats it at 20 Hz, because the car stops ~1 s after the last packet. The keepalive has
@@ -31,12 +34,69 @@ from app.real.capture import FrameSource
 from app.real.config import RealCarConfig
 from app.real.protocol import NEUTRAL, NEUTRAL_PACKET, control_packet
 
+# debug.csv columns for a live car (S13c-a). ms_* are consecutive stages of one frame on the laptop:
+# decode (arrival -> decoded), publish (BGR + shared memory), wait (published -> the loop reads it),
+# copy (shared memory -> loop), step (pipeline / command), send (command -> packet sent).
+# rx_cts_ms = arrival - car timestamp (laptop clock - car clock): its offset is unknown, so use it minus
+# its minimum over a run (WiFi / queueing jitter per frame).
+STAGE_FIELDS = ("cap_seq", "cap_fidx", "cap_idr", "cap_bytes", "cap_skipped", "cap_dropped", "rx_cts_ms",
+                "ms_decode", "ms_publish", "ms_wait", "ms_copy", "ms_step", "ms_send", "ms_rx_to_send")
+STAGES = ("ms_decode", "ms_publish", "ms_wait", "ms_copy", "ms_step", "ms_send", "ms_rx_to_send")
+
+
+def rx_minus_cts_ms(meta: dict) -> float:
+    """Arrival (laptop us) - car timestamp (car us), modulo the car's 32-bit us counter."""
+    return ((int(meta["t_rx"] * 1e6) - int(meta["cts"])) % (1 << 32)) / 1e3
+
+
+def stage_ms(meta: dict, t_step: float, t_send: float) -> dict:
+    """One frame's stage row (STAGE_FIELDS) from its capture `meta` and the loop's step-end / send times."""
+    ms = lambda a, b: round((b - a) * 1e3, 3)            # noqa: E731
+    return {"cap_seq": meta["seq"], "cap_fidx": meta["fidx"], "cap_idr": int(meta["idr"]),
+            "cap_bytes": meta["size"], "cap_skipped": meta["skipped"], "cap_dropped": meta.get("dropped", 0),
+            "rx_cts_ms": round(rx_minus_cts_ms(meta), 3),
+            "ms_decode": ms(meta["t_rx"], meta["t_dec"]), "ms_publish": ms(meta["t_dec"], meta["t_pub"]),
+            "ms_wait": ms(meta["t_pub"], meta["t_read0"]), "ms_copy": ms(meta["t_read0"], meta["t_read"]),
+            "ms_step": ms(meta["t_read"], t_step), "ms_send": ms(t_step, t_send),
+            "ms_rx_to_send": ms(meta["t_rx"], t_send)}
+
+
+def stage_table(rows: list[dict]) -> dict:
+    """p50 / p95 of every stage for all frames, IDR and P frames; rx jitter = rx_cts_ms - its minimum."""
+    def q(xs, p):
+        xs = sorted(xs)
+        return round(xs[min(len(xs) - 1, int(p * len(xs)))], 2) if xs else None
+    if not rows:
+        return {}
+    base = min(r["rx_cts_ms"] for r in rows)
+    out = {}
+    for name, sel in (("all", rows), ("idr", [r for r in rows if r["cap_idr"]]),
+                      ("p", [r for r in rows if not r["cap_idr"]])):
+        d = {"n": len(sel)}
+        for k in ("rx_jitter_ms",) + STAGES + ("cap_bytes",):
+            xs = [r["rx_cts_ms"] - base for r in sel] if k == "rx_jitter_ms" else [r[k] for r in sel]
+            d[k] = {"p50": q(xs, .5), "p95": q(xs, .95)}
+        out[name] = d
+    return out
+
+
+def format_stage_table(tab: dict) -> str:
+    cols = [c for c in ("all", "idr", "p") if c in tab]
+    lines = ["stage            " + "".join(f"{c + ' p50/p95':>20}" for c in cols)]
+    for k in ("rx_jitter_ms",) + STAGES + ("cap_bytes",):
+        cells = "".join(f"{str(tab[c][k]['p50']) + ' / ' + str(tab[c][k]['p95']):>20}" for c in cols)
+        lines.append(f"{k:<17}{cells}")
+    lines.append(f"{'frames':<17}" + "".join(f"{tab[c]['n']:>20}" for c in cols))
+    return "\n".join(lines)
+
 
 class RealCar:
     live = True          # loops: None from get_frame means "wait", not "end of stream"
     fps = 25.0           # S13a: 25.0 fps live (recorder fps)
 
-    def __init__(self, cfg: RealCarConfig | None = None, start: bool = True):
+    debug_fields = STAGE_FIELDS
+
+    def __init__(self, cfg: RealCarConfig | None = None, start: bool = True, capture_opts: dict | None = None):
         self.cfg = cfg or RealCarConfig.from_yaml()
         self.map = self.cfg.mapping
         link = self.cfg.link
@@ -55,7 +115,8 @@ class RealCar:
         self._dropped = 0
         self._last_seq = 0
         self._age_ms: list[float] = []
-        self.src = FrameSource(link, start=start)
+        self.frame_meta: dict | None = None
+        self.src = FrameSource(link, start=start, opts=capture_opts)
         self._ka = threading.Thread(target=self._keepalive, name="realcar-keepalive", daemon=True)
         self._ka.start()
 
@@ -124,15 +185,22 @@ class RealCar:
         r = self.src.read()
         if r is None:
             return None
-        img, t_rx, _t_dec, fidx, seq = r
-        if self._last_seq:
-            self._dropped += max(0, seq - self._last_seq - 1)
+        img, meta = r
+        seq, t_rx = meta["seq"], meta["t_rx"]
+        dropped = max(0, seq - self._last_seq - 1) if self._last_seq else 0
+        self._dropped += dropped
         self._last_seq = seq
         self._frames += 1
+        meta["dropped"] = dropped
+        self.frame_meta = meta
         self._age_ms.append((time.perf_counter() - t_rx) * 1e3)
         if len(self._age_ms) > 500:
             del self._age_ms[:250]
-        return img, t_rx, fidx
+        return img, t_rx, meta["fidx"]
+
+    def stage_row(self, t_step: float, t_send: float) -> dict:
+        """debug.csv stage columns for the frame last returned by get_frame ({} before the first)."""
+        return {} if self.frame_meta is None else stage_ms(self.frame_meta, t_step, t_send)
 
     def wait_frame(self, timeout: float = 0.1) -> bool:
         """Block (polling shared memory every ms) until a frame newer than the last returned one exists."""

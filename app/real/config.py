@@ -24,6 +24,7 @@ class LinkConfig:
     keepalive_hz: float = 20.0
     deadman_s: float = 0.3
     frame_restart_s: float = 3.0
+    rcvbuf_kb: int = 512             # video SO_RCVBUF: ~2 s of stream; a longer stall drops, never queues
 
 
 @dataclass(frozen=True)

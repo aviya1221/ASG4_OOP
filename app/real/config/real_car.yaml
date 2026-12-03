@@ -10,6 +10,7 @@ link:
   keepalive_hz: 20           # control packet rate; the car stops ~1 s after the last packet
   deadman_s: 0.3             # no set_control() for this long -> the keepalive sends neutral
   frame_restart_s: 3.0       # no decoded frame for this long -> restart the capture worker
+  rcvbuf_kb: 512             # video socket buffer (S13c-a): ~2 s of stream, > 7 IDRs; was 8 MB (~30 s of backlog)
 
 mapping:
   # wheel 0..100 (50 = straight) -> CH1 = 0x80 + steer_trim + offset; right of 50 scales to steer_right_max,
