@@ -363,3 +363,15 @@ Stage sum residual 0.0 ms on every flip (arrival + laptop stages = in the loop; 
 **Block 3 (20:49, `car_hop -ServeS 225 -Beeps '20:1,110:2,210:3'`: offline beeps cue the driver, then the script posts `stop_record` + `kill` and stops the server; both bundles closed cleanly with `summary.json`).** Clip A `web_manual_20261203_204940`, **board weighted flat**: 103 s, 2569 frames, 25.0 fps, 0 dropped, rx jitter p95 12.1 / max 99.8 ms; feet and the weights in the scan band (clutter for S13d), hold-out candidate. Clip B `web_manual_20261203_205131`, **board warped as found**: 27 s, 669 frames, 25.1 fps, 0 dropped, jitter max 24 ms. Rx jitter stayed under the 150 ms stale gate in every drive (max 99.8 ms).
 
 **S13b dataset for S13d:** flat 131 s (clip 1, recovered `.m4v`) + 103 s (clip A); warped 27 s (clip B); stationary 60 s (`still1`, lamp in view) + 300 s (`still2_jitter`, lamp off). All 720p from `RealCar` with stage columns in debug.csv.
+
+**Lens calibration (21:13, `real_check still 90` + `car_probe/calib_checker.py`; 9 x 6 inner-corner checkerboard, 20 mm squares, on an iPad at 15-40 cm; car on its charger).** 2226 frames, checkerboard found in 488 of the 557 tested, 37 views selected (up to 3 per image cell / size bin).
+
+| Model | RMS | fx / fy | cx / cy | Distortion | HFOV (image edges) |
+|---|---|---|---|---|---|
+| Pinhole + k1 k2 p1 p2 k3 | 0.256 px | 569.6 / 569.8 | 626.8 / 337.7 | -0.173, 0.031, ~0, ~0, -0.002 | **113.3 deg** (from fx alone 96.7) |
+| Fisheye (k1-k4) | 0.255 px | 569.9 / 570.2 | 626.6 / 337.6 | 0.164, -0.010, -0.054, 0.033 | **113.6 deg**, VFOV 68.4 deg |
+
+- The two models agree; the lens is the "120 deg diagonal" class (113 deg HFOV, as estimated in S13a). **For S14: `hfov_deg` ~113 (range [110, 117]) with this barrel distortion**, not a pinhole at 113 deg (a pinhole with f 570 is 97 deg); the sim camera should apply k1 -0.17 or render with the fisheye model.
+- Principal point **22 px above the image centre** (cy 337.7) and 13 px left.
+- **Horizon and pitch with distortion corrected:** the toothpick rows undistort to 479.1 / 431.5 -> horizon **383.9 px (0.533 H)**, f x h = 1903 -> h = **3.34 cm** (ruler 3.2 cm: the toothpick distances agree within ~4 %). The optical axis is **4.6 deg above the horizon** (horizon 46 px below the principal point; the 2.4 deg estimate assumed cy = 360).
+- **Coverage gap:** all views sit in the top half of the image (rows 0-360); the scan band (rows 410-720) is covered only through the radially symmetric model (radius covered up to ~600 px; the bottom corners are at ~730 px). A short second run with the checkerboard lying flat on the floor in front of the car would close it.

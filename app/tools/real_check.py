@@ -119,6 +119,18 @@ def latency(car: RealCar, outp: Path, flips: int = 30) -> dict:
             "frames": len(rec), "luma_lo_hi": [round(lo), round(hi)]}
 
 
+def _beep(n: int) -> None:
+    """Operator cue (S13b): the laptop is offline on the car AP, so sound is the only signal. Blocks ~0.5 s per
+    beep: never call it inside a frame loop."""
+    try:
+        import winsound
+        for _ in range(n):
+            winsound.Beep(1500, 350)
+            time.sleep(0.15)
+    except (ImportError, RuntimeError):
+        pass
+
+
 def still(car: RealCar, outp: Path, dur: float = 60.0, png_every: int = 25) -> dict:
     """S13b: car stationary (on its charger) facing the board. Records every frame through RealCar to
     <out>.mp4 (720p, 25 fps: S13d's still clip), a PNG every `png_every` frames (geometry / hood / exposure),
@@ -132,6 +144,7 @@ def still(car: RealCar, outp: Path, dur: float = 60.0, png_every: int = 25) -> d
     end = time.perf_counter() + 10
     while not car.wait_frame(0.2) and time.perf_counter() < end:
         car.set_control(50, 0)
+    _beep(1)                                       # recording starts (operator cue; outside the frame loop)
     end = time.perf_counter() + dur
     while time.perf_counter() < end:
         car.set_control(50, 0)
@@ -153,6 +166,7 @@ def still(car: RealCar, outp: Path, dur: float = 60.0, png_every: int = 25) -> d
             cv2.imwrite(str(outp.with_name(f"{outp.stem}_f{saved:03d}.png")), img)
             saved += 1
         n += 1
+    _beep(3)                                       # recording done
     if vw is not None:
         vw.release()
     with open(outp.with_name(f"{outp.stem}_stages.csv"), "w", encoding="utf-8") as fh:
