@@ -124,9 +124,9 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--sampler-seed", type=int, default=0)
     ap.add_argument("--out", type=Path)
     a = ap.parse_args(argv)
-    a.tracks = a.tracks or list(track_gen.MICRO_TRAIN if a.car == "real" else TRAIN_TRACKS)
+    a.tracks = a.tracks or list(track_gen.MICRO_TRAIN if a.car.startswith("real") else TRAIN_TRACKS)
     pp_base = PurePursuitConfig.from_yaml(a.pp_base) if a.pp_base else None
-    if any(t in ("holdout", "m_holdout") for t in a.tracks):
+    if any(t in track_gen.HOLDOUT_IDS for t in a.tracks):
         raise SystemExit("the hold-out track is never used for tuning")
     out = a.out or Path("data/tune") / a.controller
     out.mkdir(parents=True, exist_ok=True)

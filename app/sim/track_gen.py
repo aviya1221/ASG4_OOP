@@ -20,6 +20,7 @@ pulls the detected line towards itself (plan-review-notes §3).
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import numpy as np
 
@@ -52,6 +53,7 @@ class Track:
     kappa: np.ndarray         # (N,) signed curvature, + = left
     obstacles: tuple[Obstacle, ...] = ()
     holdout: bool = False
+    lane_w_s: np.ndarray | None = None        # (N,) lane width along the track (S14e); None = lane_w everywhere
     s: np.ndarray = field(init=False)
     length: float = field(init=False)
     right: np.ndarray = field(init=False)      # (N, 2) unit vector to the right
@@ -63,8 +65,9 @@ class Track:
         self.s = np.arange(n) * DS
         self.length = n * DS
         self.right = np.stack([np.sin(self.psi), -np.cos(self.psi)], axis=1)
-        self.left_edge = self.xy - self.lane_w * self.right
-        self.right_edge = self.xy + self.lane_w * self.right
+        self.w_s = np.full(n, float(self.lane_w)) if self.lane_w_s is None else np.asarray(self.lane_w_s, float)
+        self.left_edge = self.xy - self.w_s[:, None] * self.right
+        self.right_edge = self.xy + self.w_s[:, None] * self.right
         # modulo indices, so tracks shorter than PAD samples (micro tracks, ~2 m) wrap correctly too
         idx = np.arange(-PAD, n + PAD) % n
         wrap = lambda a: a[idx]
@@ -93,13 +96,15 @@ class Track:
         along = -rx * r[1] + ry * r[0]          # forward unit = (-r_y, r_x)
         return j, (self.s[j] + along) % self.length, float(rx * r[0] + ry * r[1])
 
-    def lateral_many(self, pts: np.ndarray, hint: int, window: int = 40) -> np.ndarray:
-        """Lateral offsets (m, + = right) of several points near sample `hint`, in one pass."""
+    def lateral_many(self, pts: np.ndarray, hint: int, window: int = 40, with_width: bool = False):
+        """Lateral offsets (m, + = right) of several points near sample `hint`, in one pass.
+        `with_width`: also the lane width at each point's nearest sample."""
         w = min(window, PAD)
         d = self.lines_pad[hint + PAD - w: hint + PAD + w + 1, 1][None, :, :] - pts[:, None, :]
         j = (hint - w + np.argmin((d * d).sum(-1), axis=1)) % self.n
         rel = pts - self.xy[j]
-        return (rel * self.right[j]).sum(-1)
+        lat = (rel * self.right[j]).sum(-1)
+        return (lat, self.w_s[j]) if with_width else lat
 
     def min_self_clearance(self) -> float:
         """Smallest distance between centre-line samples that are more than 4 lane widths
@@ -195,6 +200,29 @@ def place_obstacles(track: Track, n_occluders: int, n_decoys: int, seed: int,
     return tuple(sorted(out, key=lambda o: o.s))
 
 
+def lane_profile(n: int, lane_w: float, rel_sd: float, lo: float, hi: float, wavelength_m: float,
+                 seed: int) -> np.ndarray:
+    """Lane width along a closed track (S14e): lane_w x (1 + rel_sd z(s)), z a smooth periodic
+    unit-sd Gaussian process with correlation length ~wavelength_m / 4, clipped to [lo, hi] m
+    (hand-drawn road 9-15 cm, S13b: lo 0.045, hi 0.075)."""
+    rng = np.random.default_rng(seed)
+    z = rng.standard_normal(n)
+    f = np.fft.rfftfreq(n, DS)
+    z = np.fft.irfft(np.fft.rfft(z) * np.exp(-0.5 * (f * wavelength_m / 2) ** 2), n)
+    z /= z.std() + 1e-12
+    return np.clip(lane_w * (1 + rel_sd * z), lo, hi)
+
+
+def from_points(track_id: str, xy: np.ndarray, lane_w: float, **kw) -> Track:
+    """Closed track from centre-line samples DS apart (a traced drawing): heading and curvature
+    by periodic central differences."""
+    d1 = (np.roll(xy, -1, 0) - np.roll(xy, 1, 0)) / (2 * DS)
+    d2 = (np.roll(xy, -1, 0) - 2 * xy + np.roll(xy, 1, 0)) / DS ** 2
+    kap = (d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]) / np.hypot(d1[:, 0], d1[:, 1]) ** 3
+    psi = np.unwrap(np.arctan2(d1[:, 1], d1[:, 0]))
+    return Track(track_id, lane_w, xy, psi, kap, **kw)
+
+
 # --- catalogue -----------------------------------------------------------------------------
 
 LANE_W = 0.35  # m, estimate until the mat is measured (car.yaml carries the range)
@@ -246,16 +274,51 @@ def micro_min_radius(seed: int) -> float:
     return float(np.random.default_rng(seed + 7).uniform(0.11, 0.20))
 
 
+# --- traced drawings (S14e): real hand-drawn tracks, hold-out only --------------------------------
+# x_friend: the operator's friend's board (photo races/1000398482.jpg, app.tools.trace_track), scaled
+# so the median lane is 0.05 m. Its tightest bends (P tip, corners, hairpins) have centre-line radii
+# of ~3-6 cm, far below R_min (0.13 m); the top-left corner was outside the photo (bridged).
+TRACKS_DIR = Path(__file__).resolve().parent / "tracks"
+TRACED = ("x_friend",)
+# never in tune.py's tracks
+HOLDOUT_IDS = ("holdout", "m_holdout") + TRACED
+
+
 def is_micro(track_id: str) -> bool:
-    return track_id.startswith("m_") or track_id.startswith("mrand")
+    return track_id.startswith("m_") or track_id.startswith("mrand") or track_id in TRACED
 
 
-def get_track(track_id: str, lane_w: float = LANE_W) -> Track:
+def _traced_track(track_id: str, lane_w: float, vary: bool) -> Track:
+    a = np.loadtxt(TRACKS_DIR / f"{track_id}.csv", delimiter=",", comments="#", skiprows=2)
+    k = lane_w / MICRO_LANE_W
+    xy, w = a[:, :2] * k, a[:, 2] * k
+    return from_points(track_id, xy, lane_w, holdout=True, lane_w_s=w if vary else None)
+
+
+def get_track(track_id: str, lane_w: float = LANE_W, lane_vary: tuple | None = None, vary_seed: int = 0) -> Track:
     """'video', 'oval', 's_bend', 'chicane', 'holdout' or 'rand<seed>' (training);
     micro (S14, real-car scale): 'm_oval', 'm_tight', 'm_uturn', 'm_hairpin', 'm_chicane',
-    'm_holdout' or 'mrand<seed>' (training)."""
+    'm_holdout' or 'mrand<seed>' (training); traced hold-out drawings (S14e): 'x_friend'.
+
+    `lane_vary` = (rel_sd, lo_m, hi_m, wavelength_m): lane width varying along the track
+    (S14e, `lane_profile`, seeded by `vary_seed` and the track id); a traced track uses its
+    measured widths instead. None = one width everywhere (as before S14e)."""
+    if track_id in TRACED:
+        return _traced_track(track_id, lane_w, lane_vary is not None)
     if is_micro(track_id):
-        return _micro_track(track_id, lane_w)
+        t = _micro_track(track_id, lane_w)
+    else:
+        t = _big_track(track_id, lane_w)
+    if lane_vary is not None:
+        rel_sd, lo, hi, wl = lane_vary          # lo / hi in metres at the micro lane (0.05 m), scaled with lane_w
+        sc = t.lane_w / MICRO_LANE_W
+        seed = vary_seed * 1009 + sum(map(ord, track_id))
+        t = Track(t.id, t.lane_w, t.xy, t.psi, t.kappa, t.obstacles, t.holdout,
+                  lane_w_s=lane_profile(t.n, t.lane_w, rel_sd, lo * sc, hi * sc, wl * sc, seed))
+    return t
+
+
+def _big_track(track_id: str, lane_w: float) -> Track:
     if track_id in _HALVES:
         t = from_half(track_id, _HALVES[track_id], lane_w)
     elif track_id == "holdout":

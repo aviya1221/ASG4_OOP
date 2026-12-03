@@ -2,8 +2,8 @@
 
 Rules (card S6):
 - exit = both front wheels or both rear wheels past an edge line (|offset| > lane width,
-  same side). The car is put back on the centre line at that point, stopped, and the run
-  goes on, so `exits` counts every exit.
+  same side; the local width where it varies along the track, S14e). The car is put back on
+  the centre line at that point, stopped, and the run goes on, so `exits` counts every exit.
 - lap = the car's track position passes the start again (the unwrapped position grows by
   one track length). Driving backwards unwinds it.
 - `distance_to_first_exit` = odometer at the first exit, or the whole distance if none
@@ -20,11 +20,10 @@ from app.sim.vehicle import Vehicle
 
 
 def wheels_out(track: Track, veh: Vehicle, hint: int) -> bool:
-    lats = track.lateral_many(veh.wheels(), hint)
-    W = track.lane_w
+    lats, W = track.lateral_many(veh.wheels(), hint, with_width=True)   # local lane width (S14e)
 
     def pair(a, b):
-        return (lats[a] > W and lats[b] > W) or (lats[a] < -W and lats[b] < -W)
+        return (lats[a] > W[a] and lats[b] > W[b]) or (lats[a] < -W[a] and lats[b] < -W[b])
 
     return pair(0, 1) or pair(2, 3)
 
@@ -58,7 +57,7 @@ class Referee:
             self.laps += 1
             self.lap_times.append(round(veh.t - self.t_lap, 3))
             self.t_lap = veh.t
-        if abs(cte) > tr.lane_w - self.reach and wheels_out(tr, veh, self.hint):
+        if abs(cte) > tr.w_s[self.hint] - self.reach and wheels_out(tr, veh, self.hint):
             self.exits += 1
             if self.first_exit_t is None:
                 self.first_exit_t, self.first_exit_d = round(veh.t, 3), self.odo
