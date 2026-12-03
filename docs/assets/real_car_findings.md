@@ -101,6 +101,25 @@ The ~67 ms gaps are already in the car's own timestamps: the encoder emits a 30 
 
 A frame is complete when its fragment lengths add up to the total frame length. The decoder must start at an IDR (the first 1–2 P frames before it are dropped).
 
+### Stream metadata and the 1 Hz frame jump (2026-12-03)
+
+Method: offline parse of `car_floor1_aus.bin` (5148 frames, 206 s; the first 55 s with the car still): NAL types, SPS / PPS and the first slice header of every frame (bitstream parse, slice QP = `pic_init_qp` + `slice_qp_delta`), frame sizes, laptop arrival gaps; the still segment decoded (PyAV 16.1.0, `thread_count=1`) for the mean absolute difference of consecutive frames (gray, every 8th pixel). The 30 screen flips of `car_latency4_raw.json` classified by frame type.
+
+| Item | Value | Status |
+|---|---|---|
+| Profile / level | **Baseline** (66), level 3.1, CAVLC, 1 reference frame, 1 slice per frame, no B-frames: no reorder delay in the decoder | measured |
+| GOP | IDR every 25 frames, always at **`frame_idx % 25 == 1`** (206 / 206) | measured |
+| Bit rate | 2.08 Mbit/s over 206 s (I-frames 15 % of the bytes) | measured |
+| Frame size | I 40.5 kB p50 / 59.4 p95 / 65.5 max; P 8.8 kB p50 / 13.3 p95 / 26.9 max | measured |
+| Slice QP | I 27–28 (26–32), P 29–30 (up to 36); flat across the GOP (still scene: 29 at every P position) | measured |
+| Arrival gap ending at an IDR | 42.7 ms p50 vs. 33.6 ms for P frames; the frame after the IDR follows 22 ms later. **An IDR arrives ~9 ms late** (airtime of ~46 fragments) | measured |
+| Largest 5 % of arrival gaps | 0.4 % end at an IDR (base rate 4 %): the tail is the 30 → 25 fps skip (67 ms gaps), not the IDR | measured |
+| 1 Hz frame jump | every IDR is a frame-difference spike on a still scene (**54 / 54**; IDR median 1.70 vs. P 0.084, ~20×): P frames of a static scene mostly repeat the reference, the IDR redraws the whole texture (keyframe pumping). 187 other P frames also exceed 3× the median: not explained yet | measured |
+| Latency flips on an IDR | 0 / 30 (first changed frame phase in the GOP 0–24, never 1); flip → arrival spread 117–181 ms ≈ frame-phase sampling (sensor 30 fps + skip), not network | measured |
+| Encoder controls | only `0x21` (open) and `0x20` (start stream) known; the `0x20` payload field `0200` is unexplained (stream select? to probe in S13b); Telnet unexplored | open |
+
+Latency split estimate from these numbers (S13c-a measures it per frame): ~100–110 ms fixed on the car (fastest flip → arrival 117 ms minus display lag), 0–67 ms waiting for the next sensor frame (most of the p50 → p95 spread), WiFi 2–3 ms per P frame (+9 ms on an IDR), laptop arrival → loop 8.2 / 21.2 ms (decode, BGR, shared memory, poll; p95 = IDR decode), perception ~10.5 / 13 ms, packet → wheel 14 / 22 ms. About 85–90 % of the glass → loop delay is on the car.
+
 ## 4. Control (UDP 23458, laptop → car)
 
 16-byte packet, sent by the app every **51 ms (~20 Hz)** even when the sticks are centred; the car does not reply:
