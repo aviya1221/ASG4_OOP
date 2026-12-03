@@ -3,8 +3,9 @@
 #   or a repo module: .\app\tools\car_probe\car_hop.ps1 -Module app.training.sysid -Out sysid_mat1.json
 #   or the web app on the car for a fixed time, then home again (S13b; drive from http://localhost:8000):
 #   .\app\tools\car_probe\car_hop.ps1 -Module app.web.server -ServeS 240 -ProbeArgs '--source real'
+#   with beeps for the driver (sec:count): -ServeS 225 -Beeps '20:1,110:2,210:3'
 # Outputs (log, JSON, captures) go to data\raw\s13a (gitignored).
-param([string]$Car = 'WL_FPV_CAR_64933830', [string]$HomeNet = '', [string]$Probe = 'car_failsafe.py', [string]$Out = 'car_probe_out.json', [string]$OutDir = 'data\raw\s13a', [string]$ProbeArgs = '', [string]$Module = '', [int]$ServeS = 0)
+param([string]$Car = 'WL_FPV_CAR_64933830', [string]$HomeNet = '', [string]$Probe = 'car_failsafe.py', [string]$Out = 'car_probe_out.json', [string]$OutDir = 'data\raw\s13a', [string]$ProbeArgs = '', [string]$Module = '', [int]$ServeS = 0, [string]$Beeps = '')
 $dir = Split-Path -Parent $MyInvocation.MyCommand.Path
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 $log = Join-Path $OutDir 'car_hop.log'
@@ -40,7 +41,14 @@ try {
             $so = Join-Path $OutDir 'serve_out.txt'; $se = Join-Path $OutDir 'serve_err.txt'
             $pr = Start-Process "$PWD\.venv\Scripts\python.exe" -ArgumentList $pargs -PassThru -NoNewWindow -RedirectStandardOutput $so -RedirectStandardError $se
             Log "serving pid $($pr.Id) for $ServeS s"
-            if (-not $pr.WaitForExit($ServeS * 1000)) {
+            $t0 = Get-Date
+            foreach ($b in @($Beeps -split ',' | Where-Object { $_ })) {   # "sec:count": operator cues while offline
+                $at, $n = $b -split ':'; $left = [int]$at - ((Get-Date) - $t0).TotalSeconds
+                if ($left -gt 0 -and $pr.WaitForExit([int]($left * 1000))) { break }
+                Log "beep x$n at $at s"; for ($k = 0; $k -lt [int]$n; $k++) { [console]::Beep(1500, 350); Start-Sleep -Milliseconds 200 }
+            }
+            $left = $ServeS - ((Get-Date) - $t0).TotalSeconds
+            if (-not $pr.HasExited -and -not $pr.WaitForExit([int]([math]::Max(0, $left) * 1000))) {
                 # close the recording first: a force-stopped recorder leaves mp4s without their moov index (S13b clip 1)
                 foreach ($c in 'stop_record', 'kill') {
                     try { Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8000/api/$c" -TimeoutSec 3 | Out-Null; Log "sent $c" } catch { Log "api $c failed: $_" }
