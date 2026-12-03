@@ -79,14 +79,14 @@ const ok = name => console.log("ok " + name);
 run("show")(status("manual"));
 
 // throttle held -> joy speed ramps to the cap; keyup -> 0 at once
-key("keydown", "KeyW"); tick(10);
-assert.strictEqual(lastJoy().speed, 60, "ramps to the default 60 % cap");
+key("keydown", "KeyW"); tick(20);
+assert.strictEqual(lastJoy().speed, 60, "ramps to the default 60 % cap in ~1 s");
 key("keyup", "KeyW");
 assert.strictEqual(lastJoy().speed, 0, "throttle release sends 0 at once");
 ok("throttle_and_release");
 
 // auto-repeat keydown does not change anything; Space repeat does not re-send kill
-key("keydown", "KeyW"); key("keydown", "KeyW", { repeat: true }); tick(10);
+key("keydown", "KeyW"); key("keydown", "KeyW", { repeat: true }); tick(20);
 assert.strictEqual(lastJoy().speed, 60);
 key("keyup", "KeyW");
 const kills0 = sent.filter(m => m.cmd === "kill").length, posts0 = posts.length;
@@ -121,7 +121,7 @@ tick(1); assert.strictEqual(lastJoy().speed, 0, "meta key releases");
 ok("meta_release");
 
 // speed cap: 1-9 = 10-90 %, 0 = 100 %; lowering the cap clamps at once
-key("keydown", "Digit9"); key("keydown", "KeyW"); tick(15);
+key("keydown", "Digit9"); key("keydown", "KeyW"); tick(30);
 assert.strictEqual(lastJoy().speed, 90);
 key("keydown", "Digit2"); tick(1);
 assert.strictEqual(lastJoy().speed, 20, "lower cap applies on the next tick");
@@ -129,6 +129,39 @@ key("keydown", "Digit0"); assert.strictEqual(run("kb.max"), 100);
 key("keydown", "Digit1"); assert.strictEqual(run("kb.max"), 10);
 key("keyup", "KeyW"); key("keydown", "Digit6");
 ok("speed_cap");
+
+// ramp is gentle: one tick after W is pressed the speed is only a few %
+key("keydown", "KeyW"); tick(1);
+assert.ok(lastJoy().speed > 0 && lastJoy().speed <= 6, "first tick <= 6 %");
+key("keyup", "KeyW");
+// - / = step the cap by 5 % within 5..100
+key("keydown", "Minus"); assert.strictEqual(run("kb.max"), 55);
+key("keydown", "Equal"); key("keydown", "Equal"); assert.strictEqual(run("kb.max"), 65);
+key("keydown", "Digit1"); key("keydown", "Minus"); key("keydown", "Minus"); assert.strictEqual(run("kb.max"), 5);
+key("keydown", "Digit6");
+ok("ramp_and_fine_cap");
+
+// cruise (Q): holds the cap with no key held; S, Q, Space, blur and leaving manual each stop it
+key("keydown", "KeyQ"); tick(20);
+assert.strictEqual(lastJoy().speed, 60, "cruise reaches the cap without W");
+key("keydown", "Digit3"); tick(1);
+assert.strictEqual(lastJoy().speed, 30, "cruise follows a lower cap at once");
+key("keydown", "KeyS"); tick(1);
+assert.strictEqual(lastJoy().speed, 0, "S stops cruise");
+key("keyup", "KeyS"); tick(5);
+assert.strictEqual(lastJoy().speed, 0, "and cruise stays off after S is released");
+key("keydown", "KeyQ"); tick(5); key("keydown", "KeyQ");
+assert.strictEqual(lastJoy().speed, 0, "Q again stops at once");
+key("keydown", "KeyQ"); tick(5); win.fire("blur", {});
+tick(5); assert.strictEqual(lastJoy().speed, 0, "blur ends cruise");
+key("keydown", "KeyQ"); tick(5); key("keydown", "Space"); key("keyup", "Space");
+assert.strictEqual(run("kb.cruise"), false, "Space (kill) ends cruise");
+key("keydown", "KeyQ"); tick(5); run("show")(status("idle")); tick(1);
+assert.strictEqual(run("kb.cruise"), false, "leaving manual ends cruise");
+run("show")(status("manual")); tick(5);
+assert.strictEqual(lastJoy().speed, 0, "back in manual: no surprise throttle");
+key("keydown", "Digit6");
+ok("cruise");
 
 // touch pad: pointercancel (e.g. a system gesture) releases speed
 const sp = els["speedpad"];

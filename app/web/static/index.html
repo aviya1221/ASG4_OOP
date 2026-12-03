@@ -199,6 +199,7 @@
     #kbmax { font:800 18px var(--mono); font-variant-numeric:tabular-nums; min-width:5ch; text-align:right; }
     .deadman { margin:0; font-size:13px; color:var(--mut); display:flex; gap:8px; align-items:center;
                padding:7px 10px; border-radius:7px; background:#1c1708; border:1px solid #4a3a10; }
+    .kbcruise { margin:0; font-weight:700; color:var(--amber); min-height:1em; }
     .deadman::before { content:"⚠"; color:var(--amber); font-size:15px; }
 
     /* mouse pads: a drawer on desktop (opened from the drive card); always shown on touch screens */
@@ -300,10 +301,13 @@
           <span><b>W ↑</b> throttle (hold)</span>
           <span><b>A D ← →</b> steer</span>
           <span><b>S ↓</b> brake, no reverse</span>
+          <span><b>Q</b> cruise at the cap (no W needed)</span>
+          <span><b>1-0</b> cap 10-100 % · <b>- =</b> ±5 %</span>
         </div>
       </div>
       <div class="cap"><span class="lbl">Speed cap</span><div class="capbar" id="capbar"></div><b id="kbmax">60 %</b></div>
-      <p class="deadman">Dead man: key up or leaving the window stops the car.</p>
+      <p class="kbcruise" id="kbcruise"></p>
+      <p class="deadman">Dead man: W up (unless cruise), S, Space or leaving the window stops the car.</p>
     </section>
 
     <div id="pads">
@@ -340,6 +344,7 @@ function connect() {
 function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
 function cmd(c) { send({type: "cmd", cmd: c}); }
 function kill() {                     // two paths: WebSocket and HTTP, whichever is up
+  setCruise(false);
   cmd("kill");
   fetch("/api/kill", {method: "POST", keepalive: true}).catch(() => {});
   toast("KILL sent");
@@ -348,25 +353,37 @@ function linkOk() { return ws && ws.readyState === 1 && performance.now() - last
 
 // ---------- driving input: touch / mouse pads and keyboard ----------
 const pad = {steer: false, speed: false, wheel: 50, v: 0};
-const kb = {wheel: 50, v: 0, max: 60};
+const kb = {wheel: 50, v: 0, max: 60, cruise: false};
 const held = new Set();
 const approach = (x, target, step) => x < target ? Math.min(x + step, target) : Math.max(x - step, target);
+const RAMP_PER_TICK = 3;              // % per 50 ms tick: 60 % in 1 s, so a human can feather the throttle (S13b)
 
 function stepKeys() {
   const target = 50 + (held.has("right") ? 50 : 0) - (held.has("left") ? 50 : 0);
   kb.wheel = approach(kb.wheel, target, 18);                       // full lock in ~0.15 s
-  kb.v = held.has("up") && !held.has("down") ? approach(kb.v, kb.max, 12) : 0;   // ramp up, stop at once
+  if (held.has("down")) setCruise(false);                         // S / brake always ends cruise
+  const go = (held.has("up") || kb.cruise) && !held.has("down");
+  kb.v = go ? approach(kb.v, kb.max, RAMP_PER_TICK) : 0;           // ramp up (or down to a lower cap), stop at once
+}
+function setCruise(on) {              // cruise: hold the speed cap without holding W; every dead-man path ends it
+  if (kb.cruise === on) return;
+  kb.cruise = on;
+  $("kbcruise").textContent = on ? "cruise ON" : "";
+  if (on) toast(`Cruise at ${kb.max} % (S / Space stops)`);
 }
 function command() {
   return {wheel: Math.round(pad.steer ? pad.wheel : kb.wheel), speed: Math.round(pad.speed ? pad.v : kb.v)};
 }
-function sendJoy() { send(st.mode === "manual" ? {type: "joy", ...command()} : {type: "ping"}); }
+function sendJoy() {
+  if (st.mode !== "manual") setCruise(false);       // leaving manual (kill, race, idle) ends cruise
+  send(st.mode === "manual" ? {type: "joy", ...command()} : {type: "ping"});
+}
 function paintKeys() {                // live keycap cluster on the desktop drive card
   document.querySelectorAll(".key").forEach(k => k.classList.toggle("on", held.has(k.dataset.k)));
 }
 
 function releaseAll() {               // dead man: blur, hidden tab, page leaving, context menu
-  held.clear(); kb.v = 0; kb.wheel = 50;
+  held.clear(); kb.v = 0; kb.wheel = 50; setCruise(false);
   pad.steer = pad.speed = false; pad.wheel = 50; pad.v = 0;
   resetKnobs(); sendJoy(); paintKeys();
 }
@@ -397,6 +414,13 @@ addEventListener("keydown", e => {
   if (KEYCMD[e.code]) { e.preventDefault(); cmd(KEYCMD[e.code]); }
   else if (e.code === "KeyC") { e.preventDefault(); toggleRec(); }
   else if (/^Digit\d$/.test(e.code)) { setCap(+e.code.slice(5)); toast(`Keyboard speed cap ${kb.max} %`); }
+  else if (e.code === "Minus" || e.code === "Equal") {
+    e.preventDefault(); setCapPct(kb.max + (e.code === "Equal" ? 5 : -5)); toast(`Keyboard speed cap ${kb.max} %`);
+  } else if (e.code === "KeyQ") {
+    e.preventDefault();
+    if (st.mode !== "manual") toast("Press M for manual driving"); else setCruise(!kb.cruise);
+    if (!kb.cruise) { stepKeys(); sendJoy(); }                      // cruise off without W held: stop now
+  }
 });
 addEventListener("keyup", e => {
   if (isKill(e)) { e.preventDefault(); return; }    // no button "click" from Space
@@ -405,8 +429,9 @@ addEventListener("keyup", e => {
 });
 
 // keyboard speed cap: keys 1-9 = 10-90 %, 0 = 100 %; the bar mirrors it and is clickable
-function setCap(n) {
-  kb.max = n === 0 ? 100 : n * 10;
+function setCap(n) { setCapPct(n === 0 ? 100 : n * 10); }
+function setCapPct(v) {               // - / = step it by 5 % (5..100); the cruise speed follows it
+  kb.max = Math.min(100, Math.max(5, v));
   kb.v = Math.min(kb.v, kb.max);      // a lower cap applies at once, not ramped down
   $("kbmax").textContent = kb.max + " %";
   document.querySelectorAll("#capbar button").forEach(b => {
