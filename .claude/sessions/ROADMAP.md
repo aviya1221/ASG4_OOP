@@ -359,6 +359,18 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 - **Done:** label error / held % on the similar track reported; ROI in `real_car.yaml` (or recorded as not needed); IDR verdict; golden + Gate 2a bit-identical; pytest green.
 - **Handoff:**
 
+### S13m: Top-down track map + progress / lap count in the overlay ⬜ (needs S13b recordings, best after S13d; offline first, then one short drive)
+- **Why (operator request, 2026-12-03):** the real car has no lap counter or progress (only `SimCar` has `sim_laps` from the `Referee`). A top-down (bird's-eye) map of a track we drove or will drive lets the overlay show **progress along the lap (%, s in m), lap count and lap times** live and in the recordings.
+- **Map (per track, offline):** one phone photo of the whole board / mat from above with its 4 corners (or 4 tape marks) at known distances -> homography -> metric top-down image (home board 70 x 100 cm). From it: the centre line as a closed polyline (s = 0 at a chosen start line), road width along s, tightest radius (S13b: ~11.5 cm on the home board). Store as `tracks/<name>.yaml` + PNG (configurable, never hardcoded). Same format for the race mat in S13r.
+- **Localisation on the map (pick by measurement, simplest first):**
+  - Dead reckoning: speed command -> v (sysid speed gain) + yaw rate (steer -> yaw, sysid; or vision heading), snapped to the nearest centre-line point each frame using the detector's lateral offset. Drift check: s error after 1 / 3 laps.
+  - Visual start/finish marker (coloured tape across the road, if allowed on the race mat): counts laps robustly and resets s drift once per lap. Ask the lecturer before taping the race mat.
+  - BEV mosaic of the live frames (camera model from S13b §10: horizon 0.534, f ~581 px, h 3.2 cm) matched to the map: only if the two above are not good enough (cost: CPU per frame).
+- **Overlay / telemetry:** a mini-map with the car's estimated position, progress %, lap N, current / last / best lap time; `lap`, `s_m`, `progress` columns in debug.csv (not in the graded `telemetry.csv` header). Sim: the same overlay fed from `Referee` truth, so both paths look the same and the estimate can be scored against sim truth.
+- **Read:** this card, the S13b Handoff (geometry §10), `app/sim/referee.py` (lap logic), the overlay drawing code (`app/vision/`), `app/web/session.py` (status / debug columns).
+- **Done:** map of the home board from a photo (centre line, width, radius); lap count correct on the S13b recordings and in sim (estimate vs. `Referee` truth); progress error reported (cm in s after 1 lap); overlay shows it live; design update in `docs/06-control-and-overlay-design.md` (overlay section) checked by lecturer-doc-check; pytest green.
+- **Handoff:**
+
 ### S13r: Race-mat + race-room recalibration ⬜ (when the race room is accessible; before S15; ~15 min scripted + a charge between the two sysid runs)
 - **Goal:** re-measure only what depends on the race surface and room, quickly, starting from the S13b provisional values. Shares its checklist with S15's 30-second `real.yaml` recalibration (R-4).
 - **Read:** the S13b Handoff, findings §8, `app/real/config/real_car.yaml`.

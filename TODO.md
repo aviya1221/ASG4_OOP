@@ -22,6 +22,7 @@ Track progress across the 11 assignment steps. Tick each checkbox in the **same 
 - [x] Implement real-time lane center detection and yellow centerline + Wheel % / Speed % HUD overlay in `app/vision/` (Preliminary Gate 2a)
 - [ ] Implement autonomous real-time control loop (`wheel` %, forward-only `speed` %, no reverse) in `app/control/`
 - [x] Implement KISS smartphone web application in `app/web/` supporting both manual smartphone driving/play, autonomous 1-minute race control, live FPV overlay viewing, and full race recording
+- [ ] Build a top-down (bird's-eye) map of each driven track from an overhead photo, and show live lap progress, lap count and lap times on the overlay for the real car and the simulator (ROADMAP S13m)
 
 ## Step 7: Training Mechanism & Benchmark
 - [x] Define simulation training mechanism, real FPV video calibration mechanism, Sim-to-Real transfer, and benchmark metrics in `docs/07-training-and-benchmark.md`
