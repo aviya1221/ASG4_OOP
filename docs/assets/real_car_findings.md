@@ -391,3 +391,36 @@ Stage sum residual 0.0 ms on every flip (arrival + laptop stages = in the loop; 
 | `data/raw/s13a/calib1`, `calib2` | checkerboard | 90 + 60 s | lens calibration |
 
 Stale gate: 0 healthy frames dropped in every run of the session; the worst rx jitter was 110.7 ms (laptop on battery), 99.8 ms in a drive.
+
+## 11. S13d: perception on the S13b board recordings (2026-12-03, offline)
+
+**Labels.** `python -m app.tools.label_board` (method of `label_paper`, S9c): 22 frames from the S13b clips, 21 usable (one with the car across the lane), 54 labelled centre rows at proc rows 335 / 290 / 245, width scale from the snapped edges with the S13b horizon (proc row 192). Calibration: `203512` (flat, 6 frames) + `213331` (warped, 6); **hold-out: `204940`** (flat, 9). Labels in `data/frames_board/labels.json`, PNGs gitignored (room in view).
+
+**Score** (`python -m app.tools.eval_paper --board`, `real.yaml` unchanged, `polarity: auto` settles on `dark_on_light` in every clip). Error = |centre - label| / lane width at that row:
+
+| | single frame median / p95 / max | filtered median / p95 / max |
+|---|---|---|
+| calibration (n = 33) | 1.2 / 20.7 / 58.9 % | 1.2 / 5.3 / 30.3 % |
+| hold-out (n = 20) | 1.2 / 12.2 / 50.2 % | **0.9 / 6.1 / 7.4 %** |
+
+| Clip | Frames | tier 0 | held (tier 3) | detector ms p50 |
+|---|---|---|---|---|
+| `203512` flat | 3284 | 86.3 % | 7.8 % | 10.7 |
+| `204940` flat, hold-out | 2569 | 77.6 % | 12.8 % | 9.2 |
+| `213331` warped | 4764 | 80.1 % | 14.4 % | 8.7 |
+
+- The worst rows are sharp bends on the loop (`213331_0400`, `204940_0250`, `203512_1125` far row), where the centre line runs nearly along the scan rows.
+- **Horizon A/B:** `vp_y` 192 (the S13b horizon) instead of 179 (`real.yaml`, dark-mat videos): filtered p95 5.8 -> 5.3 %, max 30 -> 12.5 %, but the hold-out median 0.9 -> 2.1 % and single-frame max 86 %. Mixed, and it would move the dark-mat golden: **`real.yaml` unchanged**; the width model is learnt online on paper anyway (S9c). Revisit with the race-mat recordings (S13r).
+- Every held stretch is <= 5 frames: the filter rejects a jump for `max_rejects` 3 frames and then re-locks, and the detector almost always returns a line. Held % therefore counts rejections, not frames without lines.
+
+**IDR verdict: no effect, no 1 Hz perturbation needed** (`python -m app.tools.idr_effect` on `204940`, `205131`, `213331`; 221 IDR frames with both frames tier 0). The frame difference steps up every 5 frames (phases 0 / 5 / 10 / 15 / 20 from the IDR: p50 ~3 vs 0.3-1.3 grey on the other phases, also with the car still), consistent with the 30 -> 25 fps skip, and the IDR always lands on such a frame. IDR vs P frames on the same phase: frame difference 1.11x, paper level step equal (1 V p50), raw near-row centre step 0.70x p50 / 1.22x p95, width step 1.15x / 0.99x. So the "1 Hz IDR spike" of S13c-a is one of five equal steps per GOP, and none of them moves the detection beyond motion. Caveat: the recordings are the recorder's MPEG-4 re-encode, not the raw H.264 (the 5-frame step survives it). For S14's noise model: the 5-periodic 67 ms gap matters, the IDR does not.
+
+**ROI: not wired in (not needed).** The detector reads only proc rows 205-353 (scan rows 207-351 +- band 2), inside the S13b ROI [0.50 H, 1.0 H) = [180, 360) and with no hood in view, so zeroing rows outside it changes no pixel the detector sees (VP, `camera_model.py`, BEV and the golden stay bit-exact trivially). `app/tests/test_board_roi.py` fails if a config change ever reads outside the ROI or within 8 px (warped-board pitch, ~1.6 deg) of the horizon. **Lookahead:** the farthest scan row (207, 15 px below the horizon) sees ~0.6 m ahead on flat ground (0.4-1.3 m with +-8 px pitch bounce; pinhole, h 3.2 cm, fx 286 at proc), the nearest (351) ~6 cm. At 1 m/s x 0.17 s latency the car moves 0.17 m, so bend entries are seen well before the latency horizon.
+
+**Worker-side conversion / downscale: not kept.** Resizing 720p -> 360p costs 0.20 ms (INTER_AREA) and a 720p copy 0.13 ms vs 0.03 ms at 360p: moving the resize into the worker saves < 0.5 ms of the loop, below the 2 ms bar, and the recorder / overlay write the full 720p frame. Band-only BGR was already slower in S13c-a (+1.8 ms). `skip_loop_filter` (-0.3 ms, S13c-a) not tested for label error: there is no raw H.264 of the board (the recordings are re-encoded); below the 2 ms bar anyway, so dropped.
+
+**In-band clutter** (filtered centre drawn on every 2 s of `204940` and every 4 s of `213331`):
+- Feet, hands and the wood weights in the scan band mostly do **not** produce holds; in ~4-5 of 52 hold-out tiles they produce a **wrong tier-0 line** (along the board's outer edge or a hand / foot edge), accepted after the 3-frame gate. The same at the board edge when the car faces off the board (the outer solid line is taken as the centre).
+- Car lifted by hand (purple LED, hand filling the frame): a tier-0 line on the hand edge (harmless while lifted, but the filter carries it for a few frames after set-down).
+- Ceiling lamp in view (whole frame darkens): held (tier 3), the safe outcome.
+- **For S14 / S15:** keep the scan band clear of feet and objects during the race (operator rule); a "paper fraction in the band" plausibility check before accepting a tier-0 line is a candidate for a later card if the race mat shows the same.
