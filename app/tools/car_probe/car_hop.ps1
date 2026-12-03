@@ -1,7 +1,8 @@
 # S13a: connect to the car AP, run one probe script (-Probe, next to this file), ALWAYS return to the home WiFi.
 # Run from the repo root: .\app\tools\car_probe\car_hop.ps1 -Probe car_latency.py -Out car_latency5.json [-ProbeArgs '--jitter-only']
+#   or a repo module: .\app\tools\car_probe\car_hop.ps1 -Module app.training.sysid -Out sysid_mat1.json
 # Outputs (log, JSON, captures) go to data\raw\s13a (gitignored).
-param([string]$Car = 'WL_FPV_CAR_64933830', [string]$HomeNet = '', [string]$Probe = 'car_failsafe.py', [string]$Out = 'car_probe_out.json', [string]$OutDir = 'data\raw\s13a', [string]$ProbeArgs = '')
+param([string]$Car = 'WL_FPV_CAR_64933830', [string]$HomeNet = '', [string]$Probe = 'car_failsafe.py', [string]$Out = 'car_probe_out.json', [string]$OutDir = 'data\raw\s13a', [string]$ProbeArgs = '', [string]$Module = '')
 $dir = Split-Path -Parent $MyInvocation.MyCommand.Path
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 $log = Join-Path $OutDir 'car_hop.log'
@@ -30,7 +31,8 @@ try {
     if ($gw) {
         $ping = Test-Connection $gw -Count 5 -TimeoutSeconds 1 -ErrorAction SilentlyContinue
         Log ("ping ok {0}/20, ms: {1}" -f @($ping | Where-Object Status -eq 'Success').Count, (($ping | ForEach-Object Latency) -join ','))
-        & "$PWD\.venv\Scripts\python.exe" -X faulthandler -I (Join-Path $dir $Probe) $gw (Join-Path (Resolve-Path $OutDir) $Out) @($ProbeArgs -split ' ' | Where-Object { $_ }) 2>&1 | ForEach-Object { Log $_ }; Log "python exit=$LASTEXITCODE"
+        $target = if ($Module) { @('-m', $Module) } else { @('-I', (Join-Path $dir $Probe)) }   # -Module: repo package (cwd = repo root)
+        & "$PWD\.venv\Scripts\python.exe" -X faulthandler @target $gw (Join-Path (Resolve-Path $OutDir) $Out) @($ProbeArgs -split ' ' | Where-Object { $_ }) 2>&1 | ForEach-Object { Log $_ }; Log "python exit=$LASTEXITCODE"
         arp -a | Out-File (Join-Path $OutDir 'car_arp.txt')
     }
 } catch { Log "ERROR $_" }
