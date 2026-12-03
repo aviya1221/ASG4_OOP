@@ -168,6 +168,10 @@ def test_stop_sends_neutral(rig):
     car.stop()
     time.sleep(0.1)
     assert fake.controls[-1][1:] == (car.map.ch1(50), NEUTRAL)
+    # live run 2026-12-03: stats() after stop() crashed and lost the latency result
+    st = car.stats()
+    assert st["rc_worker_alive"] is False and st["rc_decoded"] >= 0
+    assert car.get_frame() is None and car.wait_frame(0.01) is False
 
 
 def test_session_kill_reaches_the_car_fast(rig):
@@ -189,11 +193,14 @@ def test_session_kill_reaches_the_car_fast(rig):
         ms = s.kill("test")
         assert ms < 50
         end = t + 0.2
-        while time.perf_counter() < end and not fake.controls[n0:]:
+        while time.perf_counter() < end and not any(c[2] == NEUTRAL for c in fake.controls[n0:]):
             time.sleep(0.001)
-        assert fake.controls[n0][2] == NEUTRAL and fake.controls[n0][0] - t < 0.05
+        # a keepalive with the old command may already be in flight at kill time; the first neutral must be fast
+        first = next(c for c in fake.controls[n0:] if c[2] == NEUTRAL)
+        assert first[0] - t < 0.05
         time.sleep(0.2)
-        assert all(c[2] == NEUTRAL for c in fake.controls[n0:])
+        k = fake.controls.index(first)
+        assert all(c[2] == NEUTRAL for c in fake.controls[k:])
         assert s.snapshot()["rc_frames"] > 0
     finally:
         s.close()

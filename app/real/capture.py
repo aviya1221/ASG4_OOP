@@ -192,10 +192,12 @@ class FrameSource:
         return False
 
     def latest_seq(self) -> int:
-        return int(self.head[H_LATEST])
+        return self.last_seq if self._closed else int(self.head[H_LATEST])
 
     def read(self, out: np.ndarray | None = None):
         """Newest frame not returned before: (frame BGR copy, t_rx s, t_dec s, frame_idx, seq) or None."""
+        if self._closed:
+            return None
         for _ in range(3):
             seq = int(self.head[H_LATEST])
             if seq == 0 or seq == self.last_seq:
@@ -212,6 +214,8 @@ class FrameSource:
         return None                                        # writer lapped us twice: take the next one
 
     def counters(self) -> dict:
+        if self._closed:
+            return dict(self._final, worker_alive=False)       # frozen at close (stats after stop)
         h = self.head
         return {"decoded": int(h[H_DECODED]), "rx_frames": int(h[H_RX]), "incomplete": int(h[H_INCOMPLETE]),
                 "late": int(h[H_LATE]), "decode_errors": int(h[H_DEC_ERR]), "worker_restarts": self.restarts,
@@ -220,8 +224,9 @@ class FrameSource:
     def close(self) -> None:
         if self._closed:
             return
-        self._closed = True
         self._kill_worker()
+        self._final = self.counters()
+        self._closed = True
         del self.head, self.slots, self.data
         self.shm.close()
         try:
