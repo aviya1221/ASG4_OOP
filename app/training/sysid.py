@@ -103,8 +103,9 @@ class UI:
 
 
 class Runner:
-    def __init__(self, car, ui: UI):
+    def __init__(self, car, ui: UI, pause: float = 0.0):
         self.car, self.ui = car, ui
+        self.pause = pause                       # extra standing time before every stage (operator pace)
         self.cmd = (0, 0)
         self.G: list[np.ndarray] = []
         self.T: list[float] = []
@@ -151,7 +152,7 @@ class Runner:
 
     def announce(self, title: str, sub: str, speech: str, lead: float = 2.5) -> None:
         self.ui.show(title, sub, speech)
-        self.step("announce", 0, 0, lead)
+        self.step("announce", 0, 0, lead + self.pause)
 
     def ramp(self, label: str, thr_max: int) -> int | None:
         """CH2 +1 every 0.2 s; neutral as soon as 3 consecutive frames move. Returns the onset value."""
@@ -169,7 +170,7 @@ class Runner:
         return None
 
 
-def run(car_ip: str, out: Path, *, voice: bool = True, cfg=None) -> dict:
+def run(car_ip: str, out: Path, *, voice: bool = True, cfg=None, pause: float = 0.0) -> dict:
     """Drive the sequence and save <out> (steps + meta) and <out>.npz (160x90 gray frames + times).
     `cfg`: a RealCarConfig override (tests / dry runs against the FakeCar)."""
     from app.real.config import RealCarConfig
@@ -182,7 +183,7 @@ def run(car_ip: str, out: Path, *, voice: bool = True, cfg=None) -> dict:
     t_hi = m.throttle_max
     ui = UI(voice)
     car = RealCar(cfg)
-    r = Runner(car, ui)
+    r = Runner(car, ui, pause)
     meta = {"car_ip": car_ip, "mapping_used": m.__dict__, "t_lo": t_lo, "t_mid": t_mid, "t_hi": t_hi,
             "started": time.strftime("%Y-%m-%d %H:%M:%S"), "aborted": False}
     try:
@@ -379,13 +380,14 @@ def main() -> None:
     ap.add_argument("--wheelbase-m", type=float, help="measured wheelbase (m): max steer angle from R_min")
     ap.add_argument("--track-r-min", type=float, default=0.8, help="tightest bend radius of the race track (m)")
     ap.add_argument("--no-voice", action="store_true")
+    ap.add_argument("--pause", type=float, default=0.0, help="extra seconds standing still before every stage")
     a = ap.parse_args()
     if a.analyze:
         path = a.analyze
     else:
         if not (a.car_ip and a.out):
             ap.error("car_ip and out are required unless --analyze")
-        run(a.car_ip, a.out, voice=not a.no_voice)
+        run(a.car_ip, a.out, voice=not a.no_voice, pause=a.pause)
         path = a.out
     res = analyze(path, a.dist_m, a.wheelbase_m, a.track_r_min)
     print(json.dumps({k: v for k, v in res.items() if k != "segments"}, indent=1))
