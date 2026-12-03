@@ -65,7 +65,9 @@ class Track:
         self.right = np.stack([np.sin(self.psi), -np.cos(self.psi)], axis=1)
         self.left_edge = self.xy - self.lane_w * self.right
         self.right_edge = self.xy + self.lane_w * self.right
-        wrap = lambda a: np.concatenate([a[-PAD:], a, a[:PAD]])
+        # modulo indices, so tracks shorter than PAD samples (micro tracks, ~2 m) wrap correctly too
+        idx = np.arange(-PAD, n + PAD) % n
+        wrap = lambda a: a[idx]
         self.lines_pad = wrap(np.stack([self.left_edge, self.xy, self.right_edge], 1))  # (N+2P, 3, 2)
 
     @property
@@ -174,19 +176,22 @@ def polar_track(track_id: str, seed: int, lane_w: float, r0: float = 2.2,
     return Track(track_id, lane_w, pts, psi, kap, **kw)
 
 
-def place_obstacles(track: Track, n_occluders: int, n_decoys: int, seed: int) -> tuple[Obstacle, ...]:
-    """Random flat obstacles, kept clear of the first 1.5 m (start)."""
+def place_obstacles(track: Track, n_occluders: int, n_decoys: int, seed: int,
+                    scale: float = 1.0) -> tuple[Obstacle, ...]:
+    """Random flat obstacles, kept clear of the first 1.5 m (start). `scale` multiplies every
+    size and the start clearance (micro tracks: lane 0.05 m instead of 0.35 m)."""
     rng = np.random.default_rng(seed)
     w = track.lane_w
+    k = scale
     out = []
     for _ in range(n_occluders):
         line = rng.choice([-w, 0.0, w])                       # over a line
-        out.append(Obstacle(float(rng.uniform(1.5, track.length - 0.5)), float(line + rng.normal(0, 0.05 * w)),
-                            float(rng.uniform(0.15, 0.35)), float(rng.uniform(0.10, 0.25)), "occluder"))
+        out.append(Obstacle(float(rng.uniform(1.5 * k, track.length - 0.5 * k)), float(line + rng.normal(0, 0.05 * w)),
+                            float(rng.uniform(0.15, 0.35) * k), float(rng.uniform(0.10, 0.25) * k), "occluder"))
     for _ in range(n_decoys):
         lat = rng.choice([-1, 1]) * rng.uniform(0.3, 0.75) * w  # between two lines
-        out.append(Obstacle(float(rng.uniform(1.5, track.length - 0.5)), float(lat),
-                            float(rng.uniform(0.08, 0.20)), float(rng.uniform(0.02, 0.06)), "decoy"))
+        out.append(Obstacle(float(rng.uniform(1.5 * k, track.length - 0.5 * k)), float(lat),
+                            float(rng.uniform(0.08, 0.20) * k), float(rng.uniform(0.02, 0.06) * k), "decoy"))
     return tuple(sorted(out, key=lambda o: o.s))
 
 
@@ -210,8 +215,47 @@ ALL = ("video",) + FIXED + ("holdout",)
 HOLDOUT_SEED = 9001
 
 
+# --- micro tracks (S14): the real car's scale --------------------------------------------------
+# The real car is a micro car (wheelbase 0.044 m, R_min ~0.13 m at full lock, car_real.yaml) on a
+# hand-drawn road ~10 cm wide (lane_w ~0.05 m, centre line to edge). The home board's tightest bend
+# has a centre-line radius of ~0.115 m < R_min (S13b), so `m_tight` and `m_uturn` hold bends the car
+# cannot follow on the centre line: it must ride outside it (the lane leaves ~3.6 cm for the wheels).
+MICRO_LANE_W = 0.05
+MICRO_R_TIGHT = 0.115       # S13b home board, tightest centre-line radius
+_MICRO_HALVES = {
+    "m_oval": [Seg(0.40), Seg(radius=0.20, angle_deg=180)],
+    # home-board S-section: left 120, right 60, left 120, all at the measured 0.115 m
+    "m_tight": [Seg(0.30), Seg(radius=MICRO_R_TIGHT, angle_deg=120), Seg(0.06),
+                Seg(radius=MICRO_R_TIGHT, angle_deg=-60), Seg(0.06), Seg(radius=MICRO_R_TIGHT, angle_deg=120)],
+    # the board loop's sharp end: a 180-degree hairpin at 0.115 m
+    "m_uturn": [Seg(0.50), Seg(radius=MICRO_R_TIGHT, angle_deg=180)],
+    # just above R_min: followable only near full lock
+    "m_hairpin": [Seg(0.45), Seg(radius=0.14, angle_deg=90), Seg(0.15), Seg(radius=0.14, angle_deg=90)],
+    "m_chicane": [Seg(0.25), Seg(radius=0.16, angle_deg=90), Seg(0.12), Seg(radius=0.16, angle_deg=-90),
+                  Seg(0.12), Seg(radius=0.16, angle_deg=90), Seg(0.10), Seg(radius=0.20, angle_deg=90)],
+}
+_MICRO_OBSTACLES = {"m_oval": (1, 0), "m_tight": (1, 1), "m_uturn": (0, 1), "m_hairpin": (1, 0),
+                    "m_chicane": (1, 1), "m_holdout": (1, 1)}
+MICRO_R0 = 0.40             # polar micro tracks: mean radius (m)
+MICRO_TRAIN = ("m_oval", "m_tight", "m_uturn", "m_hairpin", "m_chicane", "mrand1", "mrand2", "mrand3")
+MICRO_ALL = MICRO_TRAIN[:5] + ("m_holdout",)
+
+
+def micro_min_radius(seed: int) -> float:
+    """Tightest bend of a random micro track: 0.11-0.20 m, so about a third are below R_min."""
+    return float(np.random.default_rng(seed + 7).uniform(0.11, 0.20))
+
+
+def is_micro(track_id: str) -> bool:
+    return track_id.startswith("m_") or track_id.startswith("mrand")
+
+
 def get_track(track_id: str, lane_w: float = LANE_W) -> Track:
-    """'video', 'oval', 's_bend', 'chicane', 'holdout' or 'rand<seed>' (training)."""
+    """'video', 'oval', 's_bend', 'chicane', 'holdout' or 'rand<seed>' (training);
+    micro (S14, real-car scale): 'm_oval', 'm_tight', 'm_uturn', 'm_hairpin', 'm_chicane',
+    'm_holdout' or 'mrand<seed>' (training)."""
+    if is_micro(track_id):
+        return _micro_track(track_id, lane_w)
     if track_id in _HALVES:
         t = from_half(track_id, _HALVES[track_id], lane_w)
     elif track_id == "holdout":
@@ -225,6 +269,25 @@ def get_track(track_id: str, lane_w: float = LANE_W) -> Track:
         raise KeyError(track_id)
     n_occ, n_dec = _OBSTACLES[track_id]
     t.obstacles = place_obstacles(t, n_occ, n_dec, seed=sum(map(ord, track_id)))
+    return t
+
+
+def _micro_track(track_id: str, lane_w: float) -> Track:
+    k = lane_w / LANE_W
+    if track_id in _MICRO_HALVES:
+        t = from_half(track_id, _MICRO_HALVES[track_id], lane_w)
+        n_occ, n_dec = _MICRO_OBSTACLES[track_id]
+        oseed = sum(map(ord, track_id))
+    elif track_id == "m_holdout":
+        t = polar_track("m_holdout", HOLDOUT_SEED, lane_w, r0=MICRO_R0, min_radius=MICRO_R_TIGHT, holdout=True)
+        (n_occ, n_dec), oseed = _MICRO_OBSTACLES["m_holdout"], sum(map(ord, track_id))
+    elif track_id.startswith("mrand"):
+        seed = int(track_id[5:])
+        t = polar_track(track_id, seed, lane_w, r0=MICRO_R0, min_radius=micro_min_radius(seed))
+        n_occ, n_dec, oseed = 1, 1, seed + 1
+    else:
+        raise KeyError(track_id)
+    t.obstacles = place_obstacles(t, n_occ, n_dec, seed=oseed, scale=k)
     return t
 
 
