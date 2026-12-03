@@ -1,24 +1,28 @@
 """S13b: lens calibration from a real_check `still` recording of a checkerboard (9x6 inner corners, 20 mm, shown on an iPad).
 Detects corners every 4th frame (findChessboardCornersSB), keeps up to 3 sharp views per image cell / size bin, fits the
 pinhole (k1 k2 p1 p2 k3) and fisheye models, prints RMS, K, distortion, HFOV / VFOV from the undistorted image edges.
-    python -I app/tools/car_probe/calib_checker.py data/raw/s13a/calib1.mp4 data/raw/s13a/calib1_result.json"""
+    python -I app/tools/car_probe/calib_checker.py data/raw/s13a/calib1.mp4[,calib2.mp4,...] data/raw/s13a/calib_result.json"""
 import cv2, numpy as np, sys, json
 vid, out = sys.argv[1], sys.argv[2]
 P = (9, 6); SQ = 20.0
 obj = np.zeros((P[0]*P[1], 3), np.float32); obj[:, :2] = np.mgrid[0:P[0], 0:P[1]].T.reshape(-1, 2) * SQ
-c = cv2.VideoCapture(vid); i = 0; cand = []
+cand = []; total = 0
 crit = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 30, 0.01)
-while True:
-    ok, f = c.read()
-    if not ok: break
-    if i % 4 == 0:
-        g = cv2.cvtColor(f, cv2.COLOR_BGR2GRAY)
-        found, cor = cv2.findChessboardCornersSB(g, P, flags=cv2.CALIB_CB_NORMALIZE_IMAGE | cv2.CALIB_CB_EXHAUSTIVE)
-        if found:
-            sharp = cv2.Laplacian(g, cv2.CV_64F).var()
-            cand.append((i, cor.astype(np.float32), sharp))
-    i += 1
-print("frames", i, "detected", len(cand))
+for vi, path in enumerate(vid.split(",")):          # several recordings: comma-separated
+    c = cv2.VideoCapture(path); i = 0; n0 = len(cand)
+    while True:
+        ok, f = c.read()
+        if not ok: break
+        if i % 4 == 0:
+            g = cv2.cvtColor(f, cv2.COLOR_BGR2GRAY)
+            found, cor = cv2.findChessboardCornersSB(g, P, flags=cv2.CALIB_CB_NORMALIZE_IMAGE | cv2.CALIB_CB_EXHAUSTIVE)
+            if found:
+                sharp = cv2.Laplacian(g, cv2.CV_64F).var()
+                cand.append((vi * 1_000_000 + i, cor.astype(np.float32), sharp))
+        i += 1
+    total += i
+    print(path, "frames", i, "detected", len(cand) - n0)
+print("frames", total, "detected", len(cand))
 # diversity: bin by board centre (6x4 grid over the image) x board size (3) x tilt; keep the sharpest per bin
 W, H = 1280, 720; bins = {}
 for fi, cor, sh in cand:
