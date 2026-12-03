@@ -34,6 +34,11 @@ Car access is serialised by one lock, because SimCar is not thread-safe (set_con
 kill thread would race the vehicle step in get_frame). A live car (`RealCar`, `live = True`) has a
 non-blocking `get_frame` (None = no new frame yet) and a `wait_frame(timeout)` that the control thread
 calls *outside* the lock, so a kill or watchdog send never waits for video.
+
+Output queue (S13c-a): the control thread never waits on it. Bundle frames must all be written, so they
+queue (up to 512, ~20 s); stream-only frames (no bundle open) are dropped once `stream_q_max` items wait, so
+the phone view never shows a backlog. `out_q` in the status is the deepest queue seen in the last second.
+A car with `stage_row` / `debug_fields` (RealCar) adds its per-frame stage timing to debug.csv.
 """
 from __future__ import annotations
 
@@ -70,6 +75,7 @@ class SessionConfig:
     jpeg_quality: int = 70
     stream_width: int = 640             # MJPEG frames are downscaled to this width
     fps_hint: float = 25.0              # recorder fps for sources without a nominal rate
+    stream_q_max: int = 4               # stream-only frames are dropped once this many items wait
 
 
 @dataclass
@@ -85,6 +91,7 @@ class _Out:
     rec: RaceRecorder | None
     rec_idx: int
     rec_t: float
+    stage: dict | None = None           # live car: per-frame stage timing for debug.csv
 
 
 @dataclass
@@ -105,6 +112,8 @@ class Status:
     errors: int = 0                     # control steps that failed (bad frame, source or pipeline error)
     fps: float = 0.0
     proc_ms: float = 0.0
+    out_q: int = 0                      # deepest output queue in the last second (overlay / recorder / MJPEG)
+    stream_drops: int = 0               # stream-only frames not queued because the output thread was behind
     message: str = ""
     extra: dict = field(default_factory=dict)
 
@@ -152,6 +161,7 @@ class DriveSession:
         self._killed = threading.Event()     # kill latch read by _send: set before the kill's 0 %
         self._threads: list[threading.Thread] = []
         self._ms: list[float] = []
+        self._q_max = 0
 
     # ---------------- lifecycle ----------------
     def start(self) -> "DriveSession":
@@ -388,11 +398,14 @@ class DriveSession:
             wheel, speed = 50.0, 0.0
         if not (math.isfinite(wheel) and math.isfinite(speed)):
             raise ValueError(f"non-finite command wheel={wheel} speed={speed}")
+        t_step = time.perf_counter()
         with self._lock:                            # a kill may have landed meanwhile
             if self.status.mode != mode:
                 wheel, speed = 50.0, 0.0
                 mode = self.status.mode
             self._send(wheel, speed)
+            stage_row = getattr(self.car, "stage_row", None)
+            stage = stage_row(t_step, time.perf_counter()) if stage_row is not None else None
             self._ms.append((time.perf_counter() - w0) * 1e3)
             st = self.status
             st.t, st.frame, st.watchdog = t, idx, False
@@ -404,7 +417,7 @@ class DriveSession:
             if self.truth is not None:
                 st.extra = self.truth()
             rec, rec_idx, rec_t = self._recorder_for(frame, t)
-        self._enqueue(_Out(frame, t, idx, wheel, speed, mode, r, rec, rec_idx, rec_t))
+        self._enqueue(_Out(frame, t, idx, wheel, speed, mode, r, rec, rec_idx, rec_t, stage))
         if mode == "race" and st.race_left_s == 0.0:
             with self._lock:
                 st.message = f"race finished: {st.recording}"
@@ -433,7 +446,7 @@ class DriveSession:
             h, w = frame.shape[:2]
             fps = getattr(self.car, "fps", None) or self.cfg.fps_hint
             self._pending_rec = None
-            self._rec = RaceRecorder(pending, fps, (w, h))
+            self._rec = RaceRecorder(pending, fps, (w, h), debug_extra=tuple(getattr(self.car, "debug_fields", ())))
             self._rec_idx = 0
         if self._rec is None:
             return None, 0, 0.0
@@ -442,6 +455,11 @@ class DriveSession:
         return self._rec, i, t
 
     def _enqueue(self, item: _Out) -> None:
+        depth = self._out_q.qsize()
+        self._q_max = max(self._q_max, depth)
+        if item.rec is None and depth >= self.cfg.stream_q_max:
+            self.status.stream_drops += 1     # the phone view takes the next frame, never a backlog
+            return
         try:
             self._out_q.put_nowait(item)
         except queue.Full:                    # never block the control thread for long
@@ -483,6 +501,8 @@ class DriveSession:
                            (dc.proc_w, dc.proc_h), y_top, ms, copy=True, info=info)
         if rec is not None:
             d = debug_row(r) if r is not None else {}
+            if item.stage:
+                d.update(item.stage)
             try:
                 rec.write(item.rec_idx, item.rec_t, item.wheel, item.speed,
                           original=item.frame, overlay=ovl, debug=d)
@@ -543,6 +563,7 @@ class DriveSession:
             ms, self._ms = self._ms, []
             self.status.fps = round(len(ms) / (now - stat_wall), 1)
             self.status.proc_ms = round(float(np.median(ms)), 2) if ms else 0.0
+            self.status.out_q, self._q_max = self._q_max, self._out_q.qsize()
             stat_wall = now
         return stat_wall
 
