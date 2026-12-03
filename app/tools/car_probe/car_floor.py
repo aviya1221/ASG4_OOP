@@ -5,11 +5,14 @@ Phase 2 (~2.5 min, car moves): throttle deadzone ramps, steady circles at 3 spee
 Before each stage a slow, plain-English spoken announcement (Windows System.Speech, separate process, non-blocking)
 and a large label window name the stage; the car waits at neutral for ~2.5 s while it is spoken.
 Every complete frame is logged (fidx, arrival time, bytes) to <out>_aus.bin for offline analysis (car_floor_an.py);
-no decode in the loop. A control packet is sent at once on every change plus a 20 Hz keepalive. JSON -> argv[2]."""
+no decode in the loop. A control packet is sent at once on every change plus a 20 Hz keepalive. JSON -> argv[2].
+--jitter-only (argv[3]): phase 1 only, the car never moves (race-room 2.4 GHz check, ~70 s).
+  ./app/tools/car_probe/car_hop.ps1 -Probe car_floor.py -Out jitter_room.json -ProbeArgs --jitter-only"""
 import json, select, socket, struct, subprocess, sys, time, winsound
 import cv2, numpy as np
 
 gw = sys.argv[1]; outp = sys.argv[2]
+JITTER_ONLY = "--jitter-only" in sys.argv[3:]
 H20 = bytes.fromhex("a88a200008000000010002000000d204")
 H21 = bytes.fromhex("a88a210006000000010000000000")
 LEAD = 2.5   # s at neutral between announcement and the stage's first command
@@ -135,6 +138,13 @@ try:
     jit["incomplete_frames"] = len([k for k in parts if done and k < max(done)])
     print("JITTER", json.dumps(jit), flush=True)
 
+    if JITTER_ONLY:
+        show("Done", f"jitter: max gap {jit['arrival_gap_ms']['max']} ms, p95 {jit['arrival_gap_ms']['p95']} ms")
+        say("Jitter test done. The car did not move.")
+        pump(3.0)
+        json.dump({"steps": log, "jitter60": jit, "all": gap_stats(frames)}, open(outp, "w"), indent=1)
+        print(json.dumps({"jitter60": jit}))
+        raise SystemExit(0)                               # finally: neutral burst, files closed
     announce("Get ready", "Jitter test done. Now the car will move. Stand next to it.", "the car will start moving", 5.0)
     announce("Throttle ramp forward", "Throttle ramp. Forward. Very slow, then faster. Turning right.",
              "steer +38, throttle 0 -> +40")
