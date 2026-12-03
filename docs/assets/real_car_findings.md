@@ -193,14 +193,36 @@ Run 2 (2026-12-02, `cmdlat2.mp4`): phone Slow motion, `com.android.capture.fps =
 - [x] Command latency (screen → visible motion): steer 22.5 / 28.9 ms, throttle 13.7 / 14.8 ms p50 / p95 + display lag; glass → wheel ≈ 170–180 ms p50 (§4).
 - [x] Decode ms per frame (CPU, §3); hardware decode not needed.
 - [x] Clean 60 s jitter run: 1500/1500 frames, gap p95 68.8 ms, max 107.4 ms, at least 4.4× under the 500 ms frame watchdog (§3).
-- [ ] Left for S13 (not S13a): WiFi power saving on vs. off (race laptop runs on AC = Maximum Performance), Telnet (port 23) unexplored, PyAV decode crash (§3).
+- [ ] Left for S13 (not S13a): WiFi power saving on vs. off (race laptop runs on AC = Maximum Performance), Telnet (port 23) unexplored, PyAV decode crash (§3; solved in S13, §8).
 
 ## 7. Implementation notes for S13 / S14 (from the overnight hardening review, 2026-12-03)
 
 - `RealCar.get_frame()` must not block: it returns the newest decoded frame or `None`. `set_control()` is thread-safe and only stores the command plus a send. Then `_car_lock` never blocks the kill switch or the frame watchdog.
 - The 20 Hz keepalive has its own dead man of ~0.3 s: if the last `set_control()` is older than that, it sends neutral. A hung control loop then never keeps the last command alive for the car's ~1 s failsafe. Every `set_control()` also sends a packet at once (§4: a fixed tick adds up to 50 ms).
 - Frame timestamps for `DriveSession` come from `time.perf_counter()` at frame completion (or the source runs with `realtime=False`). Pacing on the stream's PTS drifts and adds sleeps.
-- Pin `av` (PyAV) in `requirements.txt`, at a version that passes a soak on the S13a recordings. 19.0.2 crashes natively when decoded frames are read (§3), so it is not the pinned version as is.
+- Pin `av` (PyAV) in `requirements.txt`, at a version that passes a soak on the S13a recordings. 19.0.2 crashes natively when decoded frames are read (§3), so it is not the pinned version as is. Done in S13: `av==16.1.0` plus a decode worker process (§8).
 - Check that the 720p live stream has the same field of view / crop as the 1080p calibration videos behind `app/vision/config/real.yaml` (vanishing point, ROI top, lane-width k), before reusing those values. The floor run gives ~0.92 °/px at 160 px width as a rough effective scale near the image centre (not a calibration).
 - S14 re-tunes the controllers at `--latency 0.18` (glass → wheel ≈ 170–180 ms p50, §4). With the 100 ms tuning, pure pursuit collapsed at 180 / 210 ms. PD stays the safe baseline until the re-tune passes.
 
+## 8. S13 results: `RealCar` on the car (2026-12-03)
+
+**Decoder.** Reading every decoded frame and keeping it alive, as a real loop does, crashes PyAV **19.0.2 and 18.1.1** natively in every soak; **16.1.0 passed 6 / 6**, so `requirements.txt` pins `av==16.1.0`. Decoding also runs in a separate worker process (`app/real/capture.py`: shared memory, two slots, seqlock, newest frame only), so a decoder crash cannot take down control or Kill: the frame watchdog stops the car and the worker restarts (tested). Offline soak through `RealCar` (`app/tools/real_soak.py`, a fake car replaying the S13a stream): 75 s, 1859 frames, 0 errors, the laptop adds 7.7 / 21 ms p50 / p95, hold-back <= 1 frame.
+
+**Live latency through `RealCar`** (`app/tools/real_check.py latency`, screen flips, 30 / 30 detected, 701 frames, 0 dropped, 0 decode errors): flip -> frame in the loop **168 / 196 ms** p50 / p95 (max 203), flip -> arrival 157 / 188 ms. Same as S13a (157 / 180 ms on the bare decode path): the worker, shared memory and newest-only hand-off add ~8 ms, no hidden buffering.
+
+**Live Kill** (`real_check.py kill`, wheels up, through the web `DriveSession`): 3 manual drives and a 3 s autonomous race, each stopped by Kill; request -> neutral packet sent **0.15-0.32 ms**, wheels seen to stop each time; 0 session errors, 25.5 fps, 0 dead-man trips.
+
+**sysid shakedown on the home floor** (`app/training/sysid.py`, ~2 min of driving, 2847 frames, 0 dropped; a hair caught in a wheel before the left sweep, the stop mark moved during the run, so these are tool-check numbers, not car values):
+
+| Quantity | Home floor | Note |
+|---|---|---|
+| Straight drift at +28 | -1.4 deg/s | trim suggestion +1 |
+| Stop after neutral | 0.2 s | as S13a |
+| Breakaway deadzone | +25 (ramp 2), ramp 1 no onset by +26 | S13a: +14 sustained; +20 in a circle barely moves (19 deg/s) |
+| Straight run +28, 1.5 s | ~0.47 m -> 0.31 m/s average | includes spin-up and braking |
+| Yaw at steer +48 | 19 / 96 / 153 deg/s at +20 / +28 / +38 | |
+| Right sweep at +28 | 32: 75, **64: 125**, 96: 11, 127: 10 deg/s | right beyond 64 **stalls** (S13a +127 stall too) |
+| Left sweep at +28 | 32: 63, 64: 110, **96: 125**, 127: 125 deg/s | left saturates at 96 |
+| Minimum radius | ~0.14 m each side | far below the 0.8 m tightest bend |
+
+Conclusions: steering saturation is not a risk for the track's bends; right lock beyond ~64 must never be sent (stall), so `steer_right_max` stays 64; left reaches the same turn rate only at ~96, so left and right need separate scales (the sysid suggestion is 64 / 95). `real_car.yaml` keeps the home baselines (deadzone 14, max 38, 64 / 64) until the race-surface sysid (ROADMAP S13b); the stalled steps are now flagged by the analysis and get no radius.
