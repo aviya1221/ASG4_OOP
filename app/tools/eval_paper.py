@@ -16,6 +16,9 @@ Error = |centre x - label| / lane width at that row, lane width from the label f
 --dark also runs `auto` on the three dark-mat videos (data/raw) and prints its decision.
 --board (S13d) scores the S13b home-board recordings instead: data/frames_board/labels.json
 (app/tools/label_board.py), clips from its "clips" map; the split is per clip (hold-out 204940).
+With --board each clip that has an "offboard" set (S13d-b) also gets a false-lock count: sampled
+frames (every `step`-th) judged to show no road centre where the filter still ACCEPTED a
+measurement (tier 0-2); a hold (tier 3) or no state is right there. --clip limits the clip runs.
 """
 from __future__ import annotations
 
@@ -79,6 +82,14 @@ def single_frame(cfg: DetectorConfig, labels: dict, root: Path = LABELS.parent) 
     return out
 
 
+def false_locks(tiers: np.ndarray, off: dict) -> tuple[int, int, int]:
+    """(false locks, off-board frames, sampled frames) for one clip's offboard set."""
+    n = len(tiers)
+    frames = [f for f in off["frames"] if f < n]
+    bad = int(sum(0 <= tiers[f] <= 2 for f in frames))
+    return bad, len(frames), len(range(0, n, off["step"]))
+
+
 def run_clip(cfg: DetectorConfig, video: Path, want: dict[int, np.ndarray] | None = None,
              fcfg: FilterConfig | None = None) -> dict:
     """Detector + filter over the whole clip. Returns per-frame tier, the filtered state at
@@ -121,6 +132,7 @@ def main() -> None:
     ap.add_argument("--no-clips", action="store_true", help="single-frame scores only (fast)")
     ap.add_argument("--dark", action="store_true", help="also check auto polarity on the dark-mat videos")
     ap.add_argument("--board", action="store_true", help="S13d: the S13b home-board recordings")
+    ap.add_argument("--clip", nargs="*", default=None, help="run only these clips (stems)")
     a = ap.parse_args()
     cfg = replace(DetectorConfig.from_yaml(a.config), **parse_set(a.set))
     lab_path = BOARD_LABELS if a.board else LABELS
@@ -151,7 +163,10 @@ def main() -> None:
         filt = {"calibration": [], "holdout": []}
         rows = []
         print("clips (detector + filter, whole clip):")
+        locks = [0, 0]
         for stem, video in videos:
+            if a.clip and stem not in a.clip:
+                continue
             want = by_clip.get(stem, {})
             pngs = {idx: cv2.imread(str(root / f"{name}.png")) for idx, name in want.items()}
             r = run_clip(cfg, video, pngs)
@@ -160,6 +175,13 @@ def main() -> None:
             print(f"  {stem} ({video.name}): n={len(tiers)} held {100 * counts[3] / len(tiers):4.1f}%  "
                   f"tier0 {100 * counts[0] / len(tiers):4.1f}%  tiers {counts}  auto -> {r['polarity']}  "
                   f"ms med {np.median(r['ms']):.1f}")
+            off = labels.get("offboard", {}).get(stem) if a.board else None
+            if off:
+                bad, n_off, n_samp = false_locks(tiers, off)
+                locks[0] += bad
+                locks[1] += n_samp
+                print(f"    false locks: {bad} of {n_off} off-board frames = {100 * bad / n_samp:.1f}% of "
+                      f"{n_samp} sampled (every {off['step']}th)")
             for idx, name in want.items():
                 lab = labels["frames"][name]
                 for y_s, x in lab["rows"].items():

@@ -39,6 +39,12 @@ HOLDOUT_CLIP = "204940"
 # rough centre kept as typed (extrapolated across a dash gap on a bend: the snap would grab the dash)
 NO_SNAP = {("203512_1250", 290), ("213331_2000", 335), ("204940_1250", 335), ("204940_2125", 290),
            ("204940_2125", 245), ("204940_0250", 290), ("213331_0400", 290)}
+# S13d-b false-lock set: every 25th frame of the hold-out clip (103 frames) was judged by eye;
+# these show no road centre in the scan band (car facing the floor beyond the board edge, or
+# lifted by hand), so any ACCEPTED measurement there (tier 0-2) is a false lock and a hold is
+# right. The other 86 sampled frames show the road. Baseline (S13d detector): 10 false locks.
+OFFBOARD = {"204940": {"step": 25, "frames": [450, 475, 500, 525, 900, 975, 1000, 1025, 1050, 1075,
+                                              1925, 1950, 2425, 2450, 2475, 2500, 2525]}}
 # car standing across the lane (|dx/dy| > 3 at the label rows): not scored, as in label_paper
 ACROSS = {"204940_1625"}
 
@@ -131,6 +137,7 @@ def build() -> dict:
                        "lane width at row y = width_a * (y - vp_y) px (one lane, centre to edge)"),
         "source": "races/web_manual_<clip>/original.mp4, sequential frame index after the underscore; S13d",
         "clips": CLIPS,
+        "offboard": OFFBOARD,
         "frames": frames,
     }
 
