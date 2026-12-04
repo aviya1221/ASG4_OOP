@@ -465,7 +465,12 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 ### S15: Speed-up on the real track + recorded races ⬜ (needs S14)
 - **Goal:** raise speed step by step on the real track, the 30-second `real.yaml` recalibration script (R-4), real races in `races/real_*` indexed in `races/README.md`, a conservative backup preset for the demo.
 - **Read:** PLAN 6e, R-3, R-4, the S14 Handoff, `races/README.md`.
-- **Done:** consistent p10 and 0 exits over the recorded races; TODO Step 9 races item ticked.
+- **Deliverable (added 2026-12-04, do it here, after S13r): Race-day & class-demo runbook `docs/race_day_checklist.md` + CLI/config presets:**
+  1. Short pre-flight checklist: laptop on AC power (warn against battery / Battery Optimizer), car battery level, track flattened / weighed down, feet / hands clear of the mat edges (especially grey floor / dim light), car placed straight on the lane before launch.
+  2. Explicit surface config (no `auto` on race day): `paper` (clutter guard ON) vs. `dark` (clutter guard OFF), plus quick guidance for non-standard lane widths or dim light.
+  3. Two copy-pasteable presets: `demo_safe` (conservative speed, 0-exit priority for the class demo) and `race_fast` (tuned speed, S14c latency compensation, S14w wide entry if kept, and the verified S13r real-car params: `wheelbase` = 0.044, `max_steer_deg` = 18.7, calibrated `latency_s`).
+  4. Quick live-safety & troubleshooting note (emergency stop / dead-man switch, ~35 ms overlay display lag reminder, top 3-4 quick fixes) + a startup log line confirming the active polarity, clutter-guard state, AC / battery status (on Windows) and the key controller params.
+- **Done:** consistent p10 and 0 exits over the recorded races; TODO Step 9 races item ticked; the runbook + `demo_safe` / `race_fast` presets committed.
 - **Handoff:**
 
 ### S16: Lap memory — stretch, go/no-go ⬜ (needs S15; only if S15 shows time lost to slowdowns)
