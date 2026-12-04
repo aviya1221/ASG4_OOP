@@ -1,0 +1,12 @@
+pd:
+  k_bend: 2.6154
+  k_curv: 3.1231
+  k_err: 2.0981
+  kd: 0.0777
+  kf: 0.3061
+  kp: 0.2078
+  v_max: 87.8988
+  v_min: 35.9208
+  lat_comp: 1
+selector:
+  relock_frames: 2

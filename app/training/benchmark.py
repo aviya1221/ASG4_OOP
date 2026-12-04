@@ -33,6 +33,7 @@ from pathlib import Path
 
 import numpy as np
 
+from app.control.latency_comp import CommandHistory, PredictModel
 from app.control.pd_image import PDImageConfig, PDImageController
 from app.control.pure_pursuit import PurePursuit, PurePursuitConfig
 from app.control.selector import ControllerSelector, SelectorConfig
@@ -205,7 +206,17 @@ def _bypass_controller(det_cfg: DetectorConfig, spec: RunSpec):
         bev = BevProjector(det_cfg, per_frame_pitch=False)
         pp = PurePursuit(spec.pp_cfg, z_samples=bev.cam.z_of_row(bev.rows3))
     sel = replace(spec.sel_cfg, mode=spec.controller) if spec.sel_cfg else SelectorConfig(mode=spec.controller)
-    return ControllerSelector(pd, pp, sel), bev
+    ctrl = ControllerSelector(pd, pp, sel)
+    if spec.pd_cfg.lat_comp or (spec.pp_cfg is not None and spec.pp_cfg.lat_comp):
+        ctrl.attach_history(comp_history(spec.car, det_cfg))
+    return ctrl, bev
+
+
+def comp_history(car: str, det_cfg: DetectorConfig) -> CommandHistory:
+    """S14c: the command history for `lat_comp`, modelled on the profile's NOMINAL car (the controller
+    knows the profile, not the random draw; its latency stays nominal when `--latency` fixes the
+    true one, so 0.155 / 0.22 test a mis-estimated delay)."""
+    return CommandHistory(PredictModel.from_car(CarParams.from_yaml(car_yaml_path(car)), det_cfg))
 
 
 def run_full(track_id: str, seed: int, spec: RunSpec, det_cfg: DetectorConfig | None = None,
