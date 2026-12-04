@@ -160,3 +160,12 @@ def test_pipeline_attaches_the_history_only_with_lat_comp():
     h = pipe.selector.history
     assert h is not None and pipe.controller.history is h
     assert h.m.wheelbase_m == pytest.approx(0.044) and h.m.latency_s == pytest.approx(0.18)
+
+
+def test_partial_horizon_predicts_a_share_of_the_motion():
+    full, part = CommandHistory(MODEL), CommandHistory(MODEL)
+    for i in range(100):
+        for h in (full, part):
+            h.push(i * 0.04, 50.0, 58.0)
+        pf, pp_ = full.predict(i * 0.04 + 0.04), part.predict(i * 0.04 + 0.04, 1 / 3)
+    assert pp_.x == pytest.approx(pf.x / 3, rel=0.02)

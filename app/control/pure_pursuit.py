@@ -62,7 +62,7 @@ class PurePursuitConfig:
     k_i: float = 0.0              # per lane width * s of integrated cross-track error (S9 fix 3; 0 = off)
     i_max: float = 0.5            # lane width * s, anti-windup clamp on the integral
     L_max: float = 3.0            # lane widths, never aim further than the camera sees
-    lat_comp: float = 0.0         # S14c: 1 = replay the command history (needs self.history), 0 = last arc
+    lat_comp: float = 0.0         # S14c: > 0 = replay that share of the command history (needs self.history), 0 = last arc
     # speed % -> lane widths / s (car.yaml speed_curve / 0.35); below the first moving point the car stalls
     speed_curve: tuple = ((15.0, 0.0), (25.0, 0.6 / LANE_M), (50.0, 1.6 / LANE_M),
                           (75.0, 2.6 / LANE_M), (100.0, 3.5 / LANE_M))
@@ -175,7 +175,7 @@ class PurePursuit:
         v_now = self.speed_of(self._speed)
         self._pred = None
         if c.lat_comp and self.history is not None:
-            pr = self.history.predict(t)
+            pr = self.history.predict(t, c.lat_comp)
             fwd, right, th = pr.to_lane(self.history.m.lane_w_m)
             self._pred = (right, fwd, th)
         gx, gz, L = self.goal(s, v_now)

@@ -132,11 +132,13 @@ class CommandHistory:
             t += dt
         self._t0 = max(self._t0, t_to)
 
-    def predict(self, t: float) -> Prediction:
+    def predict(self, t: float, frac: float = 1.0) -> Prediction:
         """Rear-axle pose when a command sent at `t` lands, relative to the pose in the frame
-        stamped `t` (the replay of every command sent in [t - latency_s, t))."""
+        stamped `t` (the replay of every command sent in [t - latency_s, t)). `frac` < 1 replays
+        only the last frac x latency_s (partial compensation: a shorter prediction horizon);
+        keep it constant per run (the shadow state only moves forward)."""
         m = self.m
-        t_start = t - m.latency_s
+        t_start = t - m.latency_s * min(max(frac, 0.0), 1.0)
         self._advance_shadow(t_start)
         delta, v, cmd = self._delta, self._v, self._cmd
         x = y = th = 0.0

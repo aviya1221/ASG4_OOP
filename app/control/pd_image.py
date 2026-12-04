@@ -46,7 +46,8 @@ class PDImageConfig:
     k_err: float = 0.8            # slow-down per lane width of |e_near|
     conf_full: float = 0.5        # confidence at and above which there is no governor
     conf_stop: float = 0.05       # confidence at and below which the car stops
-    lat_comp: float = 0.0         # S14c: 1 = errors read at the predicted pose (needs self.history)
+    lat_comp: float = 0.0         # S14c: > 0 = errors read at the predicted pose (needs self.history);
+                                  # the value is the share of latency_s predicted (1 = all of it)
 
     @classmethod
     def from_yaml(cls, path: Path | str) -> "PDImageConfig":
@@ -137,7 +138,7 @@ class PDImageController:
         """(e_near, e_far) at the pose predicted for when the command lands (see the module doc).
         The camera (focal length, true horizon) comes from the history's model."""
         m = self.history.m
-        pr = self.history.predict(t)
+        pr = self.history.predict(t, self.cfg.lat_comp)
         if pr.x == 0.0 and pr.y == 0.0 and pr.theta == 0.0:
             return e, e_far
         dz, dx, dth = pr.x / m.lane_w_m, pr.y / m.lane_w_m, pr.theta
