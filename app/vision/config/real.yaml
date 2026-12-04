@@ -72,3 +72,7 @@ detector:
   # (and after a reset) from the scan bands' median V: dark mat / sim -> light_on_dark,
   # paper -> dark_on_light. Pin dark_on_light here on race day if the start-up view is odd.
   polarity: auto
+  # S13d-b clutter guard (acts only once polarity is dark_on_light): a detection whose road centre
+  # is not on the paper (floor beyond the board edge, feet, hands, the car lifted) is dropped and
+  # the filter holds. Hold-out 204940: false locks 10 -> 5 of 103 sampled frames, error unchanged.
+  paper_guard: true

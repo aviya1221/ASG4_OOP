@@ -154,6 +154,25 @@ class DetectorConfig:
     dash_len_w: float = 0.1         #   chain choice: score = dash_len_w * dashes - lane widths from the prior
     dash_flat: float = 10.0         #   a step this close to horizontal (deg) ends the chain: x(y)
                                     #   cannot follow it, and the mat's far side lies flat on the horizon
+    # S13d-b clutter guard (dark_on_light only; off = the S13d detector bit for bit): a detection
+    # is dropped (the filter holds) when its road centre does not lie on the paper. Facing the
+    # floor beyond the board edge, the centre implied from the board's edge line, or a chain of
+    # dark marks on the floor, lands on the floor: about as bright as the paper (V 140-200 vs
+    # 180-240), so the global road test took it for road, but locally darker and warm-tinted.
+    paper_guard: bool = False
+    guard_pct: float = 90.0         #   local paper level = this percentile of V on each scan band
+    guard_v_rel: float = 0.7        #   paper = V >= rel * local level ...
+    guard_warm: tuple = (5, 50, 12) #   ... and not warm: hue in [lo, hi] (OpenCV 0-179) with S >= the
+                                    #   third value is floor / wood / skin (S13b board: paper neutral,
+                                    #   S ~5, or bluish at the vignetted sides; floor H 22-33, S 16-30)
+    guard_ref_frames: int = 5       #   warm test dropped (brightness only) when the paper itself reads
+    guard_warm_paper: float = 0.2   #   warm: the share of warm pixels among the band pixels at or above the
+                                    #   local level, median over the first frames after reset() (the car
+                                    #   starts on the board), is at least this (S9c mat: far rows H 15-24)
+    guard_centre_win: float = 0.15  #   +- this * w(y) around the centre on each scan row it crosses ...
+    guard_centre_frac: float = 0.5  #   ... must be at least this paper share (line pixels left out)
+    guard_sides: bool = False       #   each half window on its own (S13d-b A/B: with win 0.6, 3 instead of 5
+                                    #   false locks on 204940, but road holds 9.7 -> 12.5 %; kept off)
 
     @classmethod
     def from_yaml(cls, path: Path | str = DEFAULT_CONFIG) -> "DetectorConfig":
@@ -310,6 +329,8 @@ class LaneDetector:
         """Forget the auto polarity decision (a new run, or the car was put back on the mat)."""
         self.polarity = None if self.cfg.polarity == "auto" else self.cfg.polarity
         self._auto_v: list[float] = []
+        self._paper_refs: list[float] = []      # S13d-b warm share of the paper, learnt after reset
+        self._paper_ref: float | None = None
 
     def _polarity_for(self, med_v: float) -> str:
         """auto: the first `auto_frames` frames vote with their median band V; a frame inside
@@ -367,6 +388,9 @@ class LaneDetector:
             else:
                 hsv_s = hsv
         white, asph = self._paint_masks(hsv, hsv_s)
+        self._guard_cum = None
+        if self._last_polarity == "dark_on_light" and c.paper_guard:
+            self._paper_bands(hsv, white)
         white = white.reshape(c.n_rows, nb, -1)
         asph = asph.reshape(c.n_rows, nb, -1)
         red = np.zeros(hsv.shape[:2], np.uint8)
@@ -413,6 +437,57 @@ class LaneDetector:
         else:
             self._mark_solid(out)
         return out
+
+    def _paper_bands(self, hsv: np.ndarray, line: np.ndarray) -> None:
+        """S13d-b: paper mask of the scan bands, judged against each band's LOCAL paper level
+        (not the global one, so a shadow across part of the board does not fail it), minus warm
+        pixels unless the paper itself reads warm. Leaves per-band cumulative column counts of
+        paper and line pixels for _centre_on_paper."""
+        c = self.cfg
+        n, W = len(self.rows), c.proc_w
+        bands = hsv.reshape(n, -1, W, 3)
+        V = bands[..., 2].reshape(n, -1)
+        k = int(round(c.guard_pct / 100.0 * (V.shape[1] - 1)))
+        lev = np.partition(V, k, axis=1)[:, k]
+        h_lo, h_hi, s_min = c.guard_warm
+        warm = cv2.inRange(hsv, np.array([h_lo, s_min, 0], np.uint8),
+                           np.array([h_hi, 255, 255], np.uint8)).reshape(n, -1, W) > 0
+        if self._paper_ref is None:
+            self._paper_refs.append(float(warm.reshape(n, -1)[V >= lev[:, None]].mean()))
+            if len(self._paper_refs) >= c.guard_ref_frames:
+                self._paper_ref = float(np.median(self._paper_refs))
+        warm_paper = self._paper_ref if self._paper_ref is not None else self._paper_refs[-1]
+        paper = bands[..., 2] >= (c.guard_v_rel * lev.astype(float))[:, None, None]
+        if warm_paper < c.guard_warm_paper:     # the paper itself is not warm: warm = floor / wood / skin
+            paper &= ~warm
+        zero = np.zeros((n, 1), np.int64)
+        self._guard_cum = (np.concatenate([zero, np.cumsum(paper.sum(axis=1), axis=1)], axis=1),
+                           np.concatenate([zero, np.cumsum(np.count_nonzero(line.reshape(n, -1, W), axis=1),
+                                                           axis=1)], axis=1))
+
+    def _centre_on_paper(self, det: Detection) -> bool:
+        """S13d-b: the road centre lies on the board. Over the scan rows where the fitted centre
+        is inside the image, the windows +- guard_centre_win * w(y) around it (line pixels left
+        out: the dash itself) must hold >= guard_centre_frac paper in total."""
+        c = self.cfg
+        pcum, lcum = self._guard_cum
+        a, wy0 = det.width_model
+        x = np.polyval(det.state.center_poly, self.rows.astype(float))
+        hw = np.maximum(c.guard_centre_win * a * (self.rows - wy0), 2.0)
+        inside = (x - hw >= 0) & (x + hw <= c.proc_w)
+        if not inside.any():
+            return True
+        i = np.nonzero(inside)[0]
+        lo, mid, hi = (x - hw)[i].astype(int), x[i].astype(int), (x + hw)[i].astype(int) + 1
+        nb = self.band_idx.shape[1]
+
+        def share(a0, a1):
+            free = nb * (a1 - a0) - (lcum[i, a1] - lcum[i, a0])
+            return (pcum[i, a1] - pcum[i, a0]).sum() / max(int(free.sum()), 1)
+
+        if c.guard_sides:
+            return min(share(lo, mid), share(mid, hi)) >= c.guard_centre_frac
+        return share(lo, hi) >= c.guard_centre_frac
 
     def _mark_solid_cc(self, proc: np.ndarray, runs: list[np.ndarray], row, s, e) -> None:
         """dark_on_light run typing (S9c). On the paper mat the edge lines have paper on BOTH
@@ -808,6 +883,8 @@ class LaneDetector:
         det = Detection(rows=self.rows, runs=runs, width_model=model)
         if path:
             self._finish(det, path, matches, t)
+            if det.state is not None and self._guard_cum is not None and not self._centre_on_paper(det):
+                det.state = None                 # S13d-b: the centre lies off the paper (floor, feet)
             if det.state is not None:
                 det.ground_width_model = self._ground_width(det, *self._width_pairs(path, matches, runs))
         det.ms = (cv2.getTickCount() - t0) * 1000.0 / cv2.getTickFrequency()
