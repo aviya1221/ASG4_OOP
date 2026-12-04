@@ -431,12 +431,23 @@ Stale gate: 0 healthy frames dropped in every run of the session; the worst rx j
 
 **Cause.** The floor is about as bright as the paper (V 140-200 vs 180-240), so the global road test (V >= 0.8 x the paper level) accepts it as road. Measured on hand-picked regions: open paper V / band p90 >= 0.91 (p10), floor median 0.70-0.89; paper neutral (S ~5) or bluish at the vignetted sides (H 105-115, S 22-54), floor warm (H 22-33, S 16-30).
 
-**Guard (`paper_guard`, on in `real.yaml`, dark_on_light only).** Paper = V >= 0.7 x the scan band's 90th percentile of V (local, not global) and not warm (H 5-50 with S >= 12). The warm test is dropped when the paper itself reads warm: the warm share of the paper-level pixels, median over the first 5 frames after `reset()` (the car starts on the board), is >= 0.2. The S9c mat needs this (far rows H 15-24). A detection is dropped (the filter holds) when the windows of +-0.15 lane widths around its centre, on the scan rows the centre crosses (line pixels left out), are less than 50 % paper.
+**Guard (`paper_guard`, on in `real.yaml`, dark_on_light only).** Paper = V >= 0.7 x the scan band's 90th percentile of V (local, not global; floored at 0.8 x the brightest band's, because a band with no paper in it would otherwise take the floor as its level) and not warm (H 5-55 with S >= 6). The warm test is dropped when the paper itself reads warm: the warm share of the paper-level pixels, median over the first 5 frames after `reset()` (the car starts on the board), is >= 0.2. The S9c mat needs this (far rows H 15-24). A detection is dropped (the filter holds) when the windows of +-0.15 lane widths around its centre, on the scan rows the centre crosses (line pixels left out), are less than 50 % paper.
 
 | | false locks (204940) | filtered median / p95 / max, hold-out | held 204940 / 203512 / 213331 | detector time, paired |
 |---|---|---|---|---|
 | S13d detector | 10 (9.7 %) | 0.9 / 6.1 / 7.4 % | 12.8 / 7.8 / 14.4 % | |
-| guard | **5 (4.9 %)** | 0.9 / 6.1 / 7.4 % | 19.2 / 14.3 / 17.7 % | **+0.74 ms p50** (204940 and 213331, interleaved, on AC) |
+| guard, first version (level floor off, warm S >= 12) | 5 (4.9 %) | 0.9 / 6.1 / 7.4 % | 19.2 / 14.3 / 17.7 % | +0.74 ms p50 |
+| **guard, final** | **4 (3.9 %)** | 0.9 / 6.1 / 7.4 % | 19.8 / 15.4 / 18.9 % | **+0.51 ms p50** (204940, interleaved, on AC) |
+
+**Objects in the scan band** (feet, shoes, hands, wood weights; `OBJECTS` in `label_board`, judged by eye). "No-road" frames show no road centre past the object, so an accepted measurement is a wrong lock. "Road" frames show the road beside or past it, so a hold there is a lost frame. In every no-road object frame the car is at the board edge facing the object; with the car on the road, an object in the band did not disturb the line in any labelled frame.
+
+| | 204940 (beige floor, feet): wrong locks / held road | 213331 (grey floor, shoes, dim): wrong locks / held road |
+|---|---|---|
+| S13d detector | 8 of 13 / 0 of 6 | 31 of 39 / 2 of 18 |
+| guard, first version | 2 of 13 / 0 of 6 | 25 of 39 / 2 of 18 |
+| **guard, final** | **1 of 13 / 0 of 6** | **21 of 39 / 2 of 18** |
+
+In 213331 the paper is dim (V 160-200) and the grey floor reaches 0.8-0.9 of it with low saturation (S 4-30, H 27-50), so the pixel test is at its limit there. Most of the remaining 21 lock onto the board's edge line seen from the margin, with paper on both sides.
 
 - The extra holds are the clutter now held: on `204940` held is 9.7 -> 10.4 % on road frames (more than 12 frames from an off-board label) and 28.7 -> 64.0 % in the off-board stretches. Every new held stretch of >= 5 frames on `203512` / `213331` and on S9c clip 4 (7.3 -> 13.6 %), checked by eye, shows floor, a hand, the ceiling or the car lifted. The one exception is a short road bend at `213331_2745`.
 - S9c paper clips (`eval_paper`): single-frame and filtered errors identical to the S13d detector; held changes +0.0-1.3 points on clips 5-8. Dark-mat golden and Gate 2a bit-identical (the guard only acts once polarity is dark_on_light). Single-frame scores on the board labels unchanged.
@@ -451,4 +462,4 @@ Stale gate: 0 healthy frames dropped in every run of the session; the worst rx j
 - **Option, off:** `guard_sides` (each half window on its own, 0.6 lane widths) gives 3 false locks (2.9 %) but road holds 9.7 -> 12.5 %.
 - **Open:**
   - The remaining 5 are a dash chain on the board's own outer edge line seen from outside, with paper on both sides (2500, 2525, 475), and re-locks while the car is lifted (525, under the purple LED) or faces an open board corner (900). A paper test cannot reject them; the operator rule stands: keep the scan band clear and set the car down on the road.
-  - The end-to-end laptop p50 / p95 (S13b 11 / 29 ms) and the 25 fps frame rate were not re-measured live (no car this session). +0.74 ms p50 is ~2 % of a 40 ms frame. Re-check in S13r.
+  - The end-to-end laptop p50 / p95 (S13b 11 / 29 ms) and the 25 fps frame rate were not re-measured live (no car this session). +0.51 ms p50 is ~1 % of a 40 ms frame. Re-check in S13r.
