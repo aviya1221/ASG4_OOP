@@ -37,7 +37,10 @@ class Pipeline:
 
     def __init__(self, det_cfg: DetectorConfig | None = None, pd_cfg: PDImageConfig | None = None,
                  controller: str = "pd", pp_cfg: PurePursuitConfig | None = None,
-                 sel_cfg: SelectorConfig | None = None, sanity_cfg: SanityConfig | None = None):
+                 sel_cfg: SelectorConfig | None = None, sanity_cfg: SanityConfig | None = None,
+                 comp_car: str = "real"):
+        """`comp_car`: car profile whose nominal values model the command-history latency
+        compensation (S14c) when a config sets `lat_comp`; ignored otherwise."""
         self.det_cfg = det_cfg or DetectorConfig.from_yaml()
         self.detector = LaneDetector(self.det_cfg)
         self.filter = LaneFilter(self.det_cfg)
@@ -50,6 +53,11 @@ class Pipeline:
         self.pp = pp
         sel = replace(sel_cfg, mode=controller) if sel_cfg is not None else SelectorConfig(mode=controller)
         self.selector = ControllerSelector(self.controller, pp, sel)
+        if self.controller.cfg.lat_comp or (pp is not None and pp.cfg.lat_comp):
+            from app.control.latency_comp import CommandHistory, PredictModel
+            from app.sim.vehicle import CarParams, car_yaml_path
+            car = CarParams.from_yaml(car_yaml_path(comp_car))
+            self.selector.attach_history(CommandHistory(PredictModel.from_car(car, self.det_cfg)))
 
     def reset(self) -> None:
         """Forget all history (filter, BEV pitch, controllers, selector trust), e.g. after the

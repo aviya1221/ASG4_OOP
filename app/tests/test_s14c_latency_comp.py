@@ -151,3 +151,12 @@ def test_benchmark_comp_run_holds_the_holdout():
     assert cfg.lat_comp == 1.0
     r = run_bypass("m_holdout", 100, RunSpec(cfg, duration_s=20.0, car="real"))
     assert r.exits == 0 and r.distance_total_m > 3.0
+
+
+def test_pipeline_attaches_the_history_only_with_lat_comp():
+    from app.pipeline import Pipeline
+    assert Pipeline().selector.history is None
+    pipe = Pipeline(pd_cfg=PDImageConfig(lat_comp=1.0))
+    h = pipe.selector.history
+    assert h is not None and pipe.controller.history is h
+    assert h.m.wheelbase_m == pytest.approx(0.044) and h.m.latency_s == pytest.approx(0.18)
