@@ -19,6 +19,8 @@ Error = |centre x - label| / lane width at that row, lane width from the label f
 With --board each clip that has an "offboard" set (S13d-b) also gets a false-lock count: sampled
 frames (every `step`-th) judged to show no road centre where the filter still ACCEPTED a
 measurement (tier 0-2); a hold (tier 3) or no state is right there. --clip limits the clip runs.
+Clips with an "objects" set (objects in the scan band) also get wrong locks on its "none" frames
+and holds on its "road" frames.
 """
 from __future__ import annotations
 
@@ -182,6 +184,13 @@ def main() -> None:
                 locks[1] += n_samp
                 print(f"    false locks: {bad} of {n_off} off-board frames = {100 * bad / n_samp:.1f}% of "
                       f"{n_samp} sampled (every {off['step']}th)")
+            obj = labels.get("objects", {}).get(stem) if a.board else None
+            if obj:
+                n = len(tiers)
+                wrong = sum(0 <= tiers[f] <= 2 for f in obj["none"] if f < n)
+                held = sum(tiers[f] == 3 or tiers[f] < 0 for f in obj["road"] if f < n)
+                print(f"    objects in band: wrong locks {wrong} of {len(obj['none'])} no-road frames, "
+                      f"held {held} of {len(obj['road'])} road frames")
             for idx, name in want.items():
                 lab = labels["frames"][name]
                 for y_s, x in lab["rows"].items():

@@ -45,6 +45,25 @@ NO_SNAP = {("203512_1250", 290), ("213331_2000", 335), ("204940_1250", 335), ("2
 # right. The other 86 sampled frames show the road. Baseline (S13d detector): 10 false locks.
 OFFBOARD = {"204940": {"step": 25, "frames": [450, 475, 500, 525, 900, 975, 1000, 1025, 1050, 1075,
                                               1925, 1950, 2425, 2450, 2475, 2500, 2525]}}
+# S13d-b objects set: frames with an object in the scan band (feet, shoes, hands, wood weights),
+# judged by eye. "none" = no road centre in view (car at the board edge facing the object / floor):
+# an accepted measurement there is a wrong lock. "road" = the road centre is visible past or beside
+# the object: a hold there is a lost frame. 213331: every 10th frame around its shoe episodes
+# (ambiguous ones left out: 610, 1280, 2380, 2510, 3580, 4100, 4110); 204940: the sampled frames
+# with a foot or hand in view.
+OBJECTS = {
+    "213331": {
+        "none": [560, 570, 580, 590, 600, 1240, 1250, 1260, 1270, 1840, 1850, 2440, 2450, 2460, 2470,
+                 2480, 2490, 2500, 3520, 3530, 3540, 3550, 3560, 3570, 4120, 4130, 4140, 4150, 4160,
+                 4170, 4680, 4690, 4700, 4710, 4720, 4730, 4740, 4750, 4760],
+        "road": [620, 630, 640, 1220, 1230, 1820, 1830, 1860, 1870, 1880, 2390, 2400, 2410, 2420, 2430,
+                 2520, 4080, 4090],
+    },
+    "204940": {
+        "none": [450, 475, 500, 525, 975, 1000, 1025, 1050, 1075, 1925, 1950, 2425, 2450],
+        "road": [550, 1100, 1125, 1575, 1650, 2550],
+    },
+}
 # car standing across the lane (|dx/dy| > 3 at the label rows): not scored, as in label_paper
 ACROSS = {"204940_1625"}
 
@@ -138,6 +157,7 @@ def build() -> dict:
         "source": "races/web_manual_<clip>/original.mp4, sequential frame index after the underscore; S13d",
         "clips": CLIPS,
         "offboard": OFFBOARD,
+        "objects": OBJECTS,
         "frames": frames,
     }
 
