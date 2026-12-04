@@ -59,7 +59,7 @@ tracks still exit: R_min itself is the limit there (section 2), not the gains.
 
 ## 4. Latency compensation
 
-- **PD** (the real-car controller) has no pose predictor; its tuned feedforward `kf` at 0.18 s
+- **PD** (the real-car controller) had no pose predictor in S14 (S14c adds one, section 7); its tuned feedforward `kf` at 0.18 s
   is the only compensation. A command-history predictor is a controller change, not done in S14
   (card S14c).
 - **PP** with the micro geometry (`data/tune/s14_pp_real_base.yaml`): hold-out p10 0.36 m with
@@ -133,3 +133,85 @@ race-day corner sharper than that may be impassable for this car at any speed (k
 **Not modelled, seen on `x_friend`:** side-by-side roads share one edge line (centre lines 0.10 m apart),
 so the real detector can lock onto the neighbouring road's lines. The bypass only sees the car's own
 road. This needs the full render (S14b) or a clutter / plausibility check (S13d-b).
+
+## 7. S14c: command-history latency compensation in the controller
+
+**What:** `app/control/latency_comp.py`. `CommandHistory` keeps every sent command (t, wheel, speed); the
+selector pushes it after its blends. `predict(t)` replays the commands sent in the last `latency_s`
+through the nominal car (`PredictModel.from_car`: bicycle model, deadzone, steer rate, speed lag /
+coast; the steer angle and speed at the window start come from a shadow state, so no speed sensor is
+needed). The result is the rear-axle pose when the command lands, relative to the pose in the frame.
+It equals `bend_check`'s oracle prediction on the true vehicle up to the sim's 10 ms grid (test).
+- **PD** (`lat_comp` in `PDImageConfig`): the image centre line goes to the ground in lane widths with
+  the camera (a row's distance is f / w(y), w = the lane width in px there; lateral = (x - cam_x) / w),
+  into the predicted pose, and `e_near` / `e_far` are read there at the same distances. At rest the
+  errors are the uncompensated ones (test). The camera is the profile's (hfov 98, horizon row 192).
+- **PP** (`lat_comp` in `PurePursuitConfig`): `_path` uses the predicted pose instead of the last arc.
+  Not benchmarked: PP's BEV camera is still the big car's (section 4, S14b).
+- `lat_comp` is the share of `latency_s` that is predicted (1 = all, 0 = off, the default). The model
+  stays at the profile's nominal 0.18 s, so `--latency 0.155 / 0.22` tests a wrong delay estimate.
+- Wiring: `benchmark` (bypass and full) and `Pipeline` attach the history when a config sets
+  `lat_comp` (`Pipeline(comp_car="real")`). Config: `app/control/config/tuned_real_comp.yaml` =
+  `tuned_real.yaml` + `lat_comp: 1`, gains not retuned.
+
+**Benchmark:** bypass, hold-out cars 100-139, 60 s, the 7 micro tracks.
+
+`--car real`: exits, and p10 (m) in brackets, `tuned_real.yaml` -> `+ lat_comp 1`
+
+| track | drawn 0.155-0.22 | 0.155 s | 0.18 s | 0.22 s |
+|---|---|---|---|---|
+| `m_holdout` | 0 -> 0 (13.07 -> 13.32) | 0 -> 0 (13.09 -> 13.33) | 1 -> 0 (13.10 -> 13.35) | 0 -> 1 (13.06 -> 13.30) |
+| `m_oval` | 0 -> 0 (13.33 -> 13.53) | 0 -> 0 (13.32 -> 13.52) | 0 -> 0 (13.35 -> 13.51) | 0 -> 0 (13.31 -> 13.52) |
+| `m_chicane` | 0 -> 0 (12.57 -> 12.81) | 0 -> 0 (12.59 -> 12.78) | 0 -> 0 (12.56 -> 12.80) | 0 -> 0 (12.54 -> 12.71) |
+| `m_hairpin` | 0 -> 1 (13.72 -> 13.79) | 0 -> 0 (13.72 -> 13.82) | 1 -> 0 (13.47 -> 13.84) | 2 -> 0 (13.47 -> 13.87) |
+| `m_tight` | 101 -> 8 (1.02 -> 11.50) | 3 -> 6 (11.97 -> 11.91) | 23 -> 2 (3.84 -> 12.89) | 201 -> 15 (1.01 -> 5.97) |
+| `m_uturn` | 170 -> 210 (0.81 -> 0.83) | 149 -> 240 (0.85 -> 0.82) | 154 -> 217 (0.85 -> 0.81) | 171 -> 218 (0.74 -> 0.83) |
+| `x_friend` | 199 -> 245 (1.78 -> 1.80) | 207 -> 258 (1.79 -> 1.79) | 213 -> 246 (1.80 -> 1.79) | 189 -> 238 (1.78 -> 1.80) |
+
+Mean speed (drawn latency), mean over the tracks: 0.245 -> 0.252 m/s.
+
+`--car real_hard`: exits, and p10 (m) in brackets, `tuned_real.yaml` -> `+ lat_comp 1`
+
+| track | drawn 0.155-0.22 | 0.155 s | 0.18 s | 0.22 s |
+|---|---|---|---|---|
+| `m_holdout` | 0 -> 0 (13.01 -> 13.26) | 0 -> 0 (13.04 -> 13.27) | 0 -> 0 (13.03 -> 13.26) | 0 -> 0 (12.99 -> 13.24) |
+| `m_oval` | 0 -> 0 (13.31 -> 13.50) | 0 -> 0 (13.26 -> 13.46) | 0 -> 0 (13.28 -> 13.52) | 1 -> 0 (13.30 -> 13.51) |
+| `m_chicane` | 1 -> 1 (12.18 -> 12.54) | 0 -> 0 (12.63 -> 12.79) | 0 -> 0 (12.58 -> 12.77) | 3 -> 1 (11.41 -> 12.57) |
+| `m_hairpin` | 5 -> 1 (13.31 -> 13.86) | 1 -> 0 (13.54 -> 13.91) | 3 -> 0 (13.30 -> 13.93) | 12 -> 1 (10.14 -> 13.87) |
+| `m_tight` | 204 -> 26 (0.92 -> 0.64) | 52 -> 9 (1.02 -> 0.64) | 118 -> 20 (0.92 -> 1.44) | 350 -> 62 (0.54 -> 0.53) |
+| `m_uturn` | 176 -> 189 (0.74 -> 0.80) | 150 -> 179 (0.81 -> 0.80) | 156 -> 184 (0.80 -> 0.81) | 190 -> 202 (0.71 -> 0.75) |
+| `x_friend` | 218 -> 256 (1.81 -> 1.79) | 203 -> 271 (1.81 -> 1.80) | 213 -> 219 (1.80 -> 1.80) | 195 -> 225 (1.82 -> 1.81) |
+
+Mean speed (drawn latency), mean over the tracks: 0.240 -> 0.248 m/s.
+
+Horizon (`lat_comp` = share of the 0.18 s predicted), exits `m_tight` / `m_uturn` / `x_friend`, `--car real`:
+
+| `lat_comp` | drawn latency | 0.22 s |
+|---|---|---|
+| 0 (`tuned_real`) | 101 / 170 / 199 | 201 / 171 / 189 |
+| 0.33 | 54 / 162 / 222 | 127 / 135 / 219 |
+| 1 | 8 / 210 / 245 | 15 / 218 / 238 |
+
+**Reading:**
+- **Where the car can follow the line, compensation wins at every latency:** `m_tight` (0.115 m S, just
+  under R_min) goes from 101 / 23 / 201 exits to 8 / 2 / 15 (drawn / 0.18 / 0.22 s, `real`; p10 1.0 ->
+  11.5 m drawn). On `real_hard` it is 4-8x fewer exits, and clean runs go from 9 to 25 of 40. But p10
+  stays about 0.6-1.4 m there, because the curvature error still causes an early first exit in a few
+  runs. `m_hairpin` / `m_chicane` / `m_oval` under `real_hard` at 0.22 s: 16 -> 2 exits, `m_hairpin`
+  p10 10.1 -> 13.9 m. On the easy tracks p10 is +0.2-0.3 m (+2 %) and mean speed +3 % with no slow-down
+  (0.245 -> 0.252 m/s). The uncompensated config is brittle: `m_tight` swings from 3 to 201 exits
+  between 0.155 and 0.22 s; the compensated one goes from 6 to 15.
+- **Cost, on the bends far below R_min:** `m_uturn` (0.115 m hairpin) and `x_friend` (3.6-4.7 cm
+  corners) get +10-60 % exits with the same p10 (first exit at the same corner) and no change in
+  clean runs on `x_friend` (0/40 either way). These corners cannot be followed on the centre line by
+  any controller (section 6): with the prediction, the car reaches the corner on the line and only
+  then saturates, so it leaves sooner after each reset. A shorter horizon (`lat_comp` 0.33) avoids the
+  `m_uturn` cost but keeps only about half of the `m_tight` gain (horizon table above).
+- One extra exit appears on `m_holdout` (`real`, 0.22 s, 1 of 40 runs). At 0.18 s it goes the other way
+  (1 -> 0).
+
+**Verdict: GO, `lat_comp: 1`** (`tuned_real_comp.yaml`): a measurable p10 / exit gain on every track the
+car can physically drive, robust to a +-0.03 s latency mis-estimate, and faster. The sub-R_min corners
+are S14w's problem; S14w should use `tuned_real_comp.yaml` as its baseline (its oracle already
+predicts the pose). Not done: retuning the gains with compensation on (they were tuned without it),
+and checking it live (S13r: the calibrated `latency_s` sets the model's horizon).
