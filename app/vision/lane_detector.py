@@ -159,6 +159,10 @@ class DetectorConfig:
     # floor beyond the board edge, the centre implied from the board's edge line, or a chain of
     # dark marks on the floor, lands on the floor: about as bright as the paper (V 140-200 vs
     # 180-240), so the global road test took it for road, but locally darker and warm-tinted.
+    # Floor colour: wood / beige / skin is caught by the warm test and a darker floor by brightness;
+    # a bright neutral (grey / white) floor passes as paper, so the guard then does nothing (no extra
+    # holds). If the paper itself reads warm at start-up, or the start-up view is mostly warm floor,
+    # the warm test switches off and only brightness is left: it can only drop fewer detections.
     paper_guard: bool = False
     guard_pct: float = 90.0         #   local paper level = this percentile of V on each scan band
     guard_v_rel: float = 0.7        #   paper = V >= rel * local level ...
@@ -389,7 +393,10 @@ class LaneDetector:
                 hsv_s = hsv
         white, asph = self._paint_masks(hsv, hsv_s)
         self._guard_cum = None
-        if self._last_polarity == "dark_on_light" and c.paper_guard:
+        # only on a mat DECIDED to be paper (fixed in the config, or auto after its vote), never
+        # on the provisional per-frame guess: a bright start-up frame on the dark mat must neither
+        # run the guard nor feed its paper reference
+        if c.paper_guard and self.polarity == "dark_on_light" and self._last_polarity == "dark_on_light":
             self._paper_bands(hsv, white)
         white = white.reshape(c.n_rows, nb, -1)
         asph = asph.reshape(c.n_rows, nb, -1)
