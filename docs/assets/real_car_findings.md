@@ -445,6 +445,9 @@ Stale gate: 0 healthy frames dropped in every run of the session; the worst rx j
   - Brightness alone (rel 0.8-0.9: 7-13 false locks, holds up to 24 %).
   - Chroma relative to a learnt paper colour: bright paper is neutral, so it failed the paper in mid-image.
   - Lane-width check: the false locks' near-row widths (232-378 px) lie inside the road frames' (199-601 px), because they come from the filter's width prior.
+- **Race-day safety (tests in `test_clutter_guard.py`):**
+  - Gating: the guard runs only when polarity is decided as paper (fixed in the config, or auto after its vote), never on auto's per-frame guess. On the dark mat it computes nothing, and detections are bit-identical with it on or off.
+  - Floor colour: wood or another warm floor is rejected by the warm test, and a darker grey floor by brightness when some paper is in view. A bright grey / white floor, a view with no paper on the near rows, or a start-up facing mostly wood (warm test switched off) all give no extra holds: the guard can only fail towards doing nothing.
 - **Option, off:** `guard_sides` (each half window on its own, 0.6 lane widths) gives 3 false locks (2.9 %) but road holds 9.7 -> 12.5 %.
 - **Open:**
   - The remaining 5 are a dash chain on the board's own outer edge line seen from outside, with paper on both sides (2500, 2525, 475), and re-locks while the car is lifted (525, under the purple LED) or faces an open board corner (900). A paper test cannot reject them; the operator rule stands: keep the scan band clear and set the car down on the road.
