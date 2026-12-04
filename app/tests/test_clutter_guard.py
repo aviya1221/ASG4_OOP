@@ -131,11 +131,18 @@ def test_wood_and_dark_floor_rejected():
         assert _started(True).detect(img).state is None, floor
 
 
-def test_no_paper_in_view_degrades_to_no_effect():
-    """No paper on the near scan rows at all: the local level is the floor's own, so a neutral
-    floor passes as paper there. The guard then does nothing (no extra holds)."""
+def test_no_paper_on_near_rows_uses_the_brightest_band():
+    """No paper on the near scan rows: their own level would be the floor's, so a neutral floor
+    would pass as paper there. guard_level_floor bounds it by the brightest band (paper on the
+    far rows), so the dark grey floor is still rejected; with the bound off the guard does nothing."""
     img = _off_board(GREY_DARK)
-    assert _same(_started(True).detect(img), _started(False).detect(img))
+    assert _started(False).detect(img).state is not None
+    assert _started(True).detect(img).state is None
+    det = LaneDetector(replace(BASE, paper_guard=True, guard_level_floor=0.0))
+    paper, _ = paper_frame(BASE)
+    for _ in range(det.cfg.guard_ref_frames):
+        det.detect(paper)
+    assert _same(det.detect(img), _started(False).detect(img))
 
 
 def test_bright_neutral_floor_degrades_to_no_effect():

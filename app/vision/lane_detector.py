@@ -166,9 +166,11 @@ class DetectorConfig:
     paper_guard: bool = False
     guard_pct: float = 90.0         #   local paper level = this percentile of V on each scan band
     guard_v_rel: float = 0.7        #   paper = V >= rel * local level ...
-    guard_warm: tuple = (5, 50, 12) #   ... and not warm: hue in [lo, hi] (OpenCV 0-179) with S >= the
+    guard_level_floor: float = 0.8  #   local level >= this x the brightest band's level (0 = off): a band
+                                    #   with no paper in it otherwise takes the floor as its paper level
+    guard_warm: tuple = (5, 55, 6)  #   ... and not warm: hue in [lo, hi] (OpenCV 0-179) with S >= the
                                     #   third value is floor / wood / skin (S13b board: paper neutral,
-                                    #   S ~5, or bluish at the vignetted sides; floor H 22-33, S 16-30)
+                                    #   S ~5, or bluish at the vignetted sides; floor H 22-50, S 4-30)
     guard_ref_frames: int = 5       #   warm test dropped (brightness only) when the paper itself reads
     guard_warm_paper: float = 0.2   #   warm: the share of warm pixels among the band pixels at or above the
                                     #   local level, median over the first frames after reset() (the car
@@ -456,6 +458,8 @@ class LaneDetector:
         V = bands[..., 2].reshape(n, -1)
         k = int(round(c.guard_pct / 100.0 * (V.shape[1] - 1)))
         lev = np.partition(V, k, axis=1)[:, k]
+        if c.guard_level_floor > 0:
+            lev = np.maximum(lev, c.guard_level_floor * lev.max())
         h_lo, h_hi, s_min = c.guard_warm
         warm = cv2.inRange(hsv, np.array([h_lo, s_min, 0], np.uint8),
                            np.array([h_hi, 255, 255], np.uint8)).reshape(n, -1, W) > 0
