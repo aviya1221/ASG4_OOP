@@ -10,6 +10,13 @@ the configured deflection after deadzone compensation; + error (centre to the ri
 Speed: v_max, reduced by the bend ahead (|curvature| and |e_far - e_near|) and
 by the near error, then scaled by the confidence governor. Forward only: speed
 is never negative, and with no lane estimate the car stops with the wheel straight.
+
+Latency compensation (S14c, `lat_comp` = 1 with a `CommandHistory` attached): the centre line is
+moved from the image to the ground in lane widths with the camera (a row's distance is f / w(y),
+the lane width in px there; its lateral offset is (x - cam_x) / w(y)), into the rear-axle pose
+predicted for when the command lands (replay of the commands sent in the last latency_s), and
+e_near / e_far are read there at the same distances ahead. With the car at rest they equal the
+uncompensated values.
 """
 from __future__ import annotations
 
@@ -19,6 +26,7 @@ from pathlib import Path
 import numpy as np
 import yaml
 
+from app.control.latency_comp import to_predicted
 from app.vision.lane_state import LaneState
 
 
@@ -38,6 +46,7 @@ class PDImageConfig:
     k_err: float = 0.8            # slow-down per lane width of |e_near|
     conf_full: float = 0.5        # confidence at and above which there is no governor
     conf_stop: float = 0.05       # confidence at and below which the car stops
+    lat_comp: float = 0.0         # S14c: 1 = errors read at the predicted pose (needs self.history)
 
     @classmethod
     def from_yaml(cls, path: Path | str) -> "PDImageConfig":
@@ -80,9 +89,11 @@ class PDImageController:
         """Geometry (proc px) comes from the detector config; see `for_detector`."""
         self.cfg = cfg or PDImageConfig()
         self.far_row = far_row
+        self.near_row = near_row
         self.cam_x = cam_x
         # lane width grows linearly below the vanishing row, so w(far) = w(near) * far_scale
         self.far_scale = (far_row - vp_y) / max(near_row - vp_y, 1.0)
+        self.history = None        # S14c CommandHistory, shared with the selector (it pushes)
         self.reset()
 
     @classmethod
@@ -103,6 +114,8 @@ class PDImageController:
         e = float(s.lateral_err)
         w_far = max(s.lane_width * self.far_scale, 1.0)
         e_far = (s.center_x(self.far_row) - self.cam_x) / w_far
+        if c.lat_comp and self.history is not None:
+            e, e_far = self.predicted_errors(s, t, e, e_far)
         if self._prev_e is not None and t > self._prev_t:
             dt = t - self._prev_t
             a = dt / (c.d_tau + dt)
@@ -119,3 +132,30 @@ class PDImageController:
         gov = float(np.clip((s.confidence - c.conf_stop) / max(c.conf_full - c.conf_stop, 1e-6), 0.0, 1.0))
         speed = float(np.clip(v * gov, 0.0, 100.0))
         return Command(wheel, speed, float(u), e, float(e_far))
+
+    def predicted_errors(self, s: LaneState, t: float, e: float, e_far: float) -> tuple[float, float]:
+        """(e_near, e_far) at the pose predicted for when the command lands (see the module doc).
+        The camera (focal length, true horizon) comes from the history's model."""
+        m = self.history.m
+        pr = self.history.predict(t)
+        if pr.x == 0.0 and pr.y == 0.0 and pr.theta == 0.0:
+            return e, e_far
+        dz, dx, dth = pr.x / m.lane_w_m, pr.y / m.lane_w_m, pr.theta
+        vp, f = m.vp_y, m.f_px(2.0 * self.cam_x)
+        span = max(self.near_row - vp, 1.0)
+        w_near = max(float(s.lane_width), 1.0)
+        top = max(vp + 10.0, self.far_row - 40.0)
+        ys = np.linspace(top, self.near_row, 24)
+        w = w_near * (ys - vp) / span
+        cfw = m.cam_forward_m / m.lane_w_m
+        Z = f / w + cfw
+        X = (np.polyval(s.center_poly, ys) - self.cam_x) / w
+        Xp, Zp = to_predicted(X, Z, dx, dz, dth)
+        o = np.argsort(Zp)
+        Xp, Zp = Xp[o], Zp[o]
+        w_far_true = w_near * (self.far_row - vp) / span
+        z_near, z_far = f / w_near + cfw, f / max(w_far_true, 1.0) + cfw
+        e_p = float(np.interp(z_near, Zp, Xp))
+        # e_far keeps PD's normalisation (lane width at the far row from the detector's vp_y)
+        xf = float(np.interp(z_far, Zp, Xp)) * w_far_true / max(w_near * self.far_scale, 1.0)
+        return e_p, xf

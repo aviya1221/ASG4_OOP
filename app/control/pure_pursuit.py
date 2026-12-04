@@ -11,7 +11,9 @@ wheel = 50 + 50 * steer_gain * delta / max_steer, clipped. + = right.
 
 Latency (`latency_s`, car.yaml's 0.1 s by default; S14 measures it): the path is moved into
 the pose the car will have when the command lands, by driving the last
-commanded arc for latency_s at the current speed estimate.
+commanded arc for latency_s at the current speed estimate. With `lat_comp` = 1 (S14c) and a
+`CommandHistory` attached (`self.history`), it replays every command sent in the last latency_s
+instead (app/control/latency_comp.py; the history's model sets the delay).
 
 Speed: the curvature samples ahead give v_curve = sqrt(a_lat_max / |kappa|);
 with no brakes the car can only coast down at a_coast, so a bend at distance d
@@ -29,6 +31,7 @@ from pathlib import Path
 import numpy as np
 import yaml
 
+from app.control.latency_comp import CommandHistory, to_predicted
 from app.control.pd_image import Command, compensate_deadzone
 from app.vision.lane_state import LaneState
 
@@ -59,6 +62,7 @@ class PurePursuitConfig:
     k_i: float = 0.0              # per lane width * s of integrated cross-track error (S9 fix 3; 0 = off)
     i_max: float = 0.5            # lane width * s, anti-windup clamp on the integral
     L_max: float = 3.0            # lane widths, never aim further than the camera sees
+    lat_comp: float = 0.0         # S14c: 1 = replay the command history (needs self.history), 0 = last arc
     # speed % -> lane widths / s (car.yaml speed_curve / 0.35); below the first moving point the car stalls
     speed_curve: tuple = ((15.0, 0.0), (25.0, 0.6 / LANE_M), (50.0, 1.6 / LANE_M),
                           (75.0, 2.6 / LANE_M), (100.0, 3.5 / LANE_M))
@@ -87,6 +91,7 @@ class PurePursuit:
         self._pct, self._vel = pts[:, 0], pts[:, 1]
         self.z_samples = np.asarray(z_samples if z_samples is not None else (0.45, 0.65, 1.15), float)
         self._max_steer = math.radians(c.max_steer_deg)
+        self.history: CommandHistory | None = None   # S14c, shared with the selector (it pushes)
         self.reset()
 
     def reset(self) -> None:
@@ -94,6 +99,7 @@ class PurePursuit:
         self._speed = 0.0      # last commanded speed %
         self._i = 0.0          # integral of the cross-track error
         self._t: float | None = None
+        self._pred: tuple[float, float, float] | None = None   # (dx right, dz fwd, dth) lane widths
 
     # ---------- speed curve ----------
     def speed_of(self, pct: float) -> float:
@@ -111,6 +117,8 @@ class PurePursuit:
         z = np.linspace(0.0, c.L_max + 1.0, 60)
         X = np.polyval(s.center_poly, z)
         Z = z + c.cam_forward
+        if self._pred is not None:
+            return to_predicted(X, Z, *self._pred)
         if c.latency_s > 0.0 and v > 0.0:
             d = v * c.latency_s
             g = self._gamma
@@ -165,6 +173,11 @@ class PurePursuit:
         if s.space != "bev":
             raise ValueError("PurePursuit needs a BEV LaneState (space='bev')")
         v_now = self.speed_of(self._speed)
+        self._pred = None
+        if c.lat_comp and self.history is not None:
+            pr = self.history.predict(t)
+            fwd, right, th = pr.to_lane(self.history.m.lane_w_m)
+            self._pred = (right, fwd, th)
         gx, gz, L = self.goal(s, v_now)
         gamma = 2.0 * gx / max(gx * gx + gz * gz, 1e-6)
         delta = math.atan(c.wheelbase * gamma)

@@ -76,7 +76,16 @@ class ControllerSelector:
         if self.cfg.mode == "pp" and pp is None:
             raise ValueError("mode 'pp' needs a PurePursuit controller")
         self.pd, self.pp = pd, pp
+        self.history = None        # S14c CommandHistory: gets every SENT command (see attach_history)
         self.reset()
+
+    def attach_history(self, history) -> None:
+        """S14c: share one command history between the selector (which pushes the sent command)
+        and the controllers (which predict the pose at landing from it when `lat_comp` is on)."""
+        self.history = history
+        self.pd.history = history
+        if self.pp is not None:
+            self.pp.history = history
 
     def reset(self) -> None:
         self.trust = self.cfg.trust_init
@@ -87,6 +96,13 @@ class ControllerSelector:
         self._last: Command | None = None
         self._held = False                     # previous image state was held (tier 3)
         self._relock_left = 0
+        if self.history is not None:
+            self.history.reset()
+
+    def _sent(self, cmd: Command, t: float) -> None:
+        self._last = cmd
+        if self.history is not None:
+            self.history.push(t, cmd.wheel, cmd.speed)
 
     def update_trust(self, sanity: Sanity | None) -> None:
         if sanity is None or sanity.ok is None:
@@ -114,7 +130,7 @@ class ControllerSelector:
              sanity: Sanity | None, t: float) -> Selection:
         if self.cfg.mode == "pd":
             cmd = self._relock(image_state, self.pd.step(image_state, t))
-            self._last = cmd
+            self._sent(cmd, t)
             return Selection(cmd, "pd", self.trust)
         c = self.cfg
         self.update_trust(sanity)
@@ -132,5 +148,5 @@ class ControllerSelector:
             f = self._from
             cmd = replace(cmd, wheel=f.wheel + a * (cmd.wheel - f.wheel), speed=f.speed + a * (cmd.speed - f.speed))
         cmd = self._relock(image_state, cmd)
-        self._last = cmd
+        self._sent(cmd, t)
         return Selection(cmd, want, self.trust)
