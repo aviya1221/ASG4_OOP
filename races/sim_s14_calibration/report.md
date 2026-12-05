@@ -215,3 +215,67 @@ car can physically drive, robust to a +-0.03 s latency mis-estimate, and faster.
 are S14w's problem; S14w should use `tuned_real_comp.yaml` as its baseline (its oracle already
 predicts the pose). Not done: retuning the gains with compensation on (they were tuned without it),
 and checking it live (S13r: the calibrated `latency_s` sets the model's horizon).
+
+## 8. S14w: wide entry / out-in-out before bends tighter than R_min
+
+**Question:** does shifting the target line (outside before the bend, inside at the apex) help on the
+corners the car cannot follow on the centre line (R < R_min ~0.13 m), without any cost elsewhere?
+Baseline: `tuned_real_comp.yaml` (S14c). Hold-out cars 100-139, bypass, 60 s, `--car real` and
+`real_hard`, latency drawn / 0.155 / 0.18 / 0.22 s (model fixed at 0.18). Data: `s14w/gate.json`
+(`python -m app.training.s14w_gate`).
+
+### 8.1 Oracle bound (`bend_check --line oio --max-off 0.0265 --hard`)
+
+The oracle (true pose, perfect pose prediction, 6.5 cm look-ahead) follows an out-in-out line: the
+minimum-peak-curvature lateral offset (`bend_check.oio_offsets`: Gauss-Newton box-bounded least
+squares on the path curvature, IRLS towards the peak), allowed only within 0.25 m of a sample with
+R < R_min and bounded by min(max offset, local lane width - half the wheel track - 1 cm). Line radius:
+`m_tight` 0.115 -> 0.163 m, `m_uturn` 0.115 -> 0.118 m (the geometric limit for a 180 deg turn on this
+road is R + offset ~0.14 m, so this line is close to the best but not optimal), `x_friend` 0.042 -> 0.078 m.
+Exits per 30 s, 4 cars, 0.18 s, speed 25 / 40 / 58 %:
+
+| track | centre line | out-in-out | clean runs |
+|---|---|---|---|
+| `m_tight` | 2.0 / 3.2 / 6.0 | 0 / 0 / 0 | 1-2/4 -> 4/4 |
+| `m_uturn` | 1.2 / 2.0 / 2.8 | 1.2 / 2.0 / 3.0 | 3/4 -> 3/4 (the R_min 0.144 car) |
+| `x_friend` | 1.8 / 2.0 / 3.0 | 0.2 / 0.5 / 0.8 | 1/4 -> 3/4 |
+
+So with perfect knowledge of the bend ahead, a wide entry would remove most sub-R_min exits.
+
+### 8.2 Controller (PD `wide_entry`, off by default)
+
+The centre polynomial is put on the ground in metres with the camera model (`PredictModel.cam_height_m`,
+true horizon), the lane width W comes from the near-row width (S14e varies it), and the offset is
+min(0.02 m, W - 0.0135 - 0.01), 0 below W 0.045 m, rate-limited (0.15 m/s); steering and the slow-down
+use the shifted line (no extra speed cut). The probe showed that the image quadratic **cannot place a
+bend ahead**: the curve's far part is extrapolation, and a sub-R_min bend reads as one only at the near
+row, ~0.10-0.15 m before it (rear axle). So the phases come from the near-row radius R: inside while
+R < 0.13 (variant A), plus outside while 0.13 <= R < 0.30 (variant C). Gate, exits drawn / 0.155 / 0.18 / 0.22 s:
+
+| profile, track | base | A (strict) | C (outside phase) |
+|---|---|---|---|
+| real `x_friend` | 245/258/246/238 | 267/270/262/247 | 229/246/246/220, speed 0.245 -> 0.233 |
+| real `m_tight` | 8/6/2/15 | 7/0/1/7 | 7/3/4/13 |
+| real `m_uturn` | 210/240/217/218 | 260/301/281/240 | 165/196/188/143 |
+| real_hard `x_friend` | 256/271/219/225 | 259/264/262/236 | 238/265/237/229, speed 0.228 -> 0.220 |
+| real_hard `m_tight` | 26/9/20/62 | 17/6/8/33 | 30/7/21/44 |
+| real_hard `m_uturn` | 189/179/184/202 | 218/250/220/206 | 174/185/159/161 |
+| false triggers, non-tight tracks | 0 | 30-43 % of frames | 43-72 % of frames |
+
+`x_friend` p10 is unchanged in every variant (1.78-1.80 m, first exit at the same corner). The tracks with
+no sub-R_min bend (`m_holdout`, `m_oval`, `m_chicane`, `m_hairpin`, `mrand1-3`) stay at 0-2 exits, but the
+offset is active on a third or more of their frames.
+
+**Why the trigger fails:** over 48k frames (`real_hard`, 8 tracks, 6 cars), the near-row radius from
+the quadratic is below a threshold **more often with a normal bend ahead than with a sub-R_min one**:
+at 0.13 m, 41.6 % of normal frames vs 20.9 % of tight-ahead frames; at 0.04 m, 4.9 % vs 1.7 %. No
+threshold separates them. Even noise-free `m_oval` (tightest 0.20 m) fires on 44 % of frames: the
+quadratic's near-row curvature is a fit artefact, not a bend measurement.
+
+**Verdict: NO-GO.** It fails the card's gates: `x_friend` does not improve with mean speed held, the false
+triggers are far above 1 %, and A makes `m_uturn` worse. The flag stays in `PDImageConfig` (off, not in
+any tuned yaml) with the S14w referee stats (per-segment |CTE|, wheel-to-edge margin) and trigger counts
+in the benchmark. The oracle shows the gain exists (8.1). Reaching it needs **perception that places the
+bend ahead**: a centre line that can bend more than once (piecewise / spline over the scan rows) or a
+track map from the previous lap. That is a new card, after which this gate (`s14w_gate`) re-runs unchanged.
+No board drive (no-go).
