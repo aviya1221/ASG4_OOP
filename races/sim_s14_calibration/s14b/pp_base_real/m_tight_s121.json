@@ -1,0 +1,70 @@
+{
+  "config_hash": "a33efb2e28",
+  "sim_mode": "bypass",
+  "track_id": "m_tight",
+  "seed": 121,
+  "duration_s": 60.0,
+  "distance_to_first_exit_m": 0.998,
+  "distance_total_m": 10.537,
+  "laps": 4,
+  "exits": 15,
+  "first_exit_t": 5.95,
+  "max_abs_cte": 0.0587,
+  "mean_abs_cte": 0.0204,
+  "lap_times": [
+    12.369,
+    11.578,
+    12.263,
+    12.057
+  ],
+  "proc_ms_p50": 2.1751,
+  "proc_ms_p95": 4.4296,
+  "fps": 25.0,
+  "holdout": false,
+  "lane_w_m": 0.054,
+  "mean_speed_mps": 0.176,
+  "realtime_factor": 13.7,
+  "controller": "pp",
+  "pp_share": 1.0,
+  "car": {
+    "wheelbase_m": 0.0443,
+    "track_m": 0.0266,
+    "max_steer_deg": 18.6485,
+    "steer_rate_dps": 648.4331,
+    "steer_deadzone": 3.5614,
+    "steer_bias_deg": 0.2931,
+    "latency_s": 0.1839,
+    "speed_scale": 0.9547,
+    "tau_v_s": 0.0928,
+    "a_max": 1.605,
+    "a_coast": 2.1689,
+    "cam_forward_m": 0.0367,
+    "hfov_deg": 103.4902,
+    "lane_w_m": 0.054,
+    "cam_height_m": 0.0323,
+    "cam_vp_y": 194.5879
+  },
+  "segments": {
+    "straight": {
+      "frames": 515,
+      "mean_abs_cte": 0.0194,
+      "max_abs_cte": 0.0587,
+      "min_margin_m": -0.0223
+    },
+    "normal": {
+      "frames": 0,
+      "mean_abs_cte": null,
+      "max_abs_cte": null,
+      "min_margin_m": null
+    },
+    "tight": {
+      "frames": 985,
+      "mean_abs_cte": 0.021,
+      "max_abs_cte": 0.0586,
+      "min_margin_m": -0.0252
+    }
+  },
+  "we_frames": 0,
+  "we_false": 0,
+  "n_frames": 1500
+}

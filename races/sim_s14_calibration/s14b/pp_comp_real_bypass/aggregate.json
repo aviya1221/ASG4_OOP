@@ -1,0 +1,29 @@
+{
+  "config_hash": "07174652a7",
+  "sim_mode": "bypass",
+  "runs": 120,
+  "p10_distance_to_first_exit": 0.507,
+  "total_exits": 227,
+  "holdout_p10": 1.892,
+  "holdout_exits": 309,
+  "p10_all": 0.991,
+  "mean_speed_mps": 0.23,
+  "laps": 465,
+  "realtime_factor_min": 14.2,
+  "proc_ms_p95_max": 4.0126,
+  "per_track": {
+    "m_holdout": {
+      "exits": 0,
+      "p10": 14.091
+    },
+    "m_tight": {
+      "exits": 227,
+      "p10": 0.507
+    },
+    "x_friend": {
+      "exits": 309,
+      "p10": 1.808
+    }
+  },
+  "bypass_vs_full_gap": null
+}

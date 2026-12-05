@@ -1,0 +1,151 @@
+C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4\.venv\Lib\site-packages\numpy\_core\fromnumeric.py:3862: RuntimeWarning: Mean of empty slice
+  return _methods._mean(a, axis=axis, dtype=dtype,
+C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4\.venv\Lib\site-packages\numpy\_core\_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4\.venv\Lib\site-packages\numpy\_core\fromnumeric.py:3862: RuntimeWarning: Mean of empty slice
+  return _methods._mean(a, axis=axis, dtype=dtype,
+C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4\.venv\Lib\site-packages\numpy\_core\_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4\.venv\Lib\site-packages\numpy\_core\fromnumeric.py:3862: RuntimeWarning: Mean of empty slice
+  return _methods._mean(a, axis=axis, dtype=dtype,
+C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4\.venv\Lib\site-packages\numpy\_core\_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4\.venv\Lib\site-packages\numpy\_core\fromnumeric.py:3862: RuntimeWarning: Mean of empty slice
+  return _methods._mean(a, axis=axis, dtype=dtype,
+C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4\.venv\Lib\site-packages\numpy\_core\_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4\.venv\Lib\site-packages\numpy\_core\fromnumeric.py:3862: RuntimeWarning: Mean of empty slice
+  return _methods._mean(a, axis=axis, dtype=dtype,
+C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4\.venv\Lib\site-packages\numpy\_core\_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4\.venv\Lib\site-packages\numpy\_core\fromnumeric.py:3862: RuntimeWarning: Mean of empty slice
+  return _methods._mean(a, axis=axis, dtype=dtype,
+C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4\.venv\Lib\site-packages\numpy\_core\_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4\.venv\Lib\site-packages\numpy\_core\fromnumeric.py:3862: RuntimeWarning: Mean of empty slice
+  return _methods._mean(a, axis=axis, dtype=dtype,
+C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4\.venv\Lib\site-packages\numpy\_core\_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+mode   track      seed exits laps  d_first    dist     v  maxcte    xRT   pp%
+full   m_holdout   100     0    6     16.7    16.7  0.28   0.021      1    63
+full   m_holdout   101     0    5     13.8    13.8  0.23   0.015      1    56
+full   m_holdout   102     0    5     15.0    15.0  0.25   0.015      1    61
+full   m_holdout   103     0    5     15.3    15.3  0.26   0.017      1    52
+full   m_holdout   104     0    5     14.2    14.2  0.24   0.029      1    60
+full   m_holdout   105     0    5     14.9    14.9  0.25   0.016      1    55
+full   m_holdout   106     0    4     12.9    12.9  0.22   0.026      1    64
+full   m_holdout   107     0    6     17.3    17.3  0.29   0.024      1    48
+full   m_holdout   108     0    6     16.2    16.2  0.27   0.022      1    47
+full   m_holdout   109     0    5     14.7    14.7  0.24   0.023      1    57
+full   m_holdout   110     0    5     15.7    15.7  0.26   0.019      1    47
+full   m_holdout   111     0    6     16.7    16.7  0.28   0.025      1    48
+full   m_holdout   112     0    4     12.6    12.6  0.21   0.013      1    40
+full   m_holdout   113     0    4     12.7    12.7  0.21   0.029      1    57
+full   m_holdout   114     0    5     13.6    13.6  0.23   0.021      0    53
+full   m_holdout   115     0    5     14.8    14.8  0.25   0.016      1    59
+full   m_holdout   116     0    5     15.9    15.9  0.27   0.018      1    66
+full   m_holdout   117     0    5     13.8    13.8  0.23   0.033      1    47
+full   m_holdout   118     0    6     17.7    17.7  0.29   0.022      1    62
+full   m_holdout   119     0    4     11.0    11.0  0.18   0.020      1    42
+full   m_holdout   120     0    5     13.8    13.8  0.23   0.021      1    61
+full   m_holdout   121     0    5     15.1    15.1  0.25   0.024      1    67
+full   m_holdout   122     0    4     11.6    11.6  0.19   0.024      1    57
+full   m_holdout   123     0    4     13.0    13.0  0.22   0.022      1    57
+full   m_holdout   124     0    5     15.6    15.6  0.26   0.025      1    69
+full   m_holdout   125     0    6     16.6    16.6  0.28   0.019      1    45
+full   m_holdout   126     0    6     17.0    17.0  0.28   0.015      1    49
+full   m_holdout   127     0    6     17.4    17.4  0.29   0.046      1    70
+full   m_holdout   128     0    6     17.5    17.5  0.29   0.020      1    69
+full   m_holdout   129     0    5     13.7    13.7  0.23   0.017      1    57
+full   m_holdout   130     0    5     13.8    13.8  0.23   0.018      1    47
+full   m_holdout   131     0    5     16.2    16.2  0.27   0.019      1    72
+full   m_holdout   132     0    6     16.5    16.5  0.28   0.033      1    50
+full   m_holdout   133     1    6     15.8    16.7  0.28   0.050      1    57
+full   m_holdout   134     0    5     15.7    15.7  0.26   0.024      1    46
+full   m_holdout   135     0    5     15.3    15.3  0.26   0.032      1    60
+full   m_holdout   136     0    4     12.4    12.4  0.21   0.019      1    49
+full   m_holdout   137     0    5     14.0    14.0  0.23   0.023      1    57
+full   m_holdout   138     0    4     12.1    12.1  0.20   0.025      1    43
+full   m_holdout   139     0    4     13.0    13.0  0.22   0.020      1    60
+full   m_tight     100    19    5      0.5    11.4  0.19   0.060      1    42
+full   m_tight     101     6    4      1.0     9.0  0.15   0.060      1    21
+full   m_tight     102     4    3      1.0     8.2  0.14   0.070      1    28
+full   m_tight     103     8    5      2.0    11.0  0.18   0.056      1    33
+full   m_tight     104     8    3      1.5     7.2  0.12   0.060      1    29
+full   m_tight     105     8    3      0.5     7.1  0.12   0.061      1    14
+full   m_tight     106    14    4      1.0     9.5  0.16   0.054      1    46
+full   m_tight     107     6    2      1.0     5.2  0.09   0.063      1    10
+full   m_tight     108    18    5      0.5    11.0  0.18   0.055      1    28
+full   m_tight     109     0    5     11.1    11.1  0.18   0.055      1    40
+full   m_tight     110     3    4      5.0     9.8  0.16   0.056      1    21
+full   m_tight     111     7    5      0.5    11.4  0.19   0.065      1    23
+full   m_tight     112     2    4      5.1    10.1  0.17   0.058      1    36
+full   m_tight     113     9    4      1.0     9.5  0.16   0.059      1    37
+full   m_tight     114     5    2      0.4     5.2  0.09   0.065      1    16
+full   m_tight     115     7    4      2.0    10.0  0.17   0.062      1    30
+full   m_tight     116     8    5      1.0    11.2  0.19   0.057      1    42
+full   m_tight     117     2    5      3.5    10.1  0.17   0.057      1    29
+full   m_tight     118    18    5      0.5    12.1  0.20   0.061      1    32
+full   m_tight     119     0    4      8.8     8.8  0.15   0.052      1    32
+full   m_tight     120     7    4      1.0     9.5  0.16   0.055      1    32
+full   m_tight     121     4    5      2.0    10.5  0.17   0.061      1    35
+full   m_tight     122     7    4      0.8     8.5  0.14   0.059      1    30
+full   m_tight     123    10    4      0.9     9.4  0.16   0.060      1    51
+full   m_tight     124    11    5      1.0    11.6  0.19   0.058      1    42
+full   m_tight     125    17    5      0.4    11.1  0.18   0.054      1    35
+full   m_tight     126     1    0      1.0     1.9  0.03   0.057      1     4
+full   m_tight     127    17    5      0.5    11.3  0.19   0.056      1    34
+full   m_tight     128     0    0      0.9     0.9  0.02   0.052      1     5
+full   m_tight     129     0    0      0.4     0.4  0.01   0.037      1     2
+full   m_tight     130     4    4      0.6    10.0  0.17   0.057      1    27
+full   m_tight     131    14    5      0.5    10.7  0.18   0.051      1    48
+full   m_tight     132     4    5      2.6    11.2  0.19   0.056      1    28
+full   m_tight     133     6    3      1.0     7.2  0.12   0.054      1    18
+full   m_tight     134    10    3      0.5     8.3  0.14   0.052      1    25
+full   m_tight     135     0    0      2.0     2.0  0.03   0.056      1     9
+full   m_tight     136     7    4      1.0     9.0  0.15   0.055      1    33
+full   m_tight     137    13    4      1.0    10.4  0.17   0.059      1    28
+full   m_tight     138     5    4      2.6     8.9  0.15   0.054      1    34
+full   m_tight     139     2    2      2.5     5.0  0.08   0.051      1    21
+full   x_friend    100     8    1      2.1    16.2  0.27   0.057      1    77
+full   x_friend    101     5    0      0.7     8.3  0.14   0.057      1    80
+full   x_friend    102     3    1      3.2    14.9  0.25   0.067      1    66
+full   x_friend    103     2    0      1.8     2.4  0.04   0.040      1    98
+full   x_friend    104     9    1      2.0    13.0  0.22   0.054      1    69
+full   x_friend    105     0    0      2.0     2.0  0.03   0.056      1    98
+full   x_friend    106    19    1      0.7    11.1  0.19   0.048      1    80
+full   x_friend    107     8    1      2.3    18.0  0.30   0.059      1    62
+full   x_friend    108     2    0      0.6     2.4  0.04   0.043      1    11
+full   x_friend    109     5    1      2.2    14.2  0.24   0.058      1    72
+full   x_friend    110     3    0      2.1     2.8  0.05   0.045      1    12
+full   x_friend    111     1    0      2.3     3.0  0.05   0.053      1    96
+full   x_friend    112     6    1      2.0    12.9  0.21   0.055      1    56
+full   x_friend    113     7    1      2.2    12.7  0.21   0.058      1    75
+full   x_friend    114     5    1      2.3    14.6  0.24   0.062      1    71
+full   x_friend    115     6    1      2.1    12.1  0.20   0.057      1    73
+full   x_friend    116    10    1      0.7    15.4  0.26   0.049      1    82
+full   x_friend    117     1    0      2.3     2.9  0.05   0.055      1    15
+full   x_friend    118    11    1      0.7    17.2  0.29   0.059      1    81
+full   x_friend    119     1    0      1.9     2.5  0.04   0.042      1    92
+full   x_friend    120     1    0      0.7     2.0  0.03   0.040      1    98
+full   x_friend    121     6    1      2.1    12.0  0.20   0.056      1    62
+full   x_friend    122     0    0      2.0     2.0  0.03   0.039      1    13
+full   x_friend    123     8    1      0.7    12.7  0.21   0.060      1    76
+full   x_friend    124     9    1      2.1    14.6  0.24   0.058      1    85
+full   x_friend    125    10    1      0.7     9.6  0.16   0.050      1    42
+full   x_friend    126     2    0      1.9     2.5  0.04   0.041      1    13
+full   x_friend    127    15    1      0.7    16.0  0.27   0.055      1    68
+full   x_friend    128    16    1      0.7    15.8  0.26   0.055      1    84
+full   x_friend    129     0    0      2.8     2.8  0.05   0.051      1    96
+full   x_friend    130     9    1      2.0    13.5  0.23   0.057      1    68
+full   x_friend    131    14    1      1.8    13.9  0.23   0.052      1    78
+full   x_friend    132     0    0      1.9     1.9  0.03   0.044      1    98
+full   x_friend    133     5    1      2.1    11.2  0.19   0.052      1    82
+full   x_friend    134     0    0      1.8     1.8  0.03   0.051      1    96
+full   x_friend    135     0    0      1.9     1.9  0.03   0.034      1    97
+full   x_friend    136     7    1      0.7    11.4  0.19   0.057      1    70
+full   x_friend    137    10    1      2.0    13.5  0.23   0.056      1    74
+full   x_friend    138     1    0      1.9     2.4  0.04   0.042      1    11
+full   x_friend    139     1    0      1.9     2.5  0.04   0.040      1    15
+{"config_hash": "07174652a7", "sim_mode": "full", "runs": 120, "p10_distance_to_first_exit": 0.47, "total_exits": 291, "holdout_p10": 0.723, "holdout_exits": 227, "p10_all": 0.64, "mean_speed_mps": 0.181, "laps": 372, "realtime_factor_min": 0.5, "proc_ms_p95_max": 56.2182, "bypass_vs_full_gap": null}
+120 runs, 7197 sim s in 1439.7 s wall = 5x real time -> races\sim_s14_calibration\s14b\pp_comp_real_full
