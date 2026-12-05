@@ -79,6 +79,10 @@ class BenchmarkResult:
     controller: str = "pd"
     pp_share: float = 0.0          # full mode, --controller pp: share of frames driven by PP
     car: dict = field(default_factory=dict)
+    segments: dict = field(default_factory=dict)   # S14w: per-segment |CTE| / wheel margin (referee)
+    we_frames: int = 0             # S14w: frames where the wide entry asked for an offset
+    we_false: int = 0              # S14w: ... while the true radius ahead (0.75 m) was >= R_min (false trigger)
+    n_frames: int = 0
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), indent=2)
@@ -163,6 +167,8 @@ def run_bypass(track_id: str, seed: int, spec: RunSpec, det_cfg: DetectorConfig 
     veh = Vehicle(car, x, y, psi)
     ref = Referee(track, veh)
     proc_ms, pp_frames = [], 0
+    we_frames = we_false = 0
+    look = int(WE_LOOK_M / track_gen.DS)
     t, frames, duration_s = 0.0, 0, spec.duration_s
     next_gap = nm.gap_fn(rng) if nm is not None else None
     wall0 = time.perf_counter()
@@ -172,6 +178,10 @@ def run_bypass(track_id: str, seed: int, spec: RunSpec, det_cfg: DetectorConfig 
         sel = ctrl.step(state, bev.from_state(state) if bev is not None else None, None, t)
         cmd = sel.cmd
         pp_frames += sel.active == "pp"
+        if spec.pd_cfg.wide_entry and ctrl.pd.we_target != 0.0:
+            we_frames += 1
+            k_ahead = np.abs(track.kappa[(ref.hint + np.arange(look)) % track.n]).max()
+            we_false += bool(k_ahead * spec.pd_cfg.we_r_min_m <= 1.0)
         proc_ms.append((time.perf_counter() - c0) * 1e3)
         frames += 1
         delay = nm.sample_proc_s(rng) if nm is not None else 0.012
@@ -191,7 +201,11 @@ def run_bypass(track_id: str, seed: int, spec: RunSpec, det_cfg: DetectorConfig 
             bp.reset()
         t = t_next
     return _result(spec, "bypass", track, seed, car, ref, t, time.perf_counter() - wall0, frames, proc_ms,
-                   controller=spec.controller, pp_share=round(pp_frames / max(frames, 1), 3))
+                   controller=spec.controller, pp_share=round(pp_frames / max(frames, 1), 3),
+                   we_frames=we_frames, we_false=we_false, n_frames=frames)
+
+
+WE_LOOK_M = 0.75    # S14w false-trigger check: the camera sees ~0.1-0.7 m ahead of the rear axle
 
 
 def _bypass_controller(det_cfg: DetectorConfig, spec: RunSpec):
@@ -207,8 +221,8 @@ def _bypass_controller(det_cfg: DetectorConfig, spec: RunSpec):
         pp = PurePursuit(spec.pp_cfg, z_samples=bev.cam.z_of_row(bev.rows3))
     sel = replace(spec.sel_cfg, mode=spec.controller) if spec.sel_cfg else SelectorConfig(mode=spec.controller)
     ctrl = ControllerSelector(pd, pp, sel)
-    if spec.pd_cfg.lat_comp or (spec.pp_cfg is not None and spec.pp_cfg.lat_comp):
-        ctrl.attach_history(comp_history(spec.car, det_cfg))
+    if spec.pd_cfg.lat_comp or spec.pd_cfg.wide_entry or (spec.pp_cfg is not None and spec.pp_cfg.lat_comp):
+        ctrl.attach_history(comp_history(spec.car, det_cfg))     # S14w: wide entry uses its camera model
     return ctrl, bev
 
 
