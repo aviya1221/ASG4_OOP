@@ -34,6 +34,9 @@ from dataclasses import dataclass, replace
 import numpy as np
 
 DEFAULT_HFOV_DEG = 120.0   # car.yaml nominal (guess)
+# S13b lens calibration (findings §10, data/raw/s13a/calib12_result.json, fisheye fit): principal point
+# row as a fraction of the image height (338.1 / 720: 22 px above the centre at 720p).
+MEASURED_CY_FRAC = 338.1 / 720.0
 
 
 @dataclass(frozen=True)
@@ -56,6 +59,19 @@ class CameraModel:
         f = (w / 2.0) / math.tan(math.radians(hfov_deg) / 2.0)
         base = cls(w, h, f, w / 2.0, h / 2.0, 0.0, 1.0, lane_width)
         return base.with_width_model(det_cfg.k_width, det_cfg.vp_y)
+
+    @classmethod
+    def from_car(cls, car, det_cfg) -> "CameraModel":
+        """S14b: the BEV camera of a car profile with a MEASURED camera (`cam_height_m` > 0,
+        car_real.yaml) instead of the detector's width slope: pinhole stand-in focal length from the
+        profile's `hfov_deg` (the bypass's), the calibrated principal-point row, pitch from the
+        measured horizon `cam_vp_y`, height `cam_height_m / lane_w_m` in LANE WIDTHS (BEV units)."""
+        w, h = det_cfg.proc_w, det_cfg.proc_h
+        f = (w / 2.0) / math.tan(math.radians(car.hfov_deg) / 2.0)
+        cy = MEASURED_CY_FRAC * h
+        vp = car.cam_vp_y or det_cfg.vp_y
+        pitch = math.atan2(cy - vp, f)
+        return cls(w, h, f, w / 2.0, cy, pitch, car.cam_height_m / car.lane_w_m, 1.0)
 
     def with_width_model(self, a: float, y0: float) -> "CameraModel":
         """Camera implied by a width line w(y) = a (y - y0) in px: y0 is the horizon row

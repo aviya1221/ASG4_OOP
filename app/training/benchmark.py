@@ -217,7 +217,8 @@ def _bypass_controller(det_cfg: DetectorConfig, spec: RunSpec):
     pd = PDImageController.for_detector(det_cfg, spec.pd_cfg)
     bev = pp = None
     if spec.controller == "pp":
-        bev = BevProjector(det_cfg, per_frame_pitch=False)
+        from app.pipeline import measured_bev_camera
+        bev = BevProjector(det_cfg, cam=measured_bev_camera(spec.car, det_cfg), per_frame_pitch=False)
         pp = PurePursuit(spec.pp_cfg, z_samples=bev.cam.z_of_row(bev.rows3))
     sel = replace(spec.sel_cfg, mode=spec.controller) if spec.sel_cfg else SelectorConfig(mode=spec.controller)
     ctrl = ControllerSelector(pd, pp, sel)
@@ -251,7 +252,7 @@ def run_full(track_id: str, seed: int, spec: RunSpec, det_cfg: DetectorConfig | 
     sim = SimCar(track, car, rng=rng, det_cfg=det_cfg, noise_model=nm, duration_s=spec.duration_s,
                  proc_s=proc_s, effects=None if spec.noise else _no_effects(), texture_seed=seed if spec.noise else None)
     pipe = Pipeline(det_cfg, spec.pd_cfg, spec.controller, spec.pp_cfg, spec.sel_cfg, spec.san_cfg,
-                    comp_car=spec.car)
+                    comp_car=spec.car, bev_car=spec.car)
     proc_ms, pp_frames, frames = [], 0, 0
     wall0 = time.perf_counter()
     while (f := sim.get_frame()) is not None:

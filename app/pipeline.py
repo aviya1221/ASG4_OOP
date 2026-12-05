@@ -32,15 +32,27 @@ class StepResult:
     trust: float = 1.0
 
 
+def measured_bev_camera(car_profile: str | None, det_cfg: DetectorConfig):
+    """S14b: PP's BEV camera from a car profile with a measured camera, else None (detector-derived)."""
+    if car_profile is None:
+        return None
+    from app.sim.vehicle import CarParams, car_yaml_path
+    from app.vision.camera_model import CameraModel
+    car = CarParams.from_yaml(car_yaml_path(car_profile))
+    return CameraModel.from_car(car, det_cfg) if car.cam_height_m > 0 else None
+
+
 class Pipeline:
     """Frame + capture time -> lane state + command. Shared by run_video, the sim and the web app."""
 
     def __init__(self, det_cfg: DetectorConfig | None = None, pd_cfg: PDImageConfig | None = None,
                  controller: str = "pd", pp_cfg: PurePursuitConfig | None = None,
                  sel_cfg: SelectorConfig | None = None, sanity_cfg: SanityConfig | None = None,
-                 comp_car: str = "real"):
+                 comp_car: str = "real", bev_car: str | None = None):
         """`comp_car`: car profile whose nominal values model the command-history latency
-        compensation (S14c) when a config sets `lat_comp`; ignored otherwise."""
+        compensation (S14c) when a config sets `lat_comp`; ignored otherwise. `bev_car` (S14b, PP
+        only): car profile whose MEASURED camera (cam_height_m > 0) is PP's BEV camera; None or a
+        profile without one = the camera derived from the detector (the pre-S14b behaviour)."""
         self.det_cfg = det_cfg or DetectorConfig.from_yaml()
         self.detector = LaneDetector(self.det_cfg)
         self.filter = LaneFilter(self.det_cfg)
@@ -48,7 +60,7 @@ class Pipeline:
         self.bev: BevProjector | None = None
         pp = None
         if controller == "pp":
-            self.bev = BevProjector(self.det_cfg, sanity=sanity_cfg)
+            self.bev = BevProjector(self.det_cfg, cam=measured_bev_camera(bev_car, self.det_cfg), sanity=sanity_cfg)
             pp = PurePursuit(pp_cfg, z_samples=self.bev.cam.z_of_row(self.bev.rows3))
         self.pp = pp
         sel = replace(sel_cfg, mode=controller) if sel_cfg is not None else SelectorConfig(mode=controller)
