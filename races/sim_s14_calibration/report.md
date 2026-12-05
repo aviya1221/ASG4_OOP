@@ -279,3 +279,100 @@ in the benchmark. The oracle shows the gain exists (8.1). Reaching it needs **pe
 bend ahead**: a centre line that can bend more than once (piecewise / spline over the scan rows) or a
 track map from the previous lap. That is a new card, after which this gate (`s14w_gate`) re-runs unchanged.
 No board drive (no-go).
+
+## 9. S14b: full render at the real car's scale
+
+**Question:** does the real pipeline (OpenCV detector + S13d-b `paper_guard` + S14c compensation,
+`tuned_real_comp.yaml`) drive as well in the full render as in the bypass the S14 numbers come from, at
+the micro car's scale? Is Pure Pursuit viable there with the real-car physical fields only (no tuning)?
+Hold-out cars 100-139, `--car real`, 60 s, drawn latency. Data: `s14b/` (one folder per run set, the
+benchmark's per-run JSON + `aggregate.json`).
+
+### 9.1 What the full render now draws (`--car real`, i.e. a profile with `cam_height_m` > 0)
+
+- **Mat:** `track_gen.render_paper`: neutral white paper (S < 6, so the guard keeps its warm test) on a warm
+  floor 12 cm past the track, black marker lines 3-5 mm with thickness varying along the line, 1 mm
+  wobble (15 cm wavelength), darkness varying along the stroke, irregular dashes 3-6 cm / gaps 2-5 cm,
+  paper grain and slow +-6 % shading; 0.5 mm per texture px.
+- **Camera:** the S13b measurement, not the detector's width model: height `cam_height_m`, horizon
+  `cam_vp_y` (pitch 4.6 deg up), principal point and **fisheye lens** of the checkerboard calibration
+  (`calib12_result.json`, 113 deg HFOV). The k1 -0.17 polynomial fit folds back before the bottom
+  corners, so the fisheye fit is used. The drawn `hfov_deg` scales the focal length around the calibrated one.
+  Pixels are sampled from a texture pyramid by ground footprint (the far rows are ~2.5 mm a pixel).
+  The image effects (blur, gamma, gain, sensor noise, pitch jitter) are the S8 ones, unchanged.
+- **Big car unchanged:** Gate 2b condition (nominal car, 100 ms, full, 5 tracks, seed 0) run on the
+  pre-S14b commit and now: **identical** (0 exits, same distance and CTE on every track); golden test green.
+
+### 9.2 Paper guard on the rendered paper (`python -m app.tools.s14b_render_check`, `s14b/render_check.json`)
+
+Car on the true centre line (clean road frames), one lap, 3 tracks x cars 100-102, 3933 frames:
+auto polarity = dark_on_light every time, warm test on. The paper test passes on 85-90 % of the pixels
+around the true road centre (the rest is the dashed line's ink). **Guard drops 3 of 3933 (0.08 %)**,
+detections 99.5-100 % with the guard on vs 100 % off. So the guard does not cost good detections here,
+and the gap numbers below are not a guard artefact.
+
+### 9.3 `bypass_vs_full_gap`, `tuned_real_comp.yaml` (`s14b/pd_comp_real`)
+
+| track | bypass p10 / exits / clean / speed | full p10 / exits / clean / speed | gap (p10) |
+|---|---|---|---|
+| `m_holdout` | 13.32 m / 0 / 40 / 0.253 | 13.98 m / 0 / 40 / 0.269 | **+5.0 %** |
+| `m_tight` | 11.50 m / 8 / 36 / 0.249 | 0.50 m / 322 / 0 / 0.252 | **-95.6 %** |
+| `x_friend` | 1.80 m / 245 / 0 / 0.245 | 0.69 m / 372 / 0 / 0.198 | **-61.4 %** |
+
+Laptop step p95 in full render: 31-56 ms under 7 parallel workers (single-process 14 ms, smoke run).
+
+**On bends the car can clear (R >= 0.15 m, `m_holdout`) the full render agrees with the bypass:** 0 exits,
+p10 +5 %, speed +6 %. **On the 0.115 m S (`m_tight`) it does not:** the first exit is in the first bend
+(0.47-0.58 m) for every car. Diagnosis on `m_tight`, cars 100-104, 30 s (a one-off diagnosis run, not saved in `s14b/`):
+
+| variant | exits |
+|---|---|
+| full render as above | 22 |
+| `lat_comp` 0 | 36 (comp still helps) |
+| lens distortion off | 26 (not the lens) |
+| pitch jitter off | 24 |
+| gamma + gain off / sensor noise off | 26 / 25 |
+| blur off | 13 |
+| all image effects off (stream noise on) | 3 |
+| all noise off | 5 |
+
+So the S-bend collapse is **image degradation of the far rows** (blur ~half, the rest only together),
+not the camera geometry, the guard or the compensation. A 3-5 mm line at 0.3-0.7 m is 1-2 px wide and the
+S8 blur (sigma 0.6-1.3 px, from the 1080p big-car videos) washes it out, so on the tight S the detector
+keeps only near rows and the bend reads late. This agrees with S13d (up to 30 % of a lane width of error
+on the real board's sharp bend) and S14e (curvature error doubles `m_tight` exits in the bypass): **the
+bypass is optimistic on sub-R_min-ish bends, and the full render bounds it from the other side.** The S8
+effect ranges are not measured on the micro camera; measuring line contrast / blur on the S13b frames
+(and S13r) tells which end is right. The `x_friend` gap is the same mechanism on its 3.7-4.7 cm corners.
+
+### 9.4 Pure Pursuit with the real-car fields only (`pp_real_base.yaml`, S13b BEV camera)
+
+`app/control/config/pp_real_base.yaml`: wheelbase 0.88 lane widths (0.044 m), camera 0.72, max steer
+18.7 deg, latency 0.18 s, deadzone 2, coast and speed curve from `car_real.yaml`; every tuned field at the
+S9 defaults. PP's BEV camera = `CameraModel.from_car` (the S13b height / horizon / principal point, the
+bypass's pinhole focal length), wired by `Pipeline(bev_car=...)` and the benchmark for `--car real` only.
+Same cars and tracks as 9.3 (PD = `tuned_real_comp.yaml`):
+
+| track | PD bypass | PP base bypass | PP + `lat_comp` 1 bypass | PD full | PP + comp full (PP share) |
+|---|---|---|---|---|---|
+| `m_holdout` p10 / exits / speed | 13.32 / 0 / 0.253 | 2.49 / 69 / 0.249 | **14.09 / 0 / 0.276** | 13.98 / 0 / 0.269 | 12.62 / 1 / 0.247 (56 %) |
+| `m_tight` | 11.50 / 8 / 0.249 | 0.38 / 648 / 0.182 | 0.51 / 227 / 0.191 | 0.50 / 322 / 0.252 | 0.47 / 291 / 0.145 (28 %) |
+| `x_friend` | 1.80 / 245 / 0.245 | 0.62 / 268 / 0.140 | 1.81 / 309 / 0.223 | 0.69 / 372 / 0.198 | 0.68 / 226 / 0.151 (67 %) |
+
+PP base in full render (`s14b/pp_base_real`): `m_holdout` 0.47 m / 78 exits, `m_tight` 0.38 / 387, `x_friend` 0.59 / 334.
+
+**Verdict: NO-GO for PP as the race controller now.** The physical fields alone (last-arc compensation)
+leave `m_holdout` with 69 exits. With the S14c replay (`lat_comp` 1, a mode flag, not a gain) PP beats PD in
+the bypass on the hold-out (+6 % p10, +9 % speed, 0 exits), but in the full render the selector lets PP
+drive only 56 % of the frames and the mix is behind PD (p10 -10 %, 1 exit, speed -8 %). On the tight S PP
+is far worse than PD in the bypass (227 vs 8 exits). PD (`tuned_real_comp.yaml`) stays the race controller.
+PP is worth one tuning run (`tune.py --controller pp --pp-base pp_real_base.yaml`, with `lat_comp` 1) only
+after S13r updates the physical fields, plus a look at why the BEV sanity check hands 44 % of hold-out
+frames back to PD.
+
+### 9.5 Open
+
+`tuned_calibrated.yaml` re-test: not done (time). The S8 image-effect ranges at the micro scale (9.3) are
+unmeasured: measure blur / line contrast on the S13b recordings before trusting either end on tight bends.
+The web app's `Pipeline(controller="pp")` does not pass `bev_car` yet (PP is no-go, so not wired live).
+`--car real_hard` not run in full render.
