@@ -217,6 +217,7 @@ class Detection:
     ground_width_model: tuple[float, float] | None = None  # same, gaps corrected to the ground normal (BEV pitch)
     state: LaneState | None = None
     ms: float = 0.0
+    guard_dropped: bool = False                            # S14b: paper_guard dropped this frame's state
 
 
 @lru_cache(maxsize=64)
@@ -329,6 +330,7 @@ class LaneDetector:
         self._cc_kernel = np.ones((3, 1), np.uint8)
         self._last_polarity: str | None = None      # set per frame by _paint_masks
         self._roi_hsv: np.ndarray | None = None      # scan region in HSV, paper frames only (_scan)
+        self.guard_drops = 0                         # S14b: detections dropped by paper_guard (never reset)
         self.reset()
 
     def reset(self) -> None:
@@ -896,6 +898,8 @@ class LaneDetector:
             self._finish(det, path, matches, t)
             if det.state is not None and self._guard_cum is not None and not self._centre_on_paper(det):
                 det.state = None                 # S13d-b: the centre lies off the paper (floor, feet)
+                det.guard_dropped = True
+                self.guard_drops += 1
             if det.state is not None:
                 det.ground_width_model = self._ground_width(det, *self._width_pairs(path, matches, runs))
         det.ms = (cv2.getTickCount() - t0) * 1000.0 / cv2.getTickFrequency()
