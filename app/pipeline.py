@@ -53,7 +53,7 @@ class Pipeline:
         self.pp = pp
         sel = replace(sel_cfg, mode=controller) if sel_cfg is not None else SelectorConfig(mode=controller)
         self.selector = ControllerSelector(self.controller, pp, sel)
-        if self.controller.cfg.lat_comp or (pp is not None and pp.cfg.lat_comp):
+        if self.controller.cfg.lat_comp or self.controller.cfg.wide_entry or (pp is not None and pp.cfg.lat_comp):
             from app.control.latency_comp import CommandHistory, PredictModel
             from app.sim.vehicle import CarParams, car_yaml_path
             car = CarParams.from_yaml(car_yaml_path(comp_car))

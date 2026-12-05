@@ -43,6 +43,7 @@ class PredictModel:
     lane_w_m: float = 0.05
     hfov_deg: float = 98.0          # pinhole stand-in for the lens (PD's metric conversion)
     vp_y: float = 192.0             # true horizon row, proc px (PD's metric conversion)
+    cam_height_m: float = 0.032     # S14w: metres per px at a row = h / (y - vp_y) (lane width, bend radius)
 
     @classmethod
     def from_car(cls, car, det_cfg=None, latency_s: float | None = None) -> "PredictModel":
@@ -53,7 +54,8 @@ class PredictModel:
                    max_steer_deg=car.max_steer_deg, steer_deadzone=car.steer_deadzone,
                    steer_rate_dps=car.steer_rate_dps, tau_v_s=car.tau_v_s, a_max=car.a_max,
                    a_coast=car.a_coast, speed_curve=tuple(car.speed_curve), cam_forward_m=car.cam_forward_m,
-                   lane_w_m=car.lane_w_m, hfov_deg=car.hfov_deg, vp_y=float(vp))
+                   lane_w_m=car.lane_w_m, hfov_deg=car.hfov_deg, vp_y=float(vp),
+                   cam_height_m=car.cam_height_m or cls.cam_height_m)
 
     def steer_rad(self, wheel: float) -> float:
         d = wheel - 50.0

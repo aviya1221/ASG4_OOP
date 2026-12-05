@@ -17,6 +17,18 @@ the lane width in px there; its lateral offset is (x - cam_x) / w(y)), into the 
 predicted for when the command lands (replay of the commands sent in the last latency_s), and
 e_near / e_far are read there at the same distances ahead. With the car at rest they equal the
 uncompensated values.
+
+Wide entry (S14w, `wide_entry` = 1, off by default; needs the camera model of an attached
+`CommandHistory`): the centre polynomial is put on the ground in metres (row y is h f / (y - vp)
+ahead of the camera and a pixel there is h / (y - vp) wide) and its radius R is read at the near
+row. The image quadratic cannot place a bend further ahead (its far part is extrapolation; a sub-R_min
+bend reads as such only ~0.10-0.15 m before it, S14w probe), so the phases come from R itself:
+OUTSIDE while `we_r_min_m` <= R < `we_r_out_m` (a bend tightening ahead; `we_r_out_m` = `we_r_min_m`
+= no outside phase), INSIDE (x `we_inside`) while R < `we_r_min_m`, 0 otherwise. |o| <= min(
+`we_max_off_m`, W - half the wheel track - `we_margin_m`), W = the lane width measured at the near
+row (metres); o = 0 when W < `we_w_min_m`. o moves at most `we_rate` m/s (no step on the wheel) and
+decays to 0 the same way when no bend below R_min is seen. Steering and the slow-down then use the
+errors from the shifted line (e + o / W), so holding the offset costs no speed.
 """
 from __future__ import annotations
 
@@ -48,6 +60,16 @@ class PDImageConfig:
     conf_stop: float = 0.05       # confidence at and below which the car stops
     lat_comp: float = 0.0         # S14c: > 0 = errors read at the predicted pose (needs self.history);
                                   # the value is the share of latency_s predicted (1 = all of it)
+    # S14w wide entry (see the module doc); off by default
+    wide_entry: float = 0.0
+    we_r_min_m: float = 0.13      # car_real.yaml R_min (wheelbase 0.044, max steer 18.7 deg)
+    we_max_off_m: float = 0.02    # <= 0.4 lane width (0.05 m)
+    we_margin_m: float = 0.01     # wheel to edge line
+    we_half_track_m: float = 0.0135
+    we_w_min_m: float = 0.045     # narrower lane: no offset
+    we_r_out_m: float = 0.13      # outside phase while we_r_min_m <= R(near) < this
+    we_inside: float = 1.0        # inside offset (R < we_r_min_m) as a share of the outside one
+    we_rate: float = 0.15         # m/s, offset rate limit
 
     @classmethod
     def from_yaml(cls, path: Path | str) -> "PDImageConfig":
@@ -96,6 +118,8 @@ class PDImageController:
         self.far_scale = (far_row - vp_y) / max(near_row - vp_y, 1.0)
         self.history = None        # S14c CommandHistory, shared with the selector (it pushes)
         self.reset()
+        self.we_offset = 0.0       # S14w: current target-line offset (m, + = right)
+        self.we_target = 0.0       # S14w: what the trigger asked for this frame (m)
 
     @classmethod
     def for_detector(cls, det_cfg, cfg: PDImageConfig | None = None) -> "PDImageController":
@@ -106,6 +130,8 @@ class PDImageController:
         self._prev_e: float | None = None
         self._prev_t = 0.0
         self._de = 0.0
+        self.we_offset = self.we_target = 0.0
+        self._we_t: float | None = None
 
     def step(self, s: LaneState | None, t: float) -> Command:
         c = self.cfg
@@ -117,6 +143,10 @@ class PDImageController:
         e_far = (s.center_x(self.far_row) - self.cam_x) / w_far
         if c.lat_comp and self.history is not None:
             e, e_far = self.predicted_errors(s, t, e, e_far)
+        if c.wide_entry and self.history is not None:
+            o, w_m = self.wide_entry_offset(s, t)
+            if o != 0.0:
+                e, e_far = e + o / w_m, e_far + o / w_m
         if self._prev_e is not None and t > self._prev_t:
             dt = t - self._prev_t
             a = dt / (c.d_tau + dt)
@@ -160,3 +190,46 @@ class PDImageController:
         # e_far keeps PD's normalisation (lane width at the far row from the detector's vp_y)
         xf = float(np.interp(z_far, Zp, Xp)) * w_far_true / max(w_near * self.far_scale, 1.0)
         return e_p, xf
+
+    # ---------- S14w wide entry ----------
+    def ground_curve(self, s: LaneState, n: int = 40) -> tuple[np.ndarray, np.ndarray, float]:
+        """Centre line on the ground: (X right, Z ahead of the rear axle) in metres from the near
+        row up to 40 px above the far row, and the lane width at the near row in metres."""
+        m = self.history.m
+        vp, f, h = m.vp_y, m.f_px(2.0 * self.cam_x), m.cam_height_m
+        top = max(vp + 10.0, self.far_row - 40.0)
+        ys = np.linspace(top, self.near_row, n)
+        mpp = h / (ys - vp)                      # metres per px across at each row
+        Z = f * mpp + m.cam_forward_m
+        X = (np.polyval(s.center_poly, ys) - self.cam_x) * mpp
+        w_m = float(s.lane_width) * h / max(self.near_row - vp, 1.0)
+        return X[::-1], Z[::-1], w_m             # near -> far
+
+    def near_curvature(self, s: LaneState) -> tuple[float, float]:
+        """(kappa, W): ground curvature of the centre line at the near row (1/m, + = bends right)
+        and the lane width there (m)."""
+        X, Z, w_m = self.ground_curve(s)
+        dX, dZ = np.gradient(X), np.gradient(Z)
+        ddX, ddZ = np.gradient(dX), np.gradient(dZ)
+        kap = (dZ * ddX - dX * ddZ) / max(float(dX[0] ** 2 + dZ[0] ** 2) ** 1.5, 1e-12)
+        return float(kap[0]), w_m
+
+    def wide_entry_offset(self, s: LaneState, t: float) -> tuple[float, float]:
+        """(o, W): the target-line offset in metres (+ = right) and the lane width W in metres."""
+        c = self.cfg
+        k0, w_m = self.near_curvature(s)
+        target = 0.0
+        room = min(c.we_max_off_m, w_m - c.we_half_track_m - c.we_margin_m)
+        if w_m >= c.we_w_min_m and room > 0.0:
+            share = 0.0
+            if abs(k0) * c.we_r_min_m > 1.0:
+                share = -c.we_inside                          # in the bend: inside
+            elif abs(k0) * c.we_r_out_m > 1.0:
+                share = 1.0                                   # tightening ahead: outside
+            target = -np.sign(k0) * room * share              # outside of a right bend is left (-)
+        self.we_target = float(target)
+        dt = 0.0 if self._we_t is None else max(t - self._we_t, 0.0)
+        self._we_t = t
+        step = c.we_rate * dt
+        self.we_offset += float(np.clip(target - self.we_offset, -step, step))
+        return self.we_offset, max(w_m, 1e-3)
