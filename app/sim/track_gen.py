@@ -418,3 +418,100 @@ def render_topdown(track: Track, px_per_m: float = 100.0, margin_m: float = 0.6,
         light = cv2.GaussianBlur(light, (0, 0), 0.3 * px_per_m)
         img = np.clip(f + light[..., None], 0, 255).astype(np.uint8)
     return img, (lo, px_per_m)
+
+
+# --- micro paper mat (S14b) ---------------------------------------------------------------------
+
+# Hand-drawn paper track at the real car's scale (S9c look, S13b home board): white paper, black
+# marker lines ~3-5 mm with thickness varying along the line, wobble, irregular dashes; the floor
+# beyond the paper is warm (wood / beige), which the S13d-b paper guard treats as "not paper".
+# The paper is neutral (S < the guard's warm S 6), so the guard keeps its warm test on.
+PAPER = {"paper": (220, 221, 221), "ink": (38, 38, 38), "floor": (88, 118, 150),
+         "occluder": (120, 124, 128), "decoy": (70, 70, 74)}
+
+
+def _smooth_noise(n: int, rng: np.random.Generator, wavelength_m: float) -> np.ndarray:
+    """Unit-sd smooth periodic noise along a closed line of n samples DS apart."""
+    z = rng.standard_normal(n)
+    f = np.fft.rfftfreq(n, DS)
+    z = np.fft.irfft(np.fft.rfft(z) * np.exp(-0.5 * (f * wavelength_m / 2) ** 2), n)
+    return z / (z.std() + 1e-12)
+
+
+def render_paper(track: Track, px_per_m: float = 2000.0, margin_m: float = 0.12, seed: int | None = 0,
+                 line_w: tuple = (0.003, 0.005), wobble_m: float = 0.001, dash: tuple = (0.03, 0.06),
+                 gap: tuple = (0.02, 0.05)) -> tuple[np.ndarray, tuple]:
+    """BGR top-down micro mat + (origin_xy, px_per_m), the paper counterpart of `render_topdown`.
+
+    Paper sheet = the track's bounding box + `margin_m` (warm floor beyond it), solid black edge
+    lines and a dashed centre line drawn by hand: each line has its own thickness profile in
+    `line_w` (m, smooth along the line), a lateral wobble of s.d. `wobble_m` (wavelength ~15 cm,
+    so the lines stay parallel to the road on the scale the detector fits), marker darkness
+    varying along the stroke, dash / gap lengths uniform in `dash` / `gap` (m). With `seed`:
+    paper grain and slow shading (a ceiling lamp's falloff), as in the real board frames."""
+    import cv2
+
+    rng = np.random.default_rng(0 if seed is None else seed)
+    col = PAPER
+    allp = np.vstack([track.left_edge, track.right_edge])
+    lo = allp.min(0) - margin_m - 0.15
+    hi = allp.max(0) + margin_m + 0.15
+    wh = np.ceil((hi - lo) * px_per_m).astype(int)
+    img = np.full((wh[1], wh[0], 3), col["floor"], np.uint8)
+
+    def to_px(p):
+        q = (np.asarray(p) - lo) * px_per_m
+        return np.stack([q[..., 0], wh[1] - q[..., 1]], -1)
+
+    p0 = to_px(allp.min(0) - margin_m)
+    p1 = to_px(allp.max(0) + margin_m)
+    cv2.rectangle(img, (int(p0[0]), int(p1[1])), (int(p1[0]), int(p0[1])), col["paper"], -1)
+
+    n = track.n
+    ink = np.zeros(img.shape[:2], np.float32)       # 0..1 ink coverage, composited once at the end
+    sh = 16                                          # cv2 sub-pixel shift (4 bits)
+
+    def stroke(line: np.ndarray, keep: np.ndarray) -> None:
+        w = line_w[0] + (line_w[1] - line_w[0]) * (0.5 + 0.5 * np.tanh(_smooth_noise(n, rng, 0.10)))
+        dark = np.clip(0.85 + 0.12 * _smooth_noise(n, rng, 0.06), 0.6, 1.0)
+        c = line + (wobble_m * _smooth_noise(n, rng, 0.15))[:, None] * track.right
+        a = to_px(c - (w / 2)[:, None] * track.right) * sh
+        b = to_px(c + (w / 2)[:, None] * track.right) * sh
+        for lev in np.unique(np.round(dark[keep], 1)):     # one fillPoly per darkness level
+            idx = np.nonzero(keep & (np.round(dark, 1) == lev))[0]
+            j = (idx + 1) % n
+            ok = keep[j]
+            idx, j = idx[ok], j[ok]
+            quads = np.stack([a[idx], a[j], b[j], b[idx]], 1).round().astype(np.int32)
+            cv2.fillPoly(ink, list(quads), float(lev), shift=4)
+
+    solid = np.ones(n, bool)
+    stroke(track.left_edge, solid)
+    stroke(track.right_edge, solid)
+    on = np.zeros(n, bool)
+    s, drawing = 0.0, bool(rng.integers(2))
+    while s < track.length:                          # irregular dashes
+        L = rng.uniform(*(dash if drawing else gap))
+        i0, i1 = int(s / DS), min(int((s + L) / DS), n)
+        on[i0:i1] = drawing
+        s += L
+        drawing = not drawing
+    stroke(track.xy, on)
+
+    for o in track.obstacles:                        # occluder: an object lying on the mat; decoy: a stray mark
+        i0 = int(o.s / DS) % n
+        i1 = int((o.s + o.length) / DS) % n
+        idx = np.arange(i0, i0 + ((i1 - i0) % n) + 1) % n
+        c = to_px(track.xy[idx] + o.lat * track.right[idx]).round().astype(np.int32)
+        width = max(int(o.width * px_per_m), 1) if o.kind == "occluder" else max(int(0.003 * px_per_m), 1)
+        cv2.polylines(img, [c], False, col[o.kind], width, lineType=cv2.LINE_AA)
+
+    f = img.astype(np.float32)
+    inkc = np.array(col["ink"], np.float32)
+    f += ink[..., None] * (inkc - f)
+    if seed is not None:
+        f += rng.normal(0, 4.0, img.shape[:2])[..., None]                 # paper grain
+        small = rng.normal(0, 1, (max(wh[1] // 400, 2), max(wh[0] // 400, 2))).astype(np.float32)
+        shade = cv2.resize(cv2.GaussianBlur(small, (0, 0), 1.0), (wh[0], wh[1]), interpolation=cv2.INTER_CUBIC)
+        f *= (1.0 + 0.06 * shade / (shade.std() + 1e-6))[..., None]      # slow shading, +-6 % s.d.
+    return np.clip(f, 0, 255).astype(np.uint8), (lo, px_per_m)
