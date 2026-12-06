@@ -375,7 +375,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 - **Done:** map of the home board from a photo (centre line, width, radius); lap count correct on the S13b recordings and in sim (estimate vs. `Referee` truth); progress error reported (cm in s after 1 lap); overlay shows it live; design update in `docs/06-control-and-overlay-design.md` (overlay section) checked by lecturer-doc-check; pytest green.
 - **Handoff:**
 
-### S13r: Race-mat + race-room recalibration ⬜ (when the race room is accessible; before S15; ~15 min scripted + a charge between the two sysid runs)
+### S13r: Race-mat + race-room recalibration ⬜ (race room / mat unknown: run at home on the closest proxy, 2026-12-06; before S15; ~15 min scripted + a charge between the two sysid runs)
 - **Goal:** re-measure only what depends on the race surface and room, quickly, starting from the S13b provisional values. Shares its checklist with S15's 30-second `real.yaml` recalibration (R-4).
 - **Read:** the S13b Handoff, findings §8, `app/real/config/real_car.yaml`.
 - **Checklist:**
@@ -384,6 +384,19 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
   - [ ] **sysid on the race mat** x 2 (also takes over S13b's sysid: the home board is too small), each run its own battery block (<= 3 min, charge between, full battery), clean wheels: final deadzone, speed at +28 / +38, throttle cap for grip (`throttle_max`); paste the `mapping:` block into `real_car.yaml` if both runs agree.
   - [ ] One live frame: VP row / `k` / ROI still match S13b (lighting and exposure of the race room).
 - **Done:** `real_car.yaml` from two agreeing race-mat runs; race-room jitter max < 250 ms; ROI confirmed.
+- **Scope change (2026-12-06, user):** no race room and no race mat are known yet. S13r runs **at home** on the closest proxy we have (the home board + home floor); its numbers are the working baseline, not race values. The race room is expected to have **better** conditions (WiFi / lighting) than home, so home results are a conservative bound. The laptop **on the charger** gave the best results (S13b) -> run on AC (WiFi power saving on AC is already Maximum Performance; the active plan is Battery Optimizer, acceptable on AC). A dashed start line is marked along the lane of the home board (already-driven layout). Any new track the user brings later -> card **S13t**.
+- **Handoff:**
+
+### S13t: Recheck on each new track when available ⬜ (on demand: the user says when another track / mat / room is available; repeatable, one session per track)
+- **Goal:** the race room and race mat are unknown (2026-12-06); every additional track the user gets access to is checked quickly against the S13r home baseline, so S15 / race day start from the closest conditions seen.
+- **Read:** the S13r Handoff, `app/real/config/real_car.yaml`, the S13m track-map format (if done).
+- **Checklist (per track, ~15 min, laptop on the charger):**
+  - [ ] Note the track: surface, line style, lane width, tightest radius (vs. R_min 0.13 m), room lighting / outlets / WiFi congestion.
+  - [ ] Jitter 5 min (`car_hop.ps1 -Probe car_floor.py -ProbeArgs --jitter-only`), compare to the S13r home numbers.
+  - [ ] sysid x 2 if the surface differs from home (grip / deadzone); update `real_car.yaml` only if both runs agree and the track is the race mat (or closer to it than home).
+  - [ ] One live frame: VP row / `k` / ROI / exposure still match.
+  - [ ] A few autonomous laps with `tuned_real_comp.yaml`: exits, lap time; does a sub-R_min bend cost exits (-> un-defer S14p)?
+- **Done:** a per-track row in the findings (date, track, jitter, sysid delta, ROI ok, laps / exits); `real_car.yaml` changed only on two agreeing runs.
 - **Handoff:**
 
 ### S14: Sim calibration + retuning + latency compensation ✅ (needs S13; closed 2026-12-03, bypass only: full render at micro scale split to S14b)
