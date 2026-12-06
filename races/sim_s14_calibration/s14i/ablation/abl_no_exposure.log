@@ -1,0 +1,8 @@
+mode   track      seed exits laps  d_first    dist     v  maxcte    xRT   pp%
+full   m_tight     100     3    4      0.5     8.6  0.29   0.066      1     0
+full   m_tight     101     0    3      7.2     7.2  0.24   0.060      1     0
+full   m_tight     102     1    3      0.5     7.6  0.25   0.063      1     0
+full   m_tight     103     1    4      0.5     8.1  0.27   0.058      1     0
+full   m_tight     104     5    3      2.6     7.0  0.23   0.064      1     0
+{"config_hash": "291e436791", "sim_mode": "full", "runs": 5, "p10_distance_to_first_exit": 0.52, "total_exits": 10, "holdout_p10": null, "holdout_exits": 0, "p10_all": 0.52, "mean_speed_mps": 0.257, "laps": 17, "realtime_factor_min": 0.6, "proc_ms_p95_max": 55.4296, "bypass_vs_full_gap": null}
+5 runs, 150 sim s in 260.8 s wall = 1x real time -> C:\Users\HODCOH~1\AppData\Local\Temp\claude\ccf4a7a820f32c13\144432ae-8595-48de-a1e5-016426dad78c\scratchpad\abl_no_exposure

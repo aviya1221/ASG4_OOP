@@ -1,0 +1,57 @@
+{
+  "config_hash": "291e436791",
+  "sim_mode": "bypass",
+  "runs": 120,
+  "p10_distance_to_first_exit": 11.495,
+  "total_exits": 8,
+  "holdout_p10": 1.886,
+  "holdout_exits": 245,
+  "p10_all": 1.927,
+  "mean_speed_mps": 0.249,
+  "laps": 527,
+  "realtime_factor_min": 23.4,
+  "proc_ms_p95_max": 2.1989,
+  "per_track": {
+    "m_holdout": {
+      "exits": 0,
+      "p10": 13.322
+    },
+    "m_tight": {
+      "exits": 8,
+      "p10": 11.495
+    },
+    "x_friend": {
+      "exits": 245,
+      "p10": 1.798
+    }
+  },
+  "bypass_vs_full_gap": -0.6751,
+  "full": {
+    "config_hash": "291e436791",
+    "sim_mode": "full",
+    "runs": 120,
+    "p10_distance_to_first_exit": 0.55,
+    "total_exits": 181,
+    "holdout_p10": 1.849,
+    "holdout_exits": 259,
+    "p10_all": 0.626,
+    "mean_speed_mps": 0.231,
+    "laps": 533,
+    "realtime_factor_min": 0.0,
+    "proc_ms_p95_max": 46.2918,
+    "per_track": {
+      "m_holdout": {
+        "exits": 0,
+        "p10": 13.998
+      },
+      "m_tight": {
+        "exits": 181,
+        "p10": 0.55
+      },
+      "x_friend": {
+        "exits": 259,
+        "p10": 1.781
+      }
+    }
+  }
+}
