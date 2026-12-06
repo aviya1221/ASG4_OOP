@@ -58,6 +58,12 @@ class PDImageConfig:
     k_err: float = 0.8            # slow-down per lane width of |e_near|
     conf_full: float = 0.5        # confidence at and above which there is no governor
     conf_stop: float = 0.05       # confidence at and below which the car stops
+    # S13s: the confidence governor cut the speed to 2.7-5 % in the S hairpin (phone video, 2026-12-06), i.e.
+    # CH2 at the deadzone: at full lock the car stalled. While the lane is still estimated (conf > conf_stop),
+    # the speed stays >= hold_v_floor for at most hold_floor_s after the last trusted frame (conf >= conf_full);
+    # after that the governor may stop the car as before. 0 = off.
+    hold_v_floor: float = 0.0     # speed %
+    hold_floor_s: float = 2.0     # s
     lat_comp: float = 0.0         # S14c: > 0 = errors read at the predicted pose (needs self.history);
                                   # the value is the share of latency_s predicted (1 = all of it)
     # S14w wide entry (see the module doc); off by default
@@ -132,6 +138,7 @@ class PDImageController:
         self._de = 0.0
         self.we_offset = self.we_target = 0.0
         self._we_t: float | None = None
+        self._trusted_t: float | None = None   # S13s: time of the last frame with conf >= conf_full
 
     def step(self, s: LaneState | None, t: float) -> Command:
         c = self.cfg
@@ -162,6 +169,11 @@ class PDImageController:
         v = c.v_min + (c.v_max - c.v_min) / slow
         gov = float(np.clip((s.confidence - c.conf_stop) / max(c.conf_full - c.conf_stop, 1e-6), 0.0, 1.0))
         speed = float(np.clip(v * gov, 0.0, 100.0))
+        if s.confidence >= c.conf_full:
+            self._trusted_t = t
+        elif (c.hold_v_floor > 0.0 and self._trusted_t is not None and s.confidence > c.conf_stop
+              and t - self._trusted_t <= c.hold_floor_s):
+            speed = max(speed, min(c.hold_v_floor, v))
         return Command(wheel, speed, float(u), e, float(e_far))
 
     def predicted_errors(self, s: LaneState, t: float, e: float, e_far: float) -> tuple[float, float]:

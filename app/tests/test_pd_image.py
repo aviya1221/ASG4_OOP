@@ -99,3 +99,35 @@ def test_from_yaml(tmp_path):
     f.write_text("nope: 1\n", encoding="utf-8")
     with pytest.raises(ValueError):
         PDImageConfig.from_yaml(f)
+
+
+# ---- S13s: speed floor while the lane is held at low confidence ----
+def test_hold_floor_off_by_default_keeps_the_governor():
+    c = ctrl(v_min=22.0, v_max=30.0)
+    c.step(state(conf=0.9), 0.0)
+    assert c.step(state(conf=0.15), 0.5).speed < 10.0          # the S-hairpin stall: governor cut
+
+
+def test_hold_floor_keeps_the_car_moving_then_times_out():
+    c = ctrl(v_min=22.0, v_max=30.0, hold_v_floor=18.0, hold_floor_s=2.0)
+    assert c.step(state(conf=0.9), 0.0).speed > 18.0           # trusted: unchanged
+    assert c.step(state(conf=0.15), 0.5).speed == pytest.approx(18.0)
+    assert c.step(state(conf=0.15), 1.9).speed == pytest.approx(18.0)
+    assert c.step(state(conf=0.15), 2.5).speed < 10.0          # > hold_floor_s since the last trusted frame
+    assert c.step(state(conf=0.9), 3.0).speed > 18.0           # trust back re-arms it
+    assert c.step(state(conf=0.15), 3.5).speed == pytest.approx(18.0)
+
+
+def test_hold_floor_never_overrides_a_stop():
+    c = ctrl(v_min=22.0, v_max=30.0, hold_v_floor=18.0)
+    c.step(state(conf=0.9), 0.0)
+    assert c.step(state(conf=0.04), 0.3).speed == 0.0          # conf <= conf_stop (lifted car)
+    assert c.step(None, 0.4).speed == 0.0                      # no lane estimate
+    assert c.step(state(conf=0.15), 0.5).speed < 10.0          # reset: needs a trusted frame first
+    assert ctrl(v_min=22.0, v_max=30.0, hold_v_floor=18.0).step(state(conf=0.15), 0.0).speed < 10.0   # never trusted
+
+
+def test_hold_floor_is_capped_by_the_curve_speed():
+    c = ctrl(v_min=5.0, v_max=8.0, hold_v_floor=18.0)
+    c.step(state(conf=0.9), 0.0)
+    assert c.step(state(conf=0.15), 0.5).speed <= 8.0
