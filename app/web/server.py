@@ -2,7 +2,7 @@
 
     python -m app.web.server [--source sim|video|real] [--track video] [--video data/raw/sample_fpv.mp4]
         [--real-config app/real/config/real_car.yaml]
-        [--controller pd|pp] [--host 0.0.0.0] [--port 8000] [--no-client-watchdog]
+        [--controller pd|pp] [--config app/control/config/tuned_real_comp.yaml] [--host 0.0.0.0] [--port 8000] [--no-client-watchdog]
         [--race-client-watchdog]
 
 The page works on a phone (touch pads) and on a laptop (cockpit layout, keyboard driving:
@@ -191,9 +191,24 @@ def local_kill_thread(session: DriveSession) -> threading.Thread:
     return th
 
 
+def controller_cfgs(config: Path | None, controller: str) -> dict:
+    """Pipeline kwargs from a tuned controller file (same loading as eval_sim / benchmark); {} = defaults.
+    S13r: the web app ignored the tuned configs, so a real race ran the code-default gains."""
+    if not config:
+        return {}
+    from app.control.pd_image import PDImageConfig
+    from app.control.pure_pursuit import PurePursuitConfig
+    from app.control.selector import SelectorConfig
+    from app.vision.bev import SanityConfig
+    return {"pd_cfg": PDImageConfig.from_yaml(config), "pp_cfg": PurePursuitConfig.from_yaml(config),
+            "sel_cfg": SelectorConfig.from_yaml(config, controller), "sanity_cfg": SanityConfig.from_yaml(config)}
+
+
 def build_session(source: str, *, track: str = "video", video: Path | None = None, controller: str = "pd",
-                  seed: int = 0, cfg: SessionConfig | None = None, real_config: Path | None = None) -> DriveSession:
-    pipe = Pipeline(controller=controller)
+                  seed: int = 0, cfg: SessionConfig | None = None, real_config: Path | None = None,
+                  config: Path | None = None) -> DriveSession:
+    """`config`: a tuned controller file (e.g. app/control/config/tuned_real_comp.yaml); None = code defaults."""
+    pipe = Pipeline(controller=controller, **controller_cfgs(config, controller))
     if source == "sim":
         from app.sim import track_gen
         from app.sim.noise_model import NoiseModel
@@ -238,6 +253,7 @@ def main() -> None:
     ap.add_argument("--track", default="video")
     ap.add_argument("--video", type=Path)
     ap.add_argument("--controller", choices=("pd", "pp"), default="pd")
+    ap.add_argument("--config", type=Path, help="tuned controller file, e.g. app/control/config/tuned_real_comp.yaml")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--host", default="0.0.0.0")
     ap.add_argument("--port", type=int, default=8000)
@@ -248,7 +264,7 @@ def main() -> None:
     a = ap.parse_args()
     cfg = SessionConfig(require_client=not a.no_client_watchdog, race_client_kill=a.race_client_watchdog)
     session = build_session(a.source, track=a.track, video=a.video, controller=a.controller, seed=a.seed,
-                            cfg=cfg, real_config=a.real_config).start()
+                            cfg=cfg, real_config=a.real_config, config=a.config).start()
     local_kill_thread(session)
     print(f"web app on http://{a.host}:{a.port}  (console: k/space/Enter = kill, a = arm)", flush=True)
     import uvicorn
