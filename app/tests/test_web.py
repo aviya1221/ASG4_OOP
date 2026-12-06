@@ -202,6 +202,23 @@ def test_race_timer_counts_down_and_stop_ends_the_race(fake):
     assert _wait(lambda: s.bundles())                    # race bundle closed (summary.json written)
 
 
+def test_race_speed_follows_the_page_cap(tmp_path):
+    """S13r: the page's speed cap (keys 1-0) also caps the pipeline's race speed, live."""
+    cfg = SessionConfig(require_client=False, realtime=False, races_dir=tmp_path)
+    s = build_session("sim", track="oval", cfg=cfg).start()
+    try:
+        assert s.start_race()
+        assert _wait(lambda: s.status.speed > 15.0, timeout=10.0)
+        s.set_race_cap(10.0)
+        time.sleep(0.3)
+        seen = []
+        assert not _wait(lambda: seen.append(s.status.speed) or seen[-1] > 10.0, timeout=1.0)
+        s.set_race_cap(float("nan"))                     # ignored: the cap stays 10
+        assert s._race_cap == 10.0
+    finally:
+        s.close()
+
+
 def test_mjpeg_stream_gets_overlay_jpegs(fake):
     """REQ-65: the output thread publishes a new JPEG of the overlay for the stream."""
     s, _ = fake

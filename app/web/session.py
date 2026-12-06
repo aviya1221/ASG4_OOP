@@ -141,6 +141,7 @@ class DriveSession:
         self.status = Status(lap_counting=lap_count is not None)
         self._joy = (50.0, 0.0)
         self._joy_wall = 0.0
+        self._race_cap = 100.0                    # S13r: the page's speed cap (keys 1-0) also caps the race
         self._client_wall = time.perf_counter()
         self._last_frame_wall = time.perf_counter()
         self._wall0: float | None = None
@@ -195,6 +196,14 @@ class DriveSession:
     # ---------------- commands (any thread) ----------------
     def heartbeat(self) -> None:
         self._client_wall = time.perf_counter()
+
+    def set_race_cap(self, cap: float) -> None:
+        """Speed cap (0..100 %) applied on top of the pipeline's speed during a race (S13r: live speed
+        steps on the real car without restarting the server). NaN / inf are ignored."""
+        cap = float(cap)
+        if math.isfinite(cap):
+            with self._lock:
+                self._race_cap = float(np.clip(cap, 0.0, 100.0))
 
     def joystick(self, wheel: float, speed: float) -> None:
         self.heartbeat()
@@ -390,7 +399,7 @@ class DriveSession:
         r = None
         if mode == "race":
             r = self.pipe.step(frame, t)
-            wheel, speed = r.cmd.wheel, r.cmd.speed
+            wheel, speed = r.cmd.wheel, min(r.cmd.speed, self._race_cap)
         elif mode == "manual":
             fresh = time.perf_counter() - self._joy_wall <= self.cfg.joy_timeout_s
             wheel, speed = self._joy if fresh else (self._joy[0], 0.0)

@@ -376,7 +376,7 @@ function command() {
 }
 function sendJoy() {
   if (st.mode !== "manual") setCruise(false);       // leaving manual (kill, race, idle) ends cruise
-  send(st.mode === "manual" ? {type: "joy", ...command()} : {type: "ping"});
+  send(st.mode === "manual" ? {type: "joy", ...command(), cap: kb.max} : {type: "ping", cap: kb.max});  // cap also caps the race
 }
 function paintKeys() {                // live keycap cluster on the desktop drive card
   document.querySelectorAll(".key").forEach(k => k.classList.toggle("on", held.has(k.dataset.k)));
@@ -413,9 +413,9 @@ addEventListener("keydown", e => {
   if (e.repeat) return;
   if (KEYCMD[e.code]) { e.preventDefault(); cmd(KEYCMD[e.code]); }
   else if (e.code === "KeyC") { e.preventDefault(); toggleRec(); }
-  else if (/^Digit\d$/.test(e.code)) { setCap(+e.code.slice(5)); toast(`Keyboard speed cap ${kb.max} %`); }
+  else if (/^Digit\d$/.test(e.code)) { setCap(+e.code.slice(5)); toast(`Speed cap ${kb.max} % (manual + race)`); }
   else if (e.code === "Minus" || e.code === "Equal") {
-    e.preventDefault(); setCapPct(kb.max + (e.code === "Equal" ? 5 : -5)); toast(`Keyboard speed cap ${kb.max} %`);
+    e.preventDefault(); setCapPct(kb.max + (e.code === "Equal" ? 5 : -5)); toast(`Speed cap ${kb.max} % (manual + race)`);
   } else if (e.code === "KeyQ") {
     e.preventDefault();
     if (st.mode !== "manual") toast("Press M for manual driving"); else setCruise(!kb.cruise);

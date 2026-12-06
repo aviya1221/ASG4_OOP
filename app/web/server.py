@@ -16,6 +16,7 @@ Endpoints
 - `GET /`                 single touch page (static/index.html)
 - `GET /video.mjpg`       live overlay, MJPEG
 - `WS  /ws`               client -> server: {"type": "joy", "wheel", "speed"}, {"type": "ping"},
+                          any message may carry "cap" (0..100 %: the speed cap, also applied in a race),
                           {"type": "cmd", "cmd": "kill|arm|manual|idle|race|record|stop_record"};
                           server -> client: status JSON at 10 Hz
 - `POST /api/<cmd>`       same commands over HTTP (kill, arm, manual, idle, race, record, stop_record)
@@ -157,6 +158,11 @@ def create_app(session: DriveSession) -> FastAPI:
                     await sock.send_text(json.dumps({"reply": msg["cmd"], **res}))
                 else:
                     session.heartbeat()
+                if "cap" in msg:                  # the page's speed cap also caps the race (S13r)
+                    try:
+                        session.set_race_cap(float(msg["cap"]))
+                    except (TypeError, ValueError):
+                        pass
         except (WebSocketDisconnect, RuntimeError):
             pass
         finally:
