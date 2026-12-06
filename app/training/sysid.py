@@ -217,8 +217,14 @@ def run(car_ip: str, out: Path, *, voice: bool = True, cfg=None, pause: float = 
     try:
         ui.show("Starting", "waiting for video", "System I D starting. Waiting for video.")
         end = time.perf_counter() + 10
-        while not car.wait_frame(0.2) and time.perf_counter() < end:
+        got_video = False
+        while time.perf_counter() < end:
+            if car.wait_frame(0.2):
+                got_video = True
+                break
             car.set_raw(0, 0)
+        if not got_video:      # S13r: a run without video drove every stage blind and saved nothing
+            raise RuntimeError("no video from the car within 10 s: aborting sysid (car stays neutral)")
         r.announce("Still 3 seconds", "do not touch the car", "Car stays still for three seconds.", 1.0)
         r.step("still", 0, 0, 3.0)
         n = len(r.G)
