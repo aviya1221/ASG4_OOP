@@ -140,6 +140,12 @@ class PDImageController:
         self._we_t: float | None = None
         self._trusted_t: float | None = None   # S13s: time of the last frame with conf >= conf_full
 
+    def reset_derivative(self) -> None:
+        """Forget the error history of the D term (S14p): when the lane source switches (filter <->
+        tracked edge) the error jumps, and its derivative steered the wrong way for ~3 frames."""
+        self._prev_e = None
+        self._de = 0.0
+
     def step(self, s: LaneState | None, t: float) -> Command:
         c = self.cfg
         if s is None:

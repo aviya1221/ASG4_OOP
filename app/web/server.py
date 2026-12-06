@@ -206,7 +206,9 @@ def controller_cfgs(config: Path | None, controller: str) -> dict:
     from app.control.pure_pursuit import PurePursuitConfig
     from app.control.selector import SelectorConfig
     from app.vision.bev import SanityConfig
-    return {"pd_cfg": PDImageConfig.from_yaml(config), "pp_cfg": PurePursuitConfig.from_yaml(config),
+    from app.vision.edge_track import EdgeTrackConfig
+    return {"edge_cfg": EdgeTrackConfig.from_yaml(config),
+            "pd_cfg": PDImageConfig.from_yaml(config), "pp_cfg": PurePursuitConfig.from_yaml(config),
             "sel_cfg": SelectorConfig.from_yaml(config, controller), "sanity_cfg": SanityConfig.from_yaml(config)}
 
 

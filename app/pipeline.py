@@ -15,6 +15,7 @@ from app.control.pd_image import Command, PDImageConfig, PDImageController
 from app.control.pure_pursuit import PurePursuit, PurePursuitConfig
 from app.control.selector import ControllerSelector, SelectorConfig
 from app.vision.bev import BevProjector, Sanity, SanityConfig
+from app.vision.edge_track import EdgeTrackConfig, EdgeTracker
 from app.vision.lane_detector import Detection, DetectorConfig, LaneDetector
 from app.vision.lane_filter import LaneFilter
 from app.vision.lane_state import LaneState
@@ -48,7 +49,8 @@ class Pipeline:
     def __init__(self, det_cfg: DetectorConfig | None = None, pd_cfg: PDImageConfig | None = None,
                  controller: str = "pd", pp_cfg: PurePursuitConfig | None = None,
                  sel_cfg: SelectorConfig | None = None, sanity_cfg: SanityConfig | None = None,
-                 comp_car: str = "real", bev_car: str | None = None):
+                 comp_car: str = "real", bev_car: str | None = None,
+                 edge_cfg: EdgeTrackConfig | None = None):
         """`comp_car`: car profile whose nominal values model the command-history latency
         compensation (S14c) when a config sets `lat_comp`; ignored otherwise. `bev_car` (S14b, PP
         only): car profile whose MEASURED camera (cam_height_m > 0) is PP's BEV camera; None or a
@@ -56,6 +58,7 @@ class Pipeline:
         self.det_cfg = det_cfg or DetectorConfig.from_yaml()
         self.detector = LaneDetector(self.det_cfg)
         self.filter = LaneFilter(self.det_cfg)
+        self.edge_track = EdgeTracker(self.detector, edge_cfg)   # S14p, off by default
         self.controller = PDImageController.for_detector(self.det_cfg, pd_cfg)
         self.bev: BevProjector | None = None
         pp = None
@@ -76,6 +79,7 @@ class Pipeline:
         car was put back on the road."""
         self.detector.reset()
         self.filter.reset()
+        self.edge_track.reset()
         if self.bev is not None:
             self.bev.reset()
         self.controller.reset()
@@ -89,6 +93,9 @@ class Pipeline:
                                    self.filter.width if self.filter.ready else None)
         t1 = time.perf_counter()
         state = self.filter.update(det, t)
+        state = self.edge_track.step(det, state, t, self.filter.width)
+        if self.edge_track.switched:
+            self.controller.reset_derivative()
         t2 = time.perf_counter()
         bev = sanity = None
         if self.bev is not None:
