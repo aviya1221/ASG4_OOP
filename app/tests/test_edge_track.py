@@ -222,3 +222,44 @@ def test_pipeline_default_is_unchanged():
     from app.pipeline import Pipeline
     pipe = Pipeline()
     assert pipe.edge_track.cfg.enabled is False
+
+
+# ---- S14q: target continuity + inner-edge preference (drive 224945, top-right corner) ----
+LEFT_EDGE = (np.full_like(Z, -1.0), Z)                  # left edge 1 lane left of the car
+
+
+def test_keep_offset_targets_the_trusted_centre_not_the_outer_lane():
+    """The tracker followed the OUTER (left) edge of a right-hand lane: offset 0.5 aimed half a lane off
+    it; keep_offset aims at the trusted centre's distance (here 1 lane: the centre is under the car)."""
+    det = LaneDetector(DC)
+    det._last_polarity = "dark_on_light"
+    tr = EdgeTracker(det, EdgeTrackConfig(enabled=True, keep_offset=True))
+    set_lines(det, tr, [LEFT_EDGE])
+    s = state(x_far=DC.cam_x)                                   # straight, centre under the car
+    tr.step(detection(det, left=edge_pts(det, tr, *LEFT_EDGE), st=s), s, 0.0, WIDTH)
+    assert tr.offset == pytest.approx(1.0, abs=0.1)
+    out = lost_frame(det, tr, 0.05, lines=(LEFT_EDGE,))
+    assert tr.mode == TRACK
+    w_near = WIDTH
+    assert abs(out.center_x(DC.near_row) - DC.cam_x) < 0.15 * w_near
+
+
+def test_keep_offset_off_keeps_the_old_half_lane():
+    det, tr = make()
+    trusted_frame(det, tr)
+    assert tr.offset == ON.offset
+
+
+def test_prefer_inner_remembers_the_inside_edge_of_the_turn():
+    det = LaneDetector(DC)
+    det._last_polarity = "dark_on_light"
+    both = (LEFT_EDGE, RIGHT_EDGE)
+    for prefer, side in ((False, -1.0), (True, 1.0)):
+        tr = EdgeTracker(det, EdgeTrackConfig(enabled=True, prefer_inner=prefer))
+        set_lines(det, tr, list(both))
+        s = state(x_far=DC.cam_x + 0.3 * WIDTH)                  # turns right: the right edge is inside
+        left = edge_pts(det, tr, *LEFT_EDGE)
+        right = edge_pts(det, tr, *RIGHT_EDGE)[:-2]             # fewer points than the left (outer) edge
+        tr.step(detection(det, left=left, right=right, st=s), s, 0.0, WIDTH)
+        X, _ = cam(tr).to_ground(tr.edge[:, 1], tr.edge[:, 0])
+        assert np.sign(np.median(X)) == side

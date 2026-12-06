@@ -21,6 +21,13 @@ Priority per frame (decided with the user):
 4. then stop (confidence 0) until a trusted frame.
 
 The output is a LaneState like the filter's, so PD reads it unchanged (x at its near / far rows).
+
+S14q (drive 224945, both off by default): at a left corner the tracker followed the OUTER edge (more
+points) and its target (edge + 0.5 lane widths) was the outer lane, so it steered right into a left
+corner. `keep_offset`: the target keeps the trusted centre's ground distance from the remembered edge
+(clipped to `offset_min`..`offset_max`), so the target continues the centre line the car was driving on
+instead of jumping lanes; `prefer_inner`: remember the edge on the inside of the trusted centre's turn
+when it has enough points (the inner edge stays in view through a corner; the outer one leaves it).
 """
 from __future__ import annotations
 
@@ -55,6 +62,10 @@ class EdgeTrackConfig:
     hold_e: float = 1.5         # held turn: near error, lane widths (PD saturates: full lock)
     hold_s: float = 1.5         # longest hold after the last trusted / tracked frame
     hold_conf: float = 0.2
+    keep_offset: bool = False   # S14q: target at the trusted centre's distance from the edge
+    offset_min: float = 0.3     # lane widths, clip of that distance
+    offset_max: float = 1.5
+    prefer_inner: bool = False  # S14q: remember the edge on the inside of the turn
 
     @classmethod
     def from_yaml(cls, path: Path | str) -> "EdgeTrackConfig":
@@ -85,6 +96,7 @@ class EdgeTracker:
         self.n_trusted = 0                     # consecutive trusted frames
         self.target: np.ndarray | None = None  # (n, 2) image y, x of the last target (debug)
         self.fwd: np.ndarray | None = None     # ground unit vector: the way along the edge the car drives
+        self.offset = self.cfg.offset          # target distance from the edge (lane widths)
 
     # ---------- public ----------
     def step(self, det: Detection, state: LaneState | None, t: float, width: float) -> LaneState | None:
@@ -130,9 +142,16 @@ class EdgeTracker:
                 and ds is not None and (ds.fallback_tier == 0 or (ds.visible[0] and ds.visible[2])))
 
     def _remember(self, det: Detection, state: LaneState, width: float) -> None:
+        c = self.cfg
         left, right = det.line_pts[0], det.line_pts[2]
         pts = left if len(left) >= len(right) else right
+        e_far = state.center_x(self.dc.far_row) - self.dc.cam_x
+        if c.prefer_inner and abs(e_far) > 0.05 * width:
+            inner = right if e_far > 0 else left
+            if len(inner) >= c.min_edge_pts:
+                pts = inner
         self.edge = self.fwd = None
+        self.offset = c.offset
         if len(pts) >= self.cfg.min_edge_pts:
             self.edge = np.asarray(pts, float)
             # travel direction along it: its tangent at the point nearest the car, pointing away
@@ -146,10 +165,27 @@ class EdgeTracker:
                 t0 = self._tangent(P, i0, k_min=2)
                 if t0 is not None:
                     self.fwd = t0 if t0[1] >= 0 else -t0
+                if c.keep_offset:
+                    d = self._centre_dist(cam, state, P[i0])
+                    if d is not None:
+                        self.offset = float(np.clip(d, c.offset_min, c.offset_max))
         # turn direction: where the trusted centre goes at the far row
-        e_far = state.center_x(self.dc.far_row) - self.dc.cam_x
         if abs(e_far) > 0.05 * width:
             self.turn = float(np.sign(e_far))
+
+    def _centre_dist(self, cam, state: LaneState, p: np.ndarray) -> float | None:
+        """Ground distance (lane widths) from point p to the trusted centre line."""
+        dc = self.dc
+        ys = np.linspace(max(dc.far_row - 40.0, cam.horizon_y + 4.0), dc.proc_h - 1, 40)
+        X, Z = cam.to_ground(np.polyval(state.center_poly, ys), ys)
+        ok = np.isfinite(X) & np.isfinite(Z) & (Z > 0)
+        if ok.sum() < 2:
+            return None
+        Q = np.column_stack([X[ok], Z[ok]])
+        a, b = Q[:-1], Q[1:]
+        ab = b - a
+        tt = np.clip(((p - a) * ab).sum(axis=1) / np.maximum((ab * ab).sum(axis=1), 1e-12), 0.0, 1.0)
+        return float(np.min(np.hypot(*(a + tt[:, None] * ab - p).T)))
 
     # ---------- tracking ----------
     def _cam(self, width: float):
@@ -247,7 +283,7 @@ class EdgeTracker:
         ahead = (P - P[i0]) @ t0 >= 0
         N = np.column_stack([-T[:, 1], T[:, 0]])
         N *= np.sign((N * -P).sum(axis=1))[:, None]        # toward the camera (car) at the origin
-        G = P + c.offset * N
+        G = P + self.offset * N
         gx, gy = cam.to_image(G[:, 0], G[:, 1])
         okg = ahead & np.isfinite(gx) & np.isfinite(gy) & (gy > cam.horizon_y + 2.0) & (G[:, 1] > 0)
         gx, gy, G = gx[okg], gy[okg], G[okg]
