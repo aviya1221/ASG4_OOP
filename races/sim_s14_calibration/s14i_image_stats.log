@@ -1,0 +1,15 @@
+{"source": "still1_png", "frames": 60, "noise_sd_p50": 0.7691, "gain_sd": 0.0031, "horizon_hp_sd": null}
+{"source": "still2_png", "frames": 292, "noise_sd_p50": 1.6773, "gain_sd": null, "horizon_hp_sd": null}
+{"source": "still1_mp4", "frames": 1482, "noise_sd_p50": 0.6642, "gain_sd": 0.0038, "horizon_hp_sd": 0.289}
+{"source": "still2_mp4", "frames": 7300, "noise_sd_p50": 1.4222, "gain_sd": null, "horizon_hp_sd": 7.6607}
+{"source": "drive_203512", "frames": 3284, "noise_sd_p50": 0.7834, "gain_sd": 0.1147, "horizon_hp_sd": 7.0382}
+{"source": "drive_204940", "frames": 2569, "noise_sd_p50": 0.7797, "gain_sd": 0.1262, "horizon_hp_sd": 7.7259}
+{"source": "render_blur0.0", "frames": 236, "noise_sd_p50": 2.297, "horizon_hp_sd": 11.4517}
+{"source": "render_blur0.3", "frames": 236, "noise_sd_p50": 2.297, "horizon_hp_sd": null}
+{"source": "render_blur0.6", "frames": 236, "noise_sd_p50": 1.312, "horizon_hp_sd": null}
+{"source": "render_blur0.9", "frames": 236, "noise_sd_p50": 0.7939, "horizon_hp_sd": null}
+{"source": "render_blur1.2", "frames": 236, "noise_sd_p50": 0.5432, "horizon_hp_sd": null}
+{"source": "render_blur1.5", "frames": 236, "noise_sd_p50": 0.4135, "horizon_hp_sd": null}
+wrote C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4\races\sim_s14_calibration\s14i\image_stats.json
+[mpeg4 @ 00000197f7551f40] ac-tex damaged at 76 37
+[mpeg4 @ 00000197f7551f40] Error at MB: 3073

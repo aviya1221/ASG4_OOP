@@ -30,7 +30,8 @@ stand-in around 98 deg) scales the focal length around the calibrated one. One f
 lens undistortion (static) + the pose homography, sampled with `cv2.remap` from a texture pyramid
 chosen per pixel by its ground footprint (the far rows look 0.7 m ahead at ~2.5 mm a pixel; one
 texture level would alias the 3-5 mm lines there). The big-car path above is unchanged (Gate 2b,
-golden test).
+golden test). S14i: the micro car's default image effects are `RenderEffects.micro()`, measured on the
+S13b frames (the S8 defaults come from the 1080p big-car videos).
 """
 from __future__ import annotations
 
@@ -62,6 +63,23 @@ class RenderEffects:
     def none(cls) -> "RenderEffects":
         return cls(blur_sigma=(0.0, 0.0), gamma=(1.0, 1.0), gain_sd=0.0, noise_sd=(0.0, 0.0),
                    pitch_jitter_px=0.0, exposure_s=(0.0, 0.0))
+
+    @classmethod
+    def micro(cls) -> "RenderEffects":
+        """S14i: the micro camera's effects, measured on the S13b frames vs this renderer at the same rows
+        (`app.tools.s14i_image_stats`, report §10). Used by default for a car with a measured camera
+        (`cam_height_m` > 0); the big car keeps the S8 defaults above.
+        - blur: static real lines are as sharp as the un-blurred render on the far scan rows (210-245) and
+          match an added sigma 0.3-0.6 px on the near rows (290-335) -> 0 ... 0.6;
+        - gamma: real line contrast is never below the render's (0.84-0.96 vs 0.72-0.76 at rows 225-245), so
+          no gamma < 1 (it lowers contrast) -> 1.0 ... 1.25;
+        - gain: the auto-exposure drift in the drives (log s.d. 0.115-0.126, tau 0.9-1.0 s) above the render's
+          own content variation (0.045): sqrt(0.12^2 - 0.045^2) = 0.11;
+        - noise: the real paper noise (0.7-1.7 grey) is below the render's paper grain (2.3) -> none added;
+        - pitch: the background's vertical shift, high-passed at 1 s, s.d. 0.84 / 1.69 px in the two drives;
+        - motion blur: the edge rise grows with the frame's yaw shift like a 6-18 ms shutter (noisy fit)."""
+        return cls(blur_sigma=(0.0, 0.6), gamma=(1.0, 1.25), gain_sd=0.11, noise_sd=(0.0, 0.0),
+                   pitch_jitter_px=1.3, exposure_s=(0.006, 0.018))
 
 
 # S14b: measured micro-car lens at proc size (640 x 360 = 720p / 2), fisheye model (calib12_result.json)
@@ -95,9 +113,9 @@ class FpvRenderer:
                  effects: RenderEffects | None = None, rng: np.random.Generator | None = None,
                  texture_seed: int | None = 0):
         self.c = det_cfg or DetectorConfig.from_yaml()
-        self.fx = effects if effects is not None else RenderEffects()
-        self.rng = rng if rng is not None else np.random.default_rng(0)
         self.micro = car.cam_height_m > 0
+        self.fx = effects if effects is not None else (RenderEffects.micro() if self.micro else RenderEffects())
+        self.rng = rng if rng is not None else np.random.default_rng(0)
         self.size = (self.c.proc_w, self.c.proc_h)
         if self.micro:
             self.cam0 = micro_camera(car, self.size, track.lane_w)

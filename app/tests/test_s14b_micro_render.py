@@ -10,7 +10,8 @@ import pytest
 from app.control.pure_pursuit import PurePursuitConfig
 from app.pipeline import Pipeline, measured_bev_camera
 from app.sim import track_gen
-from app.sim.render import LENS_CX, LENS_CY, LENS_F, FpvRenderer, fisheye_undistort_grid, micro_camera
+from app.sim.render import (LENS_CX, LENS_CY, LENS_F, FpvRenderer, RenderEffects, fisheye_undistort_grid,
+                            micro_camera)
 from app.sim.vehicle import CarParams, Vehicle, car_yaml_path
 from app.training.benchmark import RunSpec, _bypass_controller
 from app.vision.camera_model import CameraModel
@@ -95,6 +96,19 @@ def test_big_car_render_path_unchanged():
     r = FpvRenderer(tr, DEFAULT, DET, texture_seed=None)
     assert not r.micro
     assert r.cam0 == CameraModel.from_detector(DET, hfov_deg=DEFAULT.hfov_deg, lane_width=tr.lane_w)
+    assert r.fx == RenderEffects()                                  # S14i: big car keeps the S8 effects
+
+
+def test_micro_car_uses_measured_effects():
+    """S14i: a car with a measured camera gets RenderEffects.micro() by default (explicit effects win)."""
+    tr = track_gen.get_track("m_oval", lane_w=REAL.lane_w_m)
+    fx = FpvRenderer(tr, REAL, DET, texture_seed=None).fx
+    assert fx == RenderEffects.micro()
+    s8 = RenderEffects()
+    assert fx.blur_sigma[1] <= s8.blur_sigma[0]                     # sharper than the 1080p big-car blur
+    assert fx.gamma[0] >= 1.0 and fx.noise_sd == (0.0, 0.0)
+    assert fx.pitch_jitter_px < s8.pitch_jitter_px and fx.exposure_s[1] > 0
+    assert FpvRenderer(tr, REAL, DET, effects=RenderEffects.none(), texture_seed=None).fx == RenderEffects.none()
 
 
 def _micro_frames(n=12, seed=None):
