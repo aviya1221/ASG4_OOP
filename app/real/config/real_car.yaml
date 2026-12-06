@@ -23,6 +23,12 @@ mapping:
   steer_trim: 0
   steer_right_max: 61
   steer_left_max: 64
+  # S13s: per-side saturation, 0 = off. Wheel deflection up to steer_ext_knee keeps the gain above; past it
+  # (wheel > 95 / < 5 at 0.9) CH1 ramps on to *_sat at full wheel. Right saturates at 96 (~180-189 deg/s vs.
+  # ~155 at 61: the sofa-loop exits of web_race_20261206_183349 ran at wheel >= 95). Left max = its sat (64).
+  steer_right_sat: 0
+  steer_left_sat: 0
+  steer_ext_knee: 0.9
   # speed 0..100 -> CH2. 0 = exact neutral (0x80: brakes the car in < 0.25 s). speed > 0 maps linearly
   # from throttle_deadzone (first value that moves, +14 on tiles) to throttle_max (traction-safe cap:
   # +64 / +127 broke traction into wide slides at full lock). CH2 is never below 0x80: no reverse.

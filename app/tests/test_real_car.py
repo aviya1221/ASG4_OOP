@@ -62,11 +62,34 @@ def test_steering_per_side_scale_and_trim():
     assert m.ch1(float("nan")) == NEUTRAL + 3 and m.ch1(1e6) == m.ch1(100)
 
 
+def test_steering_extension_is_identical_below_the_knee_monotone_and_ends_at_sat():
+    """S13s: right side extends 61 -> 96 only past the knee (wheel > 95); the left (no sat) is untouched."""
+    old = CommandMap(steer_trim=-1, steer_right_max=61, steer_left_max=64)
+    ext = CommandMap(steer_trim=-1, steer_right_max=61, steer_left_max=64, steer_right_sat=96, steer_ext_knee=0.9)
+    wheels = np.linspace(0, 100, 2001)
+    for w in wheels:
+        if w <= 95.0:
+            assert ext.ch1(w) == old.ch1(w)
+    ch = [ext.ch1(w) for w in wheels]
+    assert all(b >= a for a, b in zip(ch, ch[1:]))                 # monotone over the whole wheel range
+    assert ext.ch1(100) == NEUTRAL - 1 + 96 and ext.ch1(1e6) == ext.ch1(100)
+    assert ext.ch1(0) == old.ch1(0) == NEUTRAL - 1 - 64
+    assert old.ch1(97.5) < ext.ch1(97.5) < ext.ch1(100)
+    left = CommandMap(steer_right_max=61, steer_left_max=48, steer_left_sat=96)
+    assert left.ch1(0) == NEUTRAL - 96 and left.ch1(5) == NEUTRAL - round(0.9 * 48)
+
+
 def test_bad_mapping_is_rejected():
     with pytest.raises(ValueError):
         CommandMap(throttle_deadzone=40, throttle_max=38)
     with pytest.raises(ValueError):
         CommandMap(steer_right_max=0)
+    with pytest.raises(ValueError):
+        CommandMap(steer_right_max=61, steer_right_sat=50)       # below the max
+    with pytest.raises(ValueError):
+        CommandMap(steer_right_sat=130)
+    with pytest.raises(ValueError):
+        CommandMap(steer_ext_knee=1.0)
 
 
 def test_yaml_loads_and_rejects_unknown_keys(tmp_path):

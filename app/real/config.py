@@ -34,8 +34,18 @@ class CommandMap:
     steer_left_max: int = 64
     throttle_deadzone: int = 14
     throttle_max: int = 38
+    # S13s: per-side saturation (CH1 units, 0 = off). The wheel keeps the same gain up to `steer_ext_knee`
+    # of its deflection; only the last part (e.g. wheel > 95 / < 5) ramps on to the side's saturation.
+    steer_right_sat: int = 0
+    steer_left_sat: int = 0
+    steer_ext_knee: float = 0.9
 
     def __post_init__(self):
+        for sat, mx in ((self.steer_right_sat, self.steer_right_max), (self.steer_left_sat, self.steer_left_max)):
+            if sat and not (mx <= sat <= 127):
+                raise ValueError("steer_*_sat must be 0 (off) or in steer_*_max..127")
+        if not 0.5 <= self.steer_ext_knee < 1.0:
+            raise ValueError("steer_ext_knee must be in [0.5, 1)")
         if not (0 <= self.throttle_deadzone < self.throttle_max <= 127):
             raise ValueError("need 0 <= throttle_deadzone < throttle_max <= 127")
         if not (0 < self.steer_right_max <= 127 and 0 < self.steer_left_max <= 127):
@@ -46,7 +56,12 @@ class CommandMap:
     def ch1(self, wheel: float) -> int:
         w = 50.0 if not math.isfinite(wheel) else min(100.0, max(0.0, float(wheel)))
         d = (w - 50.0) / 50.0
-        off = d * (self.steer_right_max if d > 0 else self.steer_left_max)
+        mx, sat = (self.steer_right_max, self.steer_right_sat) if d > 0 else (self.steer_left_max, self.steer_left_sat)
+        a, k = abs(d), self.steer_ext_knee
+        mag = a * mx
+        if sat > mx and a > k:   # old gain up to the knee, then linear from k * mx to sat at full wheel
+            mag = k * mx + (a - k) / (1.0 - k) * (sat - k * mx)
+        off = math.copysign(mag, d)
         return max(0, min(255, round(NEUTRAL + self.steer_trim + off)))
 
     def ch2(self, speed: float) -> int:

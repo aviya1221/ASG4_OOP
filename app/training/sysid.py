@@ -389,6 +389,11 @@ def analyze(run_json: Path, dist_m: float | None = None, wheelbase_m: float | No
                "steer_right_max": res.get("steering", {}).get("steer_right_max", m["steer_right_max"]),
                "steer_left_max": res.get("steering", {}).get("steer_left_max", m["steer_left_max"]),
                "throttle_deadzone": int(dz), "throttle_max": m["throttle_max"]}
+    if "steering" in res:   # S13s: the side whose max is below its saturation can extend to it (wheel > knee)
+        st_ = res["steering"]
+        for side in ("right", "left"):
+            sat = int(st_[f"sat_{side}"])
+            mapping[f"steer_{side}_sat"] = sat if sat > mapping[f"steer_{side}_max"] else 0
     res["mapping"] = mapping
     if dist_m and st:
         v_mid = dist_m / st["dur"]                                     # average over the run (includes spin-up)
