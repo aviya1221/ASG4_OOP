@@ -332,6 +332,11 @@ def analyze(run_json: Path, dist_m: float | None = None, wheelbase_m: float | No
                                "period": p}
     cal = [360.0 / v["period"][0] / abs(v["vx"]) for v in seg.values() if v["period"] and abs(v["vx"]) > 5]
     dpp = float(np.median(cal)) if cal else DPP_FALLBACK
+    for v in seg.values():   # S13r run 2: a false 0.3 s lap at -32 (1190 deg/s vs. ~79 from the flow) made the
+        if v["period"] and abs(v["vx"]) > 5:                  # rest of that side look "stalled": drop a lap that
+            r = (360.0 / v["period"][0]) / (abs(v["vx"]) * dpp)  # disagrees with the flow by more than 2x
+            if not 0.5 <= r <= 2.0:
+                v["period"] = None
     for v in seg.values():
         v["yaw_dps"] = round(-v["vx"] * dpp, 1)             # + = turning right
         if v["period"]:
