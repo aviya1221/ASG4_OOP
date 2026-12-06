@@ -29,6 +29,11 @@ OUTSIDE while `we_r_min_m` <= R < `we_r_out_m` (a bend tightening ahead; `we_r_o
 row (metres); o = 0 when W < `we_w_min_m`. o moves at most `we_rate` m/s (no step on the wheel) and
 decays to 0 the same way when no bend below R_min is seen. Steering and the slow-down then use the
 errors from the shifted line (e + o / W), so holding the offset costs no speed.
+
+Lock throttle floor (S14q / S13s, off by default): at full lock the steered wheels scrub and the car stalled
+at crawl throttle (224945 rec 43-45: W100, speed 18, the car barely moves). While the speed is > 0, it is
+>= `lock_v_floor` * r, r ramping 0 -> 1 as |wheel - 50| goes from `lock_knee` to 1 of `max_wheel_deflection`.
+A stop (speed 0) stays a stop.
 """
 from __future__ import annotations
 
@@ -76,6 +81,9 @@ class PDImageConfig:
     we_r_out_m: float = 0.13      # outside phase while we_r_min_m <= R(near) < this
     we_inside: float = 1.0        # inside offset (R < we_r_min_m) as a share of the outside one
     we_rate: float = 0.15         # m/s, offset rate limit
+    # S14q lock throttle floor (see the module doc); off by default
+    lock_v_floor: float = 0.0     # speed % at full lock (while the speed is > 0)
+    lock_knee: float = 0.8        # share of max_wheel_deflection where the floor starts
 
     @classmethod
     def from_yaml(cls, path: Path | str) -> "PDImageConfig":
@@ -180,6 +188,10 @@ class PDImageController:
         elif (c.hold_v_floor > 0.0 and self._trusted_t is not None and s.confidence > c.conf_stop
               and t - self._trusted_t <= c.hold_floor_s):
             speed = max(speed, min(c.hold_v_floor, v))
+        if c.lock_v_floor > 0.0 and speed > 0.0:
+            a = abs(wheel - 50.0) / max(c.max_wheel_deflection, 1e-6)
+            r = float(np.clip((a - c.lock_knee) / max(1.0 - c.lock_knee, 1e-6), 0.0, 1.0))
+            speed = max(speed, r * c.lock_v_floor)
         return Command(wheel, speed, float(u), e, float(e_far))
 
     def predicted_errors(self, s: LaneState, t: float, e: float, e_far: float) -> tuple[float, float]:

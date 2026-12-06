@@ -131,3 +131,23 @@ def test_hold_floor_is_capped_by_the_curve_speed():
     c = ctrl(v_min=5.0, v_max=8.0, hold_v_floor=18.0)
     c.step(state(conf=0.9), 0.0)
     assert c.step(state(conf=0.15), 0.5).speed <= 8.0
+
+
+# ---- S14q: throttle floor at full lock (the scrub stall in the S U, drive 224945) ----
+def test_lock_floor_off_by_default():
+    assert ctrl(v_min=22.0, v_max=30.0).step(state(offset=3.0, conf=0.15), 0.0).speed < 10.0
+
+
+def test_lock_floor_applies_at_full_lock_only():
+    kw = dict(v_min=22.0, v_max=30.0, lock_v_floor=28.0, lock_knee=0.8)
+    lock = ctrl(**kw).step(state(offset=3.0, conf=0.15), 0.0)     # wheel saturated, governor cut
+    assert lock.wheel == pytest.approx(100.0) and lock.speed == pytest.approx(28.0)
+    plain = ctrl(v_min=22.0, v_max=30.0).step(state(offset=0.3, conf=0.9), 0.0)
+    small = ctrl(**kw).step(state(offset=0.3, conf=0.9), 0.0)      # well below the knee: unchanged
+    assert abs(small.wheel - 50.0) < 0.8 * 50.0 and small.speed == pytest.approx(plain.speed)
+
+
+def test_lock_floor_never_moves_a_stopped_car():
+    c = ctrl(v_min=22.0, v_max=30.0, lock_v_floor=28.0)
+    assert c.step(state(offset=3.0, conf=0.04), 0.0).speed == 0.0   # conf <= conf_stop
+    assert c.step(None, 0.1).speed == 0.0

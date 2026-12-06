@@ -47,6 +47,7 @@ from app.sim.noise_model import NoiseModel
 from app.sim.referee import Referee
 from app.sim.vehicle import CAR_YAML, CarParams, Vehicle, car_yaml_path
 from app.vision.bev import BevProjector, SanityConfig
+from app.vision.edge_track import EdgeTrackConfig
 from app.vision.lane_detector import DetectorConfig
 
 SUBSTEP_S = 0.01
@@ -102,6 +103,7 @@ class RunSpec:
     sel_cfg: SelectorConfig | None = None      # S9b: selector / BEV sanity (None = defaults)
     san_cfg: SanityConfig | None = None
     car: str = "default"                       # S14: car profile ('default' = car.yaml, 'real' = car_real.yaml)
+    edge_cfg: EdgeTrackConfig | None = None    # S14q: tracked-edge fallback (full render only; None = off)
 
 
 NOISE_FOR_CAR = {"default": NOISE_YAML, "real": NOISE_REAL_YAML, "real_hard": NOISE_REAL_HARD_YAML}
@@ -137,6 +139,8 @@ def spec_hash(spec: RunSpec) -> str:
             extra += json.dumps(asdict(c), sort_keys=True)
     if spec.car != "default":
         extra += f"car={spec.car}"
+    if spec.edge_cfg is not None and spec.edge_cfg.enabled:     # S14q; off -> old hashes unchanged
+        extra += json.dumps(asdict(spec.edge_cfg), sort_keys=True)
     return config_hash(spec.pd_cfg, extra, spec.car)
 
 
@@ -252,7 +256,7 @@ def run_full(track_id: str, seed: int, spec: RunSpec, det_cfg: DetectorConfig | 
     sim = SimCar(track, car, rng=rng, det_cfg=det_cfg, noise_model=nm, duration_s=spec.duration_s,
                  proc_s=proc_s, effects=None if spec.noise else _no_effects(), texture_seed=seed if spec.noise else None)
     pipe = Pipeline(det_cfg, spec.pd_cfg, spec.controller, spec.pp_cfg, spec.sel_cfg, spec.san_cfg,
-                    comp_car=spec.car, bev_car=spec.car)
+                    comp_car=spec.car, bev_car=spec.car, edge_cfg=spec.edge_cfg)
     proc_ms, pp_frames, frames = [], 0, 0
     wall0 = time.perf_counter()
     while (f := sim.get_frame()) is not None:
@@ -344,9 +348,10 @@ def run_benchmark(tracks: list[str], seeds: list[int], pd_cfg: PDImageConfig | N
                   out: Path | None = None, modes: tuple[str, ...] = ("bypass",), controller: str = "pd",
                   pp_cfg: PurePursuitConfig | None = None, latency_s: float | None = None,
                   workers: int = 1, sel_cfg: SelectorConfig | None = None,
-                  san_cfg: SanityConfig | None = None, car: str = "default") -> tuple[list[BenchmarkResult], dict]:
+                  san_cfg: SanityConfig | None = None, car: str = "default",
+                  edge_cfg: EdgeTrackConfig | None = None) -> tuple[list[BenchmarkResult], dict]:
     spec = RunSpec(pd_cfg or PDImageConfig(), pp_cfg, controller, duration_s, randomize, noise, latency_s,
-                   sel_cfg=sel_cfg, san_cfg=san_cfg, car=car)
+                   sel_cfg=sel_cfg, san_cfg=san_cfg, car=car, edge_cfg=edge_cfg)
     spec = replace(spec, cfg_hash=spec_hash(spec))
     jobs = [(m, tid, s, spec) for m in modes for tid in tracks for s in seeds]
     if workers > 1 and len(jobs) > 1:
@@ -391,16 +396,17 @@ def main(argv: list[str] | None = None) -> None:
     pp_cfg = PurePursuitConfig.from_yaml(pp_src) if pp_src else None
     sel_cfg = SelectorConfig.from_yaml(a.config, a.controller) if a.config else None
     san_cfg = SanityConfig.from_yaml(a.config) if a.config else None
+    edge_cfg = EdgeTrackConfig.from_yaml(a.config) if a.config else None
     modes = MODES if a.mode == "both" else (a.mode,)
     tracks = a.tracks or list(track_gen.MICRO_ALL if a.car.startswith("real") else track_gen.ALL)
     spec = RunSpec(pd_cfg, pp_cfg, a.controller, a.duration, not a.no_randomize, not a.no_noise, a.latency,
-                   sel_cfg=sel_cfg, san_cfg=san_cfg, car=a.car)
+                   sel_cfg=sel_cfg, san_cfg=san_cfg, car=a.car, edge_cfg=edge_cfg)
     out = a.out or Path("data/bench") / spec_hash(spec)
     t0 = time.perf_counter()
     results, agg = run_benchmark(tracks, list(range(a.seed0, a.seed0 + a.seeds)), pd_cfg, duration_s=a.duration,
                                  randomize=not a.no_randomize, noise=not a.no_noise, out=out, modes=modes,
                                  controller=a.controller, pp_cfg=pp_cfg, latency_s=a.latency, workers=a.workers,
-                                 sel_cfg=sel_cfg, san_cfg=san_cfg, car=a.car)
+                                 sel_cfg=sel_cfg, san_cfg=san_cfg, car=a.car, edge_cfg=edge_cfg)
     wall = time.perf_counter() - t0
     print(f"{'mode':<7}{'track':<10}{'seed':>5}{'exits':>6}{'laps':>5}{'d_first':>9}{'dist':>8}{'v':>6}"
           f"{'maxcte':>8}{'xRT':>7}{'pp%':>6}")
