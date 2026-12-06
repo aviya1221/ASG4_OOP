@@ -45,3 +45,4 @@ races/eval_sim/**/*.csv
 races/eval_sim/**/dumps/
 data/frames_paper/*.png
 data/frames_board/*.png
+races/s14p/**/*.png
