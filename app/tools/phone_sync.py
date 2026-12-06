@@ -1,10 +1,10 @@
 """S13s: side-by-side sync of a phone top view with a recorded drive (overlay + debug.csv + telemetry.csv).
-Usage: python app/tools/phone_sync.py OUT_DIR RACE_DIR OFFSET_S T0 T1 STEP NAME
+Usage: python app/tools/phone_sync.py OUT_DIR RACE_DIR OFFSET_S T0 T1 STEP NAME [PHONE_MP4]
   OFFSET_S = phone time - recording time (sync on a sharp event, e.g. a hand lifting the car: the
   car video blurs). T0..T1 = phone seconds. Writes NAME_<k>.jpg grids of 4 (phone | overlay + state)."""
 import sys, cv2, numpy as np, csv
 out, rec, off, t0, t1, step, name = sys.argv[1], sys.argv[2], float(sys.argv[3]), float(sys.argv[4]), float(sys.argv[5]), float(sys.argv[6]), sys.argv[7]
-ph = cv2.VideoCapture('races/s13s_phone.mp4'); pf = ph.get(5)
+ph = cv2.VideoCapture(sys.argv[8] if len(sys.argv) > 8 else 'races/s13s_phone.mp4'); pf = ph.get(5)  # S14p: other phone videos
 ov = cv2.VideoCapture(rec + '/overlay.mp4')
 f_ = lambda s: float(s) if s else float('nan')
 dbg = list(csv.DictReader(open(rec + '/debug.csv'))); tel = list(csv.DictReader(open(rec + '/telemetry.csv')))
