@@ -376,3 +376,90 @@ frames back to PD.
 unmeasured: measure blur / line contrast on the S13b recordings before trusting either end on tight bends.
 The web app's `Pipeline(controller="pp")` does not pass `bev_car` yet (PP is no-go, so not wired live).
 `--car real_hard` not run in full render.
+
+## 10. S14i: micro-camera image effects measured on the S13b frames
+
+**Question:** the S8 image effects (from the 1080p big-car videos) make the full render collapse on the
+0.115 m S (9.3). What do the micro camera's frames really look like at the scan rows, and which end
+(bypass or full render) should set race speeds on tight bends? Offline, no car. Tool
+`python -m app.tools.s14i_image_stats` (`s14i/image_stats.json`, log `s14i_image_stats.log`): proc size
+(720p resized INTER_AREA as the detector does), V channel, fixed rows, so a row is the same ground distance
+in the real frames and in the render (`--car real` nominal, `RenderEffects.none()`, car on the centre line of
+`m_holdout` / `m_tight`). Real: `still1` (60 s, stationary, PNG + recorder mp4), `still2_jitter` (300 s,
+stationary, lamp off), flat drives `web_manual_20261203_203512` (131 s) and `204940` (103 s).
+
+### 10.1 Real vs rendered
+
+Line profiles: every dark dip with paper on both sides, widths turned to the line normal (slope from rows
++-3 px). Edge rise = 10-90 % (a Gaussian-blurred step rises in 2.563 sigma).
+
+| proc row (ahead) | real static rise / contrast (`still1`, `still2`) | real driving rise / contrast | render, no blur | render + sigma 0.3 / 0.6 / 0.9 (rise) |
+|---|---|---|---|---|
+| 210 (~0.5 m) | 0.60-0.80 px / 0.51-0.64 | 1.28-1.64 / 0.53-0.55 | 1.41 / 0.67 | 1.42 / 1.98 / 2.53 |
+| 225 (~0.29 m) | 0.82-1.27 / 0.86-0.93 | 1.15-1.46 / 0.73 | 0.76 / 0.73 | 0.77 / 1.76 / 2.27 |
+| 245 (~0.18 m) | 0.83-0.91 / 0.85-0.96 | 1.86-1.95 / 0.78-0.84 | 0.91 / 0.69 | 0.94 / 1.91 / 2.51 |
+| 290 (~0.10 m) | 1.88-2.33 / 0.83-0.95 | 3.14-3.53 / 0.81-0.85 | 1.28 / 0.70 | 1.30 / 2.09 / 2.71 |
+| 335 (~0.07 m) | 1.63-4.84 / 0.76-0.90 (dash ends) | 4.14-4.67 / 0.76-0.80 | 1.50 / 0.75 | 1.51 / 2.23 / 2.88 |
+
+- **Static blur:** on the far rows (210-245, the ones that see a bend coming) the real lines are as sharp as
+  the un-blurred render or sharper (row 210: 0.6-0.8 vs 1.4 px, where the render's far rows are limited by
+  the texture pyramid); on the near rows they match an added sigma ~0.3-0.75. The S8 range 0.6-1.3 px is too
+  much blur for this camera (ISP sharpening; the recorder re-encode changes nothing: `still1` PNG vs mp4
+  rise 1.26 vs 1.27, 0.90 vs 0.91).
+- **Contrast:** real lines are darker relative to the paper (0.85-0.96 static, 0.73-0.85 driving) than the
+  render's (0.69-0.75): the render is on the pessimistic side; gamma < 1 (which lowers contrast) has no
+  support.
+- **Motion blur:** the edge rise on near-vertical lines grows with the frame's yaw shift (background phase
+  correlation, |dx| p90 12-15 px a frame): a box smear like a **6-18 ms** shutter (two drives and a smoke run;
+  the fit is noisy). The S8 default had no motion blur.
+- **Noise** (V minus a 5x5 mean on flat paper): real 0.66-0.78 (lit), 1.42-1.68 (`still2`, dim), p90 < 1 in
+  the drives; the render's paper grain alone is **2.30**, so no sensor noise needs adding.
+- **Gain** (median V of flat white paper in the band, frames with >= 30 % paper): stationary log s.d.
+  0.003-0.004; drives **0.115 / 0.126** (MAD 0.09), tau 0.9-1.0 s (auto-exposure with heading and the lamp);
+  the render's own content variation 0.045.
+- **Pitch** (vertical background shift between frames, integrated, high-passed at 1 s): stationary < 0.01 px;
+  drives **0.84 / 1.69 px** (heavy-tailed: MAD 0.02-0.03). The S8 value is 6 px. The detector's per-frame width
+  model is not a pitch measurement: its y0 moves 5-8 px s.d. with the car stationary (`still2`) and in the
+  render with no jitter (11 px).
+
+### 10.2 `RenderEffects.micro()` (default for a car with `cam_height_m` > 0; big car keeps S8)
+
+| effect | S8 (big car) | micro (S14i) | from |
+|---|---|---|---|
+| blur sigma | 0.6-1.3 px | **0-0.6** | far rows = no blur, near rows +0.3-0.75 |
+| gamma | 0.8-1.25 | **1.0-1.25** | real contrast >= render's |
+| gain s.d. (tau 1 s) | 0.10 | **0.11** | sqrt(0.12^2 - 0.045^2) |
+| sensor noise | 2-7 | **0** | real < render paper grain |
+| pitch jitter s.d. | 6 px | **1.3 px** | drives 0.84 / 1.69 |
+| exposure (motion blur) | 0 | **6-18 ms** | edge rise vs yaw shift |
+
+No value was chosen from a benchmark score. Gate 2b condition (nominal big car, 100 ms, full, 5 tracks,
+seed 0) before / after: identical on every track; golden and 338 tests green.
+
+### 10.3 Gap with the micro effects (`tuned_real_comp.yaml` via `--config`, hash 291e436791 = 9.3, `s14i/pd_comp_real`)
+
+| track | bypass p10 / exits / clean / speed (= 9.3, bit-identical) | full, S8 effects (9.3) | **full, micro effects** | gap |
+|---|---|---|---|---|
+| `m_holdout` | 13.32 m / 0 / 40 / 0.253 | 13.98 / 0 / 40 / 0.269 | **14.00 / 0 / 40 / 0.268** | +5.0 -> **+5.1 %** |
+| `m_tight` | 11.50 m / 8 / 36 / 0.249 | 0.50 / 322 / 0 / 0.252 | **0.55 / 181 / 7 / 0.257** | -95.7 -> **-95.2 %** |
+| `x_friend` | 1.80 m / 245 / 0 / 0.245 | 0.69 / 372 / 0 / 0.198 | **1.78 / 259 / 2 / 0.168** | -61.7 -> **-1.1 %** |
+
+Paper guard on the rendered paper with the micro effects (`s14i/render_check.json`): 0 drops in 3933 clean
+frames (S14b: 3), detections 100 %, `dark_on_light` every time.
+
+`m_tight` ablation, cars 100-104, 30 s, full (`s14i/ablation/`; exits / p10): micro 17 / 0.74 m; without
+exposure 10 / 0.52; without pitch 12 / 0.53; without gain 7 / 0.53; without blur + gamma 17 / 0.50; exposure
+only 14 / 0.72; **all effects off 7 / 0.57** (9.3 had S8 22, all off 3). With 5 cars the spread is about +-5
+exits, but the point stands: **even with no image effects at all the first 0.115 m bend fails** for some
+cars, so the `m_tight` collapse is mostly not image degradation.
+
+### 10.4 Verdict for S15
+
+The measured effects remove the `x_friend` gap (-61 % -> -1 %), halve `m_tight` exits and leave the hold-out
+unchanged. On bends the car can clear (R >= 0.15 m) bypass and full render agree, so those speeds stand. **On
+sub-R_min bends trust the full render, not the bypass:** the bypass's 11.5 m on `m_tight` comes from
+perfect perception, and the full render's first-bend failures remain with the image effects measured or
+off. What is left is reading a 0.115 m bend through the real camera geometry (S13d: up to 30 % lane-width
+error on the board's sharp bend), the S14p question, which S13r on the race mat decides. Open: the render's
+line contrast is lower than real (pessimistic); the exposure fit is noisy (S13r can log the car's yaw rate to
+fit it properly); `tuned_calibrated.yaml` and `real_hard` full render are still not run.
