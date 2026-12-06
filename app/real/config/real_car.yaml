@@ -17,8 +17,11 @@ mapping:
   # left to steer_left_max (CH1 units). Steering saturates around +-64 (S13a: +64 gave 137 deg/s, -127 146),
   # so larger values only add scrub. Left turned 1.33x harder than right at +-38 on tiles: sysid sets the
   # per-side maxima on the race surface.
+  # S13r (2026-12-06, home floor, 2 runs, full battery): both runs saturate at R 96 / L 64 and suggest R 61 / L 64
+  # (asymmetry 0.86-0.88); trim -1 / 0 (drift +1.5 / +0.9 deg/s) -> 0 kept; deadzone 8 / 13 (S13: 8-14) -> 14 kept
+  # (too low = the car does not move on small commands).
   steer_trim: 0
-  steer_right_max: 64
+  steer_right_max: 61
   steer_left_max: 64
   # speed 0..100 -> CH2. 0 = exact neutral (0x80: brakes the car in < 0.25 s). speed > 0 maps linearly
   # from throttle_deadzone (first value that moves, +14 on tiles) to throttle_max (traction-safe cap:
