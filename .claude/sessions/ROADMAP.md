@@ -587,7 +587,8 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 - **Decision rule:** keep a candidate only if it passes the gate AND beats q5 on the board (share <= 1.5 cm and median); then write `tuned_real_comp_crawl_s14s.yaml` (header: numbers + "decided with the user"). Otherwise stay on q5 and close: no further fitting to the home board. 3 seeds x 30 s is noisy: a candidate at the gate's edge (7-8 exits) is re-run with `--seed0 3` before it is kept.
 - **Read:** this card, the S14r card (Result + "After the close"), `app/control/config/tuned_real_comp_crawl_s14q5.yaml`, `app/tools/board_sweep.py`, `app/training/benchmark.py` (CLI only). Code changes: none expected (config only).
 - **Done:** gate table for every candidate + q5; board ranking for the ones that pass; either `_s14s.yaml` committed or "stay on q5" written here; pytest green. Timebox: one session (full render: ~5 min per gate run with 8 workers).
-- **Handoff:**
+- **Result (2026-12-07):** gain 2.0, rest = q5. Gate exits (total; oval/chicane/hairpin): q5 6 (0/0/0) | kf 0.35 6 (0/1/0) FAIL | **0.40 6 (0/0/0) pass** | 0.45 8 (0/1/0) FAIL | 0.50 8 (0/1/1) FAIL. Board (10 seeds): q5 4/25 <= 1.5 cm (16 %), median +3.3, lost 1; **kf 0.40 6/26 (23 %), median +2.5**, lost 1. -> `tuned_real_comp_crawl_s14s.yaml` (kf 0.40) written per the rule; gain is small (within 10-seed noise) and both lose 1 car. 373 tests green.
+- **Handoff:** pending the user: adopt `_s14s` (kf 0.40) for the next real block or stay on q5. Middle kf gives only a fraction of S14r's kf 0.6 gain; no further board fitting.
 
 ### S15: Speed-up on the real track + recorded races ⬜ (needs S14)
 - **Goal:** raise speed step by step on the real track, the 30-second `real.yaml` recalibration script (R-4), real races in `races/real_*` indexed in `races/README.md`, a conservative backup preset for the demo.
