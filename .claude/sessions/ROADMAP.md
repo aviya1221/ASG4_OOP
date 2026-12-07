@@ -370,6 +370,8 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
   - Dead reckoning: speed command -> v (sysid speed gain) + yaw rate (steer -> yaw, sysid; or vision heading), snapped to the nearest centre-line point each frame using the detector's lateral offset. Drift check: s error after 1 / 3 laps.
   - Visual start/finish marker (coloured tape across the road, if allowed on the race mat): counts laps robustly and resets s drift once per lap. Ask the lecturer before taping the race mat.
   - BEV mosaic of the live frames (camera model from S13b §10: horizon 0.534, f ~581 px, h 3.2 cm) matched to the map: only if the two above are not good enough (cost: CPU per frame).
+- **Map library (operator request, 2026-12-07):** one map for **every track we already drove** (home board from the S13b recordings / photo, the S13r race-mat proxy, the friend's track; sim tracks too), all in `tracks/` in the same format, so S15b can list them and the operator picks one per run.
+- **Start + exit rules (operator request, 2026-12-07):** every live run starts at the map's start line (s = 0; the pre-flight step "car placed at the start line" goes into the S15 race-day checklist). On an exit (real car: an "exit" button on the page and/or lane lost for N frames; sim: `Referee`) the estimate resets to the nearest centre-line point the car last held (last valid s) - the operator puts the car back there. Lap timing follows the race rule: an exit voids that lap.
 - **Overlay / telemetry:** a mini-map with the car's estimated position, progress %, lap N, current / last / best lap time; `lap`, `s_m`, `progress` columns in debug.csv (not in the graded `telemetry.csv` header). Sim: the same overlay fed from `Referee` truth, so both paths look the same and the estimate can be scored against sim truth.
 - **Read:** this card, the S13b Handoff (geometry §10), `app/sim/referee.py` (lap logic), the overlay drawing code (`app/vision/`), `app/web/session.py` (status / debug columns).
 - **Done:** map of the home board from a photo (centre line, width, radius); lap count correct on the S13b recordings and in sim (estimate vs. `Referee` truth); progress error reported (cm in s after 1 lap); overlay shows it live; design update in `docs/06-control-and-overlay-design.md` (overlay section) checked by lecturer-doc-check; pytest green.
@@ -566,6 +568,22 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 - **Done:** consistent p10 and 0 exits over the recorded races; TODO Step 9 races item ticked; the runbook + `demo_safe` / `race_fast` presets committed.
 - **Handoff:**
 
+### S15b: Race HUD in the web app: speed gauge, animated wheel, mini-map ⬜ (after S15, before S17; laptop only, no car; part B needs S13m)
+- **Why (operator request, 2026-12-07):** a racing-game style cockpit on the web page: a visual speed gauge, and placed symmetrically beside it a steering wheel that turns with the live command; a top-down mini-map in the corner like racing games show it. For the demo and S17 screenshots, and handy for debugging (lock / saturation visible at a glance).
+- **Hard rule: no effect on the car.** Everything is drawn **client-side** (SVG / CSS / canvas in `app/web/static/index.html`) from the status WebSocket. Nothing new is drawn with cv2 into the MJPEG / overlay frame (per-frame CPU on the frame path = added latency). Graded `telemetry.csv` and the recorded overlay video stay unchanged.
+- **Part A: gauges (one session).**
+  - Speed gauge = **relative speed: the command in % of the car's 100 %** (operator decision 2026-12-07; no cm/s, we have no measured speed). Show the race cap (keys 1-0) as a mark on the dial.
+  - Wheel = the steering command mapped to the angle (wheel 0..100 % -> ±`max_steer_deg`, 18.7° per S13r; read from config, not hardcoded); show saturation / full lock (R 96 / L 127, S14q) as a coloured rim.
+  - Smooth motion: interpolate between the 10 Hz status updates with `requestAnimationFrame` (raise the status rate only if 10 Hz still looks steppy; the JSON is tiny).
+  - Phone + laptop layouts; **KILL stays large and always visible** on top of the HUD.
+- **Part B: mini-map from the map library (needs S13m).**
+  - A map picker on the page: `GET /api/maps` lists the maps in `tracks/` (S13m format: `<name>.yaml` + PNG), the operator picks the track before arming; `--map <name>` sets the default on the CLI. The sim tracks (`x_friend`, ...) appear in the same list.
+  - The car dot / heading, progress %, lap N, current / last / best lap time come from S13m's localisation (sim: `Referee` truth). Each live run starts at the map's start line (s = 0).
+  - On an exit the dot goes back to the nearest centre-line point the car last held on the track (last valid s); see S13m.
+- **Read:** this card, S13m, `app/web/server.py` + `session.py` (status fields), `app/web/static/index.html`, `app/tests/test_web.py`.
+- **Done:** gauges + wheel live on the phone and on the laptop (sim and replay); with the HUD on vs. off the per-frame time (`proc_ms` / stage split) is unchanged within noise; KILL visible and tested on the phone; part B: a map picked from the list shows the dot on sim (vs. `Referee`) and on a replay; `test_web.py` + pytest green; overlay / UI section in `docs/06` updated and checked by lecturer-doc-check.
+- **Handoff:**
+
 ### S16: Lap memory — stretch, go/no-go ⬜ (needs S15; only if S15 shows time lost to slowdowns)
 - **Goal:** odometry from the speed% curve + κ(s) signature correlation, falling back to the reactive controller when matching fails.
 - **Read:** PLAN §1 row 7, 6f, ADR-7, the κ logs in `debug.csv`, the S15 Handoff.
@@ -579,7 +597,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 - **Handoff:**
 
 ## Recommended order
-S0 → S1 → S4 → S5 (Gate 2a) → S4b → S6 → S7 → S8 (Gate 2b) → S9 → S9b → S9c (race mat = hand-drawn white mat, confirmed) → **S9d** (paper mat bends) → S11 → remaining car-independent cards (S10a–c, S12, S12b) → TC-032 phone check (whenever convenient) → *car arrives* → S13a (investigation) → S13 (RealCar) → S13c-a (stream instrumentation, laptop only) → S13b (similar track) → S13d (perception + ROI, offline) → S14 → S13d-b (race-day clutter guard, offline) → S14c (command-history latency compensation) → S14w (wide entry, un-deferred by S14e; NO-GO) → S14b (full render at micro scale, done 2026-12-06) → S14i (micro image effects, done 2026-12-06) → S13r (real-car sysid + live test on the race mat, before S15) → S15 → (S16). **S14e** done (2026-12-03). **S14w** (wide entry) is un-deferred by `x_friend` (S14e): run it after S14c (its oracle needs pose prediction), before S13r; **S14b** done (2026-12-06); **S14i** done (2026-12-06); **S14p** (perception that places the bend ahead) is deferred until S13r shows it is needed. Documentation sessions (S2, S3, S10a–c, S12, S17) and S11 go in between, whenever you want a lighter session.
+S0 → S1 → S4 → S5 (Gate 2a) → S4b → S6 → S7 → S8 (Gate 2b) → S9 → S9b → S9c (race mat = hand-drawn white mat, confirmed) → **S9d** (paper mat bends) → S11 → remaining car-independent cards (S10a–c, S12, S12b) → TC-032 phone check (whenever convenient) → *car arrives* → S13a (investigation) → S13 (RealCar) → S13c-a (stream instrumentation, laptop only) → S13b (similar track) → S13d (perception + ROI, offline) → S14 → S13d-b (race-day clutter guard, offline) → S14c (command-history latency compensation) → S14w (wide entry, un-deferred by S14e; NO-GO) → S14b (full render at micro scale, done 2026-12-06) → S14i (micro image effects, done 2026-12-06) → S13r (real-car sysid + live test on the race mat, before S15) → S15 → S15b (race HUD in the web app; part B after S13m) → (S16) → S17. **S14e** done (2026-12-03). **S14w** (wide entry) is un-deferred by `x_friend` (S14e): run it after S14c (its oracle needs pose prediction), before S13r; **S14b** done (2026-12-06); **S14i** done (2026-12-06); **S14p** (perception that places the bend ahead) is deferred until S13r shows it is needed. Documentation sessions (S2, S3, S10a–c, S12, S17) and S11 go in between, whenever you want a lighter session.
 
 ---
 
