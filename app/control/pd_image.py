@@ -34,6 +34,13 @@ Lock throttle floor (S14q / S13s, off by default): at full lock the steered whee
 at crawl throttle (224945 rec 43-45: W100, speed 18, the car barely moves). While the speed is > 0, it is
 >= `lock_v_floor` * r, r ramping 0 -> 1 as |wheel - 50| goes from `lock_knee` to 1 of `max_wheel_deflection`.
 A stop (speed 0) stays a stop.
+
+Inside hold (S14q, off by default): drive 093301 + phone, the corner after the S: leaving the right U the car is
+on the inside of the coming left bend (e +0.45..+0.85) while the bend is not yet in view (e_far ~0), and
+kp * e pulled it out toward the dashed centre (W57-74 for ~0.6 s), then delayed full left lock once the bend
+showed. With `inside_hold` on, the near-error term is dropped while the car is on the inside of the bend ahead
+(e * e_far < 0) or the far offset is small (|e_far| < `inside_ef_min`), unless |e| >= `inside_e_max` (near the
+edge the pull comes back). The far term (and D) are unchanged, so on a straight e_far ~ e still restores.
 """
 from __future__ import annotations
 
@@ -84,6 +91,10 @@ class PDImageConfig:
     # S14q lock throttle floor (see the module doc); off by default
     lock_v_floor: float = 0.0     # speed % at full lock (while the speed is > 0)
     lock_knee: float = 0.8        # share of max_wheel_deflection where the floor starts
+    # S14q inside hold (see the module doc); off by default
+    inside_hold: float = 0.0      # > 0 = on
+    inside_ef_min: float = 0.3    # |e_far| below this: no near-error pull either (lane widths)
+    inside_e_max: float = 0.9     # |e_near| at and above this: the pull is back (lane widths)
 
     @classmethod
     def from_yaml(cls, path: Path | str) -> "PDImageConfig":
@@ -174,7 +185,10 @@ class PDImageController:
             self._de += a * ((e - self._prev_e) / dt - self._de)
         self._prev_e, self._prev_t = e, t
 
-        u = c.steer_gain * (c.kp * e + c.kd * self._de + c.kf * e_far)
+        p_term = c.kp * e
+        if c.inside_hold and abs(e) < c.inside_e_max and (e * e_far < 0.0 or abs(e_far) < c.inside_ef_min):
+            p_term = 0.0
+        u = c.steer_gain * (p_term + c.kd * self._de + c.kf * e_far)
         wheel = float(np.clip(50.0 + compensate_deadzone(50.0 * u, c.steer_deadzone),
                               50.0 - c.max_wheel_deflection, 50.0 + c.max_wheel_deflection))
 

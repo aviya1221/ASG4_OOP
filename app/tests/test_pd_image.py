@@ -151,3 +151,30 @@ def test_lock_floor_never_moves_a_stopped_car():
     c = ctrl(v_min=22.0, v_max=30.0, lock_v_floor=28.0)
     assert c.step(state(offset=3.0, conf=0.04), 0.0).speed == 0.0   # conf <= conf_stop
     assert c.step(None, 0.1).speed == 0.0
+
+
+# ---- S14q: inside hold (no outward pull while the car is on the inside of the bend ahead) ----
+def _u(c, s):
+    return c.step(s, 0.0).u
+
+
+def test_inside_hold_off_by_default():
+    s = state(offset=0.5, bend=-0.6 * W_NEAR * (FAR - VP_Y) / (NEAR - VP_Y))
+    assert _u(ctrl(kd=0.0), s) == pytest.approx(_u(ctrl(kd=0.0, inside_hold=0.0), s))
+
+
+def test_inside_hold_drops_the_near_pull_on_the_inside():
+    # centre 0.5 lane widths right at the near row, the road bends left ahead (e_far < 0)
+    s = state(offset=0.5, bend=-1.2 * W_NEAR)
+    plain, held = ctrl(kd=0.0), ctrl(kd=0.0, inside_hold=1.0)
+    e_far = plain.step(s, 0.0).e_far
+    assert e_far < 0.0
+    assert held.step(s, 0.0).u == pytest.approx(plain.cfg.kf * e_far)        # kp * e dropped
+    assert held.step(s, 0.1).u < plain.step(s, 0.1).u                         # turns into the bend sooner
+
+
+def test_inside_hold_keeps_the_pull_near_the_edge_and_outside():
+    edge = state(offset=0.95, bend=-1.2 * W_NEAR)                             # |e| >= inside_e_max
+    assert _u(ctrl(kd=0.0, inside_hold=1.0), edge) == pytest.approx(_u(ctrl(kd=0.0), edge))
+    outside = state(offset=0.5, bend=0.6 * W_NEAR)                            # bend right, centre right: same side
+    assert _u(ctrl(kd=0.0, inside_hold=1.0), outside) == pytest.approx(_u(ctrl(kd=0.0), outside))
