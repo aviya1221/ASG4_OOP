@@ -279,7 +279,18 @@ def micro_min_radius(seed: int) -> float:
 # so the median lane is 0.05 m. Its tightest bends (P tip, corners, hairpins) have centre-line radii
 # of ~3-6 cm, far below R_min (0.13 m); the top-left corner was outside the photo (bridged).
 TRACKS_DIR = Path(__file__).resolve().parent / "tracks"
-TRACED = ("x_friend",)
+TRACED = ("x_friend", "x_home")
+# x_home (S14r): the operator's home board (races/s14q4_phone_a.mp4, trace_track --board home), 70 x 100 cm.
+# Its geometry is a measurement, so it keeps its own size and lane widths whatever lane the car draws.
+FIXED_SCALE = ("x_home",)
+# named places, metres along the centre line (start line on the left straight = 0, counter-clockwise)
+SPOTS = {"x_home": (("bottom-left corner", 0.30, 0.65), ("bottom-right corner", 0.80, 1.05), ("S entry", 1.05, 1.40),
+                    ("S right U", 1.40, 1.86), ("S exit", 1.86, 2.10), ("corner after S", 2.10, 2.55),
+                    ("top-left corner", 2.55, 2.95))}
+
+
+def spot_name(track_id: str, s: float) -> str:
+    return next((n for n, a, b in SPOTS.get(track_id, ()) if a <= s < b), "straight" if track_id in SPOTS else "")
 # never in tune.py's tracks
 HOLDOUT_IDS = ("holdout", "m_holdout") + TRACED
 
@@ -290,6 +301,8 @@ def is_micro(track_id: str) -> bool:
 
 def _traced_track(track_id: str, lane_w: float, vary: bool) -> Track:
     a = np.loadtxt(TRACKS_DIR / f"{track_id}.csv", delimiter=",", comments="#", skiprows=2)
+    if track_id in FIXED_SCALE:
+        lane_w, vary = MICRO_LANE_W, True
     k = lane_w / MICRO_LANE_W
     xy, w = a[:, :2] * k, a[:, 2] * k
     return from_points(track_id, xy, lane_w, holdout=True, lane_w_s=w if vary else None)
@@ -298,7 +311,7 @@ def _traced_track(track_id: str, lane_w: float, vary: bool) -> Track:
 def get_track(track_id: str, lane_w: float = LANE_W, lane_vary: tuple | None = None, vary_seed: int = 0) -> Track:
     """'video', 'oval', 's_bend', 'chicane', 'holdout' or 'rand<seed>' (training);
     micro (S14, real-car scale): 'm_oval', 'm_tight', 'm_uturn', 'm_hairpin', 'm_chicane',
-    'm_holdout' or 'mrand<seed>' (training); traced hold-out drawings (S14e): 'x_friend'.
+    'm_holdout' or 'mrand<seed>' (training); traced hold-out drawings (S14e): 'x_friend', 'x_home' (S14r).
 
     `lane_vary` = (rel_sd, lo_m, hi_m, wavelength_m): lane width varying along the track
     (S14e, `lane_profile`, seeded by `vary_seed` and the track id); a traced track uses its
