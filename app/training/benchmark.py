@@ -27,6 +27,7 @@ import argparse
 import hashlib
 import json
 import time
+from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
@@ -84,6 +85,7 @@ class BenchmarkResult:
     we_frames: int = 0             # S14w: frames where the wide entry asked for an offset
     we_false: int = 0              # S14w: ... while the true radius ahead (0.75 m) was >= R_min (false trigger)
     n_frames: int = 0
+    falls: list = field(default_factory=list)      # S14r restart mode: {t, s, spot, side} per fall
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), indent=2)
@@ -104,9 +106,16 @@ class RunSpec:
     san_cfg: SanityConfig | None = None
     car: str = "default"                       # S14: car profile ('default' = car.yaml, 'real' = car_real.yaml)
     edge_cfg: EdgeTrackConfig | None = None    # S14q: tracked-edge fallback (full render only; None = off)
+    restart: bool = False                      # S14r: a wheel past an edge line = fall, restart at the start
+    shoulder_m: float = 0.0                    # S14r restart mode: allowance past the outer line (m)
 
 
-NOISE_FOR_CAR = {"default": NOISE_YAML, "real": NOISE_REAL_YAML, "real_hard": NOISE_REAL_HARD_YAML}
+NOISE_FOR_CAR = {"default": NOISE_YAML, "real": NOISE_REAL_YAML, "real_hard": NOISE_REAL_HARD_YAML,
+                 "real_board": NOISE_REAL_YAML}
+
+
+# S14r: the controller's own model (latency comp, BEV camera) stays what the real car runs with
+CONTROLLER_CAR = {"real_board": "real"}
 
 
 def noise_path(car: str) -> Path:
@@ -141,6 +150,8 @@ def spec_hash(spec: RunSpec) -> str:
         extra += f"car={spec.car}"
     if spec.edge_cfg is not None and spec.edge_cfg.enabled:     # S14q; off -> old hashes unchanged
         extra += json.dumps(asdict(spec.edge_cfg), sort_keys=True)
+    if spec.restart:
+        extra += f"restart{spec.shoulder_m}"
     return config_hash(spec.pd_cfg, extra, spec.car)
 
 
@@ -169,7 +180,7 @@ def run_bypass(track_id: str, seed: int, spec: RunSpec, det_cfg: DetectorConfig 
     ctrl, bev = _bypass_controller(det_cfg, spec)
     x, y, psi = track.pose_at(0.0)
     veh = Vehicle(car, x, y, psi)
-    ref = Referee(track, veh)
+    ref = Referee(track, veh, restart_on_wheel=spec.restart, shoulder_m=spec.shoulder_m)
     proc_ms, pp_frames = [], 0
     we_frames = we_false = 0
     look = int(WE_LOOK_M / track_gen.DS)
@@ -222,12 +233,12 @@ def _bypass_controller(det_cfg: DetectorConfig, spec: RunSpec):
     bev = pp = None
     if spec.controller == "pp":
         from app.pipeline import measured_bev_camera
-        bev = BevProjector(det_cfg, cam=measured_bev_camera(spec.car, det_cfg), per_frame_pitch=False)
+        bev = BevProjector(det_cfg, cam=measured_bev_camera(CONTROLLER_CAR.get(spec.car, spec.car), det_cfg), per_frame_pitch=False)
         pp = PurePursuit(spec.pp_cfg, z_samples=bev.cam.z_of_row(bev.rows3))
     sel = replace(spec.sel_cfg, mode=spec.controller) if spec.sel_cfg else SelectorConfig(mode=spec.controller)
     ctrl = ControllerSelector(pd, pp, sel)
     if spec.pd_cfg.lat_comp or spec.pd_cfg.wide_entry or (spec.pp_cfg is not None and spec.pp_cfg.lat_comp):
-        ctrl.attach_history(comp_history(spec.car, det_cfg))     # S14w: wide entry uses its camera model
+        ctrl.attach_history(comp_history(CONTROLLER_CAR.get(spec.car, spec.car), det_cfg))     # S14w: wide entry uses its camera model
     return ctrl, bev
 
 
@@ -256,7 +267,8 @@ def run_full(track_id: str, seed: int, spec: RunSpec, det_cfg: DetectorConfig | 
     sim = SimCar(track, car, rng=rng, det_cfg=det_cfg, noise_model=nm, duration_s=spec.duration_s,
                  proc_s=proc_s, effects=None if spec.noise else _no_effects(), texture_seed=seed if spec.noise else None)
     pipe = Pipeline(det_cfg, spec.pd_cfg, spec.controller, spec.pp_cfg, spec.sel_cfg, spec.san_cfg,
-                    comp_car=spec.car, bev_car=spec.car, edge_cfg=spec.edge_cfg)
+                    comp_car=CONTROLLER_CAR.get(spec.car, spec.car), bev_car=CONTROLLER_CAR.get(spec.car, spec.car), edge_cfg=spec.edge_cfg)
+    sim.ref.restart_on_wheel, sim.ref.shoulder_m = spec.restart, spec.shoulder_m
     proc_ms, pp_frames, frames = [], 0, 0
     wall0 = time.perf_counter()
     while (f := sim.get_frame()) is not None:
@@ -349,9 +361,9 @@ def run_benchmark(tracks: list[str], seeds: list[int], pd_cfg: PDImageConfig | N
                   pp_cfg: PurePursuitConfig | None = None, latency_s: float | None = None,
                   workers: int = 1, sel_cfg: SelectorConfig | None = None,
                   san_cfg: SanityConfig | None = None, car: str = "default",
-                  edge_cfg: EdgeTrackConfig | None = None) -> tuple[list[BenchmarkResult], dict]:
+                  edge_cfg: EdgeTrackConfig | None = None, restart: bool = False, shoulder_m: float = 0.0) -> tuple[list[BenchmarkResult], dict]:
     spec = RunSpec(pd_cfg or PDImageConfig(), pp_cfg, controller, duration_s, randomize, noise, latency_s,
-                   sel_cfg=sel_cfg, san_cfg=san_cfg, car=car, edge_cfg=edge_cfg)
+                   sel_cfg=sel_cfg, san_cfg=san_cfg, car=car, edge_cfg=edge_cfg, restart=restart, shoulder_m=shoulder_m)
     spec = replace(spec, cfg_hash=spec_hash(spec))
     jobs = [(m, tid, s, spec) for m in modes for tid in tracks for s in seeds]
     if workers > 1 and len(jobs) > 1:
@@ -388,6 +400,10 @@ def main(argv: list[str] | None = None) -> None:
                     "--pd-config / --pp-config override its pd / pp")
     ap.add_argument("--no-randomize", action="store_true")
     ap.add_argument("--no-noise", action="store_true")
+    ap.add_argument("--restart-on-shoulder", action="store_true", help="S14r: one wheel past an edge line = "
+                    "fall, restart from the start point; reports falls per spot and laps without a fall")
+    ap.add_argument("--shoulder-m", type=float, default=0.0, help="with --restart-on-shoulder: allowance past the "
+                    "outer line before it is a fall (home board: 0.025 = the board beyond the line)")
     ap.add_argument("--workers", type=int, default=1, help="parallel processes (full mode: use the cores)")
     ap.add_argument("--out", type=Path)
     a = ap.parse_args(argv)
@@ -400,13 +416,15 @@ def main(argv: list[str] | None = None) -> None:
     modes = MODES if a.mode == "both" else (a.mode,)
     tracks = a.tracks or list(track_gen.MICRO_ALL if a.car.startswith("real") else track_gen.ALL)
     spec = RunSpec(pd_cfg, pp_cfg, a.controller, a.duration, not a.no_randomize, not a.no_noise, a.latency,
-                   sel_cfg=sel_cfg, san_cfg=san_cfg, car=a.car, edge_cfg=edge_cfg)
+                   sel_cfg=sel_cfg, san_cfg=san_cfg, car=a.car, edge_cfg=edge_cfg, restart=a.restart_on_shoulder,
+                   shoulder_m=a.shoulder_m)
     out = a.out or Path("data/bench") / spec_hash(spec)
     t0 = time.perf_counter()
     results, agg = run_benchmark(tracks, list(range(a.seed0, a.seed0 + a.seeds)), pd_cfg, duration_s=a.duration,
                                  randomize=not a.no_randomize, noise=not a.no_noise, out=out, modes=modes,
                                  controller=a.controller, pp_cfg=pp_cfg, latency_s=a.latency, workers=a.workers,
-                                 sel_cfg=sel_cfg, san_cfg=san_cfg, car=a.car, edge_cfg=edge_cfg)
+                                 sel_cfg=sel_cfg, san_cfg=san_cfg, car=a.car, edge_cfg=edge_cfg,
+                                 restart=a.restart_on_shoulder, shoulder_m=a.shoulder_m)
     wall = time.perf_counter() - t0
     print(f"{'mode':<7}{'track':<10}{'seed':>5}{'exits':>6}{'laps':>5}{'d_first':>9}{'dist':>8}{'v':>6}"
           f"{'maxcte':>8}{'xRT':>7}{'pp%':>6}")
@@ -415,6 +433,11 @@ def main(argv: list[str] | None = None) -> None:
               f"{r.distance_total_m:>8.1f}{r.mean_speed_mps:>6.2f}{r.max_abs_cte:>8.3f}{r.realtime_factor:>7.0f}"
               f"{100 * r.pp_share:>6.0f}")
     sim_s = sum(r.duration_s for r in results)
+    if a.restart_on_shoulder:
+        falls = Counter((r.track_id, f["spot"], f["side"]) for r in results for f in r.falls)
+        for (tid, spot, side), n in sorted(falls.items(), key=lambda kv: -kv[1]):
+            print(f"falls {tid:<10}{spot or '?':<22}{side:<6}{n:>4}")
+        print(f"laps without a fall: {sum(r.laps for r in results)}, falls: {sum(r.exits for r in results)}")
     print(json.dumps({k: v for k, v in agg.items() if k not in ("per_track", "full")}, indent=None))
     if "full" in agg:
         print("full:", json.dumps({k: v for k, v in agg["full"].items() if k != "per_track"}, indent=None))
