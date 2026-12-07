@@ -24,11 +24,13 @@ CAR_YAML = Path(__file__).resolve().parent / "config" / "car.yaml"
 CAR_REAL_YAML = Path(__file__).resolve().parent / "config" / "car_real.yaml"
 # S14e: real_hard = the same car with noise_real_hard.yaml (dropout runs, varying lane width,
 # curvature-dependent detector error; benchmark.NOISE_FOR_CAR)
-CAR_PROFILES = {"default": CAR_YAML, "real": CAR_REAL_YAML, "real_hard": CAR_REAL_YAML}
+# S14r: real_board = the same car as it drove the home board on 2026-12-07 (per-side steering, speed curve)
+CAR_BOARD_YAML = Path(__file__).resolve().parent / "config" / "car_real_board.yaml"
+CAR_PROFILES = {"default": CAR_YAML, "real": CAR_REAL_YAML, "real_hard": CAR_REAL_YAML, "real_board": CAR_BOARD_YAML}
 
 
 def car_yaml_path(name_or_path: str | Path | None) -> Path:
-    """'default' / 'real' / 'real_hard' / None (= default) or a path to a car yaml."""
+    """'default' / 'real' / 'real_hard' / 'real_board' / None (= default) or a path to a car yaml."""
     if name_or_path is None:
         return CAR_YAML
     return CAR_PROFILES.get(str(name_or_path), Path(name_or_path))
@@ -39,6 +41,8 @@ class CarParams:
     wheelbase_m: float = 0.26
     track_m: float = 0.19
     max_steer_deg: float = 25.0
+    max_steer_right_deg: float = 0.0    # S14r: per-side full lock; 0 = max_steer_deg
+    max_steer_left_deg: float = 0.0
     steer_rate_dps: float = 300.0
     steer_deadzone: float = 3.0
     steer_bias_deg: float = 0.0
@@ -90,7 +94,8 @@ class CarParams:
         d = wheel - 50.0
         dz = self.steer_deadzone
         mag = 0.0 if abs(d) <= dz else (abs(d) - dz) / max(50.0 - dz, 1e-6)
-        return float(np.radians(np.sign(d) * min(mag, 1.0) * self.max_steer_deg + self.steer_bias_deg))
+        full = (self.max_steer_right_deg if d > 0 else self.max_steer_left_deg) or self.max_steer_deg
+        return float(np.radians(np.sign(d) * min(mag, 1.0) * full + self.steer_bias_deg))
 
 
 @lru_cache(maxsize=8)
