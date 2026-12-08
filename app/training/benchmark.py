@@ -108,6 +108,8 @@ class RunSpec:
     edge_cfg: EdgeTrackConfig | None = None    # S14q: tracked-edge fallback (full render only; None = off)
     restart: bool = False                      # S14r: a wheel past an edge line = fall, restart at the start
     shoulder_m: float = 0.0                    # S14r restart mode: allowance past the outer line (m)
+    det_over: tuple = ()                       # S14v: (key, value) DetectorConfig overrides from the config's
+                                               #   `detector:` section (full render only; () = real.yaml)
 
 
 NOISE_FOR_CAR = {"default": NOISE_YAML, "real": NOISE_REAL_YAML, "real_hard": NOISE_REAL_HARD_YAML,
@@ -152,6 +154,8 @@ def spec_hash(spec: RunSpec) -> str:
         extra += json.dumps(asdict(spec.edge_cfg), sort_keys=True)
     if spec.restart:
         extra += f"restart{spec.shoulder_m}"
+    if spec.det_over:                           # S14v; absent -> old hashes unchanged
+        extra += f"det={sorted(spec.det_over)}"
     return config_hash(spec.pd_cfg, extra, spec.car)
 
 
@@ -172,6 +176,8 @@ def run_bypass(track_id: str, seed: int, spec: RunSpec, det_cfg: DetectorConfig 
                noise_model: NoiseModel | None = None) -> BenchmarkResult:
     rng, car = draw_car(seed, spec)
     det_cfg = det_cfg or DetectorConfig.from_yaml()
+    if spec.det_over:
+        det_cfg = replace(det_cfg, **dict(spec.det_over))
     nm = (noise_model or NoiseModel.load(noise_path(spec.car))) if spec.noise else None
     # S14e: lane width varying along the track when the noise profile asks for it (real_hard)
     track = track_gen.get_track(track_id, lane_w=car.lane_w_m, lane_vary=nm.lane_vary() if nm else None,
@@ -260,6 +266,8 @@ def run_full(track_id: str, seed: int, spec: RunSpec, det_cfg: DetectorConfig | 
 
     rng, car = draw_car(seed, spec)
     det_cfg = det_cfg or DetectorConfig.from_yaml()
+    if spec.det_over:
+        det_cfg = replace(det_cfg, **dict(spec.det_over))
     nm = (noise_model or NoiseModel.load(noise_path(spec.car))) if spec.noise else None
     # S14e: lane width varying along the track when the noise profile asks for it (real_hard)
     track = track_gen.get_track(track_id, lane_w=car.lane_w_m, lane_vary=nm.lane_vary() if nm else None,
@@ -361,9 +369,11 @@ def run_benchmark(tracks: list[str], seeds: list[int], pd_cfg: PDImageConfig | N
                   pp_cfg: PurePursuitConfig | None = None, latency_s: float | None = None,
                   workers: int = 1, sel_cfg: SelectorConfig | None = None,
                   san_cfg: SanityConfig | None = None, car: str = "default",
-                  edge_cfg: EdgeTrackConfig | None = None, restart: bool = False, shoulder_m: float = 0.0) -> tuple[list[BenchmarkResult], dict]:
+                  edge_cfg: EdgeTrackConfig | None = None, restart: bool = False, shoulder_m: float = 0.0,
+                  det_over: tuple = ()) -> tuple[list[BenchmarkResult], dict]:
     spec = RunSpec(pd_cfg or PDImageConfig(), pp_cfg, controller, duration_s, randomize, noise, latency_s,
-                   sel_cfg=sel_cfg, san_cfg=san_cfg, car=car, edge_cfg=edge_cfg, restart=restart, shoulder_m=shoulder_m)
+                   sel_cfg=sel_cfg, san_cfg=san_cfg, car=car, edge_cfg=edge_cfg, restart=restart, shoulder_m=shoulder_m,
+                   det_over=det_over)
     spec = replace(spec, cfg_hash=spec_hash(spec))
     jobs = [(m, tid, s, spec) for m in modes for tid in tracks for s in seeds]
     if workers > 1 and len(jobs) > 1:
@@ -413,18 +423,19 @@ def main(argv: list[str] | None = None) -> None:
     sel_cfg = SelectorConfig.from_yaml(a.config, a.controller) if a.config else None
     san_cfg = SanityConfig.from_yaml(a.config) if a.config else None
     edge_cfg = EdgeTrackConfig.from_yaml(a.config) if a.config else None
+    det_over = tuple(sorted(DetectorConfig.overrides(a.config).items()))     # S14v
     modes = MODES if a.mode == "both" else (a.mode,)
     tracks = a.tracks or list(track_gen.MICRO_ALL if a.car.startswith("real") else track_gen.ALL)
     spec = RunSpec(pd_cfg, pp_cfg, a.controller, a.duration, not a.no_randomize, not a.no_noise, a.latency,
                    sel_cfg=sel_cfg, san_cfg=san_cfg, car=a.car, edge_cfg=edge_cfg, restart=a.restart_on_shoulder,
-                   shoulder_m=a.shoulder_m)
+                   shoulder_m=a.shoulder_m, det_over=det_over)
     out = a.out or Path("data/bench") / spec_hash(spec)
     t0 = time.perf_counter()
     results, agg = run_benchmark(tracks, list(range(a.seed0, a.seed0 + a.seeds)), pd_cfg, duration_s=a.duration,
                                  randomize=not a.no_randomize, noise=not a.no_noise, out=out, modes=modes,
                                  controller=a.controller, pp_cfg=pp_cfg, latency_s=a.latency, workers=a.workers,
                                  sel_cfg=sel_cfg, san_cfg=san_cfg, car=a.car, edge_cfg=edge_cfg,
-                                 restart=a.restart_on_shoulder, shoulder_m=a.shoulder_m)
+                                 restart=a.restart_on_shoulder, shoulder_m=a.shoulder_m, det_over=det_over)
     wall = time.perf_counter() - t0
     print(f"{'mode':<7}{'track':<10}{'seed':>5}{'exits':>6}{'laps':>5}{'d_first':>9}{'dist':>8}{'v':>6}"
           f"{'maxcte':>8}{'xRT':>7}{'pp%':>6}")

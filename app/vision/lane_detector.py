@@ -154,6 +154,9 @@ class DetectorConfig:
     dash_len_w: float = 0.1         #   chain choice: score = dash_len_w * dashes - lane widths from the prior
     dash_flat: float = 10.0         #   a step this close to horizontal (deg) ends the chain: x(y)
                                     #   cannot follow it, and the mat's far side lies flat on the horizon
+    dash_solid_guard: bool = False  # S14v: a chain link whose image segment crosses a solid line component
+                                    #   is cut (the car at the outer line: marks beyond it on the paper
+                                    #   border / floor bent a false trusted lane outward). Off = S14t bit for bit
     # S13d-b clutter guard (dark_on_light only; off = the S13d detector bit for bit): a detection
     # is dropped (the filter holds) when its road centre does not lie on the paper. Facing the
     # floor beyond the board edge, the centre implied from the board's edge line, or a chain of
@@ -197,6 +200,15 @@ class DetectorConfig:
         for key, val in (cfg.get("detector") or {}).items():
             kw[key] = tuple(val) if isinstance(val, list) else val
         return cls(**kw)
+
+    @staticmethod
+    def overrides(path: Path | str | None) -> dict:
+        """S14v: the `detector:` section of a tuned controller file (e.g. `dash_solid_guard: true`),
+        applied on top of real.yaml with dataclasses.replace; {} when absent (= the old behaviour)."""
+        if not path:
+            return {}
+        sec = (yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}).get("detector") or {}
+        return {k: tuple(v) if isinstance(v, list) else v for k, v in sec.items()}
 
     def width_at(self, y):
         return self.k_width * (np.asarray(y, float) - self.vp_y)
@@ -1047,7 +1059,8 @@ class LaneDetector:
                 & (-dy >= np.sin(np.radians(c.dash_flat)) * np.hypot(dx, dy))
                 & (d - h[:, None] - h[None, :] >= c.dash_gap * (h[:, None] + h[None, :]))
                 & along_i & along_j)
-        length = np.ones(n)                       # longest path, index order = near to far
+        start_ok = self._cut_solid_links(link, y, x, model) if c.dash_solid_guard else None
+        length = np.ones(n)                      # longest path, index order = near to far
         follow = [-1] * n
         for i in range(n - 2, -1, -1):
             js = np.nonzero(link[i])[0]
@@ -1060,6 +1073,8 @@ class LaneDetector:
         off = np.abs(x - self._prior_at(y)) / np.maximum(a * (y - y0), 1.0)
         score = c.dash_len_w * length - off
         score[(length < 2) | (y < 0.5 * (self.rows[0] + self.rows[-1]))] = -np.inf
+        if start_ok is not None:
+            score[~start_ok] = -np.inf
         i = int(score.argmax())
         if not np.isfinite(score[i]) or length[i] < 2:
             return []
@@ -1073,6 +1088,42 @@ class LaneDetector:
             np.concatenate([X[idx] + hu, X[idx] - hu]), np.concatenate([Z[idx] + hv, Z[idx] - hv]))
         ok = np.isfinite(ex) & np.isfinite(ey)
         return list(zip(y[idx].tolist(), x[idx].tolist())) + list(zip(ey[ok].tolist(), ex[ok].tolist()))
+
+    def _cut_solid_links(self, link: np.ndarray, y: np.ndarray, x: np.ndarray, model) -> np.ndarray:
+        """S14v: drop every link i -> j whose straight image segment (centroid to centroid) touches
+        a pixel of a line component: a solid one, or one wider in px than `dash_max_len` lane widths
+        at its nearest row (too long for a dash; the outer line seen nearly along the scan rows
+        touches only 2-3 of them, so it is not typed solid, 225805 f1496). Straight ground lines stay
+        straight in the image, and the chord between two consecutive centre dashes stays inside the
+        road (a lane width from either edge), so only a link that jumps over a line is cut.
+        Returns which dashes may START a chain: the segment from the camera (image bottom, cam_x)
+        to the dash crosses no such line either (car past the outer line, chain wholly beyond it,
+        f1506). Sampled every pixel along the longer axis, only inside the scan region."""
+        c = self.cfg
+        lab, stats, _cents, y0, solid = self._cc
+        a, wy0 = model
+        bottom = stats[:, 1] + stats[:, 3] + y0
+        block = solid | (stats[:, 2] > c.dash_max_len * a * (bottom - wy0) + 2)
+        block[0] = False                                # background
+        if not block.any():
+            return np.ones(len(y), bool)
+        h, w = lab.shape
+        # every segment at once: the links, then camera -> each dash
+        li, lj = np.nonzero(link)
+        cy, cx = float(c.proc_h - 1), float(c.cam_x)
+        ya = np.concatenate([y[li], np.full(len(y), cy)])
+        xa = np.concatenate([x[li], np.full(len(y), cx)])
+        yb, xb = np.concatenate([y[lj], y]), np.concatenate([x[lj], x])
+        m = np.ceil(np.maximum(np.abs(xb - xa), np.abs(yb - ya))).astype(int) + 1
+        seg = np.repeat(np.arange(len(m)), m)
+        tt = (np.arange(int(m.sum())) - np.repeat(np.cumsum(m) - m, m)) / np.repeat(np.maximum(m - 1, 1), m)
+        yy = np.round(ya[seg] + tt * (yb - ya)[seg]).astype(int) - y0
+        xx = np.round(xa[seg] + tt * (xb - xa)[seg]).astype(int)
+        inside = (yy >= 0) & (yy < h) & (xx >= 0) & (xx < w)
+        hit = np.zeros(len(m), bool)
+        hit[seg[inside][block[lab[yy[inside], xx[inside]]]]] = True
+        link[li[hit[:len(li)]], lj[hit[:len(li)]]] = False
+        return ~hit[len(li):]
 
     # ---------- step 6: points, fit, LaneState ----------
     def _finish(self, det: Detection, path, matches, t: float) -> None:

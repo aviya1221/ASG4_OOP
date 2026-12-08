@@ -62,3 +62,57 @@ def test_dark_mat_ignores_dash_chain():
     a = LaneDetector(replace(BASE, polarity="light_on_dark")).detect(img)
     b = LaneDetector(replace(BASE, polarity="light_on_dark", dash_chain=False)).detect(img)
     np.testing.assert_array_equal(a.center_pts, b.center_pts)
+
+
+def _outer_line_frame():
+    """S14v (225805 f1494): the car at the paper's outer line. A straight paper frame with a thick
+    black line across the whole image at row 270 (nearly along the scan rows, so few scan rows
+    touch it) and dash-like marks beyond it, off to the right (paper border / floor)."""
+    import cv2
+    img, _ = paper_frame(BASE)
+    cv2.line(img, (0, 266), (BASE.proc_w - 1, 276), (20, 20, 20), 5)
+    for y, x in ((258, 470), (240, 520), (226, 560)):
+        cv2.ellipse(img, (x, y), (14, 3), -20, 0, 360, (20, 20, 20), -1)
+    return img
+
+
+def test_solid_guard_cuts_a_chain_over_the_outer_line():
+    """Off: the chain jumps over the line to the marks beyond it. On: no chain point lies beyond."""
+    img = _outer_line_frame()
+    off, on = _det(), _det(dash_solid_guard=True)
+    ch_off = np.array(off._dash_chain(off.detect(img).width_model)).reshape(-1, 2)
+    ch_on = np.array(on._dash_chain(on.detect(img).width_model)).reshape(-1, 2)
+    assert (ch_off[:, 0] < 262).any()            # the test frame does show the S14t failure
+    assert not (ch_on[:, 0] < 262).any()
+
+
+def test_solid_guard_cuts_a_chain_wholly_beyond_the_line():
+    """S14v (f1506): car past the outer line, every chained dash beyond it -> no chain start."""
+    import cv2
+    img, _ = paper_frame(BASE, lines=(False, False, False))
+    cv2.line(img, (0, 330), (BASE.proc_w - 1, 345), (20, 20, 20), 5)
+    for y, x in ((310, 560), (270, 590), (240, 610)):
+        cv2.ellipse(img, (x, y), (3, 12), 15, 0, 360, (20, 20, 20), -1)
+    off, on = _det(), _det(dash_solid_guard=True)
+    assert len(off._dash_chain(off.detect(img).width_model)) >= 6
+    assert on._dash_chain(on.detect(img).width_model) == []
+
+
+@pytest.mark.parametrize("radius", [1.2, 2.0])
+@pytest.mark.parametrize("x0", [-0.3, 0.3])
+def test_solid_guard_keeps_hairpin_and_straight_chains(radius, x0):
+    """A real centre chain never crosses an edge: same detection with the guard on or off."""
+    for img in (paper_hairpin_frame(BASE, radius=radius, x0=x0, k_scale=K_LOW)[0],
+                paper_frame(BASE, centre_shift=x0)[0]):
+        a, b = _det().detect(img), _det(dash_solid_guard=True).detect(img)
+        np.testing.assert_array_equal(a.center_pts, b.center_pts)
+
+
+def test_detector_section_of_a_controller_file(tmp_path):
+    """S14v: a tuned controller file's `detector:` section reaches the pipeline; absent = real.yaml."""
+    from app.web.server import controller_cfgs
+    p = tmp_path / "c.yaml"
+    p.write_text("pd:\n  kp: 0.2\n", encoding="utf-8")
+    assert "det_cfg" not in controller_cfgs(p, "pd")
+    p.write_text("pd:\n  kp: 0.2\ndetector:\n  dash_solid_guard: true\n", encoding="utf-8")
+    assert controller_cfgs(p, "pd")["det_cfg"].dash_solid_guard

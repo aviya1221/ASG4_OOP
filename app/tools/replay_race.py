@@ -10,7 +10,7 @@ live lane state. `--check` compares lateral_err / confidence / tier with debug.c
 detector shows up as a difference). `--dump` writes the proc frame of those frames with the scan
 runs (grey), the dash chain (magenta), the left / centre / right path points (blue / green / red)
 and the fitted centre (yellow). Writes replay.csv (frame, time, lateral_err, confidence, tier,
-chain, n_left, n_centre, n_right, mode, u, wheel) to --out. `--config` loads a controller file like
+chain, n_left, n_centre, n_right, mode, n_trusted, turn, u, wheel, e_far) to --out. `--config` loads a controller file like
 the web app (S14p: its `edge_track:` section turns the tracked-edge fallback on; `mode` is its
 pass / track / hold / stop, `u` / `wheel` the PD command with that file's gains); the dump then
 also draws the tracked edge's last pixels (cyan) and the target (orange).
@@ -119,7 +119,8 @@ def main() -> None:
                     "chain": len(ch), "n_left": len(d.line_pts[0]), "n_centre": len(d.line_pts[1]),
                     "n_right": len(d.line_pts[2]), "mode": pipe.edge_track.mode,
                     "n_trusted": pipe.edge_track.n_trusted, "turn": pipe.edge_track.turn,
-                    "u": round(st.cmd.u, 3), "wheel": round(st.cmd.wheel, 1)})
+                    "u": round(st.cmd.u, 3), "wheel": round(st.cmd.wheel, 1),
+                    "e_far": round(st.cmd.e_far, 3)})
         if a.check and s is not None and r.get("lateral_err"):
             diffs.append(abs(s.lateral_err - float(r["lateral_err"])))
             agree.append((s.fallback_tier == int(r["tier"]),

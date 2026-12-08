@@ -207,9 +207,14 @@ def controller_cfgs(config: Path | None, controller: str) -> dict:
     from app.control.selector import SelectorConfig
     from app.vision.bev import SanityConfig
     from app.vision.edge_track import EdgeTrackConfig
-    return {"edge_cfg": EdgeTrackConfig.from_yaml(config),
-            "pd_cfg": PDImageConfig.from_yaml(config), "pp_cfg": PurePursuitConfig.from_yaml(config),
-            "sel_cfg": SelectorConfig.from_yaml(config, controller), "sanity_cfg": SanityConfig.from_yaml(config)}
+    from app.vision.lane_detector import DetectorConfig
+    out = {"edge_cfg": EdgeTrackConfig.from_yaml(config),
+           "pd_cfg": PDImageConfig.from_yaml(config), "pp_cfg": PurePursuitConfig.from_yaml(config),
+           "sel_cfg": SelectorConfig.from_yaml(config, controller), "sanity_cfg": SanityConfig.from_yaml(config)}
+    det_over = DetectorConfig.overrides(config)     # S14v: optional `detector:` section; absent = real.yaml
+    if det_over:
+        out["det_cfg"] = replace(DetectorConfig.from_yaml(), **det_over)
+    return out
 
 
 def build_session(source: str, *, track: str = "video", video: Path | None = None, controller: str = "pd",
