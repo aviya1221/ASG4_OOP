@@ -32,6 +32,24 @@ def load_debug(run: Path) -> list[dict]:
         return list(csv.DictReader(f))
 
 
+def race_start(rows: dict[int, dict]) -> int:
+    """First frame the live pipeline stepped: a manual bundle switched to a race mid-way has no lane
+    state before it, and the session reset the pipeline there (S14t). 0 if every row has one."""
+    stepped = [i for i, r in rows.items() if r.get("tier")]
+    return min(stepped) if stepped else 0
+
+
+def live_mode(r: dict) -> str:
+    """'hold' when debug.csv shows the edge tracker's constant hold (tier 3, confidence = hold_conf
+    0.2, |lateral_err| = hold_e 1.5 with the default config), else 'other'. debug.csv has no mode column."""
+    try:
+        held = (int(r["tier"]) == 3 and abs(float(r["confidence"]) - 0.2) < 1e-6
+                and abs(abs(float(r["lateral_err"])) - 1.5) < 1e-6)
+    except (KeyError, ValueError):
+        held = False
+    return "hold" if held else "other"
+
+
 def draw(det, proc: np.ndarray, chain) -> np.ndarray:
     img = proc.copy() if proc.ndim == 3 else cv2.cvtColor(proc, cv2.COLOR_GRAY2BGR)
     for y, runs in zip(det.rows, det.runs):
@@ -62,6 +80,7 @@ def main() -> None:
     out = a.out or Path("races/s14p") / a.run.name
     out.mkdir(parents=True, exist_ok=True)
     rows = {int(r["frame"]): r for r in load_debug(a.run)}
+    start = race_start(rows)
     dump = {int(v) for v in a.dump.split(",") if v}
     from app.web.server import controller_cfgs
     pipe = Pipeline(**controller_cfgs(a.config, "pd"))
@@ -76,7 +95,7 @@ def main() -> None:
     det_obj._dash_chain = spy
 
     cap = cv2.VideoCapture(str(a.run / "original.mp4"))
-    res, diffs, i = [], [], -1
+    res, diffs, agree, i = [], [], [], -1
     while True:
         ok, frame = cap.read()
         if not ok:
@@ -85,7 +104,7 @@ def main() -> None:
         if i > a.hi:
             break
         r = rows.get(i)
-        if r is None:
+        if r is None or i < start:     # live did not step the pipeline there (manual mode)
             continue
         t = float(r["time"])
         chain_seen.clear()
@@ -99,9 +118,12 @@ def main() -> None:
                     "confidence": s.confidence if s else "", "tier": s.fallback_tier if s else "",
                     "chain": len(ch), "n_left": len(d.line_pts[0]), "n_centre": len(d.line_pts[1]),
                     "n_right": len(d.line_pts[2]), "mode": pipe.edge_track.mode,
+                    "n_trusted": pipe.edge_track.n_trusted, "turn": pipe.edge_track.turn,
                     "u": round(st.cmd.u, 3), "wheel": round(st.cmd.wheel, 1)})
         if a.check and s is not None and r.get("lateral_err"):
             diffs.append(abs(s.lateral_err - float(r["lateral_err"])))
+            agree.append((s.fallback_tier == int(r["tier"]),
+                          live_mode(r) == ("hold" if pipe.edge_track.mode == "hold" else "other")))
         if i in dump:
             img = draw(d, det_obj.preprocess(frame), ch)
             et = pipe.edge_track
@@ -123,6 +145,9 @@ def main() -> None:
         dd = np.array(diffs)
         print(f"check vs debug.csv: |d lateral_err| median {np.median(dd):.4f} p95 {np.percentile(dd, 95):.4f} "
               f"max {dd.max():.4f} (n {len(dd)})")
+        ag = np.array(agree, float)
+        print(f"  tier agrees {ag[:, 0].mean():.4f}, hold / not-hold agrees {ag[:, 1].mean():.4f} "
+              f"(from frame {start}; original.mp4 is lossy mp4v, so ~5-8 % differ from codec noise alone, S14t)")
 
 
 if __name__ == "__main__":
