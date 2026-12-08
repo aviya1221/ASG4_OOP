@@ -116,6 +116,9 @@ class PDImageConfig:
     inside_settle_s: float = 0.0  # ... and only after this long of trusted frames (conf >= conf_full) since a hold
     lock_trusted: float = 0.0     # > 0: the lock floor only on trusted frames (not while holding)
     inside_max_share: float = 0.0  # > 0: the cap's pull <= this share of |kf * e_far| (never steers away from the bend)
+    # S14u: > 0 = PD reads e_far at this proc row instead of the detector's far_row (a smaller row = farther ahead:
+    # the bend is felt earlier). Only the controller; the filter / edge tracker keep far_row. 0 = off
+    look_row: float = 0.0
 
     @classmethod
     def from_yaml(cls, path: Path | str) -> "PDImageConfig":
@@ -169,8 +172,8 @@ class PDImageController:
 
     @classmethod
     def for_detector(cls, det_cfg, cfg: PDImageConfig | None = None) -> "PDImageController":
-        return cls(cfg, near_row=det_cfg.near_row, far_row=det_cfg.far_row,
-                   vp_y=det_cfg.vp_y, cam_x=det_cfg.cam_x)
+        far = cfg.look_row if cfg is not None and cfg.look_row > 0.0 else det_cfg.far_row   # S14u
+        return cls(cfg, near_row=det_cfg.near_row, far_row=far, vp_y=det_cfg.vp_y, cam_x=det_cfg.cam_x)
 
     def reset(self) -> None:
         self._prev_e: float | None = None

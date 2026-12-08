@@ -226,3 +226,16 @@ def test_inward_cap_share_never_steers_away_from_the_bend():
     u = _u(ctrl(**kw, inside_max_share=0.8), s)
     far = _u(ctrl(kd=0.0, kp=0.0, inside_hold=1.0), s)                        # kf * e_far alone (< 0)
     assert far < u < 0.0 and u == pytest.approx(0.2 * far)
+
+
+def test_look_row_off_by_default_and_reads_farther_when_set():
+    """S14u: look_row = 0 keeps the detector's far_row; a smaller row reads e_far farther ahead (a right
+    bend reads larger there), and only the controller's read row changes."""
+    from app.vision.lane_detector import DetectorConfig
+    dc = DetectorConfig()
+    assert PDImageController.for_detector(dc, PDImageConfig()).far_row == dc.far_row
+    near = PDImageController.for_detector(dc, PDImageConfig(kf=0.3))
+    far = PDImageController.for_detector(dc, PDImageConfig(kf=0.3, look_row=225.0))
+    assert far.far_row == 225.0 and dc.far_row == 245.0
+    s = state(bend=30.0)
+    assert far.step(s, 0.0).e_far > near.step(s, 0.0).e_far > 0.0
