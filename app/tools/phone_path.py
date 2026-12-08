@@ -81,11 +81,11 @@ def main(argv: list[str] | None = None) -> None:
         if t_prev is not None and t - t_prev > 1.5:     # lost for a while: a new pass
             widths.spot, widths.buf = "", []
         t_prev = t
-        widths.add(s, lat)
+        widths.add(s, lat, t)
         rows.append((t - a.offset, s, lat, x, y))
     if a.out:
         np.savetxt(a.out, rows, delimiter=",", fmt="%.4f", header="rec_t,s_m,lat_m,x_m,y_m", comments="")
-    print(f"== {a.video.name}: {len(rows)} car positions\n{table(widths.passes)}")
+    print(f"== {a.video.name}: {len(rows)} car positions\n{table(widths.passes, widths.inward, widths.secs)}")
 
 
 if __name__ == "__main__":

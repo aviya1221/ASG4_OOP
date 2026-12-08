@@ -178,3 +178,16 @@ def test_inside_hold_keeps_the_pull_near_the_edge_and_outside():
     assert _u(ctrl(kd=0.0, inside_hold=1.0), edge) == pytest.approx(_u(ctrl(kd=0.0), edge))
     outside = state(offset=0.5, bend=0.6 * W_NEAR)                            # bend right, centre right: same side
     assert _u(ctrl(kd=0.0, inside_hold=1.0), outside) == pytest.approx(_u(ctrl(kd=0.0), outside))
+
+
+def test_inward_cap_pulls_out_past_the_cap_only_on_the_inside():
+    # S14k: inside the left bend ahead, past inside_cap the outward pull k_inside * (|e| - cap) is added
+    s = state(offset=0.5, bend=-1.2 * W_NEAR)
+    held = ctrl(kd=0.0, inside_hold=1.0)
+    capped = ctrl(kd=0.0, inside_hold=1.0, inside_cap=0.2, k_inside=2.0)
+    c0, c1 = held.step(s, 0.0), capped.step(s, 0.0)
+    assert c1.u == pytest.approx(c0.u + 2.0 * (c1.e_near - 0.2))
+    within = state(offset=0.1, bend=-1.2 * W_NEAR)                            # |e| < cap: unchanged
+    assert _u(capped, within) == pytest.approx(_u(held, within))
+    outside = state(offset=0.5, bend=0.6 * W_NEAR)                            # outside of the bend: unchanged
+    assert _u(ctrl(kd=0.0, inside_cap=0.2, k_inside=2.0), outside) == pytest.approx(_u(ctrl(kd=0.0), outside))

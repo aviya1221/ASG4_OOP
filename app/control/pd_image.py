@@ -41,6 +41,12 @@ kp * e pulled it out toward the dashed centre (W57-74 for ~0.6 s), then delayed 
 showed. With `inside_hold` on, the near-error term is dropped while the car is on the inside of the bend ahead
 (e * e_far < 0) or the far offset is small (|e_far| < `inside_ef_min`), unless |e| >= `inside_e_max` (near the
 edge the pull comes back). The far term (and D) are unchanged, so on a straight e_far ~ e still restores.
+
+Inward cap (S14k, off by default): drive 113511, the S entry: with the near term dropped the car sat 3-4 cm on the
+inside (e +0.14..+0.29) at near full left lock (W 0-12) for ~6 s per lap, because kf * e_far alone (e_far ~ -1.35)
+holds the wheel there. While the car is on the inside of the bend ahead (e * e_far < 0) and |e| > `inside_cap`, an
+outward pull `k_inside` * (|e| - `inside_cap`) is added (on top of the inside hold's rule), so the car settles near
+the cap and uses the lane's width instead of hugging the inner line.
 """
 from __future__ import annotations
 
@@ -95,6 +101,9 @@ class PDImageConfig:
     inside_hold: float = 0.0      # > 0 = on
     inside_ef_min: float = 0.3    # |e_far| below this: no near-error pull either (lane widths)
     inside_e_max: float = 0.9     # |e_near| at and above this: the pull is back (lane widths)
+    # S14k inward cap (see the module doc); off by default
+    inside_cap: float = 0.0       # lane widths on the inside of the bend ahead before the outward pull starts
+    k_inside: float = 0.0         # outward pull per lane width past inside_cap (0 = off)
 
     @classmethod
     def from_yaml(cls, path: Path | str) -> "PDImageConfig":
@@ -188,6 +197,8 @@ class PDImageController:
         p_term = c.kp * e
         if c.inside_hold and abs(e) < c.inside_e_max and (e * e_far < 0.0 or abs(e_far) < c.inside_ef_min):
             p_term = 0.0
+        if c.k_inside > 0.0 and e * e_far < 0.0 and abs(e) > c.inside_cap:
+            p_term += c.k_inside * (e - np.sign(e) * c.inside_cap)
         u = c.steer_gain * (p_term + c.kd * self._de + c.kf * e_far)
         wheel = float(np.clip(50.0 + compensate_deadzone(50.0 * u, c.steer_deadzone),
                               50.0 - c.max_wheel_deflection, 50.0 + c.max_wheel_deflection))
