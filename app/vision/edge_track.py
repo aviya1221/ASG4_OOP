@@ -28,6 +28,14 @@ corner. `keep_offset`: the target keeps the trusted centre's ground distance fro
 (clipped to `offset_min`..`offset_max`), so the target continues the centre line the car was driving on
 instead of jumping lanes; `prefer_inner`: remember the edge on the inside of the trusted centre's turn
 when it has enough points (the inner edge stays in view through a corner; the outer one leaves it).
+
+S14x hold grace (`hold_grace` frames, 0 = off): one rejected filter frame used to mean a full-lock hold plus
+`trust_frames` trusted frames to leave it (most |d wheel| > 30 jumps), and block 164301 lap 3 held full left
+on the straight just as the bend came into view (last trusted e_far -0.21): the car turned early and cut
+inside. Now, while the last trusted centre's |e_far| < `grace_ef_max` lane widths (the bend not started),
+the first `hold_grace` frames of a dropout keep that centre (mode `grace`, tier 2, confidence decaying from
+`grace_conf` toward hold_conf), and one trusted frame ends it like a pass. With a larger last |e_far| (inside
+the bend) the hold starts at once, as before; past the grace, today's hold.
 """
 from __future__ import annotations
 
@@ -40,7 +48,7 @@ import yaml
 from app.vision.lane_detector import Detection, LaneDetector, polyfit
 from app.vision.lane_state import LaneState, describe_poly
 
-TRACK, HOLD, STOP, PASS = "track", "hold", "stop", "pass"
+TRACK, HOLD, STOP, PASS, GRACE = "track", "hold", "stop", "pass", "grace"
 
 
 @dataclass(frozen=True)
@@ -68,6 +76,9 @@ class EdgeTrackConfig:
     prefer_inner: bool = False  # S14q: remember the edge on the inside of the turn
     turn_confirm: int = 1       # S14t: a changed turn side is taken only after this many consecutive
                                 #   trusted frames show it (1 = at once, the pre-S14t behaviour)
+    hold_grace: int = 0         # S14x: dropout frames that keep the last trusted centre (0 = off)
+    grace_ef_max: float = 0.5   # ... only while that centre's |e_far| < this (lane widths at far_row)
+    grace_conf: float = 0.45    # confidence of the first grace frame (< conf_trust: PD sees it untrusted)
 
     @classmethod
     def from_yaml(cls, path: Path | str) -> "EdgeTrackConfig":
@@ -101,6 +112,9 @@ class EdgeTracker:
         self.offset = self.cfg.offset          # target distance from the edge (lane widths)
         self._new_turn = 0.0                   # S14t: a turn side seen but not yet confirmed
         self._new_turn_n = 0
+        self.last_poly: np.ndarray | None = None  # S14x: last trusted centre and its e_far (lane widths)
+        self.last_ef = 0.0
+        self.n_lost = 0                        # consecutive untrusted frames
 
     def _set_turn(self, sign: float) -> None:
         """S14t (drive 225805 f514 / f1487): a re-lock after 3 trusted frames read the far leg (centre to
@@ -132,7 +146,8 @@ class EdgeTracker:
         self.n_trusted = self.n_trusted + 1 if self._trusted(det, state) else 0
         if self.n_trusted == 0:
             self._new_turn_n = 0                # an unconfirmed new side does not survive a dropout
-        if self.n_trusted >= (1 if self.mode == PASS else c.trust_frames):
+        self.n_lost = 0 if self.n_trusted else self.n_lost + 1
+        if self.n_trusted >= (1 if self.mode in (PASS, GRACE) else c.trust_frames):
             self.t_trusted = self.t_seen = t
             self._remember(det, state, width)
             self.mode = PASS
@@ -140,6 +155,12 @@ class EdgeTracker:
         if self.t_trusted is None:              # never trusted yet: nothing to follow
             self.mode = PASS
             return state
+        if (self.mode in (PASS, GRACE) and self.n_lost <= c.hold_grace and self.last_poly is not None
+                and abs(self.last_ef) < c.grace_ef_max):
+            self.mode = GRACE
+            k = (self.n_lost - 1) / max(c.hold_grace, 1)
+            conf = c.grace_conf + k * (c.hold_conf - c.grace_conf)
+            return self._state(t, self.last_poly, width, conf, 2)
         if self.edge is not None and t - self.t_trusted <= c.track_s:
             out = self._track(t, width)
             if out is not None:
@@ -164,6 +185,8 @@ class EdgeTracker:
         left, right = det.line_pts[0], det.line_pts[2]
         pts = left if len(left) >= len(right) else right
         e_far = state.center_x(self.dc.far_row) - self.dc.cam_x
+        self.last_poly = np.asarray(state.center_poly, float).copy()
+        self.last_ef = e_far / max(width * self._far_scale(), 1.0)
         if c.prefer_inner and abs(e_far) > 0.05 * width:
             inner = right if e_far > 0 else left
             if len(inner) >= c.min_edge_pts:
@@ -206,6 +229,10 @@ class EdgeTracker:
         ab = b - a
         tt = np.clip(((p - a) * ab).sum(axis=1) / np.maximum((ab * ab).sum(axis=1), 1e-12), 0.0, 1.0)
         return float(np.min(np.hypot(*(a + tt[:, None] * ab - p).T)))
+
+    def _far_scale(self) -> float:
+        dc = self.dc
+        return (dc.far_row - dc.vp_y) / max(dc.near_row - dc.vp_y, 1.0)
 
     # ---------- tracking ----------
     def _cam(self, width: float):

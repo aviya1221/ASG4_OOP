@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from app.control.pd_image import PDImageController
-from app.vision.edge_track import HOLD, PASS, STOP, TRACK, EdgeTrackConfig, EdgeTracker
+from app.vision.edge_track import GRACE, HOLD, PASS, STOP, TRACK, EdgeTrackConfig, EdgeTracker
 from app.vision.lane_detector import Detection, DetectorConfig, LaneDetector
 from app.vision.lane_state import LaneState
 
@@ -312,3 +312,61 @@ def test_pipeline_writes_edge_debug_only_when_on():
     assert off.debug_fields() == () and not set(EDGE_DEBUG) & set(debug_row(off.step(frame, 0.0)))
     on = Pipeline(edge_cfg=ON)
     assert on.debug_fields() == EDGE_DEBUG and set(EDGE_DEBUG) <= set(debug_row(on.step(frame, 0.0)))
+
+
+# ---- S14x: hold grace (block 164301 lap 3: a full-lock hold on the straight just before the bend) ----
+GRACE_CFG = EdgeTrackConfig(enabled=True, track_s=0.0, turn_confirm=3, hold_grace=3, grace_ef_max=0.5)
+
+
+def _grace_tracker(cfg, ef_lw):
+    """Trusted bend to the LEFT (turn -1), then trusted frames with the centre at e_far = ef_lw lane widths."""
+    det = LaneDetector(DC)
+    det._last_polarity = "dark_on_light"
+    tr = EdgeTracker(det, cfg)
+    set_lines(det, tr, [])
+    w_far = WIDTH * tr._far_scale()
+    bend = state(x_far=DC.cam_x - 1.3 * w_far)
+    tr.step(detection(det, st=bend), bend, 0.0, WIDTH)
+    assert tr.turn == -1.0
+    s = state(x_far=DC.cam_x + ef_lw * w_far)
+    tr.step(detection(det, st=s), s, 0.04, WIDTH)
+    return det, tr, s
+
+
+def test_grace_keeps_the_last_centre_while_the_bend_has_not_started():
+    det, tr, s = _grace_tracker(GRACE_CFG, -0.21)
+    assert tr.last_ef == pytest.approx(-0.21, abs=1e-6)
+    confs = []
+    for k in range(GRACE_CFG.hold_grace):
+        out = lost_frame(det, tr, 0.08 + 0.04 * k, lines=())
+        assert tr.mode == GRACE and out.fallback_tier == 2
+        assert out.center_x(DC.near_row) == pytest.approx(s.center_x(DC.near_row))   # no full-lock target
+        assert out.center_x(DC.far_row) == pytest.approx(s.center_x(DC.far_row))
+        confs.append(out.confidence)
+    assert confs[0] == GRACE_CFG.grace_conf and confs == sorted(confs, reverse=True)
+    assert max(confs) < GRACE_CFG.conf_trust
+    out = lost_frame(det, tr, 0.2, lines=())                    # past the grace: today's hold
+    assert tr.mode == HOLD and out.center_x(DC.near_row) < DC.cam_x
+
+
+def test_one_trusted_frame_ends_the_grace():
+    det, tr, s = _grace_tracker(GRACE_CFG, -0.21)
+    lost_frame(det, tr, 0.08, lines=())
+    assert tr.mode == GRACE
+    tr.step(detection(det, st=s), s, 0.12, WIDTH)
+    assert tr.mode == PASS                                     # no trust_frames needed after a grace
+    lost_frame(det, tr, 0.16, lines=())
+    assert tr.mode == GRACE                                    # a new dropout gets a new grace
+
+
+def test_inside_the_bend_the_hold_starts_at_once():
+    det, tr, _ = _grace_tracker(GRACE_CFG, -1.3)
+    out = lost_frame(det, tr, 0.08, lines=())
+    assert tr.mode == HOLD and out.fallback_tier == 3
+    assert out.center_x(DC.near_row) - DC.cam_x == pytest.approx(-GRACE_CFG.hold_e * WIDTH)
+
+
+def test_grace_off_by_default():
+    det, tr, _ = _grace_tracker(EdgeTrackConfig(enabled=True, track_s=0.0, turn_confirm=3), -0.21)
+    lost_frame(det, tr, 0.08, lines=())
+    assert tr.mode == HOLD
