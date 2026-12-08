@@ -23,7 +23,7 @@ REF_VIDEO = Path("races/s14q4_phone_a.mp4")    # the frame x_home was traced fro
 MAX_OFF_M = 0.12                               # farther from the centre line = not the car on the road
 
 
-def board_path(video: Path, ref_video: Path = REF_VIDEO) -> np.ndarray:
+def board_path(video: Path, ref_video: Path = REF_VIDEO, rotate: str = "") -> np.ndarray:
     """(n, 3): phone time s, x m, y m in x_home's frame."""
     import cv2
 
@@ -43,6 +43,8 @@ def board_path(video: Path, ref_video: Path = REF_VIDEO) -> np.ndarray:
         if not ok:
             break
         i += 1
+        if rotate:   # a portrait video of the board (S14k 16:42): turn it back to the reference's landscape
+            f = cv2.rotate(f, cv2.ROTATE_90_CLOCKWISE if rotate == "cw" else cv2.ROTATE_90_COUNTERCLOCKWISE)
         hsv = cv2.cvtColor(f, cv2.COLOR_BGR2HSV)
         yellow = ((hsv[..., 0] > 15) & (hsv[..., 0] < 35) & (hsv[..., 1] > 110) & (hsv[..., 2] > 120)).astype(np.uint8)
         n, _, st, cen = cv2.connectedComponentsWithStats(yellow, 8)
@@ -71,10 +73,11 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("video", type=Path)
     ap.add_argument("--offset", type=float, default=0.0)
     ap.add_argument("--out", type=Path)
+    ap.add_argument("--rotate", choices=["", "cw", "ccw"], default="", help="turn each frame 90 deg first")
     a = ap.parse_args(argv)
     track = track_gen.get_track(TRACK)
     widths, rows, t_prev = SpotWidth(track), [], None
-    for t, x, y in board_path(a.video):
+    for t, x, y in board_path(a.video, rotate=a.rotate):
         _, s, lat = track.project(np.array([x, y]))
         if abs(lat) > MAX_OFF_M:
             continue
