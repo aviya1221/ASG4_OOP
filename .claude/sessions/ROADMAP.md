@@ -741,7 +741,9 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 
 ### S14u: ROI slightly higher (see bends earlier) ⬜ (after S14x; decided with the user 2026-12-07; offline + sim)
 - **Why:** the S14s exits start with a geometric loss: out of the right U the inner line leaves the view. A slightly higher search window may start the turn earlier.
-- **Goal / gate:** raise the ROI a little; hard gate as S14t (0 exits on m_oval / m_chicane / m_hairpin, total <= q5) and `replay_race` on both S14s recordings: earlier tier-0 into the corner after the S and no jump to the far leg.
+- **Why (S14x block 17:56):** the corner after the S still loses the lane inside the bend: holds 0.9 / 1.1 s at full lock at 16 % (rec 42.7, 59.4 of `races/web_manual_20261208_175621`), +0.3 s / lap; the one section the 16:42 drive did better.
+- **Base config (decided with the user 2026-12-08):** build on **`app/control/config/tuned_real_comp_crawl_s14x.yaml`** (`_crawl_s14x.yaml`, the best drive, tag `best-run-20261208-1756`), not q5 / `_s14k2`. The gate reference = `_s14x`, re-run in the same session (9 seeds: 0-2, 3-5, 6-8 via `--seed0`; micro total without x_friend, x_friend listed apart).
+- **Goal / gate:** raise the ROI a little; hard gate as S14t (0 exits on m_oval / m_chicane / m_hairpin, micro total <= `_s14x`'s) and `replay_race` on both S14s recordings and on 175621: earlier tier-0 into the corner after the S, fewer hold frames there, and no jump to the far leg.
 - **Handoff:**
 
 ### S14h: Speed ladder: the highest speed that stays clean on every track ⬜ (user, 2026-12-08; after S14u, order S14k -> S14y2 / S14x -> S14u -> S14h agreed with the user; sim + real blocks on >= 2 tracks)
