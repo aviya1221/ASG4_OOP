@@ -137,6 +137,15 @@ class DetectorConfig:
     line_s_max: int = 255           #   ... and S <= this (near-black pixels have noisy S, so off by default)
     road_v_rel: float = 0.8         #   road surface (paper): V >= rel * paper level ...
     road_s_max: int = 60            #   ... and S <= this (brown wood / coloured floor is out)
+    line_sat_delta: float = 0.0     # S14z: coloured ink (blue / red / green marker) is a line too: S >= the band's
+                                    #   paper S (median S of that scan band) + this, any hue. 0 = off (black-only
+                                    #   test, bit for bit). Friend's board: blue ink V 0.74-0.92 x paper (fails
+                                    #   line_v_rel), S 150-250 vs paper median 16-71 (the paper itself reads bluish)
+    line_sat_min: float = 0.0       #   ... and S >= this absolute floor (0 = none). Road then: S < the line threshold
+    line_sat_skip_h: tuple = (8, 55)  # ... and hue NOT in [lo, hi] (OpenCV 0-179): wood / beige floor and skin are
+                                    #   saturated and warm (093559 at delta 60: H 10-20, S 82-114); as ink they would
+                                    #   also hide the floor from paper_guard. Blue / green / purple / red (H <= 7,
+                                    #   >= 170) ink stays; orange / yellow / brown ink is not seen. (0, -1) = no skip
     auto_v_lo: float = 100.0        # auto: median band V below this -> light_on_dark, above auto_v_hi ->
     auto_v_hi: float = 125.0        #   dark_on_light; in between (hysteresis band) keep collecting
     auto_frames: int = 5            #   frames whose median of medians decides
@@ -358,6 +367,7 @@ class LaneDetector:
             raise ValueError(f"auto_rule must be median_v or contrast, not {c.auto_rule!r}")
         self._cc_kernel = np.ones((3, 1), np.uint8)
         self._last_polarity: str | None = None      # set per frame by _paint_masks
+        self._sat_thr: np.ndarray | None = None      # S14z per-band ink S threshold (_paint_masks)
         self._roi_hsv: np.ndarray | None = None      # scan region in HSV, paper frames only (_scan)
         self.guard_drops = 0                         # S14b: detections dropped by paper_guard (never reset)
         self.reset()
@@ -411,6 +421,7 @@ class LaneDetector:
         c = self.cfg
         med_v = _median_u8(hsv, 2)
         self._last_polarity = self._polarity_for(med_v, hsv)
+        self._sat_thr = None
         if self._last_polarity == "light_on_dark":
             v_thr = float(np.clip(c.white_v_rel * med_v, c.white_v_min, self.white_lo[2]))
             lo = self.white_lo.copy()
@@ -421,7 +432,51 @@ class LaneDetector:
         line = cv2.inRange(hsv, np.zeros(3, np.uint8), self._line_hi)
         road = cv2.inRange(hsv_s, np.array([0, 0, min(255, int(np.ceil(c.road_v_rel * paper)))], np.uint8),
                            np.array([179, c.road_s_max, 255], np.uint8))
+        if c.line_sat_delta > 0:
+            # S14z: per band paper S (median: paper fills most of a band), so bluish paper at the
+            # vignetted sides or under cold light raises its own threshold; road = bright and below it
+            n = len(self.rows)
+            S = cv2.extractChannel(hsv, 1)
+            Ss = S.reshape(n, -1)[:, ::4]            # every 4th pixel: the paper median, 4x cheaper
+            k = (Ss.shape[1] - 1) // 2
+            med = np.partition(Ss, k, axis=1)[:, k].astype(float)
+            self._sat_thr = np.clip(np.ceil(np.maximum(med + c.line_sat_delta, c.line_sat_min)), 1, 255).astype(int)
+            nb = hsv.shape[0] // n
+            slabs = [(b * nb, (b + 1) * nb, int(t)) for b, t in enumerate(self._sat_thr)]
+            over = self._s_over(S, slabs)
+            line = line | self._sat_ink(hsv, over)
+            over_s = over if hsv_s is hsv else self._s_over(cv2.extractChannel(hsv_s, 1), slabs)
+            vmin = min(255, int(np.ceil(c.road_v_rel * paper)))
+            bright = cv2.threshold(cv2.extractChannel(hsv_s, 2), vmin - 1, 255, cv2.THRESH_BINARY)[1]
+            road = cv2.bitwise_and(bright, cv2.bitwise_not(over_s))   # road = bright and below the ink threshold
         return line, road
+
+    def _line_mask_roi(self, roi: np.ndarray, y0: int) -> np.ndarray:
+        """Line mask of the whole scan region (rows y0..), same test as _paint_masks: dark, or with
+        line_sat_delta (S14z) saturated above the paper S of the nearest scan band."""
+        line = cv2.inRange(roi, np.zeros(3, np.uint8), self._line_hi)
+        if self._sat_thr is not None:
+            r = self.rows - y0                              # near to far (descending)
+            cut = np.concatenate([[roi.shape[0]], (r[:-1] + r[1:] + 1) // 2, [0]]).clip(0, roi.shape[0])
+            slabs = [(int(cut[b + 1]), int(cut[b]), int(t)) for b, t in enumerate(self._sat_thr) if cut[b] > cut[b + 1]]
+            line |= self._sat_ink(roi, self._s_over(cv2.extractChannel(roi, 1), slabs))
+        return line
+
+    @staticmethod
+    def _s_over(S: np.ndarray, slabs) -> np.ndarray:
+        """0 / 255 mask of S >= thr per slab of rows (r0, r1, thr); single-channel threshold per slab."""
+        out = np.zeros_like(S)
+        for r0, r1, t in slabs:
+            out[r0:r1] = cv2.threshold(S[r0:r1], t - 1, 255, cv2.THRESH_BINARY)[1]
+        return out
+
+    def _sat_ink(self, hsv: np.ndarray, over: np.ndarray) -> np.ndarray:
+        """S14z coloured ink (0 / 255): saturated (`over`, from _s_over) and hue outside line_sat_skip_h."""
+        lo, hi = self.cfg.line_sat_skip_h
+        if hi < lo:
+            return over
+        warm = cv2.inRange(cv2.extractChannel(hsv, 0), lo, hi)
+        return cv2.bitwise_and(over, cv2.bitwise_not(warm))
 
     # ---------- steps 1+2: runs ----------
     def _scan(self, proc: np.ndarray) -> list[np.ndarray]:
@@ -517,6 +572,8 @@ class LaneDetector:
                 self._paper_ref = float(np.median(self._paper_refs))
         warm_paper = self._paper_ref if self._paper_ref is not None else self._paper_refs[-1]
         paper = bands[..., 2] >= (c.guard_v_rel * lev.astype(float))[:, None, None]
+        if self._sat_thr is not None:          # S14z: coloured ink is as bright as paper; it is line, not paper
+            paper &= line.reshape(n, -1, W) == 0
         zero = np.zeros((n, 1), np.int64)
         self._bright_cum = (np.concatenate([zero, np.cumsum(paper.sum(axis=1), axis=1)], axis=1)
                             if c.guard_warm_dark else None)
@@ -574,7 +631,7 @@ class LaneDetector:
         c = self.cfg
         y0, y1 = int(self.band_idx.min()), int(self.band_idx.max()) + 1
         roi = self._roi_hsv if self._roi_hsv is not None else cv2.cvtColor(proc[y0:y1], cv2.COLOR_BGR2HSV)
-        line = cv2.inRange(roi, np.zeros(3, np.uint8), self._line_hi)
+        line = self._line_mask_roi(roi, y0)
         line = cv2.dilate(line, self._cc_kernel)        # bridge 1-px marker breaks
         _, lab, stats, cents = cv2.connectedComponentsWithStats(line, connectivity=8)
         self._cc = (lab, stats, cents, y0, np.zeros(len(stats), bool))   # for _dash_chain (S9d)
