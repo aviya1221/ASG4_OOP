@@ -191,3 +191,38 @@ def test_inward_cap_pulls_out_past_the_cap_only_on_the_inside():
     assert _u(capped, within) == pytest.approx(_u(held, within))
     outside = state(offset=0.5, bend=0.6 * W_NEAR)                            # outside of the bend: unchanged
     assert _u(ctrl(kd=0.0, inside_cap=0.2, k_inside=2.0), outside) == pytest.approx(_u(ctrl(kd=0.0), outside))
+
+
+def test_inward_cap_gate_and_settle():
+    # S14k block 15:29: no cap while the bend ahead is unclear (|e_far| < gate) or right after a hold
+    s = state(offset=0.5, bend=-1.2 * W_NEAR)
+    kw = dict(kd=0.0, inside_hold=1.0, inside_cap=0.2, k_inside=2.0)
+    e_far = abs(ctrl(**kw).step(s, 0.0).e_far)
+    assert _u(ctrl(**kw, inside_ef_gate=e_far + 0.1), s) == pytest.approx(_u(ctrl(kd=0.0, inside_hold=1.0), s))
+    assert _u(ctrl(**kw, inside_ef_gate=e_far - 0.1), s) == pytest.approx(_u(ctrl(**kw), s))
+    c, ref = ctrl(**kw, inside_settle_s=0.2), ctrl(kd=0.0, inside_hold=1.0)
+    c.step(state(offset=0.5, bend=-1.2 * W_NEAR, conf=0.2), 0.0)            # a held frame
+    assert c.step(s, 0.1).u == pytest.approx(ref.step(s, 0.1).u)             # 0.1 s after: no cap yet
+    assert c.step(s, 0.25).u > ref.step(s, 0.25).u                           # settled: the outward pull is back
+
+
+def test_lock_floor_off_while_holding_with_lock_trusted():
+    kw = dict(v_min=16.0, v_max=30.0, lock_v_floor=28.0, lock_knee=0.4, hold_v_floor=16.0, conf_full=0.5)
+    held = state(offset=-1.5, bend=-2.0 * W_NEAR, conf=0.2)                 # full left lock, untrusted
+    plain, gated = ctrl(**kw), ctrl(**kw, lock_trusted=1.0)
+    for c in (plain, gated):
+        c.step(state(), 0.0)                                                   # trusted before the hold
+    a, b = plain.step(held, 0.1), gated.step(held, 0.1)
+    assert a.wheel == b.wheel == pytest.approx(0.0)
+    assert a.speed == pytest.approx(28.0) and b.speed < 28.0
+    trusted = state(offset=-1.5, bend=-2.0 * W_NEAR, conf=0.9)
+    assert ctrl(**kw, lock_trusted=1.0).step(trusted, 0.0).speed == pytest.approx(28.0)
+
+
+def test_inward_cap_share_never_steers_away_from_the_bend():
+    s = state(offset=0.6, bend=-0.75 * W_NEAR)                               # well inside, mild bend ahead
+    kw = dict(kd=0.0, kp=0.0, inside_hold=1.0, inside_cap=0.03, k_inside=3.0)
+    assert _u(ctrl(**kw), s) > 0.0                                           # unclipped: steers right, away
+    u = _u(ctrl(**kw, inside_max_share=0.8), s)
+    far = _u(ctrl(kd=0.0, kp=0.0, inside_hold=1.0), s)                        # kf * e_far alone (< 0)
+    assert far < u < 0.0 and u == pytest.approx(0.2 * far)

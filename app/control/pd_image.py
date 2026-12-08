@@ -47,6 +47,13 @@ inside (e +0.14..+0.29) at near full left lock (W 0-12) for ~6 s per lap, becaus
 holds the wheel there. While the car is on the inside of the bend ahead (e * e_far < 0) and |e| > `inside_cap`, an
 outward pull `k_inside` * (|e| - `inside_cap`) is added (on top of the inside hold's rule), so the car settles near
 the cap and uses the lane's width instead of hugging the inner line.
+Block 15:29 (152920): the cap gave ~0.15 s of full opposite lock (a) where the bend changes side (leaving the
+right U e_far crosses 0 while e ~ +0.4) and (b) on the first trusted frame after a hold (the lat_comp prediction
+extrapolates the hold's lock: e_near +0.7 vs the filter's +0.1). `inside_ef_gate` keeps the cap off until the bend
+ahead is clear (|e_far| >= gate; the S entry reads ~1.35) and `inside_settle_s` until the lane has been trusted
+that long, and `inside_max_share` keeps its pull below that share of the far term, so it can soften the turn
+into the bend but never steer away from it (rec 35.53: e_far -0.78, yet the pull 3 * 0.38 > kf * 0.78). With `lock_trusted` the lock floor is off while holding: a 1.6 s hold at full lock ran at the floor (28)
+instead of hold_v_floor (16), turned the blind car ~75 % further and nearly left the lane (lap 2).
 """
 from __future__ import annotations
 
@@ -104,6 +111,11 @@ class PDImageConfig:
     # S14k inward cap (see the module doc); off by default
     inside_cap: float = 0.0       # lane widths on the inside of the bend ahead before the outward pull starts
     k_inside: float = 0.0         # outward pull per lane width past inside_cap (0 = off)
+    # S14k block 15:29 fixes (see the module doc); 0 = off
+    inside_ef_gate: float = 0.0   # the cap acts only while |e_far| >= this (lane widths): the bend is clearly ahead
+    inside_settle_s: float = 0.0  # ... and only after this long of trusted frames (conf >= conf_full) since a hold
+    lock_trusted: float = 0.0     # > 0: the lock floor only on trusted frames (not while holding)
+    inside_max_share: float = 0.0  # > 0: the cap's pull <= this share of |kf * e_far| (never steers away from the bend)
 
     @classmethod
     def from_yaml(cls, path: Path | str) -> "PDImageConfig":
@@ -167,6 +179,7 @@ class PDImageController:
         self.we_offset = self.we_target = 0.0
         self._we_t: float | None = None
         self._trusted_t: float | None = None   # S13s: time of the last frame with conf >= conf_full
+        self._untrusted_t: float | None = None  # S14k: time of the last frame with conf < conf_full
 
     def reset_derivative(self) -> None:
         """Forget the error history of the D term (S14p): when the lane source switches (filter <->
@@ -180,6 +193,9 @@ class PDImageController:
             self.reset()
             return Command(50.0, 0.0)
         e = float(s.lateral_err)
+        trusted = s.confidence >= c.conf_full
+        if not trusted:
+            self._untrusted_t = t
         w_far = max(s.lane_width * self.far_scale, 1.0)
         e_far = (s.center_x(self.far_row) - self.cam_x) / w_far
         if c.lat_comp and self.history is not None:
@@ -197,8 +213,14 @@ class PDImageController:
         p_term = c.kp * e
         if c.inside_hold and abs(e) < c.inside_e_max and (e * e_far < 0.0 or abs(e_far) < c.inside_ef_min):
             p_term = 0.0
-        if c.k_inside > 0.0 and e * e_far < 0.0 and abs(e) > c.inside_cap:
-            p_term += c.k_inside * (e - np.sign(e) * c.inside_cap)
+        settled = self._untrusted_t is None or t - self._untrusted_t >= c.inside_settle_s
+        if (c.k_inside > 0.0 and e * e_far < 0.0 and abs(e) > c.inside_cap and abs(e_far) >= c.inside_ef_gate
+                and settled):   # an untrusted frame sets _untrusted_t = t, so settle_s > 0 also skips it
+            pull = c.k_inside * (e - np.sign(e) * c.inside_cap)
+            if c.inside_max_share > 0.0:
+                lim = c.inside_max_share * abs(c.kf * e_far)
+                pull = float(np.clip(pull, -lim, lim))
+            p_term += pull
         u = c.steer_gain * (p_term + c.kd * self._de + c.kf * e_far)
         wheel = float(np.clip(50.0 + compensate_deadzone(50.0 * u, c.steer_deadzone),
                               50.0 - c.max_wheel_deflection, 50.0 + c.max_wheel_deflection))
@@ -213,7 +235,7 @@ class PDImageController:
         elif (c.hold_v_floor > 0.0 and self._trusted_t is not None and s.confidence > c.conf_stop
               and t - self._trusted_t <= c.hold_floor_s):
             speed = max(speed, min(c.hold_v_floor, v))
-        if c.lock_v_floor > 0.0 and speed > 0.0:
+        if c.lock_v_floor > 0.0 and speed > 0.0 and (trusted or not c.lock_trusted):
             a = abs(wheel - 50.0) / max(c.max_wheel_deflection, 1e-6)
             r = float(np.clip((a - c.lock_knee) / max(1.0 - c.lock_knee, 1e-6), 0.0, 1.0))
             speed = max(speed, r * c.lock_v_floor)
