@@ -36,6 +36,18 @@ inside. Now, while the last trusted centre's |e_far| < `grace_ef_max` lane width
 the first `hold_grace` frames of a dropout keep that centre (mode `grace`, tier 2, confidence decaying from
 `grace_conf` toward hold_conf), and one trusted frame ends it like a pass. With a larger last |e_far| (inside
 the bend) the hold starts at once, as before; past the grace, today's hold.
+
+S14o2 side votes (`flip_votes` frames, 0 = off): block 233935 (home board's other side), both exits at the end of
+the S-middle U, where the lane turns from left to right. The detector read the right bend on most frames (tier 0,
+e_far +0.4..+3.8 lane widths), but the filter rejected every other one, so neither `turn_confirm` (consecutive
+trusted frames) nor `trust_frames` was ever met and the hold kept full LEFT lock for 1.5-2 s. Now a frame the
+filter accepted (filter and detector tier 0, filter confidence >= `flip_conf`, not necessarily trusted) is a vote
+for the side of its centre at far_row when |e_far| >= `flip_ef`; `flip_votes` votes for the other side within
+`flip_window_s` (none for the current side after them) set `turn`, also during a hold (the held target moves with it).
+A vote counts only after an accepted frame with |e_far| < `flip_ef` (the old bend seen ending): block 152920 f931-935
+(the car facing the board's outer edge in a left corner) gave accepted right reads (e_far +2.2) straight after
+-2.2, a jump, not a reversal; at 233935 the reads passed through -0.7..+0.3 first. No votes while stopped
+(225805 f564-585: the car off the board after an exit, in the hand).
 """
 from __future__ import annotations
 
@@ -79,6 +91,10 @@ class EdgeTrackConfig:
     hold_grace: int = 0         # S14x: dropout frames that keep the last trusted centre (0 = off)
     grace_ef_max: float = 0.5   # ... only while that centre's |e_far| < this (lane widths at far_row)
     grace_conf: float = 0.45    # confidence of the first grace frame (< conf_trust: PD sees it untrusted)
+    flip_votes: int = 0         # S14o2: accepted frames for the other side that flip `turn` (0 = off)
+    flip_ef: float = 1.0        # ... a vote needs |e_far| >= this (lane widths at far_row)
+    flip_conf: float = 0.3      # ... and filter confidence >= this (filter + detector tier 0)
+    flip_window_s: float = 0.6  # ... all of them within this long
 
     @classmethod
     def from_yaml(cls, path: Path | str) -> "EdgeTrackConfig":
@@ -115,6 +131,11 @@ class EdgeTracker:
         self.last_poly: np.ndarray | None = None  # S14x: last trusted centre and its e_far (lane widths)
         self.last_ef = 0.0
         self.n_lost = 0                        # consecutive untrusted frames
+        self._votes: list[float] = []          # S14o2: times of votes for the side opposite `turn`
+        self._mid = False                      # S14o2: an accepted frame with |e_far| < flip_ef since the last
+                                               #   strong read for the current side
+        self._vote_turn = 0.0                  # S14o2: the side the votes / _mid were counted against
+        self.flipped = False                   # S14o2: a vote flip set `turn` this frame (debug)
 
     def _set_turn(self, sign: float) -> None:
         """S14t (drive 225805 f514 / f1487): a re-lock after 3 trusted frames read the far leg (centre to
@@ -144,6 +165,9 @@ class EdgeTracker:
             self.mode = PASS
             return state
         self.n_trusted = self.n_trusted + 1 if self._trusted(det, state) else 0
+        self.flipped = False
+        if c.flip_votes > 0:
+            self._vote(det, state, t, width)
         if self.n_trusted == 0:
             self._new_turn_n = 0                # an unconfirmed new side does not survive a dropout
         self.n_lost = 0 if self.n_trusted else self.n_lost + 1
@@ -173,6 +197,32 @@ class EdgeTracker:
             return self._const_state(t, self.dc.cam_x + self.turn * c.hold_e * width, width, c.hold_conf, 3)
         self.mode = STOP
         return self._const_state(t, self.dc.cam_x, width, 0.0, 3)
+
+    def _vote(self, det: Detection, state: LaneState | None, t: float, width: float) -> None:
+        """S14o2: an accepted frame votes for the side of its far centre; enough votes for the other side
+        within flip_window_s flip `turn` (see the module doc)."""
+        c, ds = self.cfg, det.state
+        if self.mode == STOP:                     # stopped (lost for > hold_s, e.g. picked up): no lane to follow
+            self._votes, self._mid = [], False
+            return
+        if (self.turn == 0.0 or state is None or state.fallback_tier != 0 or state.confidence < c.flip_conf
+                or ds is None or ds.fallback_tier != 0):
+            return
+        if self.turn != self._vote_turn:          # the side changed (any way): start over
+            self._votes, self._mid, self._vote_turn = [], False, self.turn
+        ef = (state.center_x(self.dc.far_row) - self.dc.cam_x) / max(width * self._far_scale(), 1.0)
+        if abs(ef) < c.flip_ef:
+            self._mid = True
+            return
+        if np.sign(ef) == self.turn:
+            self._votes, self._mid = [], False
+            return
+        if not self._mid:
+            return
+        self._votes = [v for v in self._votes if t - v <= c.flip_window_s] + [t]
+        if len(self._votes) >= c.flip_votes:
+            self.turn, self._votes, self._new_turn_n, self.flipped = float(np.sign(ef)), [], 0, True
+            self._mid, self._vote_turn = False, self.turn
 
     # ---------- trusted frames ----------
     def _trusted(self, det: Detection, state: LaneState | None) -> bool:

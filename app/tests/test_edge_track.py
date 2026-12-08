@@ -370,3 +370,81 @@ def test_grace_off_by_default():
     det, tr, _ = _grace_tracker(EdgeTrackConfig(enabled=True, track_s=0.0, turn_confirm=3), -0.21)
     lost_frame(det, tr, 0.08, lines=())
     assert tr.mode == HOLD
+
+
+# ---- S14o2: side votes (block 233935: the hold kept full LEFT at the right bend after the S-middle U) ----
+FLIP_CFG = EdgeTrackConfig(enabled=True, track_s=0.0, turn_confirm=3, flip_votes=2, flip_ef=1.0)
+
+
+def _flip_tracker(cfg):
+    """Trusted bend to the LEFT (turn -1), then the lane lost (hold left)."""
+    det = LaneDetector(DC)
+    det._last_polarity = "dark_on_light"
+    tr = EdgeTracker(det, cfg)
+    set_lines(det, tr, [])
+    w_far = WIDTH * tr._far_scale()
+    bend = state(x_far=DC.cam_x - 1.8 * w_far)
+    tr.step(detection(det, st=bend), bend, 0.0, WIDTH)
+    assert tr.turn == -1.0
+    return det, tr, w_far
+
+
+def _accepted(det, tr, t, ef_lw, w_far, conf=0.45):
+    """A frame the filter accepted (tier 0) but below conf_trust: not trusted, a vote only."""
+    s = state(conf=conf, x_far=DC.cam_x + ef_lw * w_far)
+    return tr.step(detection(det, st=s), s, t, WIDTH)
+
+
+def test_votes_flip_the_hold_side_through_alternating_rejections():
+    det, tr, w_far = _flip_tracker(FLIP_CFG)
+    lost_frame(det, tr, 0.04, lines=())
+    assert tr.mode == HOLD and tr.turn == -1.0
+    _accepted(det, tr, 0.08, -0.5, w_far)                       # the U ending (|e_far| < flip_ef)
+    lost_frame(det, tr, 0.12, lines=())
+    _accepted(det, tr, 0.16, +1.7, w_far)                       # vote 1 for the right
+    assert tr.turn == -1.0
+    lost_frame(det, tr, 0.20, lines=())
+    _accepted(det, tr, 0.24, +2.5, w_far)                       # vote 2: flip, mid-hold
+    assert tr.flipped and tr.turn == 1.0
+    out = lost_frame(det, tr, 0.28, lines=())
+    assert tr.mode == HOLD and out.center_x(DC.near_row) > DC.cam_x   # holds right now
+
+
+def test_votes_off_by_default_keep_the_old_side():
+    det, tr, w_far = _flip_tracker(EdgeTrackConfig(enabled=True, track_s=0.0, turn_confirm=3))
+    for k, ef in enumerate((-0.5, +1.7, +2.5, +2.5)):
+        lost_frame(det, tr, 0.04 + 0.08 * k, lines=())
+        _accepted(det, tr, 0.08 + 0.08 * k, ef, w_far)
+    assert tr.turn == -1.0
+
+
+def test_a_jump_without_the_bend_ending_does_not_vote():
+    """152920 f931-935: accepted right reads straight after the left bend's -2.2 (facing the board's edge)."""
+    det, tr, w_far = _flip_tracker(FLIP_CFG)
+    lost_frame(det, tr, 0.04, lines=())
+    for k in range(4):
+        _accepted(det, tr, 0.08 + 0.04 * k, +2.2, w_far)
+    assert tr.turn == -1.0
+
+
+def test_votes_expire_and_a_same_side_read_clears_them():
+    det, tr, w_far = _flip_tracker(FLIP_CFG)
+    lost_frame(det, tr, 0.04, lines=())
+    _accepted(det, tr, 0.08, -0.5, w_far)
+    _accepted(det, tr, 0.12, +1.7, w_far)
+    _accepted(det, tr, 0.12 + FLIP_CFG.flip_window_s + 0.04, +1.7, w_far)   # the first vote expired
+    assert tr.turn == -1.0
+    _accepted(det, tr, 0.9, -1.8, w_far)                        # strong read for the old side: start over
+    _accepted(det, tr, 0.94, +1.7, w_far)                       # no mid read since: no vote
+    assert tr.turn == -1.0
+
+
+def test_no_votes_while_stopped():
+    det, tr, w_far = _flip_tracker(FLIP_CFG)
+    t = 0.04
+    while tr.mode != STOP:
+        lost_frame(det, tr, t, lines=())
+        t += 0.1
+    for k, ef in enumerate((-0.5, +1.7, +2.5)):
+        _accepted(det, tr, t + 0.04 * k, ef, w_far, conf=0.35)
+    assert tr.turn == -1.0

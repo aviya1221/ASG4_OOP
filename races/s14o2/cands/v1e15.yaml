@@ -1,0 +1,39 @@
+detector:
+  auto_rule: contrast
+  dash_solid_guard: true
+  guard_warm_dark: true
+  line_sat_delta: 90
+edge_track:
+  enabled: true
+  grace_ef_max: 0.8
+  hold_grace: 3
+  hold_s: 2.0
+  keep_offset: true
+  prefer_inner: true
+  track_s: 0.0
+  turn_confirm: 3
+  flip_votes: 1
+  flip_ef: 1.5
+pd:
+  hold_floor_s: 2.0
+  hold_v_floor: 16.0
+  inside_cap: 0.03
+  inside_hold: 1
+  inside_max_share: 0.8
+  inside_settle_s: 0.2
+  k_bend: 2.6154
+  k_curv: 3.1231
+  k_err: 2.0981
+  k_inside: 3.0
+  kd: 0.0777
+  kf: 0.3061
+  kp: 0.2078
+  lat_comp: 1
+  lock_knee: 0.4
+  lock_trusted: 1.0
+  lock_v_floor: 28.0
+  steer_gain: 2.0
+  v_max: 30.0
+  v_min: 16.0
+selector:
+  relock_frames: 2
