@@ -31,6 +31,7 @@ class StepResult:
     sanity: Sanity | None = None
     active: str = "pd"
     trust: float = 1.0
+    track: dict | None = None     # S14t: edge tracker + filter-before-tracker values (EDGE_DEBUG), tracker on only
 
 
 def measured_bev_camera(car_profile: str | None, det_cfg: DetectorConfig):
@@ -92,10 +93,17 @@ class Pipeline:
         det = self.detector.detect(frame, t, self.filter.prior(t),
                                    self.filter.width if self.filter.ready else None)
         t1 = time.perf_counter()
-        state = self.filter.update(det, t)
-        state = self.edge_track.step(det, state, t, self.filter.width)
+        fstate = self.filter.update(det, t)
+        state = self.edge_track.step(det, fstate, t, self.filter.width)
         if self.edge_track.switched:
             self.controller.reset_derivative()
+        track = None
+        if self.edge_track.cfg.enabled:
+            et = self.edge_track
+            track = {"et_mode": et.mode, "et_n_trusted": et.n_trusted, "et_turn": et.turn,
+                     "filt_tier": fstate.fallback_tier if fstate is not None else "",
+                     "filt_conf": fstate.confidence if fstate is not None else "",
+                     "det_tier": det.state.fallback_tier if det.state is not None else ""}
         t2 = time.perf_counter()
         bev = sanity = None
         if self.bev is not None:
@@ -106,10 +114,18 @@ class Pipeline:
         t4 = time.perf_counter()
         ms = {"det": (t1 - t0) * 1e3, "filt": (t2 - t1) * 1e3, "bev": (t3 - t2) * 1e3,
               "ctrl": (t4 - t3) * 1e3, "total": (t4 - t0) * 1e3}
-        return StepResult(state, det, sel.cmd, ms, bev, sanity, sel.active, sel.trust)
+        return StepResult(state, det, sel.cmd, ms, bev, sanity, sel.active, sel.trust, track)
+
+    def debug_fields(self) -> tuple[str, ...]:
+        """Extra debug.csv columns this pipeline writes (S14t: the edge tracker's, when it is on)."""
+        return EDGE_DEBUG if self.edge_track.cfg.enabled else ()
 
 
-BEV_DEBUG = ("ms_bev", "ctrl", "trust", "bev_ok", "bev_angle", "bev_width_change", "bev_width_err",
+# S14t: live tracker state, so a hold / re-lock can be read from a real drive without a replay
+# (original.mp4 is lossy: the replay's per-frame trust decisions differ on 5-8 % of frames)
+EDGE_DEBUG = ("et_mode", "et_n_trusted", "et_turn", "filt_tier", "filt_conf", "det_tier")
+
+BEV_DEBUG =("ms_bev", "ctrl", "trust", "bev_ok", "bev_angle", "bev_width_change", "bev_width_err",
              "bev_lateral_err", "bev_heading_err", "bev_kappa_far")
 
 
@@ -123,6 +139,8 @@ def debug_row(r: StepResult) -> dict:
         if r.bev is not None:
             d.update(bev_lateral_err=r.bev.lateral_err, bev_heading_err=r.bev.heading_err,
                      bev_kappa_far=r.bev.curvature_ahead[2])
+    if r.track is not None:
+        d.update(r.track)
     if s is not None:
         d.update(lateral_err=s.lateral_err, heading_err=s.heading_err,
                  kappa_near=s.curvature_ahead[0], kappa_mid=s.curvature_ahead[1],

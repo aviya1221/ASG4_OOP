@@ -455,7 +455,8 @@ class DriveSession:
             h, w = frame.shape[:2]
             fps = getattr(self.car, "fps", None) or self.cfg.fps_hint
             self._pending_rec = None
-            self._rec = RaceRecorder(pending, fps, (w, h), debug_extra=tuple(getattr(self.car, "debug_fields", ())))
+            extra = tuple(getattr(self.pipe, "debug_fields", lambda: ())()) + tuple(getattr(self.car, "debug_fields", ()))
+            self._rec = RaceRecorder(pending, fps, (w, h), debug_extra=extra)
             self._rec_idx = 0
         if self._rec is None:
             return None, 0, 0.0

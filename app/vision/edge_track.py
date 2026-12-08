@@ -66,6 +66,8 @@ class EdgeTrackConfig:
     offset_min: float = 0.3     # lane widths, clip of that distance
     offset_max: float = 1.5
     prefer_inner: bool = False  # S14q: remember the edge on the inside of the turn
+    turn_confirm: int = 1       # S14t: a changed turn side is taken only after this many consecutive
+                                #   trusted frames show it (1 = at once, the pre-S14t behaviour)
 
     @classmethod
     def from_yaml(cls, path: Path | str) -> "EdgeTrackConfig":
@@ -97,6 +99,20 @@ class EdgeTracker:
         self.target: np.ndarray | None = None  # (n, 2) image y, x of the last target (debug)
         self.fwd: np.ndarray | None = None     # ground unit vector: the way along the edge the car drives
         self.offset = self.cfg.offset          # target distance from the edge (lane widths)
+        self._new_turn = 0.0                   # S14t: a turn side seen but not yet confirmed
+        self._new_turn_n = 0
+
+    def _set_turn(self, sign: float) -> None:
+        """S14t (drive 225805 f514 / f1487): a re-lock after 3 trusted frames read the far leg (centre to
+        the right inside a left corner), took turn = right, and the next dropout held full right. A new
+        side now has to show on `turn_confirm` consecutive trusted frames; a dropout clears it."""
+        if self.turn == 0.0 or sign == self.turn or self.cfg.turn_confirm <= 1:
+            self.turn, self._new_turn_n = sign, 0
+            return
+        self._new_turn_n = self._new_turn_n + 1 if sign == self._new_turn else 1
+        self._new_turn = sign
+        if self._new_turn_n >= self.cfg.turn_confirm:
+            self.turn, self._new_turn_n = sign, 0
 
     # ---------- public ----------
     def step(self, det: Detection, state: LaneState | None, t: float, width: float) -> LaneState | None:
@@ -114,6 +130,8 @@ class EdgeTracker:
             self.mode = PASS
             return state
         self.n_trusted = self.n_trusted + 1 if self._trusted(det, state) else 0
+        if self.n_trusted == 0:
+            self._new_turn_n = 0                # an unconfirmed new side does not survive a dropout
         if self.n_trusted >= (1 if self.mode == PASS else c.trust_frames):
             self.t_trusted = self.t_seen = t
             self._remember(det, state, width)
@@ -171,7 +189,9 @@ class EdgeTracker:
                         self.offset = float(np.clip(d, c.offset_min, c.offset_max))
         # turn direction: where the trusted centre goes at the far row
         if abs(e_far) > 0.05 * width:
-            self.turn = float(np.sign(e_far))
+            self._set_turn(float(np.sign(e_far)))
+        else:
+            self._new_turn_n = 0
 
     def _centre_dist(self, cam, state: LaneState, p: np.ndarray) -> float | None:
         """Ground distance (lane widths) from point p to the trusted centre line."""
@@ -294,7 +314,7 @@ class EdgeTracker:
         poly = self._target_poly(gx, gy, G, cam, width)
         e_far = np.polyval(poly, dc.far_row) - dc.cam_x
         if abs(e_far) > 0.05 * width:
-            self.turn = float(np.sign(e_far))
+            self._set_turn(float(np.sign(e_far)))
         return self._state(t, poly, width, self.cfg.track_conf, 1)
 
     def _target_poly(self, gx, gy, G, cam, width: float) -> np.ndarray:

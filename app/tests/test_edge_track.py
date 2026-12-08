@@ -263,3 +263,52 @@ def test_prefer_inner_remembers_the_inside_edge_of_the_turn():
         tr.step(detection(det, left=left, right=right, st=s), s, 0.0, WIDTH)
         X, _ = cam(tr).to_ground(tr.edge[:, 1], tr.edge[:, 0])
         assert np.sign(np.median(X)) == side
+
+
+def _relock_flip_then_drop(cfg):
+    """S14t (drive 225805 f512-515): hold LEFT, 3 trusted frames (the count runs during the hold), the
+    third re-locks with the centre to the RIGHT (far leg), the next frame drops out."""
+    det = LaneDetector(DC)
+    det._last_polarity = "dark_on_light"
+    tr = EdgeTracker(det, cfg)
+    left = state(x_far=DC.cam_x - 0.5 * WIDTH)
+    set_lines(det, tr, [])
+    tr.step(detection(det, st=left), left, 0.0, WIDTH)
+    assert tr.turn == -1.0
+    lost_frame(det, tr, 0.04, lines=())
+    assert tr.mode == HOLD
+    right = state(x_far=DC.cam_x + 1.0 * WIDTH)
+    for k in range(cfg.trust_frames):
+        tr.step(detection(det, st=right), right, 0.08 + 0.04 * k, WIDTH)
+    assert tr.mode == PASS                                     # a legitimate re-lock
+    out = lost_frame(det, tr, 0.08 + 0.04 * cfg.trust_frames, lines=())
+    return tr, out
+
+
+def test_relock_flip_then_dropout_holds_the_old_side_with_turn_confirm():
+    tr, out = _relock_flip_then_drop(EdgeTrackConfig(enabled=True, track_s=0.0, turn_confirm=3))
+    assert tr.mode == HOLD and tr.turn == -1.0
+    assert out.center_x(DC.near_row) < DC.cam_x                # holds left, never full right
+    tr, out = _relock_flip_then_drop(EdgeTrackConfig(enabled=True, track_s=0.0))   # pre-S14t: flips
+    assert tr.turn == 1.0 and out.center_x(DC.near_row) > DC.cam_x
+
+
+def test_turn_confirm_takes_a_side_change_that_persists():
+    det = LaneDetector(DC)
+    det._last_polarity = "dark_on_light"
+    tr = EdgeTracker(det, EdgeTrackConfig(enabled=True, track_s=0.0, turn_confirm=3))
+    set_lines(det, tr, [])
+    left, right = state(x_far=DC.cam_x - 0.5 * WIDTH), state(x_far=DC.cam_x + 0.5 * WIDTH)
+    tr.step(detection(det, st=left), left, 0.0, WIDTH)
+    for k, want in enumerate((-1.0, -1.0, 1.0)):              # the S: right on 3 trusted frames in a row
+        tr.step(detection(det, st=right), right, 0.04 * (k + 1), WIDTH)
+        assert tr.turn == want
+
+
+def test_pipeline_writes_edge_debug_only_when_on():
+    from app.pipeline import EDGE_DEBUG, Pipeline, debug_row
+    frame = np.full((DC.proc_h, DC.proc_w, 3), 200, np.uint8)
+    off = Pipeline()
+    assert off.debug_fields() == () and not set(EDGE_DEBUG) & set(debug_row(off.step(frame, 0.0)))
+    on = Pipeline(edge_cfg=ON)
+    assert on.debug_fields() == EDGE_DEBUG and set(EDGE_DEBUG) <= set(debug_row(on.step(frame, 0.0)))
