@@ -140,6 +140,13 @@ class DetectorConfig:
     auto_v_lo: float = 100.0        # auto: median band V below this -> light_on_dark, above auto_v_hi ->
     auto_v_hi: float = 125.0        #   dark_on_light; in between (hysteresis band) keep collecting
     auto_frames: int = 5            #   frames whose median of medians decides
+    auto_rule: str = "median_v"     # S14y: what auto votes with. median_v = the median band V (above, absolute:
+                                    #   beige floor in view at start, 095802, gave 99 and voted the dark mat);
+                                    #   contrast = per scan band median V / p98 V, median over the bands. Paper fills
+                                    #   most of the view, so its median sits near its brightest pixels (0.75-0.90 at
+                                    #   start on every board and room, floor or lamp gradient in view); the dark
+                                    #   mat's paint is thin and bright (S1 videos 0.30-0.37, old dark sim <= 0.68)
+    auto_contrast: float = 0.72     #   contrast: paper when the median vote is >= this
     indirect_w: float = 0.1         # dark_on_light: fit weight factor of edge-derived centre points
                                     #   when >= 3 dash points exist (hand-drawn lanes differ in width)
     dash_chain: bool = True         # dark_on_light (S9d): a chain of >= 2 dash components (measured
@@ -180,6 +187,14 @@ class DetectorConfig:
                                     #   starts on the board), is at least this (S9c mat: far rows H 15-24)
     guard_centre_win: float = 0.15  #   +- this * w(y) around the centre on each scan row it crosses ...
     guard_centre_frac: float = 0.5  #   ... must be at least this paper share (line pixels left out)
+    guard_warm_dark: bool = False   # S14y: a centre that fails only through warm pixels is dropped only if the
+                                    #   brightness test alone fails on >= 1 judged row too (card option c): warm
+                                    #   lamp light tints the paper, the floor beyond the board is also darker there
+    guard_dark_rows: float = 1.0    #   ... on a row among the nearest this share of the scan rows (1 = any row)
+    guard_rows: float = 1.0         # S14y: only the nearest this share of the scan rows is judged (1 = all). The
+                                    #   farthest rows look past the board's far edge whenever the car heads at it
+                                    #   (warm room 093559: floor + warm-lit paper there dropped 45 % of frames);
+                                    #   facing the floor off the board (204940) the near rows are floor as well
     guard_sides: bool = False       #   each half window on its own (S13d-b A/B: with win 0.6, 3 instead of 5
                                     #   false locks on 204940, but road holds 9.7 -> 12.5 %; kept off)
 
@@ -339,6 +354,8 @@ class LaneDetector:
         self.red = [(np.array(lo, np.uint8), np.array(hi, np.uint8)) for lo, hi in c.red_ranges]
         if c.polarity not in ("light_on_dark", "dark_on_light", "auto"):
             raise ValueError(f"polarity must be light_on_dark, dark_on_light or auto, not {c.polarity!r}")
+        if c.auto_rule not in ("median_v", "contrast"):
+            raise ValueError(f"auto_rule must be median_v or contrast, not {c.auto_rule!r}")
         self._cc_kernel = np.ones((3, 1), np.uint8)
         self._last_polarity: str | None = None      # set per frame by _paint_masks
         self._roi_hsv: np.ndarray | None = None      # scan region in HSV, paper frames only (_scan)
@@ -352,13 +369,30 @@ class LaneDetector:
         self._paper_refs: list[float] = []      # S13d-b warm share of the paper, learnt after reset
         self._paper_ref: float | None = None
 
-    def _polarity_for(self, med_v: float) -> str:
+    def _band_contrast(self, hsv: np.ndarray) -> float:
+        """S14y auto_rule contrast: median over the scan bands of (band median V / band p98 V).
+        Relative per band, so no room brightness, tint or top-to-bottom gradient enters it."""
+        V = hsv[..., 2].reshape(len(self.rows), -1)
+        n = V.shape[1] - 1
+        k50, k98 = n // 2, int(round(0.98 * n))
+        part = np.partition(V, (k50, k98), axis=1)
+        return float(np.median(part[:, k50] / np.maximum(part[:, k98], 1).astype(float)))
+
+    def _polarity_for(self, med_v: float, hsv: np.ndarray | None = None) -> str:
         """auto: the first `auto_frames` frames vote with their median band V; a frame inside
         the hysteresis band does not vote. Decided once, never per frame (feet or floor in view
-        would flip it). Until then each frame uses its own guess, paper only above auto_v_hi."""
+        would flip it). Until then each frame uses its own guess, paper only above auto_v_hi.
+        auto_rule contrast (S14y): every frame votes with its band contrast instead."""
         c = self.cfg
         if self.polarity is not None:
             return self.polarity
+        if c.auto_rule == "contrast" and hsv is not None:
+            r = self._band_contrast(hsv)
+            self._auto_v.append(r)
+            if len(self._auto_v) >= c.auto_frames:
+                self.polarity = "dark_on_light" if np.median(self._auto_v) >= c.auto_contrast else "light_on_dark"
+                return self.polarity
+            return "dark_on_light" if r >= c.auto_contrast else "light_on_dark"
         if med_v <= c.auto_v_lo or med_v >= c.auto_v_hi:
             self._auto_v.append(med_v)
         # provisional, until decided: paper only when clearly bright (a bright sim frame, beige
@@ -376,7 +410,7 @@ class LaneDetector:
         road (it fell inside the asphalt hue range)."""
         c = self.cfg
         med_v = _median_u8(hsv, 2)
-        self._last_polarity = self._polarity_for(med_v)
+        self._last_polarity = self._polarity_for(med_v, hsv)
         if self._last_polarity == "light_on_dark":
             v_thr = float(np.clip(c.white_v_rel * med_v, c.white_v_min, self.white_lo[2]))
             lo = self.white_lo.copy()
@@ -483,9 +517,11 @@ class LaneDetector:
                 self._paper_ref = float(np.median(self._paper_refs))
         warm_paper = self._paper_ref if self._paper_ref is not None else self._paper_refs[-1]
         paper = bands[..., 2] >= (c.guard_v_rel * lev.astype(float))[:, None, None]
+        zero = np.zeros((n, 1), np.int64)
+        self._bright_cum = (np.concatenate([zero, np.cumsum(paper.sum(axis=1), axis=1)], axis=1)
+                            if c.guard_warm_dark else None)
         if warm_paper < c.guard_warm_paper:     # the paper itself is not warm: warm = floor / wood / skin
             paper &= ~warm
-        zero = np.zeros((n, 1), np.int64)
         self._guard_cum = (np.concatenate([zero, np.cumsum(paper.sum(axis=1), axis=1)], axis=1),
                            np.concatenate([zero, np.cumsum(np.count_nonzero(line.reshape(n, -1, W), axis=1),
                                                            axis=1)], axis=1))
@@ -500,19 +536,29 @@ class LaneDetector:
         x = np.polyval(det.state.center_poly, self.rows.astype(float))
         hw = np.maximum(c.guard_centre_win * a * (self.rows - wy0), 2.0)
         inside = (x - hw >= 0) & (x + hw <= c.proc_w)
+        if c.guard_rows < 1.0:
+            inside &= np.arange(len(self.rows)) < max(1, int(round(c.guard_rows * len(self.rows))))
         if not inside.any():
             return True
         i = np.nonzero(inside)[0]
         lo, mid, hi = (x - hw)[i].astype(int), x[i].astype(int), (x + hw)[i].astype(int) + 1
         nb = self.band_idx.shape[1]
 
-        def share(a0, a1):
+        def share(a0, a1, cum=pcum):
             free = nb * (a1 - a0) - (lcum[i, a1] - lcum[i, a0])
-            return (pcum[i, a1] - pcum[i, a0]).sum() / max(int(free.sum()), 1)
+            return (cum[i, a1] - cum[i, a0]).sum() / max(int(free.sum()), 1)
 
         if c.guard_sides:
             return min(share(lo, mid), share(mid, hi)) >= c.guard_centre_frac
-        return share(lo, hi) >= c.guard_centre_frac
+        if share(lo, hi) >= c.guard_centre_frac:
+            return True
+        if self._bright_cum is None:
+            return False
+        bc = self._bright_cum                   # S14y guard_warm_dark: brightness alone, row by row
+        free = np.maximum(nb * (hi - lo) - (lcum[i, hi] - lcum[i, lo]), 1)
+        ok = (bc[i, hi] - bc[i, lo]) / free >= c.guard_centre_frac
+        near = i < max(1, int(round(c.guard_dark_rows * len(self.rows))))
+        return bool(ok[near].all())
 
     def _mark_solid_cc(self, proc: np.ndarray, runs: list[np.ndarray], row, s, e) -> None:
         """dark_on_light run typing (S9c). On the paper mat the edge lines have paper on BOTH
