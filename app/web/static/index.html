@@ -87,16 +87,22 @@
   .dial { display:flex; flex-direction:column; align-items:center; gap:1px; }
   .dial svg { width:66px; height:66px; display:block; overflow:visible; }
   .dial .dcap { font:700 11px var(--mono); color:var(--mut); font-variant-numeric:tabular-nums; white-space:nowrap; }
-  .arc { fill:none; stroke-width:9; stroke-linecap:round; }
-  .arc.bg { stroke:#1b222c; } .arc.v { stroke:var(--green); }
-  .tick { stroke:#4a5566; stroke-width:1.5; }
-  .capmark { stroke:var(--amber); stroke-width:3.5; stroke-linecap:round; }
-  .dv { font:800 30px var(--mono); fill:var(--fg); text-anchor:middle; font-variant-numeric:tabular-nums; }
-  .du { font:700 11px system-ui,sans-serif; fill:var(--mut); text-anchor:middle; letter-spacing:.08em; }
-  .rim { fill:none; stroke:#56657a; stroke-width:9; }
-  .spoke { stroke:#56657a; stroke-width:7; stroke-linecap:round; fill:none; }
-  .hub { fill:#222a35; stroke:#56657a; stroke-width:2; }
-  .topmark { fill:var(--blue); }
+  /* racing-game look: dark disc, thin outer ring, numbered ticks, blue arc + red zone, big number, boxed cap */
+  .disc { fill:#0b0f15; fill-opacity:.92; stroke:#6b7d93; stroke-width:1.2; }
+  .ring2 { fill:none; stroke:#1f2a37; stroke-width:7; }
+  .arc { fill:none; stroke-width:7; stroke-linecap:butt; }
+  .arc.bg { stroke:#1b2430; } .arc.v { stroke:#3b8cf6; } .arc.red { stroke:#b4232a; stroke-opacity:.85; }
+  .tick { stroke:#9fb0c4; stroke-width:1.4; } .tick.red { stroke:#ef4444; }
+  .tnum { font:700 8.5px var(--mono); fill:#c9d4e1; text-anchor:middle; dominant-baseline:central; } .tnum.red { fill:#f87171; }
+  .capmark { stroke:#f5f7fa; stroke-width:3; stroke-linecap:round; }
+  .dv { font:800 25px var(--mono); fill:#f5f7fa; text-anchor:middle; font-variant-numeric:tabular-nums; letter-spacing:-.02em; }
+  .du { font:700 7.5px system-ui,sans-serif; fill:#8d99aa; text-anchor:middle; letter-spacing:.1em; }
+  .gbox { fill:#1b2430; stroke:#6b7d93; stroke-width:1; }
+  .gtxt { font:800 7.5px var(--mono); fill:#e8edf2; text-anchor:middle; dominant-baseline:central; }
+  .rim { fill:none; stroke:#c9d4e1; stroke-width:6; stroke-linejoin:round; }
+  .spoke { stroke:#c9d4e1; stroke-width:5; stroke-linecap:round; fill:none; }
+  .hub { fill:#1b2430; stroke:#c9d4e1; stroke-width:1.5; }
+  .topmark { fill:#ef4444; }
   #h-wheel.sat .rim, #h-wheel.sat .spoke { stroke:var(--amber); }
   #h-wheel.lock .rim, #h-wheel.lock .spoke { stroke:var(--red); }
   #h-wheel.sat .dcap { color:var(--amber); } #h-wheel.lock .dcap { color:#ff7b7b; }
@@ -277,24 +283,29 @@
       <div class="stat" id="s-left"><div class="lbl">Race left</div><div class="big"><span id="left">–</span><small id="left-u" hidden>s</small></div></div>
       <div class="stat"><div class="lbl">Laps</div><div id="laps" class="big">–</div></div>
       <div class="hud" aria-label="Speed and steering">
-        <div class="dial" id="h-speed" title="Speed command, % of the car's 100 % (amber mark = speed cap, keys 1-0)">
+        <div class="dial" id="h-speed" title="Speed command, % of the car's 100 % (white mark = speed cap, keys 1-0)">
           <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="disc" cx="60" cy="60" r="58"/>
+            <path class="arc bg" d="M 31.72 88.28 A 40 40 0 1 1 88.28 88.28" pathLength="100"/>
+            <path class="arc red" d="M 99.51 53.74 A 40 40 0 0 1 88.28 88.28"/>
+            <path class="arc v" id="h-sarc" d="M 31.72 88.28 A 40 40 0 1 1 88.28 88.28" pathLength="100" stroke-dasharray="0 100"/>
             <g id="h-ticks"></g>
-            <path class="arc bg" d="M 28.89 91.11 A 44 44 0 1 1 91.11 91.11" pathLength="100"/>
-            <path class="arc v" id="h-sarc" d="M 28.89 91.11 A 44 44 0 1 1 91.11 91.11" pathLength="100" stroke-dasharray="0 100"/>
-            <line class="capmark" id="h-cap" x1="60" y1="7" x2="60" y2="22"/>
-            <text class="dv" x="60" y="67" id="speed">–</text>
-            <text class="du" x="60" y="86">SPEED %</text>
+            <line class="capmark" id="h-cap" x1="60" y1="16" x2="60" y2="27"/>
+            <text class="dv" x="60" y="65" id="speed">–</text>
+            <text class="du" x="60" y="77">SPEED %</text>
+            <rect class="gbox" x="39" y="88" width="42" height="12" rx="2"/>
+            <text class="gtxt" x="60" y="94" id="h-captxt">cap –</text>
           </svg>
-          <span class="dcap" id="h-captxt">cap –</span>
         </div>
         <div class="dial" id="h-wheel" title="Steering command; rim amber = saturation zone, red = full lock">
           <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="disc" cx="60" cy="60" r="58"/>
+            <circle class="ring2" cx="60" cy="60" r="50"/>
             <g id="h-wrot">
-              <circle class="rim" cx="60" cy="60" r="46"/>
-              <path class="spoke" d="M 14 60 L 48 60 M 72 60 L 106 60 M 60 72 L 60 106"/>
-              <circle class="hub" cx="60" cy="60" r="13"/>
-              <rect class="topmark" x="56" y="9" width="8" height="10" rx="2"/>
+              <path class="rim" d="M 24 52 A 37 37 0 0 1 96 52 L 92 78 Q 88 90 76 92 L 44 92 Q 32 90 28 78 Z"/>
+              <path class="spoke" d="M 27 60 L 48 62 M 93 60 L 72 62 M 60 74 L 60 91"/>
+              <circle class="hub" cx="60" cy="63" r="11"/>
+              <rect class="topmark" x="56" y="14" width="8" height="7" rx="1"/>
             </g>
           </svg>
           <span class="dcap" id="wheel">–</span>
@@ -458,8 +469,11 @@ function hudFrame(now) {
   hudPaint();
   requestAnimationFrame(hudFrame);
 }
-$("h-ticks").innerHTML = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map(p =>
-  `<line class="tick" x1="60" y1="${p % 50 ? 4 : 1}" x2="60" y2="10" transform="rotate(${dialAngle(p)} 60 60)"/>`).join("");
+$("h-ticks").innerHTML = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map(p => {
+  const a = dialAngle(p) * Math.PI / 180, r = p >= 80 ? " red" : "";
+  return `<line class="tick${r}" x1="60" y1="10" x2="60" y2="${p % 50 ? 14 : 16}" transform="rotate(${dialAngle(p)} 60 60)"/>`
+    + `<text class="tnum${r}" x="${(60 + 30 * Math.sin(a)).toFixed(1)}" y="${(60 - 30 * Math.cos(a)).toFixed(1)}">${p / 10}</text>`;
+}).join("");
 if (typeof requestAnimationFrame === "function") requestAnimationFrame(hudFrame);
 else hudPaint();
 
