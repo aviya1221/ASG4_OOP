@@ -1,0 +1,27 @@
+== tuned_real_comp_crawl_s14h30.yaml: resets 0
+   spot                   passes    p25  median    p75  (max outward offset, cm)   in med  (max inward, cm)   s med  s p75
+   bottom-left corner         28   -0.1     0.3    0.5      2.7                     1.88   2.02
+   bottom-right corner        26   -0.6    -0.4   -0.3      3.0                     1.26   1.31
+   S entry                    25   -0.4     0.0    0.3      2.1                     1.93   2.00
+   S right U                  24    0.7     1.2    1.6      3.4                     2.49   2.65
+   S exit                     23   -1.7    -1.2   -0.8      2.9                     1.28   1.35
+   corner after S             21    6.1     7.1    7.9      2.5                     3.18   3.49
+   top-left corner            21    0.8     1.3    1.8      3.5                     2.21   2.31
+== tuned_real_comp_crawl_s14h40.yaml: resets 0
+   spot                   passes    p25  median    p75  (max outward offset, cm)   in med  (max inward, cm)   s med  s p75
+   bottom-left corner         26   -0.0     0.2    0.5      2.9                     1.82   1.90
+   bottom-right corner        26   -0.5    -0.4   -0.3      3.0                     1.24   1.30
+   S entry                    25   -0.4     0.1    0.4      2.1                     1.87   1.93
+   S right U                  22    0.8     1.2    1.5      3.1                     2.45   2.67
+   S exit                     21   -1.6    -1.3   -0.5      2.9                     1.27   1.30
+   corner after S             19    6.2     6.9    7.7      2.4                     3.04   3.35
+   top-left corner            19    0.7     1.1    1.8      3.4                     2.12   2.21
+== tuned_real_comp_crawl_s14h50.yaml: resets 1
+   spot                   passes    p25  median    p75  (max outward offset, cm)   in med  (max inward, cm)   s med  s p75
+   bottom-left corner         27   -0.0     0.5    0.6      2.7                     1.78   1.95
+   bottom-right corner        27   -0.5    -0.3   -0.2      2.9                     1.24   1.31
+   S entry                    27   -0.3     0.1    0.5      2.0                     1.83   1.98
+   S right U                  24    0.7     1.0    1.6      3.2                     2.43   2.76
+   S exit                     22   -1.6    -1.0   -0.5      2.9                     1.23   1.35
+   corner after S             19    6.2     7.1    7.8      2.2                     3.21   3.44
+   top-left corner            19    0.9     1.2    2.0      3.1                     2.04   2.19

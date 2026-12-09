@@ -1,0 +1,10 @@
+
+## sim gate   (micro exits / x_friend exits (report only) / laps, seeds 0-8)
+    s14h30: 7 / 2 / 25
+    s14h40: 8 / 4 / 46
+    s14h50: 9 / 6 / 52
+      best: 7 (s14h30) / 2 (s14h30) / 52 (s14h50)
+
+s14h30: pass
+s14h40: FAIL: sim micro exits 8 > best 7 (s14h30)
+s14h50: FAIL: sim micro exits 9 > best 7 (s14h30)
