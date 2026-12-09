@@ -54,3 +54,43 @@ profiles:
     numbers: >-
       Best home drive, tag best-run-20261208-1756 (tier 0 90 %, laps 16.4-16.6 s); black ink only
       (no line_sat_delta: blue lines are not seen).
+  s14h35:
+    config: app/control/config/tuned_real_comp_crawl_s14h35.yaml
+    boards: [home, home_side2]
+    match: {paper: [white], ink: [black]}
+    chosen: 2026-12-09
+    numbers: >-
+      S14h speed ladder step = race_default with pd.v_max 35 (straights first). Not a race profile until the
+      ladder passes on both sides of the home board (ROADMAP S14h); the page cap must be >= 35.
+  s14h40:
+    config: app/control/config/tuned_real_comp_crawl_s14h40.yaml
+    boards: [home, home_side2]
+    match: {paper: [white], ink: [black]}
+    chosen: 2026-12-09
+    numbers: >-
+      S14h speed ladder step = race_default with pd.v_max 40 (straights first). Not a race profile until the
+      ladder passes on both sides of the home board (ROADMAP S14h); the page cap must be >= 40.
+  s14h45:
+    config: app/control/config/tuned_real_comp_crawl_s14h45.yaml
+    boards: [home, home_side2]
+    match: {paper: [white], ink: [black]}
+    chosen: 2026-12-09
+    numbers: >-
+      S14h speed ladder step = race_default with pd.v_max 45 (straights first). Not a race profile until the
+      ladder passes on both sides of the home board (ROADMAP S14h); the page cap must be >= 45.
+  s14h50:
+    config: app/control/config/tuned_real_comp_crawl_s14h50.yaml
+    boards: [home, home_side2]
+    match: {paper: [white], ink: [black]}
+    chosen: 2026-12-09
+    numbers: >-
+      S14h speed ladder step = race_default with pd.v_max 50 (straights first). Not a race profile until the
+      ladder passes on both sides of the home board (ROADMAP S14h); the page cap must be >= 50.
+  s14h60:
+    config: app/control/config/tuned_real_comp_crawl_s14h60.yaml
+    boards: [home, home_side2]
+    match: {paper: [white], ink: [black]}
+    chosen: 2026-12-09
+    numbers: >-
+      S14h speed ladder step = race_default with pd.v_max 60 (straights first). Not a race profile until the
+      ladder passes on both sides of the home board (ROADMAP S14h); the page cap must be >= 60.
