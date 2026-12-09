@@ -116,6 +116,10 @@ class Status:
     stream_drops: int = 0               # stream-only frames not queued because the output thread was behind
     message: str = ""
     profile: str | None = None          # S15d: the config profile the pipeline runs (None = as built)
+    # S15b HUD (static, from config; the page draws the wheel with them): front-wheel angle at wheel 0 / 100
+    # and the |wheel - 50| / 50 past which the car's steering saturation extension runs (None = no extension)
+    max_steer_deg: float | None = None
+    steer_knee: float | None = None
     extra: dict = field(default_factory=dict)
 
 

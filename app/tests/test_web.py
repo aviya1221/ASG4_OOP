@@ -610,4 +610,33 @@ def test_page_dead_man_kill_and_cap_behaviour():
     harness = Path(__file__).with_name("web_page_harness.js")
     r = subprocess.run([node, str(harness), str(PAGE)], text=True, capture_output=True, timeout=30)
     assert r.returncode == 0, r.stdout + r.stderr
-    assert r.stdout.count("ok ") == 10
+    assert r.stdout.count("ok ") == 11
+
+
+def test_hud_steer_values_in_status(tmp_path):
+    """S15b: the page draws the wheel from config values in the status, not hardcoded ones: the real car /
+    its videos -> sysid 18.7 deg + the CH1 saturation knee (real_car.yaml); the sim -> its own lock, no knee."""
+    from app.real.config import RealCarConfig
+    from app.web.server import real_steer_hud
+    deg, knee = real_steer_hud()
+    m = RealCarConfig.from_yaml().mapping
+    assert deg == pytest.approx(18.7) and knee == pytest.approx(m.steer_ext_knee)
+    cfg = SessionConfig(require_client=False, realtime=False, races_dir=tmp_path)
+    sim = build_session("sim", track="oval", cfg=cfg).snapshot()
+    assert sim["max_steer_deg"] > 0 and sim["steer_knee"] is None
+    p = tmp_path / "v.mp4"
+    import cv2
+    w = cv2.VideoWriter(str(p), cv2.VideoWriter_fourcc(*"mp4v"), 25.0, (64, 36))
+    w.write(np.zeros((36, 64, 3), np.uint8))
+    w.release()
+    vid = build_session("video", video=p, cfg=cfg).snapshot()
+    assert (vid["max_steer_deg"], vid["steer_knee"]) == (round(deg, 2), knee)
+
+
+def test_hud_is_client_side_only():
+    """S15b hard rule: the HUD adds nothing to the frame path; it is SVG in the page, KILL stays on top."""
+    page = PAGE.read_text(encoding="utf-8")
+    assert 'id="h-speed"' in page and 'id="h-wheel"' in page and "requestAnimationFrame" in page
+    assert page.index('id="kill"') > 0 and page.count('id="kill"') == 1
+    src = (Path(__file__).parents[1] / "web" / "session.py").read_text(encoding="utf-8")
+    assert "max_steer_deg" in src and "hud" not in src.split("def _output_item")[1]

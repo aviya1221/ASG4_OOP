@@ -249,6 +249,8 @@ def build_session(source: str, *, track: str = "video", video: Path | None = Non
     `profiles` ({name: Profile}, S15d): the picker's choices; `profile` = start on that one (overrides `config`)."""
     s = _build(source, track=track, video=video, controller=controller, seed=seed, cfg=cfg,
                real_config=real_config, config=profiles[profile].config if profile else config)
+    if s.status.max_steer_deg is None:              # video / real: the real car's sysid values
+        s.status.max_steer_deg, s.status.steer_knee = real_steer_hud(real_config)
     if profiles:
         s.profiles, s.default_profile = profiles, default_profile
         s.make_pipe = lambda name: Pipeline(controller=controller, **controller_cfgs(profiles[name].config, controller))
@@ -282,6 +284,7 @@ def _build(source: str, *, track: str, video: Path | None, controller: str, seed
         car = make_car()
         s = DriveSession(car, pipe, cfg, make_car=make_car, truth=lambda: _sim_truth(s.car),
                          lap_count=lambda: s.car.ref.laps)
+        s.status.max_steer_deg = car_p.max_steer_deg    # the sim car's lock; no saturation extension
         return s
     if source == "video":
         path = video or Path("data/raw/sample_fpv.mp4")
@@ -294,6 +297,17 @@ def _build(source: str, *, track: str, video: Path | None, controller: str, seed
         cfg = replace(cfg or SessionConfig(), realtime=False)   # frames arrive in real time: never pace them
         return DriveSession(car, pipe, cfg, truth=car.stats)
     raise ValueError(source)
+
+
+def real_steer_hud(real_config: Path | None = None) -> tuple[float, float | None]:
+    """S15b HUD values for the real car (and its recorded videos): the front-wheel angle at wheel 0 / 100
+    (sysid, `car_real.yaml`, 18.7 deg per S13r) and the knee of the CH1 saturation extension (S13s / S14q,
+    `real_car.yaml`; None when neither side saturates past its max)."""
+    from app.real.config import RealCarConfig
+    from app.sim.vehicle import CAR_REAL_YAML, CarParams
+    m = (RealCarConfig.from_yaml(real_config) if real_config else RealCarConfig.from_yaml()).mapping
+    ext = m.steer_right_sat > m.steer_right_max or m.steer_left_sat > m.steer_left_max
+    return CarParams.from_yaml(CAR_REAL_YAML).max_steer_deg, (m.steer_ext_knee if ext else None)
 
 
 def _sim_truth(car) -> dict:

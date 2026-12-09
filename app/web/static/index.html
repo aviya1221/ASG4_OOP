@@ -81,13 +81,25 @@
   .deck { display:grid; grid-template-columns:auto auto 1fr; gap:6px 14px; align-items:center; padding:7px 10px; }
   .big { font:800 24px/1.05 var(--mono); font-variant-numeric:tabular-nums; }
   .big small { font-size:.5em; font-weight:600; color:var(--mut); margin-left:2px; }
-  .gauges { display:grid; gap:5px; }
-  .gauge { display:grid; grid-template-columns:46px 1fr 40px; gap:8px; align-items:center; }
-  .track { position:relative; height:10px; background:#0b0e12; border:1px solid var(--line); border-radius:5px; overflow:hidden; }
-  .fill { position:absolute; top:0; bottom:0; background:var(--green); transition:width .08s, left .08s; }
-  #g-wheel .fill { background:var(--blue); }
-  #g-wheel .track::after { content:""; position:absolute; left:50%; top:0; bottom:0; width:1px; background:var(--mut); }
-  .num { text-align:right; font:700 14px var(--mono); font-variant-numeric:tabular-nums; }
+  /* S15b HUD: speed dial + steering wheel side by side, drawn client-side (SVG) from the 10 Hz status,
+     eased between updates with requestAnimationFrame. Nothing here touches the video / overlay frame. */
+  .hud { display:flex; justify-content:center; gap:14px; }
+  .dial { display:flex; flex-direction:column; align-items:center; gap:1px; }
+  .dial svg { width:66px; height:66px; display:block; overflow:visible; }
+  .dial .dcap { font:700 11px var(--mono); color:var(--mut); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .arc { fill:none; stroke-width:9; stroke-linecap:round; }
+  .arc.bg { stroke:#1b222c; } .arc.v { stroke:var(--green); }
+  .tick { stroke:#4a5566; stroke-width:1.5; }
+  .capmark { stroke:var(--amber); stroke-width:3.5; stroke-linecap:round; }
+  .dv { font:800 30px var(--mono); fill:var(--fg); text-anchor:middle; font-variant-numeric:tabular-nums; }
+  .du { font:700 11px system-ui,sans-serif; fill:var(--mut); text-anchor:middle; letter-spacing:.08em; }
+  .rim { fill:none; stroke:#56657a; stroke-width:9; }
+  .spoke { stroke:#56657a; stroke-width:7; stroke-linecap:round; fill:none; }
+  .hub { fill:#222a35; stroke:#56657a; stroke-width:2; }
+  .topmark { fill:var(--blue); }
+  #h-wheel.sat .rim, #h-wheel.sat .spoke { stroke:var(--amber); }
+  #h-wheel.lock .rim, #h-wheel.lock .spoke { stroke:var(--red); }
+  #h-wheel.sat .dcap { color:var(--amber); } #h-wheel.lock .dcap { color:#ff7b7b; }
   .pills { grid-column:1/-1; display:grid; grid-template-columns:repeat(4,1fr); gap:5px; }
   .pill { display:flex; align-items:baseline; justify-content:center; gap:4px; padding:3px 4px; border-radius:6px;
           background:var(--panel2); border:1px solid var(--line); white-space:nowrap; }
@@ -130,6 +142,16 @@
            border:1px solid var(--line2); }
   #toast.show { opacity:1; }
 
+  /* phone: the S15d profile card goes to the bottom (it is a pre-race action), compact, info on one line */
+  @media (max-width: 899px) {
+    .prof { order:8; display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:6px 10px; flex:0 0 auto; }
+    .prof .row { display:flex; gap:6px; flex:1 1 200px; }
+    .prof select { flex:1; min-width:0; font:inherit; padding:6px; border-radius:8px; }
+    .prof button { padding:6px 10px; }
+    .prof small { flex:1 1 100%; font-size:12px; color:var(--mut); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .prof small:empty { display:none; }
+  }
+
   /* ---------- desktop / laptop cockpit ---------- */
   @media (min-width: 900px) {
     html,body { font-size:15px; }
@@ -148,10 +170,9 @@
     .big { font-size:40px; }
     .stat .lbl { margin-bottom:4px; }
     #s-left { min-width:7ch; }
-    .gauges { gap:10px; }
-    .gauge { grid-template-columns:64px 1fr 56px; }
-    .track { height:14px; border-radius:7px; }
-    .num { font-size:20px; }
+    .hud { gap:34px; }
+    .dial svg { width:118px; height:118px; }
+    .dial .dcap { font-size:14px; }
     .pills { grid-column:auto; grid-template-columns:repeat(2,1fr); gap:6px; }
     .pill { justify-content:space-between; padding:6px 10px; }
     .pill b { font-size:17px; }
@@ -229,16 +250,18 @@
     .cluster { grid-template-rows:repeat(2,40px); }
     .deck { padding:10px 18px; }
     .big { font-size:34px; }
+    .dial svg { width:92px; height:92px; }
   }
   /* Phone held sideways: the same two columns with a narrower side panel. */
   @media (max-width: 899px) and (orientation: landscape) and (max-height: 500px) {
     .app { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:0; padding:0; }
     .app > *, .left > *, .side > * { margin-inline:0; order:0; }
-    .left { display:flex; flex-direction:column; min-width:0; }
+    .left { display:flex; flex-direction:column; min-width:0; min-height:0; }
     .side { display:flex; flex-direction:column; gap:6px; padding:6px; overflow-y:auto; }
     .view { flex:1; min-height:0; display:flex; align-items:center; }
     #video { height:100%; aspect-ratio:auto; }
     .deck { border-radius:0; padding:4px 8px; } .big { font-size:18px; } #pads { order:0; }
+    .dial svg { width:46px; height:46px; } .dial .dcap { font-size:10px; }
     #kill { padding:8px; font-size:18px; } button { padding:8px 2px; }
   }
 </style>
@@ -253,9 +276,29 @@
     <section class="deck card" aria-label="Race telemetry">
       <div class="stat" id="s-left"><div class="lbl">Race left</div><div class="big"><span id="left">–</span><small id="left-u" hidden>s</small></div></div>
       <div class="stat"><div class="lbl">Laps</div><div id="laps" class="big">–</div></div>
-      <div class="gauges">
-        <div class="gauge" id="g-wheel"><span class="lbl">Wheel</span><div class="track"><div class="fill"></div></div><span class="num" id="wheel">–</span></div>
-        <div class="gauge" id="g-speed"><span class="lbl">Speed</span><div class="track"><div class="fill"></div></div><span class="num" id="speed">–</span></div>
+      <div class="hud" aria-label="Speed and steering">
+        <div class="dial" id="h-speed" title="Speed command, % of the car's 100 % (amber mark = speed cap, keys 1-0)">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <g id="h-ticks"></g>
+            <path class="arc bg" d="M 28.89 91.11 A 44 44 0 1 1 91.11 91.11" pathLength="100"/>
+            <path class="arc v" id="h-sarc" d="M 28.89 91.11 A 44 44 0 1 1 91.11 91.11" pathLength="100" stroke-dasharray="0 100"/>
+            <line class="capmark" id="h-cap" x1="60" y1="7" x2="60" y2="22"/>
+            <text class="dv" x="60" y="67" id="speed">–</text>
+            <text class="du" x="60" y="86">SPEED %</text>
+          </svg>
+          <span class="dcap" id="h-captxt">cap –</span>
+        </div>
+        <div class="dial" id="h-wheel" title="Steering command; rim amber = saturation zone, red = full lock">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <g id="h-wrot">
+              <circle class="rim" cx="60" cy="60" r="46"/>
+              <path class="spoke" d="M 14 60 L 48 60 M 72 60 L 106 60 M 60 72 L 60 106"/>
+              <circle class="hub" cx="60" cy="60" r="13"/>
+              <rect class="topmark" x="56" y="9" width="8" height="10" rx="2"/>
+            </g>
+          </svg>
+          <span class="dcap" id="wheel">–</span>
+        </div>
       </div>
       <div class="pills">
         <span class="pill" id="p-fps"><b id="t-fps">–</b><i>fps</i></span>
@@ -366,6 +409,60 @@ function kill() {                     // two paths: WebSocket and HTTP, whicheve
 }
 function linkOk() { return ws && ws.readyState === 1 && performance.now() - lastMsg < 1500; }
 
+// ---------- HUD (S15b): speed dial + steering wheel, client-side only ----------
+// Status arrives at 10 Hz; the drawn values ease toward the last command every animation frame
+// (time constant HUD_TAU_MS), so the needle and the wheel move smoothly instead of in 100 ms steps.
+// The numbers and the rim colour show the exact last command (no easing).
+const HUD_TAU_MS = 45;
+const DIAL_DEG = 135;                 // the speed arc spans -135..+135 deg (0 % .. 100 %)
+const WHEEL_VIS_DEG = 90;             // drawn steering-wheel rotation at full lock (the caption shows the real angle)
+const LOCK_AT = 0.99;                 // |wheel - 50| / 50 from which the rim shows full lock
+const hud = {w: 50, s: 0, tw: 50, ts: 0, t: 0, drawn: ""};
+const dialAngle = pct => -DIAL_DEG + 2 * DIAL_DEG * Math.min(Math.max(pct, 0), 100) / 100;
+
+function steerText(wheel, maxDeg) {   // "R 12.3° · 83 %": the front-wheel angle from config, then the command
+  const pct = `${wheel.toFixed(0)} %`;
+  if (!(maxDeg > 0)) return pct;
+  const a = (wheel - 50) / 50 * maxDeg;
+  return `${a > 0.05 ? "R " : a < -0.05 ? "L " : ""}${Math.abs(a).toFixed(1)}° · ${pct}`;
+}
+function steerZone(wheel, knee) {     // "" | "sat" (past the saturation knee) | "lock" (full lock)
+  const d = Math.abs(wheel - 50) / 50;
+  return d >= LOCK_AT ? "lock" : knee != null && d > knee ? "sat" : "";
+}
+function hudTarget(m) {
+  hud.tw = Number.isFinite(m.wheel) ? m.wheel : 50;
+  hud.ts = Number.isFinite(m.speed) ? m.speed : 0;
+  $("speed").textContent = hud.ts.toFixed(0);
+  $("wheel").textContent = steerText(hud.tw, m.max_steer_deg);
+  $("h-wheel").className = "dial " + steerZone(hud.tw, m.steer_knee);
+}
+function hudCap(cap) {                // the page's speed cap (keys 1-0) as a mark on the dial
+  $("h-cap").setAttribute("transform", `rotate(${dialAngle(cap).toFixed(1)} 60 60)`);
+  $("h-captxt").textContent = `cap ${cap} %`;
+}
+function hudPaint() {
+  const key = hud.w.toFixed(2) + "/" + hud.s.toFixed(2);
+  if (key === hud.drawn) return;      // nothing moved: no DOM writes
+  hud.drawn = key;
+  $("h-sarc").setAttribute("stroke-dasharray", `${(Math.min(Math.max(hud.s, 0), 100) * 0.999).toFixed(2)} 100`);
+  $("h-wrot").setAttribute("transform", `rotate(${((hud.w - 50) / 50 * WHEEL_VIS_DEG).toFixed(1)} 60 60)`);
+}
+function hudFrame(now) {
+  const dt = hud.t ? Math.min(now - hud.t, 200) : 0;
+  hud.t = now;
+  const k = 1 - Math.exp(-dt / HUD_TAU_MS);
+  hud.w += (hud.tw - hud.w) * k; hud.s += (hud.ts - hud.s) * k;
+  if (Math.abs(hud.tw - hud.w) < 0.05) hud.w = hud.tw;
+  if (Math.abs(hud.ts - hud.s) < 0.05) hud.s = hud.ts;
+  hudPaint();
+  requestAnimationFrame(hudFrame);
+}
+$("h-ticks").innerHTML = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map(p =>
+  `<line class="tick" x1="60" y1="${p % 50 ? 4 : 1}" x2="60" y2="10" transform="rotate(${dialAngle(p)} 60 60)"/>`).join("");
+if (typeof requestAnimationFrame === "function") requestAnimationFrame(hudFrame);
+else hudPaint();
+
 // ---------- driving input: touch / mouse pads and keyboard ----------
 const pad = {steer: false, speed: false, wheel: 50, v: 0};
 const kb = {wheel: 50, v: 0, max: 60, cruise: false};
@@ -449,6 +546,7 @@ function setCapPct(v) {               // - / = step it by 5 % (5..100); the crui
   kb.max = Math.min(100, Math.max(5, v));
   kb.v = Math.min(kb.v, kb.max);      // a lower cap applies at once, not ramped down
   $("kbmax").textContent = kb.max + " %";
+  hudCap(kb.max);
   document.querySelectorAll("#capbar button").forEach(b => {
     const v = +b.dataset.v; b.classList.toggle("lit", v < kb.max); b.classList.toggle("cur", v === kb.max);
   });
@@ -519,8 +617,7 @@ function show(m) {
   $("b-rec").setAttribute("aria-pressed", !!m.recording);
   $("left").textContent = m.race_left_s == null ? "–" : m.race_left_s.toFixed(1); $("left-u").hidden = m.race_left_s == null;
   $("laps").textContent = !m.lap_counting ? "N/A" : (m.laps == null ? "–" : m.laps);   // REQ-69
-  gauge("g-wheel", m.wheel, true); $("wheel").textContent = m.wheel.toFixed(0) + "%";
-  gauge("g-speed", m.speed, false); $("speed").textContent = m.speed.toFixed(0) + "%";
+  hudTarget(m);
   $("t-fps").textContent = m.fps ?? "–";
   $("t-ms").textContent = m.proc_ms ?? "–";
   const sim = m.sim_exits != null;
@@ -530,11 +627,6 @@ function show(m) {
   $("extra").textContent = m.message || "";
   if (m.profile !== undefined) { $("profnow").textContent = m.profile || "–"; $("b-prof").disabled = m.mode === "race" || !!m.recording; }
   if (was && !m.recording) setTimeout(loadBundles, 800);
-}
-function gauge(id, v, centred) {
-  const f = $(id).querySelector(".fill");
-  if (centred) { f.style.left = Math.min(v, 50) + "%"; f.style.width = Math.abs(v - 50) + "%"; }
-  else { f.style.left = "0"; f.style.width = v + "%"; }
 }
 function showLink() {
   const ok = linkOk();

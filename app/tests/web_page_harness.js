@@ -28,7 +28,7 @@ class El {
   }
   addEventListener(t, fn) { this._l.add(t, fn); }
   fire(t, ev) { this._l.fire(t, ev); }
-  setAttribute() {} blur() {} focus() {} append() {}
+  setAttribute(k, v) { (this.attrs = this.attrs || {})[k] = String(v); } blur() {} focus() {} append() {}
   querySelector() { return this._knob || (this._knob = new El(this.id + ".knob")); }
   querySelectorAll() { return []; }
   getBoundingClientRect() { return { left: 0, top: 0, width: 100, height: 100 }; }
@@ -42,6 +42,7 @@ const docL = listeners();
 const sent = [];        // WebSocket messages, parsed
 const posts = [];       // fetch() calls
 const intervals = [];
+const rafs = [];        // requestAnimationFrame callbacks, run by hand
 class FakeWS {
   constructor() { this.readyState = 1; FakeWS.last = this; }
   send(t) { sent.push(JSON.parse(t)); }
@@ -62,6 +63,7 @@ const ctx = {
   WebSocket: FakeWS,
   addEventListener: (t, fn) => win.add(t, fn),
   setInterval: fn => { intervals.push(fn); return intervals.length; },
+  requestAnimationFrame: fn => { rafs.push(fn); return rafs.length; },
   setTimeout: () => 0, clearTimeout: () => {},
   matchMedia: () => ({ matches: false }),
   fetch: (url, opt) => { posts.push([url, opt && opt.method]); return Promise.resolve({ json: async () => [] }); },
@@ -178,3 +180,32 @@ key("keydown", "KeyW"); tick(5);
 assert.ok(sent.slice(n).every(m => m.type !== "joy"), "no joy while killed");
 key("keyup", "KeyW");
 ok("no_joy_when_not_manual");
+
+// S15b HUD: wheel caption = front-wheel angle from the status' max_steer_deg; rim amber past the
+// saturation knee, red at full lock; speed number exact, dial arc eased over animation frames;
+// the page's cap (keys 1-0) drawn as a mark on the dial
+const frame = ms => { const fs = rafs.splice(0); fs.forEach(fn => fn(ms)); };
+const rot = id => +els[id].attrs.transform.match(/rotate\(([-\d.]+)/)[1];
+run("show")({ ...status("race"), wheel: 100, speed: 40, max_steer_deg: 18.7, steer_knee: 0.9 });
+assert.strictEqual(els["wheel"].textContent, "R 18.7° · 100 %");
+assert.ok(els["h-wheel"].className.includes("lock"), "full lock -> red rim");
+assert.strictEqual(els["speed"].textContent, "40");
+frame(1000); frame(1016);
+const early = rot("h-wrot");
+assert.ok(early > 0 && early < 90, "the drawn wheel eases toward the command, not a jump: " + early);
+for (let t = 1032; t < 2000; t += 16) frame(t);
+assert.strictEqual(rot("h-wrot"), 90, "settles at full drawn lock");
+assert.strictEqual(els["h-sarc"].attrs["stroke-dasharray"], "39.96 100", "arc settles at the speed");
+run("show")({ ...status("race"), wheel: 3, speed: 0, max_steer_deg: 18.7, steer_knee: 0.9 });
+assert.strictEqual(els["wheel"].textContent, "L 17.6° · 3 %");
+assert.ok(els["h-wheel"].className.includes("sat") && !els["h-wheel"].className.includes("lock"), "past the knee -> amber");
+run("show")({ ...status("idle"), wheel: 60 });           // no config values: % only, plain rim
+assert.strictEqual(els["wheel"].textContent, "60 %");
+assert.strictEqual(els["h-wheel"].className.trim(), "dial");
+key("keydown", "Digit5");
+assert.strictEqual(rot("h-cap"), 0, "cap 50 % -> mark at the top of the dial");
+assert.strictEqual(els["h-captxt"].textContent, "cap 50 %");
+key("keydown", "Digit0");
+assert.strictEqual(rot("h-cap"), 135, "cap 100 % -> end of the arc");
+assert.ok(rafs.length === 1, "one animation loop, re-armed every frame");
+ok("hud_wheel_speed_cap");
