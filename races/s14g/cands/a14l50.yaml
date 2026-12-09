@@ -1,0 +1,106 @@
+# S14y2g candidate: = _crawl_s14y2.yaml + paper_guard lateral level (S14y2 side-to-side gradient, 093559).
+# Window light from one side left the far paper on the other side < 0.7 x its band's p90 level, and the centre's
+# far rows ran past the board's far edge: paper_guard dropped clean lanes (093559 stop 42). A guard_warm_dark row that
+# fails only against its band's level now passes against a LATERAL level (median of 20 px block levels within
+# +-0.5 w(y), >= 0.5 x band level), only when: the 2 nearest scan rows are in view and pass the full paper test
+# (lit, not warm: the 204940 floor is bright but warm), and up to the first row-to-row drop < 0.8 in mean paper V
+# (a board edge, not shading); a drop in the far quarter of the rows = the board's far edge, rows past it not judged.
+# + guard_need_view stop: while the edge tracker is stopped, a detection with the centre out of view on every scan row
+# is dropped (it always passed: 094344
+# f287-297 lanes on a curtain re-locked the filter after the lateral level changed its state at f237).
+# 093559 tier 0 1024 -> 1167, stop 42 -> 0; 204940 false locks 3 / 17, objects 1 / 13 (as _s14y2). Numbers: ROADMAP S14y2.
+# Below: the S14y2 header.
+# S14y2 candidate: = _crawl_s14o2.yaml + detector line_hue_delta 30 (pink race-day board, lecturer 2026-12-09).
+# On a light pink / salmon board (paper S ~35-100) the +90 S step above the band's paper S missed moderate blue
+# ink (S 100-150). Now also ink: hue >= 30 from the band's own paper hue and S >= paper S + 30, only on bands whose
+# paper hue is pink / salmon (H >= 150 or <= 12): white paper here reads bluish / warm and is left as in _s14o2.
+# Black lines on pink were already fine. Home replays unchanged (+0..+6 tier 0). Numbers: ROADMAP S14y2.
+# Below: the S14o2 header.
+# S14o2 candidate: = _crawl_s14z.yaml + edge_track flip_votes 2 (flip_ef 1.0): 2 accepted frames (filter + detector
+# tier 0, filter conf >= 0.3, not necessarily trusted) with the far centre >= 1.0 lane widths on the other side, within
+# 0.6 s and after an accepted read with |e_far| < 1.0 (the old bend seen ending), flip the hold side, also mid-hold.
+# Block 233935 (home board's other side): both exits at the S-middle U's end held full LEFT at a right bend for 1.5-2 s
+# because the filter rejected every other frame (turn_confirm / trust_frames never met). Numbers: ROADMAP S14o2.
+# Below: the S14z header.
+# S14z candidate: = _crawl_s14x.yaml + detector line_sat_delta 90 (coloured ink is a line too).
+# Friend's board (094344): blue marker V 0.74-0.92 x paper failed the dark-only line test (2-17 % of its pixels);
+# a pixel with S >= its scan band's median S + 90 (any hue) now counts as line. Delta 60 also took warm floor /
+# bluish vignette (S 82-114) on the home board 093559; 90 keeps the home replays at _s14x. Numbers: ROADMAP S14z.
+# Below: the S14x header.
+# S14x candidate: = _crawl_s14k2.yaml + edge_track hold_grace 3 (grace_ef_max 0.8): the first 3 frames of a dropout keep
+# the last trusted centre while its |e_far| < 0.8 (bend not started); inside a bend the full-lock hold starts at once.
+# Block 164301 lap 3: a full-left hold on the straight (last e_far -0.21) turned the car early. Numbers: ROADMAP S14x.
+# Below: the S14k2 header.
+# S14k2 candidate: = _crawl_s14k.yaml + inside_settle_s 0.2 + inside_max_share 0.8 + lock_trusted 1.
+# 15:29 block (152920): the inward cap gave ~0.15 s of full opposite lock where the bend changes side and on the
+# first trusted frame after a hold (zigzags); the lock floor ran 1.6 s of hold at 28 % (lap-2 near exit).
+# Now the cap's pull <= 0.8 x |kf * e_far| (never steers away from the bend), starts 0.2 s after a hold, and holds
+# keep hold_v_floor. Replay 152920: frames steering away from the bend 23 -> 0, hold speed 28 -> 16; 113511 S entry
+# wheel median 14.1 (as _s14k). Gate 9 seeds: 0 / 0 / 0 oval / chicane / hairpin, micro 13 vs _s14y 14, laps 46 vs 39.
+# Numbers: ROADMAP S14k. Below: the S14k header.
+# S14k candidate: = _crawl_s14y.yaml + inward cap (inside_cap 0.03, k_inside 3) + lock floor (lock_v_floor 28, lock_knee 0.4).
+# 11:35 block: S entry 6.5 s / lap at 4.2 cm inside, wheel near full left lock at 17-19 % (inside_hold dropped the near term).
+# The cap pulls the car back out past 0.03 lane widths inside; the floor keeps >= ~22-28 % near full lock (standstill ~18 %).
+# Sim: board_screen x_home 8 seeds (cap only): S entry inward 2.6 -> 2.4 cm, resets 2 -> 1, corner after S 6.7 -> 6.1.
+# Gate 6 seeds: oval / chicane / hairpin 0 / 0 / 0, micro total 10 vs _s14y 11, x_friend 10 vs 6, laps 29 vs 25. Numbers: ROADMAP S14k.
+# Below: the S14y header.
+# S14y candidate: = _crawl_s14v.yaml + detector auto_rule contrast + guard_warm_dark.
+# 09:58 block: auto polarity voted the dark mat with beige floor in view at start (median V 99) -> crawl + exit.
+# contrast votes with per-band median / p98 V (paper 0.75-0.90, dark mat 0.30-0.37), no absolute brightness.
+# 09:36 block: paper_guard's warm test dropped 45 % of frames under a warm lamp; a warm-only failure now drops
+# only if the brightness test fails on a judged row too. Numbers: ROADMAP S14y. Below: the S14v header.
+# S14v candidate: = _crawl_s14t.yaml + detector dash_solid_guard (a dash-chain link may not cross a solid line).
+# Drive 225805 f514 / f1487 / replay f1493: the chain jumped over the outer line and bent a false lane outward.
+# Numbers: ROADMAP S14v. Below: the S14t header.
+# S14t (decided with the user, pending the gate): = _crawl_s14q5.yaml + edge_track turn_confirm 3. Drive 225805 f514 / f1487:
+# a re-lock after a left hold read the far leg and took turn = right; the next dropout held full right (both exits).
+# A new hold side now needs 3 consecutive trusted frames. Numbers: ROADMAP S14t.
+pd:
+  k_bend: 2.6154
+  k_curv: 3.1231
+  k_err: 2.0981
+  kd: 0.0777
+  kf: 0.3061
+  kp: 0.2078
+  steer_gain: 2.0
+  inside_hold: 1
+  v_max: 30.0
+  v_min: 16.0
+  lat_comp: 1
+  hold_v_floor: 16.0
+  hold_floor_s: 2.0
+  inside_cap: 0.03
+  k_inside: 3.0
+  lock_v_floor: 28.0
+  lock_knee: 0.4
+  inside_settle_s: 0.2
+  inside_max_share: 0.8
+  lock_trusted: 1.0
+selector:
+  relock_frames: 2
+edge_track:
+  enabled: true
+  keep_offset: true
+  prefer_inner: true
+  track_s: 0.0
+  hold_s: 2.0
+  turn_confirm: 3
+  hold_grace: 3
+  grace_ef_max: 0.8
+  flip_votes: 2
+  flip_ef: 1.0
+  reach_ef: 1.4
+  reach_lat: 0.5
+detector:
+  dash_solid_guard: true
+  auto_rule: contrast
+  guard_warm_dark: true
+  line_sat_delta: 90
+  line_hue_delta: 30
+  guard_lat_win: 0.5
+  guard_lat_floor: 0.5
+  guard_lat_q: 0.5
+  guard_lat_anchor: 2
+  guard_lat_step: 0.8
+  guard_lat_far: 0.75
+  guard_need_view: stop

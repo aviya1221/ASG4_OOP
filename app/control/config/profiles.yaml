@@ -19,6 +19,17 @@ profiles:
       867 / 442 / 145, 204940 1748 / 659 / 106, other recordings within 2 %; sim gate 7 / 3 / 39. 225805 stop
       62 -> 110 accepted by the user 2026-12-09 (a stopped car off the board no longer re-locks blind, f610).
       Not driven on the car yet: a block in a side-lit room is planned.
+  s14g:
+    config: app/control/config/tuned_real_comp_crawl_s14g.yaml
+    boards: [home, home_side2, clutter, friend_blue, board2]
+    match: {paper: [white, pink], ink: [black, blue, green, purple, red]}
+    chosen: 2026-12-09
+    numbers: >-
+      S14g candidate = race_default + edge_track reach_ef 1.4 / reach_lat 0.5 (a lane out on the floor side
+      at both rows neither ends a hold nor votes). Matrix: only floor / foot reads change (174552 tier 0 / hold /
+      stop 977 / 440 / 39 -> 974 / 419 / 63, 095802 1174 / 210 -> 1172 / 212, 204940 1748 -> 1744);
+      225643 / 225805 / 175621 / 233935 / 231738 identical frame for frame; sim gate 7 / 3 / 39 (= base).
+      Becomes race_default after the board #2 dir. 2 block (ROADMAP S14g).
   s14y2:
     config: app/control/config/tuned_real_comp_crawl_s14y2.yaml
     boards: [home, home_side2, clutter, friend_blue, pink]

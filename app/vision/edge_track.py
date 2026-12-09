@@ -48,6 +48,17 @@ A vote counts only after an accepted frame with |e_far| < `flip_ef` (the old ben
 (the car facing the board's outer edge in a left corner) gave accepted right reads (e_far +2.2) straight after
 -2.2, a jump, not a reversal; at 233935 the reads passed through -0.7..+0.3 first. No votes while stopped
 (225805 f564-585: the car off the board after an exit, in the hand).
+
+S14g reach guard (`reach_ef` / `reach_lat` lane widths, 0 = off): board #2 (S13t, 174552) has its road a few cm
+from the board edge at two corners. Pointed a little outward the camera sees floor, and the filter accepts a lane out
+on the floor side: bend X f536-538 re-locked during a full-left hold on a lone outer line (e_far +2.3, lat +1.0) ->
+full right off the board; bend Y f1461-1462 accepted reads far right (e_far +1.7, lat +0.6) ended the grace / voted
+the hold over to the right. A read on the side opposite `turn` whose centre is out there at BOTH rows (|e_far| >=
+`reach_ef` and lat on the same side, |lat| >= `reach_lat`: the whole lane lies beside the car) is now not trusted
+while the tracker is in a fallback (grace / track / hold; in pass it is followed as before, in stop it may re-lock)
+and casts no vote: the hold goes on. Every such read on 11 recordings was a lane fitted onto floor / a foot / a chair
+(dumps races/s14g/events_grid.jpg). A real bend coming into view has the near centre close (174552 f511: e_far -2.35,
+lat -0.31) and a real reversal after over-rotating has it on the other side (233935 f1112: e_far +3.8, lat -0.75).
 """
 from __future__ import annotations
 
@@ -95,6 +106,9 @@ class EdgeTrackConfig:
     flip_ef: float = 1.0        # ... a vote needs |e_far| >= this (lane widths at far_row)
     flip_conf: float = 0.3      # ... and filter confidence >= this (filter + detector tier 0)
     flip_window_s: float = 0.6  # ... all of them within this long
+    reach_ef: float = 0.0       # S14g: an opposite-side read with |e_far| >= this (lane widths at far_row) ...
+    reach_lat: float = 0.5      # ... and lat on the same side, |lat| >= this, neither ends a fallback nor votes
+                                #   (reach_ef 0 = off)
 
     @classmethod
     def from_yaml(cls, path: Path | str) -> "EdgeTrackConfig":
@@ -136,6 +150,7 @@ class EdgeTracker:
                                                #   strong read for the current side
         self._vote_turn = 0.0                  # S14o2: the side the votes / _mid were counted against
         self.flipped = False                   # S14o2: a vote flip set `turn` this frame (debug)
+        self.out_of_reach = False              # S14g: this frame's read was dropped by reach_ef (debug)
 
     def _set_turn(self, sign: float) -> None:
         """S14t (drive 225805 f514 / f1487): a re-lock after 3 trusted frames read the far leg (centre to
@@ -164,7 +179,9 @@ class EdgeTracker:
         if not c.enabled or self.det._last_polarity != "dark_on_light" or width <= 0:
             self.mode = PASS
             return state
-        self.n_trusted = self.n_trusted + 1 if self._trusted(det, state) else 0
+        self.out_of_reach = self._beyond_reach(state, width)
+        trusted = self._trusted(det, state) and not (self.out_of_reach and self.mode not in (PASS, STOP))
+        self.n_trusted = self.n_trusted + 1 if trusted else 0
         self.flipped = False
         if c.flip_votes > 0:
             self._vote(det, state, t, width)
@@ -211,6 +228,8 @@ class EdgeTracker:
         if self.turn != self._vote_turn:          # the side changed (any way): start over
             self._votes, self._mid, self._vote_turn = [], False, self.turn
         ef = (state.center_x(self.dc.far_row) - self.dc.cam_x) / max(width * self._far_scale(), 1.0)
+        if self.out_of_reach:                     # S14g: a lane out on the floor side is no vote
+            return
         if abs(ef) < c.flip_ef:
             self._mid = True
             return
@@ -223,6 +242,17 @@ class EdgeTracker:
         if len(self._votes) >= c.flip_votes:
             self.turn, self._votes, self._new_turn_n, self.flipped = float(np.sign(ef)), [], 0, True
             self._mid, self._vote_turn = False, self.turn
+
+    def _beyond_reach(self, state: LaneState | None, width: float) -> bool:
+        """S14g: the filter's lane lies on the side opposite `turn` at both rows: |e_far| >= reach_ef and the near
+        lateral error on that side too, >= reach_lat (lane widths)."""
+        c = self.cfg
+        if c.reach_ef <= 0 or state is None or self.turn == 0.0:
+            return False
+        ef = (state.center_x(self.dc.far_row) - self.dc.cam_x) / max(width * self._far_scale(), 1.0)
+        lat = state.lateral_err
+        return bool(np.sign(ef) == -self.turn and abs(ef) >= c.reach_ef
+                    and np.sign(lat) == np.sign(ef) and abs(lat) >= c.reach_lat)
 
     # ---------- trusted frames ----------
     def _trusted(self, det: Detection, state: LaneState | None) -> bool:

@@ -5,6 +5,7 @@ target (the edge moved half a lane width toward the car) is known exactly."""
 import cv2
 import numpy as np
 import pytest
+from dataclasses import replace
 
 from app.control.pd_image import PDImageController
 from app.vision.edge_track import GRACE, HOLD, PASS, STOP, TRACK, EdgeTrackConfig, EdgeTracker
@@ -448,3 +449,72 @@ def test_no_votes_while_stopped():
     for k, ef in enumerate((-0.5, +1.7, +2.5)):
         _accepted(det, tr, t + 0.04 * k, ef, w_far, conf=0.35)
     assert tr.turn == -1.0
+
+
+# ---- S14g: reach guard (board #2, 174552: lanes fitted onto the floor beside a board corner) ----
+REACH_CFG = EdgeTrackConfig(enabled=True, track_s=0.0, turn_confirm=3, flip_votes=2, flip_ef=1.0,
+                            hold_grace=3, grace_ef_max=0.8, reach_ef=1.4, reach_lat=0.5)
+
+
+def _read(det, tr, t, ef_lw, lat_lw, w_far, conf=0.8):
+    """A filter-accepted frame (trusted at conf 0.8) with its centre at e_far / lat lane widths."""
+    s = state(conf=conf, x_near=DC.cam_x + lat_lw * WIDTH, x_far=DC.cam_x + ef_lw * w_far)
+    return tr.step(detection(det, st=s), s, t, WIDTH)
+
+
+def _hold_left(cfg):
+    det, tr, w_far = _flip_tracker(cfg)
+    lost_frame(det, tr, 0.04, lines=())
+    assert tr.mode == HOLD and tr.turn == -1.0
+    return det, tr, w_far
+
+
+def test_reach_floor_side_relock_keeps_the_hold():
+    """Bend X f536-538: 3 trusted frames of a lane out on the floor side (e_far +2.3, lat +1.0) during a left hold."""
+    det, tr, w_far = _hold_left(REACH_CFG)
+    for k in range(5):
+        out = _read(det, tr, 0.08 + 0.04 * k, +2.3, +1.0, w_far)
+        assert tr.out_of_reach and tr.mode == HOLD and tr.turn == -1.0
+        assert out.center_x(DC.near_row) < DC.cam_x                 # still full left
+    det, tr, w_far = _hold_left(replace(REACH_CFG, reach_ef=0.0))   # off: the old re-lock
+    for k in range(3):
+        _read(det, tr, 0.08 + 0.04 * k, +2.3, +1.0, w_far)
+    assert tr.mode == PASS
+
+
+def test_reach_keeps_real_relocks():
+    """A real bend in view has the near centre close or on the other side (174552 f511, 233935 f1112);
+    a read on the hold's own side is never dropped."""
+    for ef, lat in ((+2.3, -0.3), (+2.3, +0.3), (+1.2, +1.0), (-2.3, -1.0)):
+        det, tr, w_far = _hold_left(REACH_CFG)
+        for k in range(3):
+            _read(det, tr, 0.08 + 0.04 * k, ef, lat, w_far)
+        assert not tr.out_of_reach and tr.mode == PASS, (ef, lat)
+
+
+def test_reach_floor_side_reads_do_not_vote():
+    """Bend Y f1461-1462: accepted reads far right with the near centre right too voted the hold over."""
+    det, tr, w_far = _hold_left(REACH_CFG)
+    _read(det, tr, 0.08, -0.5, 0.0, w_far, conf=0.45)                # the U ending
+    _read(det, tr, 0.12, +1.7, +0.6, w_far, conf=0.45)
+    _read(det, tr, 0.16, +2.5, +0.7, w_far, conf=0.45)
+    assert tr.turn == -1.0 and not tr.flipped
+    det, tr, w_far = _hold_left(REACH_CFG)                         # 233935 shape: near centre on the other side
+    _read(det, tr, 0.08, -0.5, 0.0, w_far, conf=0.45)
+    _read(det, tr, 0.12, +1.7, -1.2, w_far, conf=0.45)
+    _read(det, tr, 0.16, +3.8, -0.75, w_far, conf=0.45)
+    assert tr.flipped and tr.turn == 1.0
+
+
+def test_reach_floor_side_read_does_not_end_the_grace():
+    det, tr, _ = _grace_tracker(REACH_CFG, -0.21)
+    lost_frame(det, tr, 0.08, lines=())
+    assert tr.mode == GRACE
+    _read(det, tr, 0.12, +1.73, +0.6, WIDTH * tr._far_scale())
+    assert tr.mode == GRACE and tr.turn == -1.0
+
+
+def test_reach_off_by_default_and_config_loads():
+    assert EdgeTrackConfig().reach_ef == 0.0
+    c = EdgeTrackConfig.from_yaml("app/control/config/tuned_real_comp_crawl_s14g.yaml")
+    assert (c.reach_ef, c.reach_lat) == (1.4, 0.5)
