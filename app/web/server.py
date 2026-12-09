@@ -244,13 +244,17 @@ def controller_cfgs(config: Path | None, controller: str) -> dict:
 def build_session(source: str, *, track: str = "video", video: Path | None = None, controller: str = "pd",
                   seed: int = 0, cfg: SessionConfig | None = None, real_config: Path | None = None,
                   config: Path | None = None, profile: str | None = None,
-                  profiles: dict | None = None, default_profile: str | None = None) -> DriveSession:
+                  profiles: dict | None = None, default_profile: str | None = None,
+                  track_map: str | None = None) -> DriveSession:
     """`config`: a tuned controller file (e.g. app/control/config/tuned_real_comp.yaml); None = code defaults.
     `profiles` ({name: Profile}, S15d): the picker's choices; `profile` = start on that one (overrides `config`)."""
     s = _build(source, track=track, video=video, controller=controller, seed=seed, cfg=cfg,
                real_config=real_config, config=profiles[profile].config if profile else config)
     if s.status.max_steer_deg is None:              # video / real: the real car's sysid values
         s.status.max_steer_deg, s.status.steer_knee = real_steer_hud(real_config)
+    if track_map:
+        s.progress = map_progress(source, track_map, s)
+        s._reset_progress = True
     if profiles:
         s.profiles, s.default_profile = profiles, default_profile
         s.make_pipe = lambda name: Pipeline(controller=controller, **controller_cfgs(profiles[name].config, controller))
@@ -310,6 +314,18 @@ def real_steer_hud(real_config: Path | None = None) -> tuple[float, float | None
     return CarParams.from_yaml(CAR_REAL_YAML).max_steer_deg, (m.steer_ext_knee if ext else None)
 
 
+def map_progress(source: str, name: str, s: DriveSession):
+    """S13m: the mini-map / lap count of map `name` (tracks/<name>.yaml). Sim: from `Referee` truth; video /
+    real car: estimated from the commands (`CommandLocaliser`, the board car model car_real_board.yaml)."""
+    from app.maps.progress import MapProgress
+    from app.maps.track_map import TrackMap
+    tmap = TrackMap.load(name)
+    if source == "sim":
+        return MapProgress.for_sim(tmap, lambda: s.car)
+    from app.sim.vehicle import CAR_BOARD_YAML, CarParams
+    return MapProgress.for_commands(tmap, CarParams.from_yaml(CAR_BOARD_YAML))
+
+
 def _sim_truth(car) -> dict:
     t = car.truth()
     return {"sim_cte_cm": round(100 * t["sim_cte_m"], 1), "sim_v_mps": round(t["sim_v_mps"], 2),
@@ -328,6 +344,8 @@ def main() -> None:
     ap.add_argument("--profile", help="start on this profile of --profiles (S15d; overrides --config)")
     ap.add_argument("--profiles", type=Path, help="profile index (default app/control/config/profiles.yaml)")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--map", help="S13m: track map name in tracks/ (mini-map, progress, lap count); sim: "
+                                  "use the --track's map, e.g. --track x_home --map x_home")
     ap.add_argument("--host", default="0.0.0.0")
     ap.add_argument("--port", type=int, default=8000)
     ap.add_argument("--no-client-watchdog", action="store_true",
@@ -342,7 +360,7 @@ def main() -> None:
         ap.error(f"unknown profile {a.profile}; known: {', '.join(profiles)}")
     session = build_session(a.source, track=a.track, video=a.video, controller=a.controller, seed=a.seed,
                             cfg=cfg, real_config=a.real_config, config=a.config, profile=a.profile,
-                            profiles=profiles, default_profile=default).start()
+                            profiles=profiles, default_profile=default, track_map=a.map).start()
     print(f"profile: {session.status.profile}  (picker: {', '.join(profiles)})", flush=True)
     local_kill_thread(session)
     print(f"web app on http://{a.host}:{a.port}  (console: k/space/Enter = kill, a = arm)", flush=True)

@@ -92,6 +92,7 @@ class _Out:
     rec_idx: int
     rec_t: float
     stage: dict | None = None           # live car: per-frame stage timing for debug.csv
+    mp: dict | None = None              # S13m: map position / lap state (mini-map + debug.csv)
 
 
 @dataclass
@@ -120,6 +121,8 @@ class Status:
     # and the |wheel - 50| / 50 past which the car's steering saturation extension runs (None = no extension)
     max_steer_deg: float | None = None
     steer_knee: float | None = None
+    # S13m: map / progress / lap state when the session runs with a track map (None = no map)
+    map: dict | None = None
     extra: dict = field(default_factory=dict)
 
 
@@ -135,12 +138,14 @@ class DriveSession:
                  truth: Callable[[], dict] | None = None,
                  lap_count: Callable[[], int] | None = None,
                  make_pipe: Callable[[str], Pipeline] | None = None, profile: str | None = None,
-                 profile_config: str | None = None):
+                 profile_config: str | None = None, progress=None):
         """`make_car`: builds a fresh car when the source runs out (video end); `truth`: extra
         status values (the sim's ground truth); `lap_count`: total loops the source has counted
         (the sim's Referee), None when it cannot count laps (recorded video, real car);
         `make_pipe(name)`: builds a fresh Pipeline for a config profile (S15d picker), `profile` /
-        `profile_config`: the profile `pipe` was built from (status + recording meta)."""
+        `profile_config`: the profile `pipe` was built from (status + recording meta); `progress`
+        (S13m, `app.maps.progress.MapProgress`): map position, lap count and lap times for the overlay's
+        mini-map, the status and debug.csv (`lap`, `s_m`, `progress`); reset at every race start."""
         self.car, self.pipe = car, pipe
         self.make_pipe = make_pipe
         self._next_pipe: Pipeline | None = None    # S15d: swapped in by the control thread
@@ -178,6 +183,8 @@ class DriveSession:
         self._threads: list[threading.Thread] = []
         self._ms: list[float] = []
         self._q_max = 0
+        self.progress = progress
+        self._reset_progress = progress is not None
 
     # ---------------- lifecycle ----------------
     def start(self) -> "DriveSession":
@@ -245,6 +252,7 @@ class DriveSession:
                 return False
             self._end_race()
             self._reset_pipe = True                # the control thread resets before its next step
+            self._reset_progress = self.progress is not None   # S13m: every race starts at the start line
             self.start_recording(prefix="race")
             self._race_t0 = None                  # set on the next frame (capture time)
             self.status.mode = "race"
@@ -493,6 +501,13 @@ class DriveSession:
             self._send(wheel, speed)
             stage_row = getattr(self.car, "stage_row", None)
             stage = stage_row(t_step, time.perf_counter()) if stage_row is not None else None
+            mp = None
+            if self.progress is not None:
+                if self._reset_progress:
+                    self._reset_progress = False
+                    self.progress.reset()
+                mp = self.progress.step(t, wheel, speed)
+                self.status.map = {"name": self.progress.map.name, "src": mp["src"], **mp["lap"]}
             self._ms.append((time.perf_counter() - w0) * 1e3)
             st = self.status
             st.t, st.frame, st.watchdog = t, idx, False
@@ -504,7 +519,7 @@ class DriveSession:
             if self.truth is not None:
                 st.extra = self.truth()
             rec, rec_idx, rec_t = self._recorder_for(frame, t)
-        self._enqueue(_Out(frame, t, idx, wheel, speed, mode, r, rec, rec_idx, rec_t, stage))
+        self._enqueue(_Out(frame, t, idx, wheel, speed, mode, r, rec, rec_idx, rec_t, stage, mp))
         if mode == "race" and st.race_left_s == 0.0:
             with self._lock:
                 st.message = f"race finished: {st.recording}"
@@ -534,6 +549,8 @@ class DriveSession:
             fps = getattr(self.car, "fps", None) or self.cfg.fps_hint
             self._pending_rec = None
             extra = tuple(getattr(self.pipe, "debug_fields", lambda: ())()) + tuple(getattr(self.car, "debug_fields", ()))
+            if self.progress is not None:
+                extra += ("lap", "s_m", "progress")
             self._rec = RaceRecorder(pending, fps, (w, h), debug_extra=extra)
             self._rec_idx = 0
         if self._rec is None:
@@ -585,12 +602,16 @@ class DriveSession:
         info = {"lines": lines}
         if r is not None:
             info.update(det=r.det, active=r.active, trust=r.trust, sanity=r.sanity)
+        if item.mp is not None:
+            info["map"] = item.mp
         ovl = draw_overlay(item.frame, r.state if r is not None else None, item.wheel, item.speed,
                            (dc.proc_w, dc.proc_h), y_top, ms, copy=True, info=info)
         if rec is not None:
             d = debug_row(r) if r is not None else {}
             if item.stage:
                 d.update(item.stage)
+            if item.mp is not None:
+                d.update(item.mp["debug"])
             try:
                 rec.write(item.rec_idx, item.rec_t, item.wheel, item.speed,
                           original=item.frame, overlay=ovl, debug=d)
