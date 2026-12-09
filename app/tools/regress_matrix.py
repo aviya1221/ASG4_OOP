@@ -14,7 +14,8 @@ seed blocks 0 / 3 / 6, files `<out>/gate_<cand>_seed<s>.txt`, reused if present)
 Best so far: `<out>/best.json` holds, per recording, the best tier 0 / hold / stop seen and by which
 candidate (`--save-best` merges this run's values into it). A candidate FAILS when on any recording its
 tier 0 is below the best by more than `--tol` x frames, or hold / stop above the best by more than that;
-in the sim, micro exits above the best at all, x_friend exits above the best + 1. Exit code 1 if any fails.
+in the sim, micro exits above the best at all. x_friend exits are reported only (S14h, decided with the user
+2026-12-09: the friend's track is physically too tight for the car, so it never gates). Exit code 1 if any fails.
 `--reuse` keeps a replay whose replay.csv is newer than both the config and the recording.
 """
 from __future__ import annotations
@@ -148,8 +149,6 @@ def failures(per: dict[str, dict], g: dict | None, best: dict, tol: float) -> li
         b = best["sim"]
         if g["micro"] > b["micro"][0]:
             why.append(f"sim micro exits {g['micro']} > best {b['micro'][0]} ({b['micro'][1]})")
-        if g["x_friend"] > b["x_friend"][0] + 1:
-            why.append(f"sim x_friend exits {g['x_friend']} > best {b['x_friend'][0]} + 1 ({b['x_friend'][1]})")
     return why
 
 
@@ -169,7 +168,7 @@ def table(boards: dict[str, list[str]], cands: list[str], results: dict, gates: 
             bs = " / ".join(f"{b[k][0]} ({b[k][1]})" for k in ("tier0", "hold", "stop") if k in b)
             lines.append(f"{rec_id(rec):>8} " + " ".join(cells) + f"   {bs}")
     if any(g is not None for g in gates.values()):
-        lines.append("\n## sim gate   (micro exits / x_friend exits / laps, seeds 0-8)")
+        lines.append("\n## sim gate   (micro exits / x_friend exits (report only) / laps, seeds 0-8)")
         for c in cands:
             g = gates.get(c)
             lines.append(f"{c:>{w}}: " + (f"{g['micro']} / {g['x_friend']} / {g['laps']}" if g else "-"))

@@ -189,6 +189,8 @@ def test_matrix_best_and_tolerance():
     # tier0 -30 > 20 slack, stop +30 > 20, micro +1 > 0; hold +10 and x_friend +1 are within tolerance
     assert len(why) == 3 and any("tier0" in w for w in why) and any("stop" in w for w in why) \
         and any("micro" in w for w in why)
+    # S14h: x_friend exits are report-only, however many
+    assert rm.failures(a, {"micro": 7, "x_friend": 30, "laps": 40}, best, 0.02) == []
     stored = rm.merge_best(best, {"c": {rec: {"n": 1000, "tier0": 950, "hold": 70, "stop": 5}}}, {})
     assert stored[rec]["tier0"] == [950, "c"] and stored[rec]["hold"] == [50, "a"]
 
