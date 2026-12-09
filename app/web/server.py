@@ -2,7 +2,8 @@
 
     python -m app.web.server [--source sim|video|real] [--track video] [--video data/raw/sample_fpv.mp4]
         [--real-config app/real/config/real_car.yaml]
-        [--controller pd|pp] [--config app/control/config/tuned_real_comp.yaml] [--host 0.0.0.0] [--port 8000] [--no-client-watchdog]
+        [--controller pd|pp] [--config app/control/config/tuned_real_comp.yaml | --profile race_default]
+        [--profiles app/control/config/profiles.yaml] [--host 0.0.0.0] [--port 8000] [--no-client-watchdog]
         [--race-client-watchdog]
 
 The page works on a phone (touch pads) and on a laptop (cockpit layout, keyboard driving:
@@ -21,6 +22,9 @@ Endpoints
                           server -> client: status JSON at 10 Hz
 - `POST /api/<cmd>`       same commands over HTTP (kill, arm, manual, idle, race, record, stop_record)
 - `GET /api/status`, `GET /api/bundles`, `GET /api/bundle/<id>` (zip download)
+- `GET /api/profiles`     config profiles (S15d, `profiles.yaml`) + the current one
+- `POST /api/profile/<name>` run that profile's config from the next frame (a fresh pipeline; refused
+                          while racing, recording or killed); the name goes into the status and the bundle's summary.json
 
 Laptop-local kill: in the server's console, press k, space or Enter (the phone -> laptop
 link can fail; the client watchdog also kills when the phone goes silent while driving
@@ -108,6 +112,20 @@ def create_app(session: DriveSession) -> FastAPI:
         except FileNotFoundError:
             raise HTTPException(404, "no such bundle") from None
         return FileResponse(z, media_type="application/zip", filename=z.name)
+
+    @app.get("/api/profiles")
+    def profiles():
+        names = session.profiles
+        return {"current": session.status.profile, "default": session.default_profile,
+                "profiles": [p.summary() for p in names.values()]}
+
+    @app.post("/api/profile/{name}")
+    def pick_profile(name: str):
+        names = session.profiles
+        if name not in names:
+            raise HTTPException(404, f"unknown profile {name}")
+        ok, msg = session.set_profile(name, names[name].config.as_posix())
+        return {"ok": ok, "profile": session.status.profile, "message": msg}
 
     @app.get("/video.mjpg")
     async def video():
@@ -219,8 +237,28 @@ def controller_cfgs(config: Path | None, controller: str) -> dict:
 
 def build_session(source: str, *, track: str = "video", video: Path | None = None, controller: str = "pd",
                   seed: int = 0, cfg: SessionConfig | None = None, real_config: Path | None = None,
-                  config: Path | None = None) -> DriveSession:
-    """`config`: a tuned controller file (e.g. app/control/config/tuned_real_comp.yaml); None = code defaults."""
+                  config: Path | None = None, profile: str | None = None,
+                  profiles: dict | None = None, default_profile: str | None = None) -> DriveSession:
+    """`config`: a tuned controller file (e.g. app/control/config/tuned_real_comp.yaml); None = code defaults.
+    `profiles` ({name: Profile}, S15d): the picker's choices; `profile` = start on that one (overrides `config`)."""
+    s = _build(source, track=track, video=video, controller=controller, seed=seed, cfg=cfg,
+               real_config=real_config, config=profiles[profile].config if profile else config)
+    if profiles:
+        s.profiles, s.default_profile = profiles, default_profile
+        s.make_pipe = lambda name: Pipeline(controller=controller, **controller_cfgs(profiles[name].config, controller))
+        if profile:
+            s.status.profile, s._profile_config = profile, profiles[profile].config.as_posix()
+        elif config:
+            same = [n for n, p in profiles.items() if p.config.resolve() == Path(config).resolve()]
+            s.status.profile = same[0] if same else f"file:{Path(config).stem}"
+            s._profile_config = Path(config).as_posix()
+    elif config:
+        s.status.profile, s._profile_config = f"file:{Path(config).stem}", Path(config).as_posix()
+    return s
+
+
+def _build(source: str, *, track: str, video: Path | None, controller: str, seed: int,
+           cfg: SessionConfig | None, real_config: Path | None, config: Path | None) -> DriveSession:
     pipe = Pipeline(controller=controller, **controller_cfgs(config, controller))
     if source == "sim":
         from app.sim import track_gen
@@ -267,6 +305,8 @@ def main() -> None:
     ap.add_argument("--video", type=Path)
     ap.add_argument("--controller", choices=("pd", "pp"), default="pd")
     ap.add_argument("--config", type=Path, help="tuned controller file, e.g. app/control/config/tuned_real_comp.yaml")
+    ap.add_argument("--profile", help="start on this profile of --profiles (S15d; overrides --config)")
+    ap.add_argument("--profiles", type=Path, help="profile index (default app/control/config/profiles.yaml)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--host", default="0.0.0.0")
     ap.add_argument("--port", type=int, default=8000)
@@ -276,8 +316,14 @@ def main() -> None:
                     help="a silent phone also kills a running race (default: manual driving only)")
     a = ap.parse_args()
     cfg = SessionConfig(require_client=not a.no_client_watchdog, race_client_kill=a.race_client_watchdog)
+    from app.control.profiles import load_profiles
+    profiles, default = load_profiles(a.profiles)
+    if a.profile and a.profile not in profiles:
+        ap.error(f"unknown profile {a.profile}; known: {', '.join(profiles)}")
     session = build_session(a.source, track=a.track, video=a.video, controller=a.controller, seed=a.seed,
-                            cfg=cfg, real_config=a.real_config, config=a.config).start()
+                            cfg=cfg, real_config=a.real_config, config=a.config, profile=a.profile,
+                            profiles=profiles, default_profile=default).start()
+    print(f"profile: {session.status.profile}  (picker: {', '.join(profiles)})", flush=True)
     local_kill_thread(session)
     print(f"web app on http://{a.host}:{a.port}  (console: k/space/Enter = kill, a = arm)", flush=True)
     import uvicorn

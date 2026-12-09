@@ -191,6 +191,10 @@
     .legend { display:grid; gap:7px; font-size:14px; color:var(--mut); }
     .legend b { color:var(--fg); font-weight:700; }
 
+    .prof { display:grid; gap:6px; }
+    .prof .row { display:flex; gap:8px; align-items:center; }
+    .prof select { flex:1; min-width:0; font:inherit; padding:6px; border-radius:8px; }
+    .prof small { opacity:.75; line-height:1.3; }
     .cap { display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:center; }
     .capbar { display:grid; grid-template-columns:repeat(10,1fr); gap:3px; }
     .capbar button { padding:5px 0; font:700 12px var(--mono); color:var(--dim); background:#161b22; border-radius:4px; }
@@ -314,6 +318,15 @@
       <div class="pad" id="steerpad" aria-label="Steering pad"><span class="lbl">Steer</span><div class="knob"></div></div>
       <div class="pad" id="speedpad" aria-label="Speed pad (release = stop)"><span class="lbl">Speed</span><div class="knob"></div></div>
     </div>
+
+    <section class="prof card" id="profbox" hidden>
+      <span class="lbl">Config profile · now <b id="profnow">–</b></span>
+      <div class="row">
+        <select id="profsel" aria-label="Config profile"></select>
+        <button type="button" id="b-prof" title="Run this profile from the next frame (not while racing or recording)">Use</button>
+      </div>
+      <small id="profinfo"></small>
+    </section>
 
     <section class="bundles card" id="bundlebox">
       <button type="button" class="bhead" id="b-bundles" aria-expanded="false" aria-controls="bundles">Race bundles<span class="count" id="bcount"></span></button>
@@ -513,6 +526,7 @@ function show(m) {
   $("p-exits").className = "pill" + (!sim ? " na" : m.sim_exits > 0 ? " bad" : "");
   $("p-cte").className = "pill" + (!sim ? " na" : Math.abs(m.sim_cte_cm) > 10 ? " warn" : "");
   $("extra").textContent = m.message || "";
+  if (m.profile !== undefined) { $("profnow").textContent = m.profile || "–"; $("b-prof").disabled = m.mode === "race" || !!m.recording; }
   if (was && !m.recording) setTimeout(loadBundles, 800);
 }
 function gauge(id, v, centred) {
@@ -541,6 +555,31 @@ async function loadBundles() {
   } catch (_) { /* offline: keep the old list */ }
 }
 
+// ---------- config profiles (S15d): pick before the race; refused while racing / recording ----------
+let profs = [];
+function profInfo() {
+  const p = profs.find(x => x.name === $("profsel").value);
+  $("profinfo").textContent = p ? `${p.config.split("/").pop()} · boards ${p.boards.join(", ")} · ${p.chosen} · ${p.numbers}` : "";
+}
+async function loadProfiles() {
+  try {
+    const d = await (await fetch("/api/profiles")).json();
+    profs = d.profiles || [];
+    $("profbox").hidden = !profs.length;
+    $("profsel").innerHTML = profs.map(p => `<option value="${p.name}">${p.name}${p.name === d.default ? " (default)" : ""}</option>`).join("");
+    if (profs.some(p => p.name === d.current)) $("profsel").value = d.current;
+    profInfo();
+  } catch (_) { /* offline: no picker */ }
+}
+$("profsel").addEventListener("change", () => { profInfo(); $("profsel").blur(); });   // arrows / WASD drive again
+$("b-prof").addEventListener("click", async () => {
+  $("b-prof").blur();
+  try {
+    const r = await (await fetch(`/api/profile/${encodeURIComponent($("profsel").value)}`, {method: "POST"})).json();
+    toast(r.ok ? `Profile ${r.profile}` : `Profile refused: ${r.message}`);
+  } catch (_) { toast("Profile: no link"); }
+});
+
 // Keep the phone screen on where the browser allows it (secure context only: localhost / https).
 let wake = null;
 async function keepAwake() {
@@ -548,7 +587,7 @@ async function keepAwake() {
 }
 addEventListener("pointerdown", keepAwake);
 
-connect(); loadBundles(); keepAwake();
+connect(); loadBundles(); loadProfiles(); keepAwake();
 </script>
 </body>
 </html>

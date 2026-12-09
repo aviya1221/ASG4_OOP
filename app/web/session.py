@@ -115,6 +115,7 @@ class Status:
     out_q: int = 0                      # deepest output queue in the last second (overlay / recorder / MJPEG)
     stream_drops: int = 0               # stream-only frames not queued because the output thread was behind
     message: str = ""
+    profile: str | None = None          # S15d: the config profile the pipeline runs (None = as built)
     extra: dict = field(default_factory=dict)
 
 
@@ -128,17 +129,26 @@ class DriveSession:
     def __init__(self, car: CarInterface, pipe: Pipeline, cfg: SessionConfig | None = None,
                  make_car: Callable[[], CarInterface] | None = None,
                  truth: Callable[[], dict] | None = None,
-                 lap_count: Callable[[], int] | None = None):
+                 lap_count: Callable[[], int] | None = None,
+                 make_pipe: Callable[[str], Pipeline] | None = None, profile: str | None = None,
+                 profile_config: str | None = None):
         """`make_car`: builds a fresh car when the source runs out (video end); `truth`: extra
         status values (the sim's ground truth); `lap_count`: total loops the source has counted
-        (the sim's Referee), None when it cannot count laps (recorded video, real car)."""
+        (the sim's Referee), None when it cannot count laps (recorded video, real car);
+        `make_pipe(name)`: builds a fresh Pipeline for a config profile (S15d picker), `profile` /
+        `profile_config`: the profile `pipe` was built from (status + recording meta)."""
         self.car, self.pipe = car, pipe
+        self.make_pipe = make_pipe
+        self._next_pipe: Pipeline | None = None    # S15d: swapped in by the control thread
+        self._profile_config = profile_config
+        self.profiles: dict = {}                     # {name: Profile} for the page's picker (server sets it)
+        self.default_profile: str | None = None
         self.cfg = cfg or SessionConfig()
         self.make_car, self.truth, self.lap_count = make_car, truth, lap_count
         self._lap0 = 0
         self._car_lock = threading.Lock()
         self._lock = threading.RLock()
-        self.status = Status(lap_counting=lap_count is not None)
+        self.status = Status(lap_counting=lap_count is not None, profile=profile)
         self._joy = (50.0, 0.0)
         self._joy_wall = 0.0
         self._race_cap = 100.0                    # S13r: the page's speed cap (keys 1-0) also caps the race
@@ -274,6 +284,37 @@ class DriveSession:
                 self._killed.clear()
             self.heartbeat()
 
+    def set_profile(self, name: str, config: str | None = None) -> tuple[bool, str]:
+        """S15d: run the pipeline of config profile `name` from the next frame on. A brand-new Pipeline
+        (detector + paper_guard, filter, edge tracker, controllers, selector), so no state of the old
+        config carries over. Refused while racing or recording (no switching while driving; one bundle =
+        one config) and after a kill (arm first)."""
+        if self.make_pipe is None:
+            return False, "no profiles in this session"
+        with self._lock:
+            busy = self._busy_reason()
+        if busy:
+            return False, busy
+        pipe = self.make_pipe(name)                   # may raise KeyError for an unknown name
+        with self._lock:
+            busy = self._busy_reason()                # a race may have started while it was built
+            if busy:
+                return False, busy
+            self._next_pipe = pipe
+            self._profile_config = config
+            self.status.profile = name
+            self.status.message = f"profile {name}"
+        return True, name
+
+    def _busy_reason(self) -> str:
+        if self.status.mode == "race":
+            return "racing: stop the race first"
+        if self.status.mode == "killed":
+            return "killed: arm first"
+        if self._rec is not None or self._pending_rec is not None:
+            return "recording: stop the recording first"
+        return ""
+
     def start_recording(self, prefix: str = "manual") -> str | None:
         with self._lock:
             if self._rec is not None or self._pending_rec is not None:
@@ -284,7 +325,8 @@ class DriveSession:
                 name, n = f"{base}_{n}", n + 1          # two bundles in one second: never overwrite
             self._rec_names.add(name)
             self._rec_meta = {"mode": f"web_{prefix}", "source": type(self.car).__name__,
-                              "controller": "manual" if prefix == "manual" else "pipeline"}
+                              "controller": "manual" if prefix == "manual" else "pipeline",
+                              "profile": self.status.profile, "config": self._profile_config}
             self._pending_rec = self.cfg.races_dir / name
             self.status.recording = name
             return name
@@ -391,6 +433,9 @@ class DriveSession:
         with self._lock:
             mode = self.status.mode
             reset, self._reset_pipe = self._reset_pipe, False
+            if self._next_pipe is not None:         # S15d: a new profile, fresh state, from this frame on
+                self.pipe, self._next_pipe = self._next_pipe, None
+                reset = False
             if mode == "race" and self._race_t0 is None:
                 self._race_t0 = t
                 self._lap0 = self._laps_total() or 0
