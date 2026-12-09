@@ -179,3 +179,34 @@ def test_piece_guard_keeps_hairpin_and_straight_chains(radius, x0):
 def test_piece_guard_off_by_default():
     assert DetectorConfig().dash_piece_guard is False
     assert BASE.dash_piece_guard is False
+
+
+@pytest.mark.parametrize("row", [230, 275])
+def test_piece_ahead_keeps_only_pieces_straight_ahead(row):
+    """S14g3: with piece_ahead the pieces are the same line growth, but only those whose centroid lies within
+    piece_ahead lane widths of the camera axis on the ground count; a huge bound = the S14z2 guard."""
+    img, _ = _broken_line_frame(row)
+    full = _det(dash_solid_guard=True, dash_piece_guard=True)
+    d = full.detect(img)
+    p_full = full._line_pieces(d.width_model)
+    wide = _det(dash_solid_guard=True, dash_piece_guard=True, piece_ahead=99.0)
+    d_w = wide.detect(img)
+    np.testing.assert_array_equal(wide._line_pieces(d_w.width_model), p_full)
+    np.testing.assert_array_equal(d_w.center_pts, d.center_pts)
+    narrow = _det(dash_solid_guard=True, dash_piece_guard=True, piece_ahead=0.3)
+    d_n = narrow.detect(img)
+    p_n = narrow._line_pieces(d_n.width_model)
+    assert p_n.sum() < p_full.sum() and not (p_n & ~p_full).any()
+    _lab, _stats, cents, y0, _s = narrow._cc
+    ip = np.nonzero(p_full)[0]
+    X, _Z = narrow.cam0.with_width_model(*d_n.width_model).to_ground(cents[ip, 0].astype(float),
+                                                                     cents[ip, 1].astype(float) + y0)
+    np.testing.assert_array_equal(p_n[ip], np.abs(X) <= 0.3)
+
+
+def test_piece_ahead_off_by_default(tmp_path):
+    from app.web.server import controller_cfgs
+    assert DetectorConfig().piece_ahead == 0.0
+    p = tmp_path / "c.yaml"
+    p.write_text("pd:\n  kp: 0.2\ndetector:\n  dash_piece_guard: true\n  piece_ahead: 0.2\n", encoding="utf-8")
+    assert controller_cfgs(p, "pd")["det_cfg"].piece_ahead == 0.2

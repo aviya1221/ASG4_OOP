@@ -199,6 +199,12 @@ class DetectorConfig:
                                     #   line_sat_delta mask; needs it on). Black lines on the home board break
                                     #   into pieces at far rows too, and taking those changed the home replays
                                     #   (tier 0 -1..-3 %); coloured ink is where the breaks cost exits
+    piece_ahead: float = 0.0        # S14g3: > 0: a piece counts (not a dash, blocks links) only when its centroid lies
+                                    #   within this many lane widths of the camera's axis on the ground. Board #2
+                                    #   bend X (212528 f3240-3250, 174552 f498-508): the corner's far outer line
+                                    #   crosses straight ahead (|X| < 0.2) and the chain linked onto its pieces; the
+                                    #   home board's far pieces lie >= 0.5 to the side, where taking them cut real
+                                    #   chains (225643 tier 0 -43). Growth along the line is unchanged. 0 = all pieces
     # S13d-b clutter guard (dark_on_light only; off = the S13d detector bit for bit): a detection
     # is dropped (the filter holds) when its road centre does not lie on the paper. Facing the
     # floor beyond the board edge, the centre implied from the board's edge line, or a chain of
@@ -1382,6 +1388,7 @@ class LaneDetector:
         grown = solid | (stats[:, 2] > c.dash_max_len * a * (bottom - wy0) + 2)
         grown[0] = False
         piece = np.zeros(n, bool)
+        self._piece_from = {}                           # piece label -> the line label it continues
         cand = ~grown & (stats[:, 4] >= c.dash_min_px)
         cand[0] = False
         ink = getattr(self, "_ink_roi", None) if c.piece_ink > 0 else None
@@ -1496,6 +1503,7 @@ class LaneDetector:
                             and abs(pvec[0, 1] * tx + pvec[1, 1] * ty) < cosmax):
                         continue                                    # a dash hanging off the line, across it
                 grown[i] = piece[i] = True
+                self._piece_from[i] = int(lab[ey, ex])
                 gmask[py, px] = True
                 # the new piece is a line end too: candidates near it get a new nearest pixel (to its pixels)
                 ii = np.array([i])
@@ -1514,6 +1522,12 @@ class LaneDetector:
                         best[k] = (dk, int(ky[q]), int(kx[q]))
                         if dk <= bound[k]:
                             todo.add(k)
+        if c.piece_ahead > 0 and piece.any():         # S14g3: only pieces straight ahead count
+            ip = np.nonzero(piece)[0]
+            X, _Z = self.cam0.with_width_model(*model).to_ground(cents[ip, 0].astype(float),
+                                                                 cents[ip, 1].astype(float) + y0)
+            piece = piece.copy()
+            piece[ip[~(np.abs(X) <= c.piece_ahead)]] = False
         self._pieces_cc, self._pieces_key, self._pieces = cc, key, piece
         return piece
 
