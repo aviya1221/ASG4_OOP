@@ -232,6 +232,21 @@ class DetectorConfig:
                                     #   facing the floor off the board (204940) the near rows are floor as well
     guard_sides: bool = False       #   each half window on its own (S13d-b A/B: with win 0.6, 3 instead of 5
                                     #   false locks on 204940, but road holds 9.7 -> 12.5 %; kept off)
+    guard_lat_win: float = 0.0      # S14y2: > 0 = guard_warm_dark's brightness rows may also pass against a LATERAL
+                                    #   paper level: per column block (guard_lat_blocks across the image) the
+                                    #   guard_pct level of the band, then the guard_lat_q quantile over the blocks
+                                    #   within +- this x w(y) of each column. Window light from one side leaves the
+                                    #   far paper on the other side < 0.7 x the band's level (093559 f1500). 0 = off.
+    guard_lat_floor: float = 0.5    #   ... the local level never below this x the band level (a band or window
+                                    #   full of floor still fails) and never above the band level
+    guard_lat_blocks: int = 32      #   ... column blocks per band (640 px proc: 20 px each)
+    guard_lat_step: float = 0.8     #   ... > 0: no rescue past the first row darker than this x the row before
+    guard_lat_far: float = 0.75     #   ... > 0: a step at a row >= this x n_rows is the board's far edge: the
+                                    #   rows past it are not judged (093559 f322: the centre runs past the edge)
+    guard_lat_q: float = 0.5        #   ... quantile over the window's blocks (1 = max; lower ignores a glare spot)
+    guard_lat_anchor: int = 2       #   ... used only on guard_warm_dark's brightness rows, and only when the
+                                    #   nearest this many scan rows are judged (centre in view) and pass the
+                                    #   full paper test: band level and not warm (0 = no anchor)
 
     @classmethod
     def from_yaml(cls, path: Path | str = DEFAULT_CONFIG) -> "DetectorConfig":
@@ -396,6 +411,8 @@ class LaneDetector:
         self._sat_thr: np.ndarray | None = None      # S14z per-band ink S threshold (_paint_masks)
         self._hue_bands: list | None = None          # S14y2 per-band paper hue rule (_paint_masks)
         self._roi_hsv: np.ndarray | None = None      # scan region in HSV, paper frames only (_scan)
+        self._lat_cum: np.ndarray | None = None      # S14y2 guard_lat_win brightness cumsums (_paper_bands)
+        self._vsum_cum: np.ndarray | None = None     # S14y2 guard_lat_step: cumsum of non-line V per band
         self.guard_drops = 0                         # S14b: detections dropped by paper_guard (never reset)
         self.reset()
 
@@ -656,6 +673,15 @@ class LaneDetector:
         if self._sat_thr is not None:          # S14z: coloured ink is as bright as paper; it is line, not paper
             paper &= line.reshape(n, -1, W) == 0
         zero = np.zeros((n, 1), np.int64)
+        self._lat_cum = None
+        if c.guard_lat_win > 0 and c.guard_warm_dark:   # S14y2: brightness against the lateral level
+            thr = c.guard_v_rel * self._lateral_level(bands[..., 2], lev.astype(float))
+            lat = bands[..., 2] >= thr[:, None, :]
+            if self._sat_thr is not None:
+                lat &= line.reshape(n, -1, W) == 0
+            self._lat_cum = np.concatenate([zero, np.cumsum(lat.sum(axis=1), axis=1)], axis=1)
+            vfree = np.where(line.reshape(n, -1, W) == 0, bands[..., 2], 0).astype(np.int64)
+            self._vsum_cum = np.concatenate([zero, np.cumsum(vfree.sum(axis=1), axis=1)], axis=1)
         self._bright_cum = (np.concatenate([zero, np.cumsum(paper.sum(axis=1), axis=1)], axis=1)
                             if c.guard_warm_dark else None)
         if warm_paper < c.guard_warm_paper:     # the paper itself is not warm: warm = floor / wood / skin
@@ -663,6 +689,30 @@ class LaneDetector:
         self._guard_cum = (np.concatenate([zero, np.cumsum(paper.sum(axis=1), axis=1)], axis=1),
                            np.concatenate([zero, np.cumsum(np.count_nonzero(line.reshape(n, -1, W), axis=1),
                                                            axis=1)], axis=1))
+
+    def _lateral_level(self, V: np.ndarray, lev: np.ndarray) -> np.ndarray:
+        """S14y2 guard_lat_win: per band and column, the paper level measured laterally: the guard_pct
+        level of each column block, max (or the guard_lat_q quantile) over the blocks within +- guard_lat_win * w(y), clipped to
+        [guard_lat_floor, 1] x the band level. V: (bands, band rows, W). Returns (bands, W)."""
+        c = self.cfg
+        n, r, W = V.shape
+        B = c.guard_lat_blocks
+        bw = W // B
+        blk = V[:, :, :B * bw].reshape(n, r, B, bw).transpose(0, 2, 1, 3).reshape(n, B, r * bw)
+        k = int(round(c.guard_pct / 100.0 * (r * bw - 1)))
+        p = np.partition(blk, k, axis=2)[:, :, k].astype(float)
+        half = np.ceil(c.guard_lat_win * self.widths / bw).astype(int)
+        loc = np.empty((n, B))
+        for i in range(n):
+            h = int(half[i])
+            pad = np.pad(p[i], h, mode="edge")
+            win = np.lib.stride_tricks.sliding_window_view(pad, 2 * h + 1)
+            loc[i] = win.max(axis=1) if c.guard_lat_q >= 1.0 else np.quantile(win, c.guard_lat_q, axis=1)
+        loc = np.clip(loc, c.guard_lat_floor * lev[:, None], lev[:, None])
+        out = np.repeat(loc, bw, axis=1)
+        if out.shape[1] < W:
+            out = np.concatenate([out, np.repeat(out[:, -1:], W - out.shape[1], axis=1)], axis=1)
+        return out
 
     def _centre_on_paper(self, det: Detection) -> bool:
         """S13d-b: the road centre lies on the board. Over the scan rows where the fitted centre
@@ -696,7 +746,33 @@ class LaneDetector:
         free = np.maximum(nb * (hi - lo) - (lcum[i, hi] - lcum[i, lo]), 1)
         ok = (bc[i, hi] - bc[i, lo]) / free >= c.guard_centre_frac
         near = i < max(1, int(round(c.guard_dark_rows * len(self.rows))))
-        return bool(ok[near].all())
+        if ok[near].all() or self._lat_cum is None:
+            return bool(ok[near].all())
+        # S14y2 lateral level: a row dim only against its band's level (window light from one side) passes
+        # against the local level, but only while the nearest judged rows pass the full paper test (band
+        # level AND not warm): the car's near view is lit paper. Facing the floor the near rows are floor
+        # too, and the 204940 floor is bright (~0.8 x paper) but warm on every row
+        k = c.guard_lat_anchor
+        if k > 0:
+            near_paper = (pcum[i, hi] - pcum[i, lo]) / free >= c.guard_centre_frac
+            if len(i) < k or i[k - 1] != k - 1 or not near_paper[:k].all():
+                return False           # the nearest k SCAN rows (centre in view there), lit and not warm
+        lc = self._lat_cum
+        ok_lat = (lc[i, hi] - lc[i, lo]) / free >= c.guard_centre_frac
+        if c.guard_lat_step > 0:
+            # ... and only up to the first sharp drop along the centre (mean paper V of a row < step x the
+            # row before): window light shades the paper gradually (093559: >= 0.86 row to row), the board's
+            # edge is a step (204940 f992: paper 220 -> floor 145 = 0.66); no rescue from there on
+            vs = self._vsum_cum
+            mean_v = (vs[i, hi] - vs[i, lo]) / free
+            drop = np.nonzero(mean_v[1:] < c.guard_lat_step * mean_v[:-1])[0]
+            if len(drop):
+                j = drop[0] + 1
+                if c.guard_lat_far > 0 and i[j] >= c.guard_lat_far * len(self.rows):
+                    near = near & (np.arange(len(i)) < j)   # the board's far edge: rows past it not judged
+                else:
+                    ok_lat[j:] = False
+        return bool((ok | ok_lat)[near].all())
 
     def _mark_solid_cc(self, proc: np.ndarray, runs: list[np.ndarray], row, s, e) -> None:
         """dark_on_light run typing (S9c). On the paper mat the edge lines have paper on BOTH
