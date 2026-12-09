@@ -143,6 +143,7 @@ class DriveSession:
         self._profile_config = profile_config
         self.profiles: dict = {}                     # {name: Profile} for the page's picker (server sets it)
         self.default_profile: str | None = None
+        self._bc: list[np.ndarray] | None = None      # S15d board check: frames collected by the control thread
         self.cfg = cfg or SessionConfig()
         self.make_car, self.truth, self.lap_count = make_car, truth, lap_count
         self._lap0 = 0
@@ -306,6 +307,30 @@ class DriveSession:
             self.status.message = f"profile {name}"
         return True, name
 
+    def board_check(self, seconds: float = 5.0) -> dict:
+        """S15d: collect `seconds` of frames (car standing on the start line, not racing), read paper / ink /
+        contrast and recommend a profile. Blocks the caller for `seconds`; never changes the profile (the
+        user confirms it in the page)."""
+        from app.vision.board_check import read_board, recommend
+        with self._lock:
+            if self.status.mode == "race":
+                return {"ok": False, "message": "racing: stop the race first"}
+            if self._bc is not None:
+                return {"ok": False, "message": "a board check is already running"}
+            self._bc = []
+        try:
+            self._stop.wait(seconds)
+        finally:
+            with self._lock:
+                frames, self._bc = self._bc, None
+        if not frames:
+            return {"ok": False, "message": "no frames from the camera"}
+        r = read_board(frames, self.pipe.det_cfg)
+        if self.profiles:
+            recommend(r, self.profiles, self.default_profile)
+        self.status.message = f"board check: {r.paper} / {r.ink} -> {r.profile}"
+        return {"ok": True, **r.as_dict(), "text": r.line()}
+
     def _busy_reason(self) -> str:
         if self.status.mode == "race":
             return "racing: stop the race first"
@@ -426,6 +451,10 @@ class DriveSession:
             elif wait < -0.5:                       # fell behind: re-anchor, do not burst
                 self._wall0, self._t_first = time.perf_counter(), t
         self._last_frame_wall = time.perf_counter()
+        bc = self._bc
+        if bc is not None and idx % 2 == 0:          # board check: every 2nd frame at the detector's size
+            dc = self.pipe.det_cfg
+            bc.append(cv2.resize(frame, (dc.proc_w, dc.proc_h), interpolation=cv2.INTER_AREA))
         take_reset = getattr(self.car, "take_reset", None)
         if take_reset is not None and take_reset():
             self.pipe.reset()

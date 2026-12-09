@@ -23,6 +23,8 @@ Endpoints
 - `POST /api/<cmd>`       same commands over HTTP (kill, arm, manual, idle, race, record, stop_record)
 - `GET /api/status`, `GET /api/bundles`, `GET /api/bundle/<id>` (zip download)
 - `GET /api/profiles`     config profiles (S15d, `profiles.yaml`) + the current one
+- `POST /api/board_check?seconds=5` paper / ink / contrast read-out + recommended profile (S15d; the car
+                          stands on the start line; not while racing; the profile is NOT changed)
 - `POST /api/profile/<name>` run that profile's config from the next frame (a fresh pipeline; refused
                           while racing, recording or killed); the name goes into the status and the bundle's summary.json
 
@@ -118,6 +120,10 @@ def create_app(session: DriveSession) -> FastAPI:
         names = session.profiles
         return {"current": session.status.profile, "default": session.default_profile,
                 "profiles": [p.summary() for p in names.values()]}
+
+    @app.post("/api/board_check")
+    def board_check(seconds: float = 5.0):
+        return session.board_check(min(max(seconds, 0.5), 10.0))
 
     @app.post("/api/profile/{name}")
     def pick_profile(name: str):

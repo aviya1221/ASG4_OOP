@@ -325,6 +325,8 @@
         <select id="profsel" aria-label="Config profile"></select>
         <button type="button" id="b-prof" title="Run this profile from the next frame (not while racing or recording)">Use</button>
       </div>
+      <button type="button" id="b-board" title="Car standing on the start line: 5 s read-out of paper / ink / contrast; selects the recommended profile (press Use to confirm)">Board check (5 s)</button>
+      <small id="boardinfo"></small>
       <small id="profinfo"></small>
     </section>
 
@@ -578,6 +580,18 @@ $("b-prof").addEventListener("click", async () => {
     const r = await (await fetch(`/api/profile/${encodeURIComponent($("profsel").value)}`, {method: "POST"})).json();
     toast(r.ok ? `Profile ${r.profile}` : `Profile refused: ${r.message}`);
   } catch (_) { toast("Profile: no link"); }
+});
+
+$("b-board").addEventListener("click", async () => {
+  const b = $("b-board"); b.blur(); b.disabled = true; $("boardinfo").textContent = "checking: keep the car still on the start line…";
+  try {
+    const r = await (await fetch("/api/board_check?seconds=5", {method: "POST"})).json();
+    if (!r.ok) { $("boardinfo").textContent = `board check refused: ${r.message}`; return; }
+    $("boardinfo").textContent = `paper ${r.paper} · ink ${r.ink} · contrast ${r.contrast} → ${r.profile || "–"}`
+      + (r.warnings.length ? ` · check: ${r.warnings.join("; ")}` : "") + (r.profile ? " · press Use to confirm" : "");
+    if (r.profile && profs.some(p => p.name === r.profile)) { $("profsel").value = r.profile; profInfo(); }
+  } catch (_) { $("boardinfo").textContent = "board check: no link"; }
+  finally { b.disabled = false; }
 });
 
 // Keep the phone screen on where the browser allows it (secure context only: localhost / https).

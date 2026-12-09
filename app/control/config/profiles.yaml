@@ -4,11 +4,14 @@
 # (`python -m app.tools.regress_matrix`, table in ROADMAP S15d) shows a real trade-off.
 # Each entry: the config file, the boards it was chosen on, the date and the numbers it was chosen with
 # (replay tier 0 / hold / stop frames; sim gate micro exits / x_friend exits / laps, seeds 0-8).
+# `match`: the board check (app/vision/board_check.py) recommends the first profile, the default first, whose
+# paper (white / pink / warm) and ink (black / blue / green / purple / red) lists hold its reading.
 default: race_default
 profiles:
   race_default:
     config: app/control/config/tuned_real_comp_crawl_s14y2.yaml
     boards: [home, home_side2, clutter, friend_blue, pink]
+    match: {paper: [white, pink], ink: [black, blue, green, purple, red]}
     chosen: 2026-12-09
     numbers: >-
       S15d matrix: not worse than any candidate beyond 2 % of frames on every set recording (table in ROADMAP
@@ -16,6 +19,7 @@ profiles:
   s14o2:
     config: app/control/config/tuned_real_comp_crawl_s14o2.yaml
     boards: [home, home_side2, clutter, friend_blue]
+    match: {paper: [white], ink: [black, blue, green, purple, red]}
     chosen: 2026-12-08
     numbers: >-
       S14o2 candidate (the 2026-12-09 evening block runs on it); white / black / blue boards identical to
@@ -23,6 +27,7 @@ profiles:
   s14x:
     config: app/control/config/tuned_real_comp_crawl_s14x.yaml
     boards: [home]
+    match: {paper: [white], ink: [black]}
     chosen: 2026-12-08
     numbers: >-
       Best home drive, tag best-run-20261208-1756 (tier 0 90 %, laps 16.4-16.6 s); black ink only

@@ -197,3 +197,82 @@ def test_matrix_names_and_set():
     assert rm.rec_id("races/web_manual_20261207_225643") == "225643"
     ids = {rm.rec_id(r) for recs in rm.RECORDINGS.values() for r in recs}
     assert ids == {"225643", "225805", "175621", "093559", "095802", "233935", "204940", "094344", "231738"}
+
+
+# ---------------- board check ----------------
+from app.control.profiles import Profile                                  # noqa: E402
+from app.tests.synthetic_road import MARKER, PAPER, paper_frame           # noqa: E402
+from app.vision.board_check import read_board, recommend                  # noqa: E402
+from app.vision.lane_detector import DetectorConfig                       # noqa: E402
+
+BASE = DetectorConfig.from_yaml()
+
+
+def _bgr(h, s, v):
+    import cv2
+    return tuple(int(x) for x in cv2.cvtColor(np.uint8([[[h, s, v]]]), cv2.COLOR_HSV2BGR)[0, 0])
+
+
+def _board(paper=None, ink=None):
+    img, _ = paper_frame(BASE, centre_shift=0.2)
+    p, m = np.all(img == PAPER, axis=2), np.all(img == MARKER, axis=2)
+    if paper is not None:
+        img[p] = paper
+    if ink is not None:
+        img[m] = ink
+    return img
+
+
+@pytest.mark.parametrize("paper,ink,want", [
+    (None, None, ("white", "black")),
+    (_bgr(172, 56, 250), None, ("pink", "black")),
+    (_bgr(5, 61, 250), None, ("pink", "black")),                        # salmon
+    (None, _bgr(110, 160, 200), ("white", "blue")),
+    (_bgr(172, 56, 250), _bgr(110, 150, 200), ("pink", "blue")),
+    (None, _bgr(60, 180, 150), ("white", "green")),
+])
+def test_board_reading_paper_and_ink(paper, ink, want):
+    r = read_board([_board(paper, ink)] * 10)
+    assert (r.paper, r.ink) == want and r.contrast > 1.0 and r.ink_share > 0.005
+    profs, default = load_profiles()
+    assert recommend(r, profs, default).profile == "race_default" and not r.warnings
+
+
+def test_faint_pink_cast_is_white_with_a_warning():
+    r = read_board([_board(_bgr(172, 24, 250))] * 5)
+    assert r.paper == "white" and any("faint pink" in w for w in r.warnings)
+
+
+def test_recommend_first_matching_profile_default_first():
+    r = read_board([_board(None, _bgr(110, 160, 200))] * 3)            # white / blue
+    p = lambda n, paper, ink: Profile(n, INDEX, extra={"match": {"paper": paper, "ink": ink}})
+    profs = {"black_only": p("black_only", ["white"], ["black"]), "blue": p("blue", ["white"], ["blue"]),
+             "any": p("any", ["any"], ["any"])}
+    assert recommend(r, profs, "black_only").profile == "blue"
+    assert recommend(r, profs, "any").profile == "any"
+    r2 = read_board([_board(None, _bgr(110, 160, 200))] * 3)
+    r2 = recommend(r2, {"black_only": profs["black_only"]}, "black_only")
+    assert r2.profile == "black_only" and any("no profile lists" in w for w in r2.warnings)
+
+
+def test_board_check_warns_on_floor_no_ink_and_motion():
+    from app.tests.synthetic_road import WOOD
+    floor = np.full((BASE.proc_h, BASE.proc_w, 3), WOOD, np.uint8)
+    r = read_board([floor] * 5)
+    assert r.paper == "warm" and any("little ink" in w for w in r.warnings) and any("warm" in w for w in r.warnings)
+    moving = [_board(), np.roll(_board(), 40, axis=1)] * 3
+    assert any("stand still" in w for w in read_board(moving).warnings)
+
+
+def test_session_board_check_recommends_without_switching(tmp_path):
+    s, made = _session(tmp_path)
+    s.car.get_frame = lambda: (time.sleep(0.01), (_board(), time.perf_counter(), int(time.perf_counter() * 100)))[1]
+    s.start()
+    try:
+        r = s.board_check(0.5)
+        assert r["ok"] and r["paper"] == "white" and r["ink"] == "black" and r["profile"] == "race_default"
+        assert s.status.profile == "s14o2" and len(made) == 1 and s._bc is None
+        s.start_race()
+        assert not s.board_check(0.2)["ok"]
+    finally:
+        s.close()
