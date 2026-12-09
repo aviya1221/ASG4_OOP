@@ -116,3 +116,66 @@ def test_detector_section_of_a_controller_file(tmp_path):
     assert "det_cfg" not in controller_cfgs(p, "pd")
     p.write_text("pd:\n  kp: 0.2\ndetector:\n  dash_solid_guard: true\n", encoding="utf-8")
     assert controller_cfgs(p, "pd")["det_cfg"].dash_solid_guard
+
+
+def _broken_line_frame(row: int):
+    """S14z2 (231738 f670): the outer line runs across the lane ahead, solid from the left edge, then
+    broken into short pieces (marker ink lost in the mask) right where the centre dashes lead. No centre
+    dashes beyond the line. `row` in a gap between dashes (paper_frame: dashes on rows y // 24 even)."""
+    import cv2
+    from app.tests.synthetic_road import MARKER, PAPER
+    img, centre = paper_frame(BASE, lines=(True, True, False))
+    cx = int(centre(row))
+    cv2.rectangle(img, (cx - 60, int(BASE.vp_y) + 4), (cx + 60, row + 4), PAPER, -1)
+    cv2.line(img, (0, row + 2), (cx - 30, row), MARKER, 3)
+    for x0, x1 in ((cx - 22, cx - 8), (cx - 2, cx + 3), (cx + 14, cx + 18), (cx + 30, cx + 36), (cx + 48, cx + 80)):
+        cv2.line(img, (x0, row), (x1, row), MARKER, 3)
+    return img, centre
+
+
+@pytest.mark.parametrize("row", [230, 275])
+def test_piece_guard_keeps_the_chain_off_a_broken_line(row):
+    """Off: the chain links onto a piece of the broken line. On: those pieces are line, no chain point
+    on the line's rows, and the pieces are found (none of the centre dashes)."""
+    img, _ = _broken_line_frame(row)
+    off = _det(dash_solid_guard=True)
+    on = _det(dash_solid_guard=True, dash_piece_guard=True)
+    ch_off = np.array(off._dash_chain(off.detect(img).width_model)).reshape(-1, 2)
+    d = on.detect(img)
+    ch_on = np.array(on._dash_chain(d.width_model)).reshape(-1, 2)
+    assert (np.abs(ch_off[:, 0] - row) <= 5).any()          # the frame shows the S14z failure
+    assert not (np.abs(ch_on[:, 0] - row) <= 5).any()
+    lab, stats, _c, y0, _s = on._cc
+    pieces = np.nonzero(on._line_pieces(d.width_model))[0]
+    assert len(pieces) >= 4
+    assert np.all(np.abs(stats[pieces, 1] + y0 - row) <= 6)  # only the line's pieces
+
+
+def test_piece_guard_skips_a_dash_beside_a_line():
+    """A dash beside a solid line (across its direction) is not a piece: in S14v's outer-line frame the
+    centre dashes touch the outer line's rows but none is a piece (a far mark lying on the right edge's
+    own path, 14 px past its end, is one, rightly)."""
+    img = _outer_line_frame()
+    on = _det(dash_solid_guard=True, dash_piece_guard=True)
+    d = on.detect(img)
+    _lab, _stats, cents, _y0, solid = on._cc
+    centre_dash = ~solid & (np.abs(cents[:, 0] - BASE.vp_x) < 30)
+    centre_dash[0] = False
+    assert centre_dash.sum() >= 3
+    assert not (on._line_pieces(d.width_model) & centre_dash).any()
+
+
+@pytest.mark.parametrize("radius", [1.2, 2.0])
+@pytest.mark.parametrize("x0", [-0.3, 0.3])
+def test_piece_guard_keeps_hairpin_and_straight_chains(radius, x0):
+    """Centre dashes never continue an edge line: same detection with the piece guard on or off."""
+    for img in (paper_hairpin_frame(BASE, radius=radius, x0=x0, k_scale=K_LOW)[0],
+                paper_frame(BASE, centre_shift=x0)[0]):
+        a = _det(dash_solid_guard=True).detect(img)
+        b = _det(dash_solid_guard=True, dash_piece_guard=True).detect(img)
+        np.testing.assert_array_equal(a.center_pts, b.center_pts)
+
+
+def test_piece_guard_off_by_default():
+    assert DetectorConfig().dash_piece_guard is False
+    assert BASE.dash_piece_guard is False

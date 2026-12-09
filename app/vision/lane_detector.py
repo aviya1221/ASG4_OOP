@@ -173,6 +173,19 @@ class DetectorConfig:
     dash_solid_guard: bool = False  # S14v: a chain link whose image segment crosses a solid line component
                                     #   is cut (the car at the outer line: marks beyond it on the paper
                                     #   border / floor bent a false trusted lane outward). Off = S14t bit for bit
+    dash_piece_guard: bool = False  # S14z2: a marker line that breaks into pieces in the mask (blue ink, far
+                                    #   rows: 231738 f670 / f860) gave short pieces that pass as dashes, so the
+                                    #   chain linked onto the edge line. A piece that continues a line component
+                                    #   (solid / wider than dash_max_len, or a piece already added) in its own
+                                    #   direction, across a small gap, is part of that line: not a dash, and it
+                                    #   blocks links like a line (with dash_solid_guard). Off = no change
+    piece_gap: float = 0.3          #   largest gap from the line's end to the piece, on the ground, lane widths
+    piece_angle: float = 25.0       #   line end -> piece centroid within this angle of the line's end direction
+    piece_win: int = 10             #   px around the line's end pixel that give its direction (>= 4 px needed)
+    piece_ink: float = 0.0          #   > 0: only pieces with at least this share of coloured-ink pixels (S14z
+                                    #   line_sat_delta mask; needs it on). Black lines on the home board break
+                                    #   into pieces at far rows too, and taking those changed the home replays
+                                    #   (tier 0 -1..-3 %); coloured ink is where the breaks cost exits
     # S13d-b clutter guard (dark_on_light only; off = the S13d detector bit for bit): a detection
     # is dropped (the filter holds) when its road centre does not lie on the paper. Facing the
     # floor beyond the board edge, the centre implied from the board's edge line, or a chain of
@@ -459,7 +472,11 @@ class LaneDetector:
             r = self.rows - y0                              # near to far (descending)
             cut = np.concatenate([[roi.shape[0]], (r[:-1] + r[1:] + 1) // 2, [0]]).clip(0, roi.shape[0])
             slabs = [(int(cut[b + 1]), int(cut[b]), int(t)) for b, t in enumerate(self._sat_thr) if cut[b] > cut[b + 1]]
-            line |= self._sat_ink(roi, self._s_over(cv2.extractChannel(roi, 1), slabs))
+            ink = self._sat_ink(roi, self._s_over(cv2.extractChannel(roi, 1), slabs))
+            self._ink_roi = ink                             # S14z2 piece_ink
+            line |= ink
+        else:
+            self._ink_roi = None
         return line
 
     @staticmethod
@@ -632,6 +649,7 @@ class LaneDetector:
         y0, y1 = int(self.band_idx.min()), int(self.band_idx.max()) + 1
         roi = self._roi_hsv if self._roi_hsv is not None else cv2.cvtColor(proc[y0:y1], cv2.COLOR_BGR2HSV)
         line = self._line_mask_roi(roi, y0)
+        self._line_roi = line                           # S14z2 piece_ink: undilated line pixels
         line = cv2.dilate(line, self._cc_kernel)        # bridge 1-px marker breaks
         _, lab, stats, cents = cv2.connectedComponentsWithStats(line, connectivity=8)
         self._cc = (lab, stats, cents, y0, np.zeros(len(stats), bool))   # for _dash_chain (S9d)
@@ -1090,6 +1108,8 @@ class LaneDetector:
         horizon = cam.horizon_y + 2.0
         a, wy0 = model
         bottom = stats[:, 1] + stats[:, 3] + y0
+        if c.dash_piece_guard:                          # S14z2: pieces of a broken line are not dashes
+            solid = solid | self._line_pieces(model)
         ok = (~solid & (stats[:, 4] >= c.dash_min_px) & (cents[:, 1] + y0 > horizon)
               # cheap bound first: wider in px than dash_max_len lane widths at its nearest row
               & (stats[:, 2] <= c.dash_max_len * a * (bottom - wy0) + 2))
@@ -1192,6 +1212,162 @@ class LaneDetector:
         ok = np.isfinite(ex) & np.isfinite(ey)
         return list(zip(y[idx].tolist(), x[idx].tolist())) + list(zip(ey[ok].tolist(), ex[ok].tolist()))
 
+    def _line_pieces(self, model) -> np.ndarray:
+        """S14z2: components that are pieces of a broken line, per label. Grown from the line components
+        (solid, or wider in px than `dash_max_len` lane widths at their nearest row, as S14v): a piece of at
+        least `dash_min_px` joins when its nearest pixel lies within `piece_gap` lane widths (ground) of a line
+        pixel that ends the line there (the line's pixels within `piece_win` px lie on the far side) and the
+        step from that end to the piece's centroid runs along the line's end direction (`piece_angle`). Added
+        pieces grow it further, so a chain of fragments along a far edge is caught (231738 f670: a solid
+        line then five pieces 4-35 px long with 3-17 px gaps). A centre dash beside a line is across its
+        direction; a centre line has no line component to start from. Cached per frame."""
+        c = self.cfg
+        cc = self._cc
+        key = (float(model[0]), float(model[1]))
+        if getattr(self, "_pieces_cc", None) is cc and self._pieces_key == key:
+            return self._pieces
+        lab, stats, cents, y0, solid = cc
+        a, wy0 = model
+        n = len(stats)
+        bottom = stats[:, 1] + stats[:, 3] + y0
+        grown = solid | (stats[:, 2] > c.dash_max_len * a * (bottom - wy0) + 2)
+        grown[0] = False
+        piece = np.zeros(n, bool)
+        cand = ~grown & (stats[:, 4] >= c.dash_min_px)
+        cand[0] = False
+        ink = getattr(self, "_ink_roi", None) if c.piece_ink > 0 else None
+        if c.piece_ink > 0:                             # coloured pieces only (black lines unchanged)
+            if ink is None or ink.shape != lab.shape:
+                cand[:] = False                         # no ink mask this frame
+            elif cand.any():                            # share of ink among the drawn (undilated) pixels
+                n_ink = np.bincount(lab[ink > 0], minlength=n)
+                n_drawn = np.bincount(lab[self._line_roi > 0], minlength=n)
+                cand &= n_ink >= c.piece_ink * np.maximum(n_drawn, 1)
+            ink = None                                  # judged here for every component
+        if grown.any() and cand.any():
+            h, w = lab.shape
+            # px bound: a ground gap of piece_gap is widest in px across the road (a w(y) per lane width)
+            bound = c.piece_gap * a * np.maximum(bottom - wy0, 1.0) + 1.5
+            gl = np.nonzero(grown)[0]
+            x0s, y0s = stats[:, 0], stats[:, 1]
+            x1s, y1s = x0s + stats[:, 2] - 1, y0s + stats[:, 3] - 1
+
+            def box_gap(k, ls):                         # bbox to bbox gap (px), a lower bound on the pixel gap
+                gx = np.maximum(0, np.maximum(x0s[ls] - x1s[k], x0s[k] - x1s[ls]))
+                gy = np.maximum(0, np.maximum(y0s[ls] - y1s[k], y0s[k] - y1s[ls]))
+                return np.hypot(gx, gy)
+            ci = np.nonzero(cand)[0]                     # bbox gap of every candidate to every line component
+            gx = np.maximum(0, np.maximum(x0s[gl][None, :] - x1s[ci][:, None], x0s[ci][:, None] - x1s[gl][None, :]))
+            gy = np.maximum(0, np.maximum(y0s[gl][None, :] - y1s[ci][:, None], y0s[ci][:, None] - y1s[gl][None, :]))
+            near0 = [int(i) for i in ci[np.hypot(gx, gy).min(axis=1) <= bound[ci]]]
+            if not near0:
+                self._pieces_cc, self._pieces_key, self._pieces = cc, key, piece
+                return piece
+            gmask = np.zeros(lab.shape, bool)
+            for L in gl:                                # line pixels, from each line component's bbox
+                sl = (slice(y0s[L], y1s[L] + 1), slice(x0s[L], x1s[L] + 1))
+                gmask[sl] |= lab[sl] == L
+            H = self.cam0.with_width_model(*model).H_i2g
+            cosmax = np.cos(np.radians(c.piece_angle))
+            r = int(c.piece_win)
+            pix = {}                                    # candidate -> its pixels (roi coords) or None, lazily
+
+            def pixels(i):
+                if i not in pix:
+                    bx, by, bw, bh = (int(v) for v in stats[i, :4])
+                    own = lab[by:by + bh, bx:bx + bw] == i
+                    pix[i] = None
+                    if ink is not None:                 # share of coloured ink among the drawn pixels
+                        drawn = own & (self._line_roi[by:by + bh, bx:bx + bw] > 0)
+                        if (ink[by:by + bh, bx:bx + bw][drawn] > 0).sum() < c.piece_ink * max(int(drawn.sum()), 1):
+                            cand[i] = False
+                            return None
+                    py, px = np.nonzero(own)
+                    pix[i] = (py + by, px + bx)
+                return pix[i]
+
+            def nearest(i):                             # (px gap, piece pixel y, x) to the line, in a window
+                pp = pixels(i)
+                if pp is None:
+                    return None
+                py, px = pp
+                m = int(np.ceil(bound[i])) + 2
+                ya, yb = max(y0s[i] - m, 0), min(y1s[i] + m + 1, h)
+                xa, xb = max(x0s[i] - m, 0), min(x1s[i] + m + 1, w)
+                win = gmask[ya:yb, xa:xb]
+                if not win.any():
+                    return None
+                dist = cv2.distanceTransform((~win).astype(np.uint8), cv2.DIST_L2, 3)
+                dv = dist[py - ya, px - xa]
+                k = int(np.argmin(dv))
+                return float(dv[k]), int(py[k]), int(px[k])
+
+            def ground(xs, ys):
+                xs, ys = np.asarray(xs, float), np.asarray(ys, float) + y0
+                ww = H[2, 0] * xs + H[2, 1] * ys + H[2, 2]
+                return (H[0, 0] * xs + H[0, 1] * ys + H[0, 2]) / ww, (H[1, 0] * xs + H[1, 1] * ys + H[1, 2]) / ww
+
+            best = {}                                   # candidate -> (px gap, nearest pixel y, x)
+            for i in near0:
+                b = nearest(i)
+                if b is not None:
+                    best[i] = b
+            todo = {i for i, b in best.items() if b[0] <= bound[i]}
+            while todo:
+                i = min(todo, key=lambda k: (best[k][0], k))
+                todo.discard(i)
+                py, px = pix[i]
+                d, sy, sx = best[i]
+                rad = int(np.ceil(d)) + r + 1
+                ya, yb, xa, xb = max(sy - rad, 0), min(sy + rad + 1, h), max(sx - rad, 0), min(sx + rad + 1, w)
+                qy, qx = np.nonzero(gmask[ya:yb, xa:xb])
+                if not len(qy):
+                    continue
+                qy, qx = qy + ya, qx + xa
+                j = int(np.argmin((qy - sy) ** 2 + (qx - sx) ** 2))
+                ey, ex = qy[j], qx[j]                           # the line pixel nearest the piece
+                X, Z = ground([sx, ex], [sy, ey])
+                if not np.hypot(X[1] - X[0], Z[1] - Z[0]) <= c.piece_gap:
+                    continue
+                m = (qy - ey) ** 2 + (qx - ex) ** 2 <= r * r         # the line's end around that pixel
+                if m.sum() < 4:
+                    continue
+                ly, lx = qy[m] - ey, qx[m] - ex
+                dy, dx = cents[i, 1] - ey, cents[i, 0] - ex           # line end -> piece centroid
+                dn = np.hypot(dx, dy)
+                if dn < 1e-6 or (ly.mean() * dy + lx.mean() * dx) > 0:
+                    continue                                        # the line goes on toward the piece: beside it
+                _ev, evec = np.linalg.eigh(np.cov(np.vstack([lx, ly]).astype(float)))
+                tx, ty = evec[:, 1]
+                if abs(tx * dx + ty * dy) / dn < cosmax:
+                    continue
+                if len(px) >= 4:                                # an elongated piece must run along the line too
+                    pv, pvec = np.linalg.eigh(np.cov(np.vstack([px, py]).astype(float)))
+                    if (np.sqrt(max(pv[1], 1e-9) / max(pv[0], 1e-9)) >= c.dash_aspect
+                            and abs(pvec[0, 1] * tx + pvec[1, 1] * ty) < cosmax):
+                        continue                                    # a dash hanging off the line, across it
+                grown[i] = piece[i] = True
+                gmask[py, px] = True
+                # the new piece is a line end too: candidates near it get a new nearest pixel (to its pixels)
+                ii = np.array([i])
+                for k in np.nonzero(cand & ~grown)[0]:
+                    k = int(k)
+                    if box_gap(k, ii)[0] > bound[k]:
+                        continue
+                    pk = pixels(k)
+                    if pk is None:
+                        continue
+                    ky, kx = pk
+                    d2 = (ky[:, None] - py[None, :]) ** 2 + (kx[:, None] - px[None, :]) ** 2
+                    q = int(np.argmin(d2.min(axis=1)))
+                    dk = float(np.sqrt(d2[q].min()))
+                    if dk < best.get(k, (np.inf,))[0]:
+                        best[k] = (dk, int(ky[q]), int(kx[q]))
+                        if dk <= bound[k]:
+                            todo.add(k)
+        self._pieces_cc, self._pieces_key, self._pieces = cc, key, piece
+        return piece
+
     def _cut_solid_links(self, link: np.ndarray, y: np.ndarray, x: np.ndarray, model) -> np.ndarray:
         """S14v: drop every link i -> j whose straight image segment (centroid to centroid) touches
         a pixel of a line component: a solid one, or one wider in px than `dash_max_len` lane widths
@@ -1207,6 +1383,8 @@ class LaneDetector:
         a, wy0 = model
         bottom = stats[:, 1] + stats[:, 3] + y0
         block = solid | (stats[:, 2] > c.dash_max_len * a * (bottom - wy0) + 2)
+        if c.dash_piece_guard:
+            block |= self._line_pieces(model)
         block[0] = False                                # background
         if not block.any():
             return np.ones(len(y), bool)
