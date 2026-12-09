@@ -146,6 +146,19 @@ class DetectorConfig:
                                     #   saturated and warm (093559 at delta 60: H 10-20, S 82-114); as ink they would
                                     #   also hide the floor from paper_guard. Blue / green / purple / red (H <= 7,
                                     #   >= 170) ink stays; orange / yellow / brown ink is not seen. (0, -1) = no skip
+    line_hue_delta: float = 0.0     # S14y2 (needs line_sat_delta on): a coloured board (lecturer: race-day paper may
+                                    #   be light pink, S ~35-100) raises the band's paper S, so +line_sat_delta missed
+                                    #   moderate blue ink (S 100-150) there. Also ink: hue >= this (OpenCV 0-179,
+                                    #   circular) from the band's own paper hue AND S >= paper S + line_hue_sat
+                                    #   (skip_h still applies). Only on bands whose paper S median is >=
+                                    #   line_hue_paper_s (white paper's hue is noise). 0 = off
+    line_hue_sat: float = 30.0      #   ... the smaller S step for a pixel of another hue
+    line_hue_paper_s: float = 20.0  #   ... band paper S median needed for its hue to count
+    line_hue_paper_h: tuple = (150, 12)  # ... and the band's paper hue in [lo, hi] (wraps when lo > hi; OpenCV
+                                    #   0-179): pink / magenta / salmon paper. White paper in this camera reads S
+                                    #   20-86 per band, bluish (vignette, H ~100-120) or warm (lamp, H ~15-30), and
+                                    #   lit unevenly across a band: without this the rule took 3-13 % of the band
+                                    #   pixels as ink on the black-line boards (far rows, 233935 f900)
     auto_v_lo: float = 100.0        # auto: median band V below this -> light_on_dark, above auto_v_hi ->
     auto_v_hi: float = 125.0        #   dark_on_light; in between (hysteresis band) keep collecting
     auto_frames: int = 5            #   frames whose median of medians decides
@@ -381,6 +394,7 @@ class LaneDetector:
         self._cc_kernel = np.ones((3, 1), np.uint8)
         self._last_polarity: str | None = None      # set per frame by _paint_masks
         self._sat_thr: np.ndarray | None = None      # S14z per-band ink S threshold (_paint_masks)
+        self._hue_bands: list | None = None          # S14y2 per-band paper hue rule (_paint_masks)
         self._roi_hsv: np.ndarray | None = None      # scan region in HSV, paper frames only (_scan)
         self.guard_drops = 0                         # S14b: detections dropped by paper_guard (never reset)
         self.reset()
@@ -457,8 +471,14 @@ class LaneDetector:
             nb = hsv.shape[0] // n
             slabs = [(b * nb, (b + 1) * nb, int(t)) for b, t in enumerate(self._sat_thr)]
             over = self._s_over(S, slabs)
+            self._hue_bands = self._paper_hue(hsv, n, med) if c.line_hue_delta > 0 else None
+            hslabs = [(b * nb, (b + 1) * nb, b) for b in range(n)]
+            if self._hue_bands is not None:
+                over |= self._hue_over(hsv, hslabs)
             line = line | self._sat_ink(hsv, over)
             over_s = over if hsv_s is hsv else self._s_over(cv2.extractChannel(hsv_s, 1), slabs)
+            if hsv_s is not hsv and self._hue_bands is not None:
+                over_s |= self._hue_over(hsv_s, hslabs)
             vmin = min(255, int(np.ceil(c.road_v_rel * paper)))
             bright = cv2.threshold(cv2.extractChannel(hsv_s, 2), vmin - 1, 255, cv2.THRESH_BINARY)[1]
             road = cv2.bitwise_and(bright, cv2.bitwise_not(over_s))   # road = bright and below the ink threshold
@@ -472,7 +492,11 @@ class LaneDetector:
             r = self.rows - y0                              # near to far (descending)
             cut = np.concatenate([[roi.shape[0]], (r[:-1] + r[1:] + 1) // 2, [0]]).clip(0, roi.shape[0])
             slabs = [(int(cut[b + 1]), int(cut[b]), int(t)) for b, t in enumerate(self._sat_thr) if cut[b] > cut[b + 1]]
-            ink = self._sat_ink(roi, self._s_over(cv2.extractChannel(roi, 1), slabs))
+            over = self._s_over(cv2.extractChannel(roi, 1), slabs)
+            if self._hue_bands is not None:
+                over |= self._hue_over(roi, [(int(cut[b + 1]), int(cut[b]), b) for b in range(len(self._sat_thr))
+                                             if cut[b] > cut[b + 1]])
+            ink = self._sat_ink(roi, over)
             self._ink_roi = ink                             # S14z2 piece_ink
             line |= ink
         else:
@@ -485,6 +509,46 @@ class LaneDetector:
         out = np.zeros_like(S)
         for r0, r1, t in slabs:
             out[r0:r1] = cv2.threshold(S[r0:r1], t - 1, 255, cv2.THRESH_BINARY)[1]
+        return out
+
+    def _paper_hue(self, hsv: np.ndarray, n: int, med: np.ndarray) -> list:
+        """S14y2 line_hue_delta: per scan band, None (paper about neutral: its hue is noise) or
+        (S threshold, 256-entry hue LUT: 255 where the hue is >= line_hue_delta from the paper's).
+        Paper hue = circular mean hue of the band's pixels within +-15 S of its median S."""
+        c = self.cfg
+        H = cv2.extractChannel(hsv, 0).reshape(n, -1)[:, ::4].astype(float)
+        S = cv2.extractChannel(hsv, 1).reshape(n, -1)[:, ::4].astype(float)
+        idx = np.arange(256, dtype=float)
+        out = []
+        for b in range(n):
+            sel = np.abs(S[b] - med[b]) <= 15
+            if med[b] < c.line_hue_paper_s or not sel.any():
+                out.append(None)
+                continue
+            a = H[b][sel] * (np.pi / 90.0)
+            h0 = (np.degrees(np.arctan2(np.sin(a).mean(), np.cos(a).mean())) / 2.0) % 180.0
+            lo, hi = c.line_hue_paper_h
+            if not ((lo <= h0 <= hi) if lo <= hi else (h0 >= lo or h0 <= hi)):
+                out.append(None)
+                continue
+            d = np.abs(idx - h0)
+            d = np.minimum(d, 180.0 - d)
+            lut = np.where((d >= c.line_hue_delta) & (idx < 180), 255, 0).astype(np.uint8)
+            out.append((int(min(255, np.ceil(med[b] + c.line_hue_sat))), lut))
+        return out
+
+    def _hue_over(self, hsv: np.ndarray, slabs) -> np.ndarray:
+        """0 / 255 mask: per slab of rows (r0, r1, band), S >= the band's hue-rule threshold and hue
+        far from its paper hue (_paper_hue); bands without a paper hue give 0."""
+        S, H = cv2.extractChannel(hsv, 1), cv2.extractChannel(hsv, 0)
+        out = np.zeros_like(S)
+        for r0, r1, b in slabs:
+            hb = self._hue_bands[b]
+            if hb is None:
+                continue
+            t, lut = hb
+            s_ok = cv2.threshold(S[r0:r1], t - 1, 255, cv2.THRESH_BINARY)[1]
+            out[r0:r1] = cv2.bitwise_and(s_ok, cv2.LUT(H[r0:r1], lut))
         return out
 
     def _sat_ink(self, hsv: np.ndarray, over: np.ndarray) -> np.ndarray:

@@ -111,3 +111,117 @@ def test_guard_rows_ignores_far_rows():
     img[:y_far] = WOOD_FLOOR
     near = _learnt(replace(CAND, guard_warm_dark=False, guard_rows=0.6)).detect(img)
     assert near.state is not None
+
+
+# ---------- S14y2: race-day board may be light pink (lecturer, 2026-12-09) ----------
+# Race configs: real.yaml (auto polarity, paper_guard on) + the candidate's detector section.
+import cv2                                                              # noqa: E402
+import pytest                                                           # noqa: E402
+
+from app.tests.synthetic_road import MARKER                             # noqa: E402
+
+_CFG = "app/control/config/tuned_real_comp_crawl_{}.yaml"
+RACE_O2 = replace(DetectorConfig.from_yaml(), **DetectorConfig.overrides(_CFG.format("s14o2")))
+RACE_Y2 = replace(DetectorConfig.from_yaml(), **DetectorConfig.overrides(_CFG.format("s14y2")))
+
+
+def _hsv(h, s, v):
+    return tuple(int(x) for x in cv2.cvtColor(np.uint8([[[h, s, v]]]), cv2.COLOR_HSV2BGR)[0, 0])
+
+
+PINKS = {"pink36": _hsv(171, 36, 250), "pink56": _hsv(172, 56, 250), "pink77": _hsv(172, 77, 250),
+         "salmon": _hsv(5, 61, 250)}
+BLUES = {"blueS150": _hsv(110, 150, 200), "blueS122": _hsv(110, 122, 210)}
+
+
+def _side(img):
+    """Window light from one side: the left of the view at 0.55 x the right."""
+    return np.clip(img.astype(float) * np.linspace(0.55, 1.0, img.shape[1])[None, :, None], 0, 255).astype(np.uint8)
+
+
+LIGHTS = {"plain": lambda i: i, "gain": lambda i: _gain(i, 0.5), "cold": lambda i: _tint(i, (1.0, 0.95, 0.82)),
+          "side": _side}
+
+
+def _board(paper, ink, shift=0.3):
+    img, centre = paper_frame(BASE, centre_shift=shift)
+    p, m = np.all(img == PAPER, axis=2), np.all(img == MARKER, axis=2)
+    img[p], img[m] = paper, ink
+    return img, centre
+
+
+def _race_err(cfg, img, centre, start):
+    """Start-up on the plain board (polarity vote + paper_guard reference), then the lit frame:
+    (tier, max centre error in lane widths) or None."""
+    det = LaneDetector(cfg)
+    for _ in range(cfg.auto_frames):
+        det.detect(start)
+    d = det.detect(img)
+    if det.polarity != "dark_on_light" or d.state is None:
+        return None
+    ys = d.rows.astype(float)
+    return d.state.fallback_tier, float(np.abs(np.polyval(d.state.center_poly, ys) - centre(ys)).max()
+                                        / cfg.width_at(ys).min())
+
+
+def test_hue_rule_default_off():
+    c = DetectorConfig()
+    assert c.line_hue_delta == 0.0 and RACE_O2.line_hue_delta == 0.0 and RACE_Y2.line_hue_delta > 0
+
+
+@pytest.mark.parametrize("paper", list(PINKS))
+@pytest.mark.parametrize("cfg", [RACE_O2, RACE_Y2], ids=["s14o2", "s14y2"])
+def test_black_lines_on_pink_like_white(paper, cfg):
+    """Black marker on light pink / salmon: the line test is V relative to the paper level, so pink
+    changes nothing (gain, cold tint, side gradient too); tier 0, centre error as on white."""
+    ref = _race_err(cfg, *_board(PAPER, MARKER), start=_board(PAPER, MARKER)[0])
+    img, centre = _board(PINKS[paper], MARKER)
+    for name, light in LIGHTS.items():
+        r = _race_err(cfg, light(img), centre, start=img)
+        assert r is not None and r[0] == 0 and r[1] <= ref[1] + 0.02, (paper, name, r)
+
+
+@pytest.mark.parametrize("paper", list(PINKS))
+def test_blue_lines_on_pink_need_the_hue_rule(paper):
+    """Blue marker of moderate saturation: the +90 S step above pink paper (S 36-77) misses it in
+    _s14o2 (plain light), the hue rule finds it like black under every light here."""
+    for blue, ink in BLUES.items():
+        img, centre = _board(PINKS[paper], ink)
+        if blue == "blueS122":
+            assert _race_err(RACE_O2, img, centre, start=img) is None, (paper, blue)
+        for name, light in LIGHTS.items():
+            r = _race_err(RACE_Y2, light(img), centre, start=img)
+            assert r is not None and r[0] == 0 and r[1] < 0.15, (paper, blue, name, r)
+
+
+def test_white_board_unchanged_by_the_hue_rule():
+    """White (or bluish-lit / warm-lit white) paper: the rule stays off, same centre as _s14o2."""
+    for ink in (MARKER, *BLUES.values()):
+        img, _ = _board(PAPER, ink)
+        for v in (img, _tint(img, (1.0, 0.92, 0.8)), _tint(img, (0.8, 0.92, 1.0))):
+            a, b = LaneDetector(RACE_O2), LaneDetector(RACE_Y2)
+            for _ in range(5):
+                da, db = a.detect(v), b.detect(v)
+            assert b._hue_bands is None or all(h is None for h in b._hue_bands)
+            assert (da.state is None) == (db.state is None)
+            if da.state is not None:
+                np.testing.assert_allclose(da.state.center_poly, db.state.center_poly)
+
+
+def test_pink_paper_is_road_not_ink_and_wood_floor_still_dropped():
+    img, _ = _board(PINKS["pink77"], MARKER)
+    det = LaneDetector(RACE_Y2)
+    bands = det.preprocess(img)[det.band_idx.ravel()]
+    hsv = cv2.cvtColor(bands, cv2.COLOR_BGR2HSV)
+    det._last_polarity = det.polarity = "dark_on_light"
+    line, road = det._paint_masks(hsv, hsv)
+    pb = np.all(bands == np.array(PINKS["pink77"], np.uint8), axis=2)
+    assert (line > 0)[pb].mean() < 0.01 and (road > 0)[pb].mean() > 0.95
+    # paper_guard on a pink board: wood floor beyond the board edge is still rejected
+    off = _off_board(WOOD_FLOOR, shift=0.5, edge=0.3)
+    off[np.all(off == PAPER, axis=2)] = PINKS["pink56"]
+    start, _ = _board(PINKS["pink56"], MARKER)
+    g = LaneDetector(RACE_Y2)
+    for _ in range(5):
+        g.detect(start)
+    assert g.polarity == "dark_on_light" and g.detect(off).state is None
