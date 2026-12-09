@@ -1,0 +1,30 @@
+
+## home   (tier0 / hold / stop / holds>12)
+     rec                  s14o2                  s14y2   best tier0 / hold / stop
+  225643      1389/  73/   0/ 2      1389/  73/   0/ 2   1389 (s14o2) / 73 (s14o2) / 0 (s14o2)
+  225805      1221/ 182/  62/ 3      1221/ 182/  62/ 3   1221 (s14o2) / 182 (s14o2) / 62 (s14o2)
+  175621      1342/ 140/   0/ 1      1342/ 140/   0/ 1   1342 (s14o2) / 140 (s14o2) / 0 (s14o2)
+  093559      1022/ 391/  42/ 8      1024/ 389/  42/ 8   1024 (s14y2) / 389 (s14y2) / 42 (s14o2)
+  095802      1174/ 210/  52/ 5      1174/ 210/  52/ 5   1174 (s14o2) / 210 (s14o2) / 52 (s14o2)
+
+## home_side2   (tier0 / hold / stop / holds>12)
+     rec                  s14o2                  s14y2   best tier0 / hold / stop
+  233935      1178/ 254/  47/ 4      1177/ 275/  23/ 5   1178 (s14o2) / 254 (s14o2) / 23 (s14y2)
+
+## clutter   (tier0 / hold / stop / holds>12)
+     rec                  s14o2                  s14y2   best tier0 / hold / stop
+  204940      1736/ 661/ 118/12      1742/ 653/ 118/12   1742 (s14y2) / 653 (s14y2) / 118 (s14o2)
+
+## friend_blue   (tier0 / hold / stop / holds>12)
+     rec                  s14o2                  s14y2   best tier0 / hold / stop
+  094344       842/ 446/ 158/11       856/ 438/ 164/ 8   856 (s14y2) / 438 (s14y2) / 158 (s14o2)
+  231738       775/ 451/ 119/11       774/ 458/ 119/11   775 (s14o2) / 451 (s14o2) / 119 (s14o2)
+
+## sim gate   (micro exits / x_friend exits / laps, seeds 0-8)
+     s14o2: 7 / 3 / 39
+     s14y2: 7 / 3 / 39
+      best: 7 (s14o2) / 3 (s14o2) / 39 (s14o2)
+
+s14o2: pass
+s14y2: pass
+best so far -> races\s15d\best.json

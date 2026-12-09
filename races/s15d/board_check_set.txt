@@ -1,0 +1,9 @@
+web_manual_20261207_225643 f187+125: paper white HSV(98, 17, 167) | ink black HSV(4, 62, 63) share 12.8 % | contrast 2.65 | -> race_default
+web_manual_20261207_225805 f28+25: paper white HSV(97, 16, 184) | ink black HSV(60, 37, 50) share 18.6 % | contrast 3.68 | -> race_default | check: the view changed (motion 3.9): stand still
+web_manual_20261208_175621 f232+125: paper white HSV(90, 17, 160) | ink black HSV(9, 55, 71) share 22.2 % | contrast 2.25 | -> race_default
+web_manual_20261208_093559 f72+125: paper white HSV(115, 33, 143) | ink black HSV(175, 76, 51) share 11.6 % | contrast 2.80 | -> race_default
+web_manual_20261208_095802 f14+25: paper white HSV(98, 10, 106) | ink black HSV(144, 68, 24) share 5.9 % | contrast 4.42 | -> race_default
+web_manual_20261208_233935 f381+125: paper white HSV(70, 31, 163) | ink black HSV(118, 144, 40) share 7.2 % | contrast 4.08 | -> race_default
+web_manual_20261203_204940 f0+25: paper white HSV(109, 30, 126) | ink black HSV(114, 128, 33) share 7.0 % | contrast 3.82 | -> race_default
+web_race_20261208_094344 f0+25: paper white HSV(53, 15, 102) | ink blue HSV(113, 156, 54) share 12.2 % | contrast 1.89 | -> race_default | check: the view changed (motion 5.3): stand still
+web_race_20261208_231738 f0+25: paper warm HSV(34, 43, 156) | ink blue HSV(116, 241, 81) share 10.2 % | contrast 1.93 | -> race_default | check: warm paper: floor in view or a warm lamp; point the car at the board; no profile lists paper warm + ink blue: default race_default

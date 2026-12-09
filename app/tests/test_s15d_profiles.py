@@ -44,7 +44,8 @@ def _wait(cond, timeout=3.0):
 def test_index_loads_and_every_config_exists():
     profs, default = load_profiles()
     assert default == "race_default" and default in profs
-    assert profs["race_default"].config.name == "tuned_real_comp_crawl_s14y2.yaml"
+    assert profs["race_default"].config.name == "tuned_real_comp_crawl_s14y2g.yaml"   # S14y2 gradient, 2026-12-09
+    assert profs["s14y2"].config.name == "tuned_real_comp_crawl_s14y2.yaml"
     assert profs["s14o2"].config.name == "tuned_real_comp_crawl_s14o2.yaml"
     for p in profs.values():
         assert p.config.exists() and p.chosen and p.numbers and p.boards

@@ -9,13 +9,24 @@
 default: race_default
 profiles:
   race_default:
+    config: app/control/config/tuned_real_comp_crawl_s14y2g.yaml
+    boards: [home, home_side2, clutter, friend_blue, pink]
+    match: {paper: [white, pink], ink: [black, blue, green, purple, red]}
+    chosen: 2026-12-09
+    numbers: >-
+      S14y2 gradient part (= s14y2 + paper_guard lateral level + guard_need_view stop). Matrix run 3 (ROADMAP
+      S14y2): 093559 tier 0 / hold / stop 1024 / 389 / 42 -> 1167 / 289 / 0 (side-lit warm room), 094344
+      867 / 442 / 145, 204940 1748 / 659 / 106, other recordings within 2 %; sim gate 7 / 3 / 39. 225805 stop
+      62 -> 110 accepted by the user 2026-12-09 (a stopped car off the board no longer re-locks blind, f610).
+      Not driven on the car yet: a block in a side-lit room is planned.
+  s14y2:
     config: app/control/config/tuned_real_comp_crawl_s14y2.yaml
     boards: [home, home_side2, clutter, friend_blue, pink]
     match: {paper: [white, pink], ink: [black, blue, green, purple, red]}
     chosen: 2026-12-09
     numbers: >-
-      S15d matrix: not worse than any candidate beyond 2 % of frames on every set recording (table in ROADMAP
-      S15d); = s14o2 + line_hue_delta 30 (pink / salmon paper only, synthetic pink audit S14y2).
+      race_default until the S14y2 gradient part (S15d matrix run 1); = s14o2 + line_hue_delta 30 (pink /
+      salmon paper only). Fallback if the lateral guard misbehaves on the car (093559 stop 42).
   s14o2:
     config: app/control/config/tuned_real_comp_crawl_s14o2.yaml
     boards: [home, home_side2, clutter, friend_blue]
