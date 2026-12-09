@@ -225,3 +225,59 @@ def test_pink_paper_is_road_not_ink_and_wood_floor_still_dropped():
     for _ in range(5):
         g.detect(start)
     assert g.polarity == "dark_on_light" and g.detect(off).state is None
+
+
+# ---------- S14y2: side-to-side gradient (093559: window light from one side) ----------
+LAT = replace(CAND, guard_lat_win=0.5)
+RACE_Y2G = replace(DetectorConfig.from_yaml(), **DetectorConfig.overrides(_CFG.format("s14y2g")))
+
+
+def _side_far(img: np.ndarray, lo: float = 0.55) -> np.ndarray:
+    """Window light on the right only: from the near rows (lit, neutral) to the far rows, the paper left
+    of x = 0.5 W fades to `lo` x its brightness and turns warm (093559 f1500: 0.6-0.7, H 20-30)."""
+    h = BASE.proc_h
+    yt, yb = int(BASE.scan_top * h), int(BASE.scan_bottom * h)
+    y = np.arange(h)[:, None]
+    far = np.clip((yb - 12 - y) / ((yb - yt) * 0.6), 0, 1)
+    x = np.arange(img.shape[1])[None, :] / img.shape[1]
+    g = 1 - (1 - lo) * np.clip((0.8 - x) / 0.3, 0, 1) * far
+    tint = 1 - (1 - np.array([0.75, 0.9, 1.0]))[None, None, :] * far[..., None]
+    p = np.all(img == PAPER, axis=2)[..., None]
+    return np.clip(img.astype(float) * np.where(p, tint, 1.0) * g[..., None], 0, 255).astype(np.uint8)
+
+
+def test_lateral_level_default_off():
+    c = DetectorConfig()
+    assert c.guard_lat_win == 0.0 and c.guard_need_view == "off"
+    assert RACE_Y2.guard_lat_win == 0.0 and RACE_Y2.guard_need_view == "off"
+    assert RACE_Y2G.guard_lat_win > 0 and RACE_Y2G.guard_need_view == "stop"
+
+
+@pytest.mark.parametrize("shift", [-0.6, -0.3, 0.0])
+def test_side_lit_warm_far_paper_kept_with_lateral_level(shift):
+    img = _side_far(paper_frame(BASE, centre_shift=shift)[0])
+    assert _learnt(CAND).detect(img).guard_dropped                # the 093559 drop (band level only)
+    d = _learnt(LAT).detect(img)
+    assert d.state is not None and d.state.fallback_tier == 0 and not d.guard_dropped
+
+
+def test_lateral_level_bounded_and_floor_still_dropped():
+    img = _side_far(paper_frame(BASE)[0], lo=0.45)                # darker than guard_lat_floor allows
+    assert _learnt(LAT).detect(img).state is None
+    for edge in (0.3, 0.8):                                       # wood floor beyond the board edge
+        assert _learnt(LAT).detect(_off_board(WOOD_FLOOR, shift=0.5, edge=edge)).state is None
+
+
+def test_need_view_drops_a_centre_with_no_row_in_view():
+    """094344 f287: a lane fitted on the curtain with its centre left of the image on every scan row
+    passed the guard (nothing to judge); guard_need_view drops it ("stop": only while the tracker is stopped)."""
+    img = paper_frame(BASE)[0]
+    for cfg, stopped, kept in ((CAND, True, True), (replace(CAND, guard_need_view="always"), False, False),
+                               (replace(CAND, guard_need_view="stop"), False, True),
+                               (replace(CAND, guard_need_view="stop"), True, False)):
+        det = _learnt(cfg)
+        det.track_stopped = stopped
+        d = det.detect(img)
+        assert d.state is not None and det._centre_on_paper(d)
+        d.state = replace(d.state, center_poly=np.array([0.0, -500.0]))   # centre far left of the image
+        assert det._centre_on_paper(d) is kept

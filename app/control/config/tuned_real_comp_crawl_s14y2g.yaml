@@ -5,6 +5,9 @@
 # +-0.5 w(y), >= 0.5 x band level), only when: the 2 nearest scan rows are in view and pass the full paper test
 # (lit, not warm: the 204940 floor is bright but warm), and up to the first row-to-row drop < 0.8 in mean paper V
 # (a board edge, not shading); a drop in the far quarter of the rows = the board's far edge, rows past it not judged.
+# + guard_need_view stop: while the edge tracker is stopped, a detection with the centre out of view on every scan row
+# is dropped (it always passed: 094344
+# f287-297 lanes on a curtain re-locked the filter after the lateral level changed its state at f237).
 # 093559 tier 0 1024 -> 1167, stop 42 -> 0; 204940 false locks 3 / 17, objects 1 / 13 (as _s14y2). Numbers: ROADMAP S14y2.
 # Below: the S14y2 header.
 # S14y2 candidate: = _crawl_s14o2.yaml + detector line_hue_delta 30 (pink race-day board, lecturer 2026-12-09).
@@ -98,3 +101,4 @@ detector:
   guard_lat_anchor: 2
   guard_lat_step: 0.8
   guard_lat_far: 0.75
+  guard_need_view: stop

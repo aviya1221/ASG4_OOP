@@ -1,0 +1,31 @@
+
+## home   (tier0 / hold / stop / holds>12)
+     rec                  s14y2                 s14y2g                s14y2nv   best tier0 / hold / stop
+  225643      1389/  73/   0/ 2      1386/  75/   0/ 2      1388/  76/   0/ 1   1389 (s14o2) / 73 (s14o2) / 0 (s14o2)
+  225805      1221/ 182/  62/ 3      1222/ 133/ 110/ 2      1222/ 133/ 110/ 2   1222 (s14y2g) / 133 (s14y2g) / 62 (s14o2)
+  175621      1342/ 140/   0/ 1      1336/ 146/   0/ 2      1336/ 146/   0/ 2   1342 (s14o2) / 140 (s14o2) / 0 (s14o2)
+  093559      1024/ 389/  42/ 8      1157/ 301/   0/ 7      1014/ 403/  40/ 9   1157 (s14y2g) / 301 (s14y2g) / 0 (s14y2g)
+  095802      1174/ 210/  52/ 5      1173/ 210/  53/ 5      1173/ 210/  53/ 5   1174 (s14o2) / 210 (s14o2) / 52 (s14o2)
+
+## home_side2   (tier0 / hold / stop / holds>12)
+     rec                  s14y2                 s14y2g                s14y2nv   best tier0 / hold / stop
+  233935      1177/ 275/  23/ 5      1166/ 302/   4/ 6      1166/ 302/   4/ 6   1178 (s14o2) / 254 (s14o2) / 4 (s14y2g)
+
+## clutter   (tier0 / hold / stop / holds>12)
+     rec                  s14y2                 s14y2g                s14y2nv   best tier0 / hold / stop
+  204940      1742/ 653/ 118/12      1740/ 662/ 111/12      1744/ 664/ 105/12   1744 (s14y2nv) / 653 (s14y2) / 105 (s14y2nv)
+
+## friend_blue   (tier0 / hold / stop / holds>12)
+     rec                  s14y2                 s14y2g                s14y2nv   best tier0 / hold / stop
+  094344       856/ 438/ 164/ 8       848/ 434/ 169/ 9       846/ 429/ 169/ 9   856 (s14y2) / 429 (s14y2nv) / 158 (s14o2)
+  231738       774/ 458/ 119/11       773/ 504/  64/12       773/ 504/  64/12   775 (s14o2) / 451 (s14o2) / 64 (s14y2g)
+
+## sim gate   (micro exits / x_friend exits / laps, seeds 0-8)
+     s14y2: 7 / 3 / 39
+    s14y2g: 7 / 3 / 39
+   s14y2nv: 7 / 4 / 39
+      best: 7 (s14o2) / 3 (s14o2) / 39 (s14o2)
+
+s14y2: FAIL: 225805 hold 182 > best 133 (s14y2g); 093559 tier0 1024 < best 1157 (s14y2g); 093559 hold 389 > best 301 (s14y2g); 093559 stop 42 > best 0 (s14y2g); 231738 stop 119 > best 64 (s14y2g)
+s14y2g: FAIL: 225805 stop 110 > best 62 (s14o2); 233935 hold 302 > best 254 (s14o2); 231738 hold 504 > best 451 (s14o2)
+s14y2nv: FAIL: 225805 stop 110 > best 62 (s14o2); 093559 tier0 1014 < best 1157 (s14y2g); 093559 hold 403 > best 301 (s14y2g); 093559 stop 40 > best 0 (s14y2g); 233935 hold 302 > best 254 (s14o2); 231738 hold 504 > best 451 (s14o2)

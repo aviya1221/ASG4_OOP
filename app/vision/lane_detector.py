@@ -232,6 +232,11 @@ class DetectorConfig:
                                     #   facing the floor off the board (204940) the near rows are floor as well
     guard_sides: bool = False       #   each half window on its own (S13d-b A/B: with win 0.6, 3 instead of 5
                                     #   false locks on 204940, but road holds 9.7 -> 12.5 %; kept off)
+    guard_need_view: str = "off"    # S14y2: a detection whose centre is outside the image on every scan row
+                                    #   (nothing to judge) is dropped instead of passed: "always", or "stop" =
+                                    #   only while the pipeline's edge tracker is stopped (`track_stopped`, set
+                                    #   per frame). 094344 f287: lanes on a curtain, centre out of view, re-locked
+                                    #   a stopped car; "always" also cut short bend holds (225805 stop 62 -> 110)
     guard_lat_win: float = 0.0      # S14y2: > 0 = guard_warm_dark's brightness rows may also pass against a LATERAL
                                     #   paper level: per column block (guard_lat_blocks across the image) the
                                     #   guard_pct level of the band, then the guard_lat_q quantile over the blocks
@@ -413,6 +418,9 @@ class LaneDetector:
         self._roi_hsv: np.ndarray | None = None      # scan region in HSV, paper frames only (_scan)
         self._lat_cum: np.ndarray | None = None      # S14y2 guard_lat_win brightness cumsums (_paper_bands)
         self._vsum_cum: np.ndarray | None = None     # S14y2 guard_lat_step: cumsum of non-line V per band
+        self.track_stopped = False                   # S14y2 guard_need_view "stop": set by the pipeline per frame
+        if c.guard_need_view not in ("off", "stop", "always"):
+            raise ValueError(f"guard_need_view must be off, stop or always, not {c.guard_need_view!r}")
         self.guard_drops = 0                         # S14b: detections dropped by paper_guard (never reset)
         self.reset()
 
@@ -727,7 +735,8 @@ class LaneDetector:
         if c.guard_rows < 1.0:
             inside &= np.arange(len(self.rows)) < max(1, int(round(c.guard_rows * len(self.rows))))
         if not inside.any():
-            return True
+            need = c.guard_need_view == "always" or (c.guard_need_view == "stop" and self.track_stopped)
+            return not need                     # S14y2: no row to judge
         i = np.nonzero(inside)[0]
         lo, mid, hi = (x - hw)[i].astype(int), x[i].astype(int), (x + hw)[i].astype(int) + 1
         nb = self.band_idx.shape[1]
