@@ -59,6 +59,13 @@ while the tracker is in a fallback (grace / track / hold; in pass it is followed
 and casts no vote: the hold goes on. Every such read on 11 recordings was a lane fitted onto floor / a foot / a chair
 (dumps races/s14g/events_grid.jpg). A real bend coming into view has the near centre close (174552 f511: e_far -2.35,
 lat -0.31) and a real reversal after over-rotating has it on the other side (233935 f1112: e_far +3.8, lat -0.75).
+
+S14g2 grace side (`grace_side`, off by default): board #2 block 212528 bend X lap 3 (exit): at the left bend's turn-in
+the last trusted centre read straight / slightly right at far_row (e_far +0.02, turn = left), and the S14x grace kept
+that centre for 2 frames (f3250-3251, wheel 57 / 55 = right at a left bend). A grace whose last trusted far centre is on
+the side opposite `turn` now steers straight ahead (target at the camera) instead: never the wrong way, and no
+full-lock hold on a straight (the S14x early turn-in). The root cause there, the dash chain linking onto the far
+outer line, is the detector's `dash_piece_guard` (ROADMAP S14g2).
 """
 from __future__ import annotations
 
@@ -109,6 +116,8 @@ class EdgeTrackConfig:
     reach_ef: float = 0.0       # S14g: an opposite-side read with |e_far| >= this (lane widths at far_row) ...
     reach_lat: float = 0.5      # ... and lat on the same side, |lat| >= this, neither ends a fallback nor votes
                                 #   (reach_ef 0 = off)
+    grace_side: bool = False    # S14g2: a grace whose last trusted far centre lies on the side opposite `turn`
+                                #   steers straight ahead instead of keeping that centre (off = S14g)
 
     @classmethod
     def from_yaml(cls, path: Path | str) -> "EdgeTrackConfig":
@@ -201,6 +210,8 @@ class EdgeTracker:
             self.mode = GRACE
             k = (self.n_lost - 1) / max(c.hold_grace, 1)
             conf = c.grace_conf + k * (c.hold_conf - c.grace_conf)
+            if c.grace_side and self.turn != 0.0 and np.sign(self.last_ef) == -self.turn:
+                return self._const_state(t, self.dc.cam_x, width, conf, 2)   # S14g2: straight, not the wrong side
             return self._state(t, self.last_poly, width, conf, 2)
         if self.edge is not None and t - self.t_trusted <= c.track_s:
             out = self._track(t, width)

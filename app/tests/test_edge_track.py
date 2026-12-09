@@ -518,3 +518,32 @@ def test_reach_off_by_default_and_config_loads():
     assert EdgeTrackConfig().reach_ef == 0.0
     c = EdgeTrackConfig.from_yaml("app/control/config/tuned_real_comp_crawl_s14g.yaml")
     assert (c.reach_ef, c.reach_lat) == (1.4, 0.5)
+
+
+# ---- S14g2: grace side (212528 f3250-3251: the grace kept a straight / right centre at the left bend X) ----
+SIDE_CFG = replace(GRACE_CFG, grace_side=True)
+
+
+def test_grace_side_steers_straight_when_the_last_centre_is_opposite_the_turn():
+    det, tr, s = _grace_tracker(SIDE_CFG, +0.13)                 # turn = left, last far centre slightly right
+    assert tr.turn == -1.0 and tr.last_ef > 0
+    out = lost_frame(det, tr, 0.08, lines=())
+    assert tr.mode == GRACE and out.fallback_tier == 2
+    assert out.center_x(DC.near_row) == pytest.approx(DC.cam_x)  # straight: neither the wrong side nor full lock
+    assert out.center_x(DC.far_row) == pytest.approx(DC.cam_x)
+    assert out.confidence == SIDE_CFG.grace_conf
+
+
+def test_grace_side_keeps_a_centre_on_the_turn_side():
+    det, tr, s = _grace_tracker(SIDE_CFG, -0.21)
+    out = lost_frame(det, tr, 0.08, lines=())
+    assert tr.mode == GRACE and out.center_x(DC.far_row) == pytest.approx(s.center_x(DC.far_row))
+
+
+def test_grace_side_off_by_default_and_config_loads():
+    det, tr, s = _grace_tracker(GRACE_CFG, +0.13)
+    out = lost_frame(det, tr, 0.08, lines=())
+    assert out.center_x(DC.far_row) == pytest.approx(s.center_x(DC.far_row))   # S14x: keeps the right centre
+    assert EdgeTrackConfig().grace_side is False
+    assert EdgeTrackConfig.from_yaml("app/control/config/tuned_real_comp_crawl_s14g2.yaml").grace_side is True
+    assert EdgeTrackConfig.from_yaml("app/control/config/tuned_real_comp_crawl_s14g.yaml").grace_side is False
