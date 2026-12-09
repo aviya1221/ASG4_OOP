@@ -982,10 +982,11 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 - **2. Config profile card:** restyle it to the dark HUD look (no white native select / plain text block); phone + laptop.
 - **3. Run any of our sims from the page:** a picker of the sim tracks (`track_gen` names, e.g. oval, x_friend, the micro / board tracks) -> restart the sim source on that track without restarting the server; refused while racing / recording / killed (same rule as the profile switch, S15d).
 - **4. Mini-map window, in one aligned row with the speed dial and the wheel, above Race left / Laps.** Sim: the map is the running track, chosen automatically, car dot from the sim truth. Real tracks we already drove and will drive again: picked by hand from a list; the real-track maps and the car's position on them come from S13m (this card only shows the picker + an empty / "needs S13m" state if no map exists). This takes the sim part of S15b part B early; S15b part B keeps the real-track localisation.
-- **Wheel:** OK as is (user). Optional, only if cheap: show the saturation zone as a faint amber arc on the outer ring.
+- **5. Wheel:** the look is OK (user). Add a thin amber arc on the outer ring that marks where the saturation zone starts on each side (from `steer_knee`; no arc when the car has no knee, e.g. the sim), so the operator sees how much steering is left before the rim changes colour.
+- **Order:** independent of S13m (any order). Do not run it while another session edits `app/web/static/index.html` (conflicting edits in one file); start it after that session is committed.
 - **Hard rule (from S15b):** client-side only, no new per-frame work on the control / output thread; `proc_ms` A/B unchanged; KILL stays on top on every layout.
 - **Read:** this card, the S15b card, `app/web/server.py`, `app/web/session.py`, `app/web/static/index.html`, `app/tests/test_web.py`, `app/tests/web_page_harness.js`, `app/sim/track_gen.py` (track names + centre line only).
-- **Done:** 1-4 visible on laptop + phone screenshots (sim); tests for the sim picker (refused while racing) and the dial colours (harness); pytest green; docs/06 (2b) updated, lecturer-doc-check clean.
+- **Done:** 1-5 visible on laptop + phone screenshots (sim); tests for the sim picker (refused while racing) and the dial colours (harness); pytest green; docs/06 (2b) updated, lecturer-doc-check clean.
 - **Handoff:**
 ### S16: Lap memory — stretch, go/no-go ⬜ (needs S15; only if S15 shows time lost to slowdowns)
 - **Goal:** odometry from the speed% curve + κ(s) signature correlation, falling back to the reactive controller when matching fails.
