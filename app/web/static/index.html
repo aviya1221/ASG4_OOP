@@ -9,7 +9,7 @@
   /* One page, two layouts.
      Phone: one column (video, status, KILL, modes, telemetry, thumb pads), no page scroll.
      Desktop >= 900 px: cockpit. Left: video + telemetry deck. Right: 420 px control panel with
-     KILL / Arm, a 2x2 mode grid, the keyboard drive card and the race bundles. */
+     KILL / Arm, a 2x2 mode grid, the keyboard drive card and the recordings card (latest one + a link to the race library page, S15c). */
   :root { --bg:#0a0c0f; --panel:#13171d; --panel2:#181d25; --line:#252d38; --line2:#323c4a;
           --fg:#e8edf2; --mut:#8d99aa; --dim:#5b6676;
           --green:#22c55e; --blue:#3b82f6; --amber:#f59e0b; --yellow:#eab308; --red:#ef4444; --r:10px;
@@ -27,7 +27,7 @@
   .view { position:relative; background:#000; margin-inline:0 !important; order:1; flex:0 0 auto; }
   #video { display:block; width:100%; aspect-ratio:16/9; object-fit:contain; background:#000; }
   .status { order:2; } .killrow { order:3; } .cmds { order:4; } .deck { order:5; }
-  #pads { order:6; } .bundles { order:7; } .drive { display:none; }
+  #pads { order:6; } .recs { order:7; } .drive { display:none; }
 
   .card { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); }
   .lbl { color:var(--mut); font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.07em; }
@@ -126,25 +126,15 @@
   .pad::after { content:""; position:absolute; left:50%; top:10%; bottom:10%; width:1px; background:var(--line); }
   #speedpad::after { display:none; }
 
-  /* race bundles: a header row; on the phone the list opens as a bottom sheet */
-  .bundles { display:flex; flex-direction:column; min-height:0; }
-  .bhead { display:flex; align-items:center; gap:8px; width:100%; padding:6px 10px; background:transparent;
-           border:0; color:var(--mut); font-size:13px; text-align:left; }
-  .bhead::before { content:"▸"; transition:transform .15s; }
-  .bundles.open .bhead::before { transform:rotate(90deg); }
-  .bhead .count { margin-left:auto; font:12px var(--mono); }
-  #bundles { display:none; font-size:13px; }
-  .bundles.open #bundles { display:block; position:fixed; left:6px; right:6px; bottom:44px; max-height:45dvh; overflow:auto;
-                           background:var(--panel2); border:1px solid var(--line2); border-radius:var(--r); padding:6px 10px;
-                           box-shadow:0 -8px 30px #000c; z-index:5; }
-  #bundles a { color:#7cc4ff; text-decoration:none; font-family:var(--mono); }
-  #bundles a:hover { text-decoration:underline; }
-  #bundles div { display:flex; justify-content:space-between; gap:8px; padding:6px 2px; border-bottom:1px solid var(--line); }
-  #bundles div:last-child { border-bottom:0; }
-  #bundles span { color:var(--mut); white-space:nowrap; }
-  /* S15c: the race library is its own page (its text fields must never reach this page's drive keys) */
-  .libl { display:none; padding:6px 10px; font-size:13px; color:#7cc4ff; text-decoration:none; }
-  .bundles.open .libl { display:block; }
+  /* S15c: recordings live in the race library (own page); here only the latest one and the way there */
+  .recs { display:flex; align-items:center; gap:10px; padding:7px 10px; }
+  .recs .lastrec { font:12px var(--mono); color:var(--mut); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .recs > div { flex:1; min-width:0; }
+  .libbtn { display:inline-flex; align-items:center; gap:6px; padding:8px 12px; border-radius:var(--r); text-decoration:none;
+            font-weight:700; color:#fff; background:#1e3a5f; border:1px solid #2f5f99; white-space:nowrap; }
+  .libbtn:hover { background:#24497a; }
+  .chip.nav { color:#cfe3ff; border-color:#2f5f99; background:#13243d; text-decoration:none; }
+  .chip.nav:hover { background:#1e3a5f; }
 
   #toast { position:fixed; left:50%; bottom:16px; transform:translateX(-50%); background:#000e; color:#fff; z-index:9;
            padding:9px 16px; border-radius:8px; font-size:14px; pointer-events:none; opacity:0; transition:opacity .2s;
@@ -240,11 +230,8 @@
     #pads { flex:0 0 150px; min-height:0; order:0; }
     .app:not(.pads-on) #pads { display:none; }
 
-    .bundles { flex:1 1 auto; min-height:120px; }
-    .bhead { padding:10px 14px; font-size:13px; font-weight:600; text-transform:uppercase; letter-spacing:.07em; border-bottom:1px solid transparent; }
-    .bundles.open .bhead { border-bottom-color:var(--line); }
-    .bundles.open #bundles { position:static; box-shadow:none; background:transparent; border:0; border-radius:0;
-                             flex:1; min-height:0; max-height:none; overflow-y:auto; padding:2px 14px 8px; }
+    .recs { padding:12px 14px; }
+    .recs .lastrec { font-size:13px; margin-top:3px; }
   }
   @media (min-width: 900px) and (pointer: coarse) {
     .app #pads { display:flex; }
@@ -334,6 +321,7 @@
       <span id="errs" class="chip warn" hidden></span>
       <span class="grow"></span>
       <span id="killinfo" class="chip" hidden></span>
+      <a class="chip nav" href="/library" target="_blank" rel="noopener" title="Race library: recordings, downloads, videos, tags (opens in a new tab)">📁 Library</a>
     </div>
 
     <div class="killrow">
@@ -387,10 +375,9 @@
       <small id="profinfo"></small>
     </section>
 
-    <section class="bundles card" id="bundlebox">
-      <button type="button" class="bhead" id="b-bundles" aria-expanded="false" aria-controls="bundles">Race bundles<span class="count" id="bcount"></span></button>
-      <div id="bundles">–</div>
-      <a class="libl" href="/library" target="_blank" rel="noopener" title="Race library: tags, notes, per-file download, video, phone video (own page)">Library: tags · files · video ↗</a>
+    <section class="recs card" aria-label="Recordings">
+      <div><span class="lbl">Recordings <span id="bcount"></span></span><div class="lastrec" id="lastrec">–</div></div>
+      <a class="libbtn" href="/library" target="_blank" rel="noopener" title="Downloads, videos, tags and notes (opens in a new tab)">📁 Open library</a>
     </section>
   </aside>
 </main>
@@ -610,9 +597,6 @@ $("b-pads").addEventListener("click", () => {
   const on = $("app").classList.toggle("pads-on");
   $("b-pads").setAttribute("aria-expanded", on); $("b-pads").blur();
 });
-function openBundles(on) { $("bundlebox").classList.toggle("open", on); $("b-bundles").setAttribute("aria-expanded", on); }
-$("b-bundles").addEventListener("click", () => { openBundles(!$("bundlebox").classList.contains("open")); $("b-bundles").blur(); });
-openBundles(matchMedia("(min-width: 900px)").matches);   // desktop: list shown; phone: tap to open a sheet
 
 // ---------- status ----------
 const MODE_TEXT = {idle: "ARMED · IDLE", manual: "MANUAL", race: "RACE", killed: "KILLED"};
@@ -658,13 +642,16 @@ function onReply(m) {
 let toastT = 0;
 function toast(text) { const t = $("toast"); t.textContent = text; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 1400); }
 
-async function loadBundles() {
+async function loadBundles() {        // S15c: only the latest recording here; downloads are in the library page
   try {
     const list = await (await fetch("/api/bundles")).json();
-    $("bcount").textContent = list.length ? list.length : "";
-    $("bundles").innerHTML = list.length ? list.slice(0, 10).map(b =>
-      `<div><a href="/api/bundle/${encodeURIComponent(b.id)}">${b.id}.zip</a><span>${b.files.length} files</span></div>`).join("") : "none yet";
-  } catch (_) { /* offline: keep the old list */ }
+    $("bcount").textContent = list.length ? `· ${list.length}` : "";
+    const key = b => (b.id.match(/_(\d{8}_\d{6})/) || ["", ""])[1];      // recording time from the name (newest first)
+    const last = list.slice().sort((a, b) => key(b).localeCompare(key(a)))[0];
+    const m = last && key(last).match(/^(\d{4})(\d\d)(\d\d)_(\d\d)(\d\d)/);
+    $("lastrec").textContent = !last ? "none yet" : m
+      ? `last: ${+m[3]}/${+m[2]} ${m[4]}:${m[5]} · ${/^web_race_/.test(last.id) ? "race" : "manual"}` : `last: ${last.id}`;
+  } catch (_) { /* offline: keep the old text */ }
 }
 
 // ---------- config profiles (S15d): pick before the race; refused while racing / recording ----------

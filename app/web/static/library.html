@@ -4,69 +4,146 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a0c0f">
-<title>Race library</title>
+<title>Library · Amazing Race</title>
 <style>
-  /* S15c race library: its own page, so typing a tag never reaches the drive page's keys (W / R / Space). */
+  /* S15c race library. Its own page: typing a tag here never reaches the drive page's keys (R = race, Space = KILL).
+     Laptop: list of recordings on the left, the chosen one on the right. Phone: list, tap -> details, Back -> list. */
   :root { --bg:#0a0c0f; --panel:#13171d; --panel2:#181d25; --line:#252d38; --line2:#323c4a;
-          --fg:#e8edf2; --mut:#8d99aa; --green:#22c55e; --blue:#3b82f6; --amber:#f59e0b; --red:#ef4444;
-          --r:10px; --mono:ui-monospace,"Cascadia Mono",Consolas,monospace; }
+          --fg:#e8edf2; --mut:#9aa6b6; --dim:#6b7686; --green:#22c55e; --blue:#3b82f6; --amber:#f59e0b; --red:#ef4444;
+          --r:10px; --mono:ui-monospace,"Cascadia Mono",Consolas,monospace; color-scheme:dark; }
   * { box-sizing:border-box; }
-  html,body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--fg);
+              font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  body { display:flex; flex-direction:column; height:100dvh; overflow:hidden; }
   [hidden] { display:none !important; }
   a { color:#7cc4ff; }
-  header { position:sticky; top:0; z-index:3; background:#0d1014; border-bottom:1px solid var(--line); padding:8px 12px;
-           display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-  header h1 { font-size:17px; margin:0 8px 0 0; }
+  h2, h3 { margin:0; }
   input, select, textarea, button { font:inherit; color:var(--fg); background:#1b212a; border:1px solid var(--line2);
-           border-radius:8px; padding:6px 9px; }
+           border-radius:8px; padding:8px 11px; }
+  input:focus, select:focus, textarea:focus { outline:2px solid #3b82f6; outline-offset:0; border-color:transparent; }
   button { cursor:pointer; background:#222a35; } button:hover:not(:disabled) { background:#2a3340; }
-  button:disabled { opacity:.4; cursor:not-allowed; }
-  #q { flex:1 1 160px; min-width:0; }
-  .chips { display:flex; flex-wrap:wrap; gap:5px; }
-  .chip { font:600 12px var(--mono); padding:3px 8px; border-radius:6px; border:1px solid var(--line2); color:var(--mut);
-          background:transparent; }
-  .chip.on { color:#04140a; background:var(--green); border-color:var(--green); }
-  .chip.best { color:#1a1400; background:var(--amber); border-color:var(--amber); }
-  .chip .x { margin-left:5px; cursor:pointer; opacity:.7; }
-  #player { position:sticky; top:52px; z-index:2; background:#000; border-bottom:1px solid var(--line); }
-  #player video { display:block; width:100%; max-height:45vh; background:#000; }
-  #player .bar { display:flex; gap:8px; align-items:center; padding:4px 10px; font:12px var(--mono); color:var(--mut); background:#0d1014; }
-  #player .bar span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  main { padding:8px; display:grid; gap:8px; max-width:1100px; margin:0 auto; }
-  .b { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:9px 11px; display:grid; gap:7px; }
-  .b h2 { font:700 14px var(--mono); margin:0; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-  .b h2 small { font:12px system-ui,sans-serif; color:var(--mut); }
-  .row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
-  .lbl { color:var(--mut); font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.07em; min-width:52px; }
-  .files a, .files button { font:12px var(--mono); padding:4px 8px; border-radius:6px; border:1px solid var(--line2);
-          background:#1b212a; color:var(--fg); text-decoration:none; }
-  .files a.dl::before { content:"⬇ "; color:var(--mut); }
-  .files a.zip { border-color:#2b5a3d; color:#86efac; }
-  .files button.watch { border-color:#1e3a5f; color:#93c5fd; }
-  .warn { color:var(--amber); font-size:12px; }
-  .note { width:100%; min-height:34px; resize:vertical; font-size:13px; }
-  .addtag { width:9.5em; }
-  .off { width:5.5em; }
-  .phone select { max-width:100%; min-width:0; flex:1 1 200px; }
-  #toast { position:fixed; left:50%; bottom:16px; transform:translateX(-50%); background:#000e; color:#fff; z-index:9;
-           padding:9px 16px; border-radius:8px; font-size:14px; pointer-events:none; opacity:0; transition:opacity .2s;
+  button:focus-visible, a:focus-visible { outline:3px solid #93c5fd; outline-offset:2px; }
+  .btn { display:inline-flex; align-items:center; gap:6px; padding:8px 14px; border-radius:8px; border:1px solid var(--line2);
+         background:#222a35; color:var(--fg); text-decoration:none; font-weight:600; white-space:nowrap; }
+  .btn:hover { background:#2a3340; }
+  .btn.primary { background:var(--blue); border-color:var(--blue); color:#fff; }
+  .btn.primary:hover { background:#2f74e6; }
+  .btn.ghost { background:transparent; }
+  .btn.danger { color:#ffb4b4; border-color:#7f1d1d; background:transparent; }
+
+  /* top bar: the same two places on both pages */
+  .top { flex:0 0 auto; display:flex; align-items:center; gap:4px; padding:0 14px; height:52px;
+         background:#0d1014; border-bottom:1px solid var(--line); }
+  .brand { font-weight:800; letter-spacing:.02em; margin-right:14px; }
+  .tab { padding:8px 14px; border-radius:8px; color:var(--mut); text-decoration:none; font-weight:600; }
+  .tab:hover { color:var(--fg); background:#161b22; }
+  .tab.on { color:var(--fg); background:#1b2430; box-shadow:inset 0 -2px 0 var(--blue); }
+
+  .wrap { flex:1; min-height:0; display:grid; grid-template-columns:minmax(340px,420px) minmax(0,1fr); }
+
+  /* ---------- list ---------- */
+  #side { display:flex; flex-direction:column; min-height:0; border-right:1px solid var(--line); background:#0d1014; }
+  .filters { flex:0 0 auto; padding:12px 14px 10px; display:grid; gap:10px; border-bottom:1px solid var(--line); }
+  #q { width:100%; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .fchip { font-size:13px; font-weight:600; padding:4px 10px; border-radius:999px; border:1px solid var(--line2);
+           color:var(--mut); background:transparent; }
+  .fchip b { font-weight:600; color:var(--dim); margin-left:4px; }
+  .fchip[aria-pressed="true"] { color:#04140a; background:var(--green); border-color:var(--green); }
+  .fchip[aria-pressed="true"] b { color:#04140a; }
+  .count { font-size:13px; color:var(--mut); }
+  #list { flex:1; min-height:0; overflow-y:auto; padding:4px 8px 16px; }
+  .day { position:sticky; top:0; z-index:1; background:#0d1014; padding:12px 8px 6px; font-size:12px; font-weight:700;
+         color:var(--mut); text-transform:uppercase; letter-spacing:.08em; }
+  .item { display:grid; grid-template-columns:auto 1fr auto; gap:2px 12px; align-items:center; width:100%; text-align:left;
+          padding:10px 10px; margin:2px 0; border-radius:9px; border:1px solid transparent; background:transparent; }
+  .item:hover { background:#141a22; }
+  .item[aria-current="true"] { background:#16202d; border-color:#28507f; }
+  .item .tm { font:700 17px var(--mono); font-variant-numeric:tabular-nums; }
+  .item .what { display:flex; gap:8px; align-items:center; min-width:0; color:var(--mut); font-size:14px; }
+  .item .what span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .item .ico { font-size:15px; color:var(--mut); }
+  .item .tags { grid-column:2 / -1; display:flex; flex-wrap:wrap; gap:4px; }
+  .kind { flex:0 0 auto; font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; padding:2px 7px; border-radius:5px; }
+  .kind.race { background:#123222; color:#86efac; } .kind.manual { background:#13243d; color:#93c5fd; }
+  .tag { font-size:12px; font-weight:600; padding:1px 8px; border-radius:999px; background:#222a35; color:#c9d4e1; }
+  .tag.best { background:var(--amber); color:#1a1400; }
+
+  /* ---------- details ---------- */
+  #detail { min-height:0; overflow-y:auto; padding:22px 30px 40px; }
+  .dwrap { max-width:880px; display:grid; gap:18px; }
+  .back { display:none; }
+  .dhead h2 { font-size:24px; line-height:1.2; }
+  .dhead .sub { color:var(--mut); margin-top:6px; display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; }
+  .dhead code { font:13px var(--mono); color:var(--mut); background:#161b22; padding:2px 6px; border-radius:5px; user-select:all; }
+  .sec { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:16px 18px; display:grid; gap:12px; }
+  .sec h3 { font-size:13px; font-weight:700; color:var(--mut); text-transform:uppercase; letter-spacing:.08em; }
+  .dl2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .big { display:flex; flex-direction:column; gap:2px; padding:12px 16px; border-radius:10px; text-decoration:none;
+         border:1px solid var(--line2); background:#1b212a; color:var(--fg); font-weight:700; font-size:16px; }
+  .big small { font-weight:400; font-size:13px; color:var(--mut); }
+  .big.primary { background:#13243d; border-color:#28507f; }
+  .big:hover { filter:brightness(1.15); }
+  table.files { width:100%; border-collapse:collapse; font-size:15px; }
+  .files td { padding:8px 6px; border-top:1px solid var(--line); vertical-align:middle; }
+  .files td.n { font:14px var(--mono); white-space:nowrap; }
+  .files td.d { color:var(--mut); }
+  .files td.s { color:var(--mut); text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .files td.a { text-align:right; width:1%; white-space:nowrap; }
+  .files .btn { padding:5px 11px; font-size:14px; }
+  .hint { color:var(--mut); font-size:14px; margin:0; }
+  .hint.warn { color:#fbbf24; }
+  video { width:100%; max-height:60vh; background:#000; border-radius:8px; display:block; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .row select { flex:1 1 260px; min-width:0; }
+  .off { width:6.5em; }
+  .etags { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .etag { display:inline-flex; align-items:center; gap:2px; font-size:14px; font-weight:600; padding:3px 4px 3px 11px;
+          border-radius:999px; background:#222a35; color:#dbe3ec; }
+  .etag.best { background:var(--amber); color:#1a1400; }
+  .etag button { border:0; background:transparent; color:inherit; padding:0 6px; font-size:17px; line-height:1; opacity:.7; border-radius:999px; }
+  .etag button:hover { opacity:1; background:#0003; }
+  form.addtag { display:flex; gap:6px; } form.addtag input { width:12em; }
+  textarea { width:100%; min-height:70px; resize:vertical; }
+  .empty { color:var(--mut); padding:40px 10px; text-align:center; }
+
+  #toast { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); background:#000e; color:#fff; z-index:9;
+           padding:10px 18px; border-radius:8px; font-size:15px; pointer-events:none; opacity:0; transition:opacity .2s;
            border:1px solid var(--line2); max-width:92vw; }
   #toast.show { opacity:1; }
-  @media (max-width: 600px) { header { top:0; } #player { top:0; position:relative; } }
+
+  /* ---------- phone: one pane at a time ---------- */
+  @media (max-width: 899px) {
+    .top { padding:0 8px; height:48px; } .brand { display:none; }
+    .wrap { grid-template-columns:1fr; }
+    body.sel #side { display:none; } body:not(.sel) #detail { display:none; }
+    #side { border-right:0; }
+    #detail { padding:12px 12px 40px; }
+    .back { display:inline-flex; justify-self:start; }
+    .dhead h2 { font-size:20px; }
+    .dl2 { grid-template-columns:1fr; }
+    .files td.d { display:none; }
+    .sec { padding:14px; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <h1>Race library</h1>
-  <a href="/">◂ drive page</a>
-  <input id="q" type="search" placeholder="search id / note / profile" aria-label="Search">
-  <div class="chips" id="filter" aria-label="Filter by tag"></div>
-</header>
-<section id="player" hidden aria-label="Video player">
-  <video id="video" controls playsinline preload="metadata"></video>
-  <div class="bar"><span id="ptitle"></span><button type="button" id="pclose">Close</button></div>
-</section>
-<main id="list">loading…</main>
+<nav class="top" aria-label="Pages">
+  <span class="brand">Amazing Race</span>
+  <a class="tab" href="/">Drive</a>
+  <a class="tab on" href="/library" aria-current="page">Library</a>
+</nav>
+<div class="wrap">
+  <aside id="side" aria-label="Recordings">
+    <div class="filters">
+      <input id="q" type="search" placeholder="Search: id, note, profile, tag" aria-label="Search recordings">
+      <div class="chips" id="filter" aria-label="Filter by tag"></div>
+      <span class="count" id="count"></span>
+    </div>
+    <div id="list" role="list">Loading…</div>
+  </aside>
+  <main id="detail" aria-live="polite"></main>
+</div>
 <datalist id="tagsugg"></datalist>
 <div id="toast" role="alert"></div>
 <script>
@@ -74,135 +151,212 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const enc = encodeURIComponent;
-let data = {bundles: [], tags: [], codecs: {}}, filt = new Set(), phoneCache = {};
+const wide = () => matchMedia("(min-width: 900px)").matches;
+let data = {bundles: [], tags: [], codecs: {}}, filt = new Set(), sel = null, phoneCache = {};
 const probe = document.createElement("video");
 
-function size(n) { return n > 1e6 ? (n / 1e6).toFixed(1) + " MB" : n > 1e3 ? (n / 1e3).toFixed(0) + " kB" : n + " B"; }
-function playable(codec) {           // the recorder writes mp4v (MPEG-4 Part 2): most browsers cannot play it
+const FILE_INFO = {
+  "telemetry.csv": "Telemetry: time, frame, wheel, speed",
+  "debug.csv": "Per-frame debug log (detector, controller, timing)",
+  "summary.json": "Summary: frames, fps, timing, profile",
+  "tags.json": "Tags, note and phone link",
+  "original.mp4": "Car camera video",
+  "overlay.mp4": "Car camera video with the overlay",
+};
+const LOG_RE = /\.(csv|json|txt|log|yaml)$/i;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+function size(n) { return n >= 1e6 ? (n / 1e6).toFixed(n >= 1e8 ? 0 : 1) + " MB" : n >= 1e3 ? Math.round(n / 1e3) + " kB" : n + " B"; }
+function when(b) {                    // {day: "Tue 9 Dec 2026", time: "23:34"} from the bundle time
+  if (!b.time) return {day: "Unknown date", time: "–", full: b.id};
+  const d = new Date(b.time), p = n => String(n).padStart(2, "0");
+  const day = `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  return {day, time: `${p(d.getHours())}:${p(d.getMinutes())}`, full: `${day} · ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`};
+}
+const kind = b => /^web_race_/.test(b.id) ? "race" : "manual";
+const KIND_TEXT = {race: "Race", manual: "Manual drive"};
+function dur(b) { return b.duration_s != null ? `${Math.round(b.duration_s)} s` : ""; }
+function playable(codec) {            // the car recorder writes mp4v (MPEG-4 Part 2): browsers do not decode it
   const t = data.codecs[codec];
   return !!(t && probe.canPlayType && probe.canPlayType(t));
 }
 let toastT = 0;
-function toast(t) { const e = $("toast"); e.textContent = t; e.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove("show"), 2600); }
-
+function toast(t) { const e = $("toast"); e.textContent = t; e.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove("show"), 3000); }
 async function api(url, opt) {
   const r = await fetch(url, opt);
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.detail || r.statusText);
   return j;
 }
-async function load() {
-  try { data = await api("/api/library"); } catch (e) { $("list").textContent = "library: " + e.message; return; }
-  $("tagsugg").innerHTML = data.tags.map(t => `<option value="${esc(t)}">`).join("");
-  render();
-}
+const bundle = id => data.bundles.find(b => b.id === id);
 
-function renderFilter() {
-  $("filter").innerHTML = data.tags.map(t =>
-    `<button type="button" class="chip${filt.has(t) ? " on" : ""}" data-f="${esc(t)}">${esc(t)}</button>`).join("");
-}
+// ---------- list ----------
 function shown(b) {
   const q = $("q").value.trim().toLowerCase();
   if ([...filt].some(t => !b.tags.includes(t))) return false;
-  return !q || [b.id, b.note, b.profile, b.tags.join(" ")].join(" ").toLowerCase().includes(q);
+  return !q || [b.id, b.note, b.profile, b.tags.join(" "), when(b).day].join(" ").toLowerCase().includes(q);
 }
-function fileLinks(b) {
-  const base = `/api/bundle/${enc(b.id)}`;
-  const out = b.files.map(f => {
-    let s = `<a class="dl" href="${base}/file/${enc(f.name)}?dl=1" download="${esc(f.name)}" title="${size(f.size)}">${esc(f.name)} <small>${size(f.size)}</small></a>`;
-    if (f.codec) s += playable(f.codec)
-      ? `<button type="button" class="watch" data-play="${base}/file/${enc(f.name)}" data-title="${esc(b.id + " / " + f.name)}">▶ ${esc(f.name)}</button>`
-      : `<span class="warn" title="this browser cannot play the ${esc(f.codec)} codec: download it">${esc(f.codec)}: download only</span>`;
-    return s;
-  });
-  out.push(`<a class="zip" href="${base}/logs" download>logs only (zip)</a>`, `<a class="zip" href="${base}" download>all (zip)</a>`);
-  return out.join("");
+function renderFilter() {
+  const n = {};
+  data.bundles.forEach(b => b.tags.forEach(t => { n[t] = (n[t] || 0) + 1; }));
+  $("filter").innerHTML = data.tags.length ? data.tags.map(t =>
+    `<button type="button" class="fchip" data-f="${esc(t)}" aria-pressed="${filt.has(t)}">${esc(t)}<b>${n[t] || 0}</b></button>`).join("")
+    : `<span class="count">No tags yet: open a recording and add one.</span>`;
 }
-function phoneRow(b) {
-  const p = b.phone;
-  const cur = p ? `<a class="dl" href="/api/phone/${enc(p.file)}?dl=1" download>${esc(p.file)}</a>
-      <button type="button" class="watch" data-play="/api/phone/${enc(p.file)}" data-title="${esc("phone " + p.file + " · phone t = rec t " + (p.offset_s >= 0 ? "+ " : "- ") + Math.abs(p.offset_s) + " s")}">▶ phone</button>
-      <small>phone t = rec t ${p.offset_s >= 0 ? "+" : "−"} ${Math.abs(p.offset_s)} s</small>
-      <button type="button" data-detach="${esc(b.id)}" title="Remove the link (the video file stays)">detach</button>` : `<small class="warn">none</small>`;
-  return `<div class="row phone"><span class="lbl">Phone</span>${cur}
-      <button type="button" data-pick="${esc(b.id)}">${p ? "change…" : "attach…"}</button></div>
-    <div class="row phone" id="pick-${esc(b.id)}" hidden></div>`;
-}
-function render() {
-  renderFilter();
+function tagChips(tags) { return tags.map(t => `<span class="tag${t === "best" ? " best" : ""}">${esc(t)}</span>`).join(""); }
+function renderList() {
   const rows = data.bundles.filter(shown);
-  $("list").innerHTML = rows.length ? rows.map(b => `
-    <article class="b" data-id="${esc(b.id)}">
-      <h2>${esc(b.id)} <small>${b.duration_s != null ? b.duration_s.toFixed(0) + " s · " : ""}${esc(b.source || "")}${b.profile ? " · " + esc(b.profile) : ""}</small></h2>
-      <div class="row"><span class="lbl">Tags</span><span class="chips">${b.tags.map(t =>
-        `<span class="chip${t === "best" ? " best" : ""}">${esc(t)}<span class="x" data-untag="${esc(t)}" title="remove tag">×</span></span>`).join("")}</span>
-        <input class="addtag" list="tagsugg" placeholder="+ tag" aria-label="Add tag" data-add="${esc(b.id)}">
-        ${b.git_tag ? `<small>git <b>${esc(b.git_tag)}</b></small> <button type="button" data-push="${esc(b.git_tag)}" title="git push origin ${esc(b.git_tag)} (asks first)">push tag…</button>` : ""}</div>
-      <textarea class="note" placeholder="note" aria-label="Note" data-note="${esc(b.id)}">${esc(b.note)}</textarea>
-      <div class="row files"><span class="lbl">Files</span>${fileLinks(b)}</div>
-      ${phoneRow(b)}
-    </article>`).join("") : "no bundles match";
+  $("count").textContent = `${rows.length} of ${data.bundles.length} recordings`;
+  let day = "", html = "";
+  for (const b of rows) {
+    const w = when(b);
+    if (w.day !== day) { day = w.day; html += `<div class="day">${esc(day)}</div>`; }
+    const k = kind(b);
+    html += `<button type="button" class="item" role="listitem" data-sel="${esc(b.id)}" aria-current="${b.id === sel}">
+      <span class="tm">${w.time}</span>
+      <span class="what"><span class="kind ${k}">${k}</span><span>${dur(b)}${b.profile ? " · " + esc(b.profile) : ""}</span></span>
+      <span class="ico">${b.phone ? '<span title="phone video linked">📱</span>' : ""}${b.note ? ' <span title="has a note">✎</span>' : ""}</span>
+      ${b.tags.length ? `<span class="tags">${tagChips(b.tags)}</span>` : ""}
+    </button>`;
+  }
+  $("list").innerHTML = html || `<div class="empty">No recording matches.</div>`;
 }
 
-async function save(id, body) {
+// ---------- details ----------
+function downloadsHTML(b) {
+  const base = `/api/bundle/${enc(b.id)}`;
+  const logs = b.files.filter(f => LOG_RE.test(f.name)), total = b.files.reduce((s, f) => s + f.size, 0);
+  const rows = b.files.map(f => `<tr><td class="n">${esc(f.name)}</td><td class="d">${esc(FILE_INFO[f.name] || "")}</td>
+      <td class="s">${size(f.size)}</td>
+      <td class="a"><a class="btn" href="${base}/file/${enc(f.name)}?dl=1" download="${esc(f.name)}" aria-label="Download ${esc(f.name)}">Download</a></td></tr>`).join("");
+  return `<section class="sec"><h3>Downloads</h3>
+    <div class="dl2">
+      <a class="big primary" href="${base}/logs" download>Logs only<small>${logs.length} files (csv + json), ${size(logs.reduce((s, f) => s + f.size, 0))} · no video</small></a>
+      <a class="big" href="${base}" download>Everything (zip)<small>${b.files.length} files, ${size(total)}</small></a>
+    </div>
+    <table class="files" aria-label="Files">${rows}</table></section>`;
+}
+function phoneHTML(b) {
+  const p = b.phone, car = b.files.filter(f => f.codec), carPlay = car.filter(f => playable(f.codec));
+  let h = `<section class="sec" id="d-video"><h3>Videos</h3>`;
+  if (p) {
+    const sign = p.offset_s >= 0 ? "+" : "−";
+    h += `<video controls playsinline preload="metadata" src="/api/phone/${enc(p.file)}"></video>
+      <div class="row"><span class="hint">📱 Phone video <b>${esc(p.file)}</b> · phone time = recording time ${sign} ${Math.abs(p.offset_s)} s</span>
+        <span style="flex:1"></span>
+        <a class="btn ghost" href="/api/phone/${enc(p.file)}?dl=1" download>Download</a>
+        <button type="button" class="btn ghost" data-pick>Change…</button>
+        <button type="button" class="btn danger" data-detach title="Removes the link only; the video file stays">Unlink</button></div>`;
+  } else {
+    h += `<div class="row"><span class="hint">No phone video linked to this recording.</span><span style="flex:1"></span>
+      <button type="button" class="btn" data-pick>Link a phone video…</button></div>`;
+  }
+  h += `<div class="row" id="d-pick" hidden></div>`;
+  for (const f of carPlay)
+    h += `<details><summary>Watch ${esc(f.name)}</summary><video controls playsinline preload="none" src="/api/bundle/${enc(b.id)}/file/${enc(f.name)}"></video></details>`;
+  if (car.length > carPlay.length)
+    h += `<p class="hint">The car videos (${car.filter(f => !playable(f.codec)).map(f => esc(f.name)).join(", ")}) are recorded in a format browsers cannot play (${esc(car[0].codec)}). Download them and open them in a video player such as VLC.</p>`;
+  return h + `</section>`;
+}
+function tagsHTML(b) {
+  return `<section class="sec" id="d-tags"><h3>Tags and note</h3>
+    <div class="etags">${b.tags.length ? b.tags.map(t => `<span class="etag${t === "best" ? " best" : ""}">${esc(t)}<button type="button" data-untag="${esc(t)}" aria-label="Remove tag ${esc(t)}" title="Remove">×</button></span>`).join("") : '<span class="hint">No tags.</span>'}
+      <form class="addtag" id="f-tag"><input id="newtag" list="tagsugg" placeholder="new tag, e.g. exit" aria-label="New tag" autocomplete="off" maxlength="32"><button type="submit" class="btn">Add</button></form></div>
+    <p class="hint">Tag <b>best</b> also creates a local git tag <code>best-run-YYYYMMDD-HHMM</code> (not pushed).</p>
+    ${b.git_tag ? `<div class="row"><span class="hint">Git tag <b>${esc(b.git_tag)}</b> (on this laptop)</span><span style="flex:1"></span><button type="button" class="btn" data-push="${esc(b.git_tag)}">Push tag to GitHub…</button></div>` : ""}
+    <form id="f-note" class="row" style="display:grid;gap:8px">
+      <textarea id="note" placeholder="Note: board, what happened, laps…" aria-label="Note" maxlength="500">${esc(b.note)}</textarea>
+      <div class="row"><button type="submit" class="btn primary">Save note</button><span class="hint" id="notestate"></span></div>
+    </form></section>`;
+}
+function renderDetail() {
+  document.body.classList.toggle("sel", !!sel);
+  const b = sel && bundle(sel);
+  if (!b) { $("detail").innerHTML = `<div class="empty">Choose a recording on the left.</div>`; return; }
+  const w = when(b), k = kind(b);
+  $("detail").innerHTML = `<div class="dwrap">
+    <button type="button" class="btn ghost back" data-back>◂ All recordings</button>
+    <header class="dhead"><h2>${esc(w.full)}</h2>
+      <div class="sub"><span class="kind ${k}">${KIND_TEXT[k]}</span><span>${dur(b)}</span>${b.source ? `<span>${esc(b.source)}</span>` : ""}
+        ${b.profile ? `<span>profile <b>${esc(b.profile)}</b></span>` : ""}<code>${esc(b.id)}</code></div></header>
+    ${downloadsHTML(b)}${phoneHTML(b)}${tagsHTML(b)}</div>`;
+}
+function select(id, push = true) {
+  sel = id;
+  if (push && location.hash.slice(1) !== (id || "")) history.pushState(null, "", id ? "#" + enc(id) : location.pathname);
+  renderList(); renderDetail();
+  $("detail").scrollTop = 0;
+}
+function showSel() { const it = document.querySelector(".item[aria-current=\"true\"]"); if (it) it.scrollIntoView({block: "nearest"}); }
+addEventListener("popstate", () => select(decodeURIComponent(location.hash.slice(1)) || (wide() ? sel : null), false));
+
+async function load(keepVideo) {
+  try { data = await api("/api/library"); } catch (e) { $("list").textContent = "Library not reachable: " + e.message; return; }
+  $("tagsugg").innerHTML = data.tags.map(t => `<option value="${esc(t)}">`).join("");
+  if (!sel) sel = decodeURIComponent(location.hash.slice(1)) || null;
+  if (sel && !bundle(sel)) sel = null;
+  if (!sel && wide() && data.bundles.length) sel = data.bundles[0].id;
+  renderFilter(); renderList();
+  if (!keepVideo) showSel();
+  if (keepVideo && $("d-tags") && bundle(sel)) $("d-tags").outerHTML = tagsHTML(bundle(sel));   // the video keeps playing
+  else renderDetail();
+}
+async function save(body, keepVideo = true) {
   try {
-    const r = await api(`/api/bundle/${enc(id)}/meta`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
-    if (r.message) toast(r.message); else toast("saved");
-    await load();
-  } catch (e) { toast(e.message); }
+    const r = await api(`/api/bundle/${enc(sel)}/meta`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+    toast(r.message || "Saved");
+    await load(keepVideo);
+    return true;
+  } catch (e) { toast(e.message); return false; }
 }
-const bundle = id => data.bundles.find(b => b.id === id);
 
-function play(url, title) {
-  const v = $("video");
-  $("player").hidden = false; $("ptitle").textContent = title;
-  v.src = url; v.play().catch(() => {});
-  scrollTo({top: 0, behavior: "smooth"});
-}
-$("video").addEventListener("error", () => toast("this browser cannot play the video: use the download link"));
-$("pclose").addEventListener("click", () => { const v = $("video"); v.pause(); v.removeAttribute("src"); v.load(); $("player").hidden = true; });
-
-async function openPicker(id) {
-  const box = $("pick-" + id);
+async function openPicker() {
+  const box = $("d-pick");
   if (!box.hidden) { box.hidden = true; return; }
-  let vids = phoneCache[id];
-  if (!vids) try { vids = phoneCache[id] = await api(`/api/phone_videos?bundle=${enc(id)}`); } catch (e) { toast(e.message); return; }
-  const b = bundle(id), cur = b.phone || {};
-  box.innerHTML = `<select aria-label="Phone video">${vids.map(v =>
-      `<option value="${esc(v.file)}"${v.file === cur.file ? " selected" : ""}>${esc(v.file)} · ${v.dt_s != null ? (v.dt_s < 3600 ? v.dt_s + " s" : (v.dt_s / 3600).toFixed(1) + " h") + " from rec" : ""}</option>`).join("")}</select>
-    <label><small>phone t = rec t +</small> <input class="off" type="number" step="0.5" value="${cur.offset_s ?? 0}" aria-label="Offset s"></label><small>s</small>
-    <button type="button" data-attach="${esc(id)}">save</button>`;
+  let vids = phoneCache[sel];
+  if (!vids) try { vids = phoneCache[sel] = await api(`/api/phone_videos?bundle=${enc(sel)}`); } catch (e) { toast(e.message); return; }
+  const cur = bundle(sel).phone || {};
+  const ago = v => v.dt_s == null ? "" : v.dt_s < 120 ? ` · ${v.dt_s} s from the recording` : v.dt_s < 7200 ? ` · ${Math.round(v.dt_s / 60)} min away` : ` · ${(v.dt_s / 3600).toFixed(0)} h away`;
+  box.innerHTML = `<select id="pickfile" aria-label="Phone video">${vids.map(v =>
+      `<option value="${esc(v.file)}"${v.file === cur.file ? " selected" : ""}>${esc(v.file)}${ago(v)}</option>`).join("")}</select>
+    <label class="hint">phone t = rec t + <input id="pickoff" class="off" type="number" step="0.5" value="${cur.offset_s ?? 0}"> s</label>
+    <button type="button" class="btn primary" data-attach>Save link</button>`;
   box.hidden = false;
 }
 
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-f],[data-untag],[data-play],[data-pick],[data-attach],[data-detach],[data-push]");
+  const t = e.target.closest("[data-f],[data-sel],[data-back],[data-untag],[data-pick],[data-attach],[data-detach],[data-push]");
   if (!t) return;
-  const art = t.closest("article"), id = art && art.dataset.id;
-  if (t.dataset.f !== undefined) { filt.has(t.dataset.f) ? filt.delete(t.dataset.f) : filt.add(t.dataset.f); render(); }
-  else if (t.dataset.untag !== undefined) { const b = bundle(id); save(id, {tags: b.tags.filter(x => x !== t.dataset.untag)}); }
-  else if (t.dataset.play) play(t.dataset.play, t.dataset.title);
-  else if (t.dataset.pick) openPicker(t.dataset.pick);
-  else if (t.dataset.detach) save(t.dataset.detach, {phone: null});
-  else if (t.dataset.attach) {
-    const box = $("pick-" + t.dataset.attach);
-    save(t.dataset.attach, {phone: {file: box.querySelector("select").value, offset_s: +box.querySelector("input").value}});
-  } else if (t.dataset.push) {
-    if (!confirm(`Push git tag ${t.dataset.push} to origin (GitHub)?\nThis publishes the tag; it is not undone by deleting it locally.`)) return;
-    api(`/api/git/push/${enc(t.dataset.push)}`, {method: "POST"}).then(r => toast(r.message), err => toast(err.message));
+  const d = t.dataset;
+  if (d.f !== undefined) { filt.has(d.f) ? filt.delete(d.f) : filt.add(d.f); renderFilter(); renderList(); }
+  else if (d.sel) select(d.sel);
+  else if (d.back !== undefined) history.length > 1 && location.hash ? history.back() : select(null);
+  else if (d.untag) save({tags: bundle(sel).tags.filter(x => x !== d.untag)});
+  else if (d.pick !== undefined) openPicker();
+  else if (d.detach !== undefined) { if (confirm("Unlink the phone video from this recording? The video file stays.")) save({phone: null}, false); }
+  else if (d.attach !== undefined) save({phone: {file: $("pickfile").value, offset_s: +$("pickoff").value}}, false);
+  else if (d.push) {
+    if (!confirm(`Push git tag ${d.push} to GitHub (origin)?\n\nThis publishes the tag for the whole team.`)) return;
+    api(`/api/git/push/${enc(d.push)}`, {method: "POST"}).then(r => toast(r.message), err => toast(err.message));
   }
 });
-document.addEventListener("change", e => {
-  const t = e.target;
-  if (t.dataset && t.dataset.add && t.value.trim()) {       // Enter, blur or a suggestion picked from the list
-    const b = bundle(t.dataset.add), v = t.value.trim().toLowerCase();
-    if (!b.tags.includes(v)) save(b.id, {tags: [...b.tags, v]});
-    t.value = "";
-  } else if (t.dataset && t.dataset.note !== undefined && t.value !== bundle(t.dataset.note).note) {
-    save(t.dataset.note, {note: t.value});
+document.addEventListener("submit", e => {
+  e.preventDefault();
+  if (e.target.id === "f-tag") {
+    const v = $("newtag").value.trim().toLowerCase(), b = bundle(sel);
+    if (!v) return;
+    if (b.tags.includes(v)) { toast(`Already tagged ${v}`); return; }
+    if (v === "best" && !confirm("Tag best also creates a local git tag best-run-… for this recording. Continue?")) return;
+    save({tags: [...b.tags, v]});
+  } else if (e.target.id === "f-note") {
+    save({note: $("note").value});
   }
 });
-$("q").addEventListener("input", render);
+document.addEventListener("input", e => {
+  if (e.target.id === "note") $("notestate").textContent = e.target.value !== bundle(sel).note ? "not saved" : "";
+});
+$("q").addEventListener("input", renderList);
 load();
 </script>
 </body>

@@ -140,7 +140,10 @@ class Library:
     def list(self) -> dict:
         best = self.best_tags()
         out, used = [], {}
-        for d in sorted(self.root.glob("web_*"), key=lambda p: p.name, reverse=True):
+        def when(p: Path) -> str:                       # newest first, races and manual drives mixed
+            t = bundle_time(p.name)
+            return t.isoformat() if t else datetime.fromtimestamp(p.stat().st_mtime).isoformat()
+        for d in sorted(self.root.glob("web_*"), key=lambda p: (when(p), p.name), reverse=True):
             if not d.is_dir() or not (d / "summary.json").exists():
                 continue
             m = self.meta(d.name)
