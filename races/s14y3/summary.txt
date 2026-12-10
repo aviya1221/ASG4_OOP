@@ -1,0 +1,112 @@
+217 scenes x 7 configs
+race_default/s14g+: 25 failing scenes
+s14g3: 25 failing scenes
+s14g5/s14g6: 26 failing scenes
+s14g8: 28 failing scenes
+s14o2: 48 failing scenes
+s14x: 66 failing scenes
+s14y2: 25 failing scenes
+
+== scenes where any config fails (t0 / err, '.' = pass) ==
+col H170 S30 blue150               .         | .         | .         | .         | .         | 0.0/0.00  | .        
+col H170 S30 blue122               .         | .         | .         | .         | .         | 0.0/0.00  | .        
+col H170 S55 blue150               .         | .         | .         | .         | .         | 0.0/0.00  | .        
+col H170 S55 blue122               .         | .         | .         | .         | 0.0/0.00  | 0.0/0.00  | .        
+col H170 S80 blue150               .         | .         | .         | .         | 0.0/0.00  | 0.0/0.00  | .        
+col H170 S80 blue122               .         | .         | .         | .         | 0.0/0.00  | 0.0/0.00  | .        
+col H170 S110 blue150              .         | .         | .         | .         | 0.0/0.00  | 0.0/0.00  | .        
+col H170 S110 blue122              0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00 
+col H170 S140 blue150              0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00 
+col H170 S140 blue122              0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00 
+col H176 S30 blue150               .         | .         | .         | .         | .         | 0.0/0.00  | .        
+col H176 S30 blue122               .         | .         | .         | .         | .         | 0.0/0.00  | .        
+col H176 S55 blue150               .         | .         | .         | .         | .         | 0.0/0.00  | .        
+col H176 S55 blue122               .         | .         | .         | .         | 0.0/0.00  | 0.0/0.00  | .        
+col H176 S80 blue150               .         | .         | .         | .         | 0.0/0.00  | 0.0/0.00  | .        
+col H176 S80 blue122               .         | .         | .         | .         | 0.0/0.00  | 0.0/0.00  | .        
+col H176 S110 blue150              .         | .         | .         | .         | 0.0/0.00  | 0.0/0.00  | .        
+col H176 S110 blue122              0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00 
+col H176 S140 blue150              0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00 
+col H176 S140 blue122              0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00 
+col H1 S30 blue150                 .         | .         | .         | .         | .         | 0.0/0.00  | .        
+col H1 S30 blue122                 .         | .         | .         | .         | .         | 0.0/0.00  | .        
+col H1 S55 blue150                 .         | .         | .         | .         | .         | 0.0/0.00  | .        
+col H1 S55 blue122                 .         | .         | .         | .         | 0.0/0.00  | 0.0/0.00  | .        
+col H1 S80 blue150                 .         | .         | .         | .         | 0.0/0.00  | 0.0/0.00  | .        
+col H1 S80 blue122                 .         | .         | .         | .         | 0.0/0.00  | 0.0/0.00  | .        
+col H1 S110 blue150                .         | .         | .         | .         | 0.0/0.00  | 0.0/0.00  | .        
+col H1 S110 blue122                0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00 
+col H1 S140 blue150                0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00 
+col H1 S140 blue122                0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00 
+col H6 S30 blue150                 .         | .         | .         | .         | .         | 0.0/0.00  | .        
+col H6 S30 blue122                 .         | .         | .         | .         | .         | 0.0/0.00  | .        
+col H6 S55 blue150                 .         | .         | .         | .         | .         | 0.0/0.00  | .        
+col H6 S55 blue122                 .         | .         | .         | .         | 0.0/0.00  | 0.0/0.00  | .        
+col H6 S80 blue150                 .         | .         | .         | .         | 0.0/0.00  | 0.0/0.00  | .        
+col H6 S80 blue122                 .         | .         | .         | .         | 0.0/0.00  | 0.0/0.00  | .        
+col H6 S110 blue150                .         | .         | .         | .         | 0.0/0.00  | 0.0/0.00  | .        
+col H6 S110 blue122                0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00 
+col H6 S140 blue150                0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00 
+col H6 S140 blue122                0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00 
+col H10 S30 blue150                .         | .         | .         | .         | .         | 0.0/0.00  | .        
+col H10 S30 blue122                .         | .         | .         | .         | .         | 0.0/0.00  | .        
+col H10 S55 blue150                .         | .         | .         | .         | .         | 0.0/0.00  | .        
+col H10 S55 blue122                .         | .         | .         | .         | 0.0/0.00  | 0.0/0.00  | .        
+col H10 S80 blue150                .         | .         | .         | .         | 0.0/0.00  | 0.0/0.00  | .        
+col H10 S80 blue122                .         | .         | .         | .         | 0.0/0.00  | 0.0/0.00  | .        
+col H10 S110 blue150               .         | .         | .         | .         | 0.0/0.00  | 0.0/0.00  | .        
+col H10 S110 blue122               0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00 
+col H10 S140 blue150               0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00 
+col H10 S140 blue122               0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00 
+col H14 S30 blue150                .         | .         | .         | .         | .         | 0.0/0.00  | .        
+col H14 S30 blue122                .         | .         | .         | .         | .         | 0.0/0.00  | .        
+col H14 S55 blue150                .         | .         | .         | .         | .         | 0.0/0.00  | .        
+col H14 S55 blue122                0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00 
+col H14 S80 blue150                0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00 
+col H14 S80 blue122                0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00 
+col H14 S110 blue150               0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00 
+col H14 S110 blue122               0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00 
+col H14 S140 blue150               0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00 
+col H14 S140 blue122               0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00 
+flute 30deg a0.45 p0.08            .         | .         | 1.0/0.65  | 1.0/0.65  | .         | .         | .        
+flute 30deg a0.45 p0.1             .         | .         | .         | 0.0/0.00  | .         | .         | .        
+flute 90deg a0.45 p0.1             .         | .         | .         | 0.0/0.00  | .         | .         | .        
+flute 0deg a0.12 blue150           .         | .         | .         | .         | 0.0/0.00  | 0.0/0.00  | .        
+glare cols X0.3 g0.95 blue122      .         | .         | .         | .         | 0.0/0.00  | 0.0/0.00  | .        
+glare rows Z2 g0.95 blue122        .         | .         | .         | .         | 1.0/6.23  | 0.0/0.00  | .        
+ink V140 w1.0                      0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00 
+ink V140 w0.5                      0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00  | 0.0/0.00 
+seam along 0.3                     0.0/3.10  | 0.0/3.10  | 0.0/3.10  | 0.0/3.10  | 0.0/3.10  | 0.0/3.10  | 0.0/3.10 
+   (race_default/s14g+ | s14g3 | s14g5/s14g6 | s14g8 | s14o2 | s14x | s14y2)
+
+== colour grid, race_default: which board colours lose which ink (t0 < 1) ==
+  black: lost on none
+  blue150: lost on ['H170/S140', 'H176/S140', 'H1/S140', 'H6/S140', 'H10/S140', 'H14/S80', 'H14/S110', 'H14/S140']
+  blue122: lost on ['H170/S110', 'H170/S140', 'H176/S110', 'H176/S140', 'H1/S110', 'H1/S140', 'H6/S110', 'H6/S140', 'H10/S110', 'H10/S140', 'H14/S55', 'H14/S80', 'H14/S110', 'H14/S140']
+
+== blank-board false ink share (max over 3 frames, race_default) for label / seam / edge / flute / glare scenes ==
+  label X1.5 Z1.5 along              false-ink 1.1 % of band px; blank-board lane 0.67
+  label X1.5 Z1.5 across             false-ink 1.1 % of band px; blank-board lane 0.00
+  label X0.9 Z1.2 along              false-ink 1.9 % of band px; blank-board lane 1.00
+  label X0.9 Z1.2 across             false-ink 1.9 % of band px; blank-board lane 0.00
+  label X0.0 Z1.5 along              false-ink 1.2 % of band px; blank-board lane 1.00
+  label X0.0 Z1.5 across             false-ink 1.5 % of band px; blank-board lane 0.00
+  label X-1.2 Z0.8 along             false-ink 4.6 % of band px; blank-board lane 1.00
+  label X-1.2 Z0.8 across            false-ink 4.8 % of band px; blank-board lane 0.00
+  label X0.4 Z0.6 along              false-ink 7.0 % of band px; blank-board lane 1.00
+  label X0.4 Z0.6 across             false-ink 6.4 % of band px; blank-board lane 0.00
+  edge far Z4.0 cool                 false-ink 0.0 % of band px; blank-board lane 0.00
+  edge side X1.6 cool                false-ink 0.7 % of band px; blank-board lane 1.00
+  edge side X-1.2 cool               false-ink 1.4 % of band px; blank-board lane 1.00
+  edge side X1.4 cool                false-ink 1.0 % of band px; blank-board lane 1.00
+  edge side X1.6 warm                false-ink 0.6 % of band px; blank-board lane 1.00
+  edge side X-1.2 warm               false-ink 1.3 % of band px; blank-board lane 1.00
+  edge side X1.4 warm                false-ink 0.9 % of band px; blank-board lane 1.00
+  edge side X1.6 lightgrey           false-ink 0.6 % of band px; blank-board lane 1.00
+  edge side X-1.2 lightgrey          false-ink 1.3 % of band px; blank-board lane 1.00
+  edge side X1.4 lightgrey           false-ink 0.9 % of band px; blank-board lane 1.00
+  edge side X1.4 warm salmon H8      false-ink 0.9 % of band px; blank-board lane 1.00
+  seam along 0.8                     false-ink 0.7 % of band px; blank-board lane 1.00
+  seam along -0.2                    false-ink 1.1 % of band px; blank-board lane 1.00
+  seam along 0.3                     false-ink 1.1 % of band px; blank-board lane 1.00
+  combo flutes0.06+glare+label+edge  false-ink 1.9 % of band px; blank-board lane 0.67

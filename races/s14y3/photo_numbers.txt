@@ -1,0 +1,25 @@
+== pink_top (top-down, floor, cool light) ==
+ board corners (1000 px copy): TL (157,210) TR (843,165) BR (845,645) BL (205,648)
+  centre                     H circ-mean 176.6  S p10/50/90 [77. 79. 81.]  V p10/50/90 [195. 199. 203.]
+  upper (darker)             H circ-mean 176.3  S p10/50/90 [81. 85. 89.]  V p10/50/90 [181. 187. 192.]
+  glare band                 H circ-mean 176.4  S p10/50/90 [77. 79. 81.]  V p10/50/90 [197. 200. 203.]
+  lower                      H circ-mean 176.7  S p10/50/90 [78. 79. 81.]  V p10/50/90 [191. 195. 199.]
+  left                       H circ-mean 176.6  S p10/50/90 [81. 84. 86.]  V p10/50/90 [184. 188. 192.]
+  right                      H circ-mean 176.9  S p10/50/90 [79. 81. 83.]  V p10/50/90 [186. 191. 195.]
+ floor tiles + grout:
+  floor tile                 H circ-mean  19.8  S p10/50/90 [55. 61. 68.]  V p10/50/90 [125. 138. 152.]
+ label (white, barcode):
+  label                      H circ-mean  15.3  S p10/50/90 [26. 32. 71.]  V p10/50/90 [144. 198. 215.]
+  label approx 28 x 37 px on a board 690 x 440 px -> 0.041 x 0.084 of the board's width / height
+ V profile across rows (top->bottom, 8 steps): [183. 188. 193. 196. 197. 196. 195. 194. 194.]
+  max/min row mean V 197/183 = 1.08
+ V profile across columns (8 steps): [188. 191. 194. 196. 196. 196. 194. 192. 189.]  ratio 1.05
+  high-pass rows (flutes along x?): std 0.09 V, peak period 8.0 px of 1000 copy (8.0 px full res)
+  high-pass cols: std 0.19 V, peak period 2.0 px of 1000 copy (2.0 px full res)
+ floor V p5 (grout) / p50 (tile): 114 / 133
+== pink_desk (leaning on desk, warm light) ==
+  centre                     H circ-mean   0.9  S p10/50/90 [107. 110. 112.]  V p10/50/90 [195. 200. 204.]
+  upper                      H circ-mean 180.0  S p10/50/90 [107. 111. 115.]  V p10/50/90 [188. 194. 199.]
+  lower                      H circ-mean   0.8  S p10/50/90 [108. 111. 114.]  V p10/50/90 [181. 188. 195.]
+  left                       H circ-mean   2.5  S p10/50/90 [ 69. 112. 116.]  V p10/50/90 [177. 184. 188.]
+  floor tile                 H circ-mean  15.7  S p10/50/90 [74. 79. 84.]  V p10/50/90 [155. 163. 170.]

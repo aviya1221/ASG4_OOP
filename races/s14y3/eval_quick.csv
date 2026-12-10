@@ -1,0 +1,722 @@
+scene,config,polarity,lock,t0,err,false,fink
+col H176 S55 black,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S55 black,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S55 black,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S55 black,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S55 black,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S55 black,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S55 black,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S55 blue150,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S55 blue150,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S55 blue150,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S55 blue150,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S55 blue150,s14o2,dark_on_light,1.0,1.0,0.039,0.0,0.0
+col H176 S55 blue150,s14x,dark_on_light,0.0,0.0,0.0,0.0,0.0
+col H176 S55 blue150,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S55 blue122,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S55 blue122,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S55 blue122,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S55 blue122,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S55 blue122,s14o2,dark_on_light,0.0,0.0,0.0,0.0,0.0
+col H176 S55 blue122,s14x,dark_on_light,0.0,0.0,0.0,0.0,0.0
+col H176 S55 blue122,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S110 black,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S110 black,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S110 black,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S110 black,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S110 black,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S110 black,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S110 black,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S110 blue150,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S110 blue150,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S110 blue150,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S110 blue150,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S110 blue150,s14o2,dark_on_light,0.0,0.0,0.0,0.0,0.0
+col H176 S110 blue150,s14x,dark_on_light,0.0,0.0,0.0,0.0,0.0
+col H176 S110 blue150,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S110 blue122,race_default/s14g+,dark_on_light,0.0,0.0,0.0,0.0,0.0
+col H176 S110 blue122,s14g3,dark_on_light,0.0,0.0,0.0,0.0,0.0
+col H176 S110 blue122,s14g5/s14g6,dark_on_light,0.0,0.0,0.0,0.0,0.0
+col H176 S110 blue122,s14g8,dark_on_light,0.0,0.0,0.0,0.0,0.0
+col H176 S110 blue122,s14o2,dark_on_light,0.0,0.0,0.0,0.0,0.0
+col H176 S110 blue122,s14x,dark_on_light,0.0,0.0,0.0,0.0,0.0
+col H176 S110 blue122,s14y2,dark_on_light,0.0,0.0,0.0,0.0,0.0
+col H10 S55 black,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H10 S55 black,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H10 S55 black,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H10 S55 black,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H10 S55 black,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H10 S55 black,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H10 S55 black,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H10 S55 blue150,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H10 S55 blue150,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H10 S55 blue150,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H10 S55 blue150,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H10 S55 blue150,s14o2,dark_on_light,1.0,1.0,0.039,0.0,0.0
+col H10 S55 blue150,s14x,dark_on_light,0.0,0.0,0.0,0.0,0.0
+col H10 S55 blue150,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H10 S55 blue122,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H10 S55 blue122,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H10 S55 blue122,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H10 S55 blue122,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H10 S55 blue122,s14o2,dark_on_light,0.0,0.0,0.0,0.0,0.0
+col H10 S55 blue122,s14x,dark_on_light,0.0,0.0,0.0,0.0,0.0
+col H10 S55 blue122,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H10 S110 black,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H10 S110 black,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H10 S110 black,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H10 S110 black,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H10 S110 black,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H10 S110 black,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H10 S110 black,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H10 S110 blue150,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H10 S110 blue150,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H10 S110 blue150,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H10 S110 blue150,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H10 S110 blue150,s14o2,dark_on_light,0.0,0.0,0.0,0.0,0.0
+col H10 S110 blue150,s14x,dark_on_light,0.0,0.0,0.0,0.0,0.0
+col H10 S110 blue150,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H10 S110 blue122,race_default/s14g+,dark_on_light,0.0,0.0,0.0,0.0,0.0
+col H10 S110 blue122,s14g3,dark_on_light,0.0,0.0,0.0,0.0,0.0
+col H10 S110 blue122,s14g5/s14g6,dark_on_light,0.0,0.0,0.0,0.0,0.0
+col H10 S110 blue122,s14g8,dark_on_light,0.0,0.0,0.0,0.0,0.0
+col H10 S110 blue122,s14o2,dark_on_light,0.0,0.0,0.0,0.0,0.0
+col H10 S110 blue122,s14x,dark_on_light,0.0,0.0,0.0,0.0,0.0
+col H10 S110 blue122,s14y2,dark_on_light,0.0,0.0,0.0,0.0,0.0
+col H176 S80 V150 black,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S80 V150 black,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S80 V150 black,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S80 V150 black,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S80 V150 black,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S80 V150 black,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S80 V150 black,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S80 V190 black,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S80 V190 black,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S80 V190 black,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S80 V190 black,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S80 V190 black,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S80 V190 black,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+col H176 S80 V190 black,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.01 p0.08,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.01 p0.08,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.01 p0.08,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.01 p0.08,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.01 p0.08,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.01 p0.08,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.01 p0.08,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.03 p0.08,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.03 p0.08,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.03 p0.08,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.03 p0.08,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.03 p0.08,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.03 p0.08,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.03 p0.08,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.06 p0.08,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.06 p0.08,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.06 p0.08,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.06 p0.08,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.06 p0.08,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.06 p0.08,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.06 p0.08,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.12 p0.08,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.12 p0.08,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.12 p0.08,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.12 p0.08,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.12 p0.08,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.12 p0.08,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.12 p0.08,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.25 p0.08,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.25 p0.08,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.25 p0.08,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.25 p0.08,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.25 p0.08,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.25 p0.08,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.25 p0.08,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.45 p0.08,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.45 p0.08,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.45 p0.08,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.45 p0.08,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.45 p0.08,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.45 p0.08,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.45 p0.08,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg ridge0.3,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg ridge0.3,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg ridge0.3,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg ridge0.3,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg ridge0.3,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg ridge0.3,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg ridge0.3,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg ridge0.6,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg ridge0.6,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg ridge0.6,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg ridge0.6,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg ridge0.6,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg ridge0.6,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg ridge0.6,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.01 p0.08,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.01 p0.08,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.01 p0.08,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.01 p0.08,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.01 p0.08,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.01 p0.08,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.01 p0.08,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.03 p0.08,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.03 p0.08,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.03 p0.08,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.03 p0.08,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.03 p0.08,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.03 p0.08,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.03 p0.08,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.06 p0.08,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.06 p0.08,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.06 p0.08,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.06 p0.08,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.06 p0.08,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.06 p0.08,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.06 p0.08,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.12 p0.08,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.12 p0.08,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.12 p0.08,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.12 p0.08,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.12 p0.08,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.12 p0.08,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.12 p0.08,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.25 p0.08,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.25 p0.08,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.25 p0.08,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.25 p0.08,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.25 p0.08,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.25 p0.08,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.25 p0.08,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.45 p0.08,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.45 p0.08,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.45 p0.08,s14g5/s14g6,dark_on_light,1.0,1.0,0.65,0.0,0.0
+flute 30deg a0.45 p0.08,s14g8,dark_on_light,1.0,1.0,0.65,0.0,0.0
+flute 30deg a0.45 p0.08,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.45 p0.08,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg a0.45 p0.08,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg ridge0.3,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg ridge0.3,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg ridge0.3,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg ridge0.3,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg ridge0.3,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg ridge0.3,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg ridge0.3,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg ridge0.6,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg ridge0.6,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg ridge0.6,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg ridge0.6,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg ridge0.6,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg ridge0.6,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 30deg ridge0.6,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.01 p0.08,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.01 p0.08,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.01 p0.08,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.01 p0.08,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.01 p0.08,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.01 p0.08,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.01 p0.08,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.03 p0.08,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.03 p0.08,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.03 p0.08,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.03 p0.08,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.03 p0.08,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.03 p0.08,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.03 p0.08,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.06 p0.08,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.06 p0.08,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.06 p0.08,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.06 p0.08,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.06 p0.08,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.06 p0.08,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.06 p0.08,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.12 p0.08,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.12 p0.08,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.12 p0.08,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.12 p0.08,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.12 p0.08,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.12 p0.08,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.12 p0.08,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.25 p0.08,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.25 p0.08,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.25 p0.08,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.25 p0.08,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.25 p0.08,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.25 p0.08,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.25 p0.08,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.45 p0.08,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.45 p0.08,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.45 p0.08,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.45 p0.08,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.45 p0.08,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.45 p0.08,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg a0.45 p0.08,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg ridge0.3,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg ridge0.3,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg ridge0.3,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg ridge0.3,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg ridge0.3,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg ridge0.3,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg ridge0.3,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg ridge0.6,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg ridge0.6,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg ridge0.6,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg ridge0.6,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg ridge0.6,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg ridge0.6,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 90deg ridge0.6,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.12 warm S110,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.12 warm S110,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.12 warm S110,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.12 warm S110,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.12 warm S110,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.12 warm S110,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.12 warm S110,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.12 blue150,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.12 blue150,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.12 blue150,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.12 blue150,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+flute 0deg a0.12 blue150,s14o2,dark_on_light,0.0,0.0,0.0,0.0,0.0
+flute 0deg a0.12 blue150,s14x,dark_on_light,0.0,0.0,0.0,0.0,0.0
+flute 0deg a0.12 blue150,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z2 g0.4,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z2 g0.4,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z2 g0.4,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z2 g0.4,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z2 g0.4,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z2 g0.4,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z2 g0.4,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z0.6 g0.4,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z0.6 g0.4,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z0.6 g0.4,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z0.6 g0.4,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z0.6 g0.4,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z0.6 g0.4,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z0.6 g0.4,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X-0.4 g0.4,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X-0.4 g0.4,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X-0.4 g0.4,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X-0.4 g0.4,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X-0.4 g0.4,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X-0.4 g0.4,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X-0.4 g0.4,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.3 g0.4,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.3 g0.4,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.3 g0.4,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.3 g0.4,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.3 g0.4,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.3 g0.4,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.3 g0.4,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.8 g0.4,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.8 g0.4,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.8 g0.4,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.8 g0.4,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.8 g0.4,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.8 g0.4,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.8 g0.4,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z2 g0.7,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z2 g0.7,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z2 g0.7,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z2 g0.7,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z2 g0.7,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z2 g0.7,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z2 g0.7,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z0.6 g0.7,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z0.6 g0.7,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z0.6 g0.7,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z0.6 g0.7,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z0.6 g0.7,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z0.6 g0.7,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z0.6 g0.7,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X-0.4 g0.7,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X-0.4 g0.7,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X-0.4 g0.7,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X-0.4 g0.7,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X-0.4 g0.7,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X-0.4 g0.7,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X-0.4 g0.7,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.3 g0.7,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.3 g0.7,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.3 g0.7,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.3 g0.7,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.3 g0.7,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.3 g0.7,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.3 g0.7,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.8 g0.7,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.8 g0.7,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.8 g0.7,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.8 g0.7,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.8 g0.7,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.8 g0.7,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.8 g0.7,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z2 g0.95,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z2 g0.95,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z2 g0.95,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z2 g0.95,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z2 g0.95,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z2 g0.95,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z2 g0.95,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z0.6 g0.95,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z0.6 g0.95,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z0.6 g0.95,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z0.6 g0.95,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z0.6 g0.95,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z0.6 g0.95,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z0.6 g0.95,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X-0.4 g0.95,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X-0.4 g0.95,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X-0.4 g0.95,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X-0.4 g0.95,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X-0.4 g0.95,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X-0.4 g0.95,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X-0.4 g0.95,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.3 g0.95,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.3 g0.95,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.3 g0.95,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.3 g0.95,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.3 g0.95,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.3 g0.95,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.3 g0.95,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.8 g0.95,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.8 g0.95,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.8 g0.95,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.8 g0.95,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.8 g0.95,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.8 g0.95,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.8 g0.95,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.3 g0.95 blue122,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.3 g0.95 blue122,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.3 g0.95 blue122,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.3 g0.95 blue122,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare cols X0.3 g0.95 blue122,s14o2,dark_on_light,0.0,0.0,0.0,0.0,0.0
+glare cols X0.3 g0.95 blue122,s14x,dark_on_light,0.0,0.0,0.0,0.0,0.0
+glare cols X0.3 g0.95 blue122,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z2 g0.95 blue122,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z2 g0.95 blue122,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z2 g0.95 blue122,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z2 g0.95 blue122,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+glare rows Z2 g0.95 blue122,s14o2,dark_on_light,1.0,1.0,6.229,0.0,0.0
+glare rows Z2 g0.95 blue122,s14x,dark_on_light,0.0,0.0,0.0,0.0,0.0
+glare rows Z2 g0.95 blue122,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+ink V60 w1.0,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+ink V60 w1.0,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+ink V60 w1.0,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+ink V60 w1.0,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+ink V60 w1.0,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+ink V60 w1.0,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+ink V60 w1.0,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+ink V60 w0.5,race_default/s14g+,dark_on_light,1.0,1.0,0.008,0.0,0.0
+ink V60 w0.5,s14g3,dark_on_light,1.0,1.0,0.008,0.0,0.0
+ink V60 w0.5,s14g5/s14g6,dark_on_light,1.0,1.0,0.008,0.0,0.0
+ink V60 w0.5,s14g8,dark_on_light,1.0,1.0,0.008,0.0,0.0
+ink V60 w0.5,s14o2,dark_on_light,1.0,1.0,0.008,0.0,0.0
+ink V60 w0.5,s14x,dark_on_light,1.0,1.0,0.008,0.0,0.0
+ink V60 w0.5,s14y2,dark_on_light,1.0,1.0,0.008,0.0,0.0
+ink V90 w1.0,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+ink V90 w1.0,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+ink V90 w1.0,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+ink V90 w1.0,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+ink V90 w1.0,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+ink V90 w1.0,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+ink V90 w1.0,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+ink V90 w0.5,race_default/s14g+,dark_on_light,1.0,1.0,0.008,0.0,0.0
+ink V90 w0.5,s14g3,dark_on_light,1.0,1.0,0.008,0.0,0.0
+ink V90 w0.5,s14g5/s14g6,dark_on_light,1.0,1.0,0.008,0.0,0.0
+ink V90 w0.5,s14g8,dark_on_light,1.0,1.0,0.008,0.0,0.0
+ink V90 w0.5,s14o2,dark_on_light,1.0,1.0,0.008,0.0,0.0
+ink V90 w0.5,s14x,dark_on_light,1.0,1.0,0.008,0.0,0.0
+ink V90 w0.5,s14y2,dark_on_light,1.0,1.0,0.008,0.0,0.0
+ink V120 w1.0,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+ink V120 w1.0,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+ink V120 w1.0,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+ink V120 w1.0,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+ink V120 w1.0,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+ink V120 w1.0,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+ink V120 w1.0,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+ink V120 w0.5,race_default/s14g+,dark_on_light,1.0,1.0,0.008,0.0,0.0
+ink V120 w0.5,s14g3,dark_on_light,1.0,1.0,0.008,0.0,0.0
+ink V120 w0.5,s14g5/s14g6,dark_on_light,1.0,1.0,0.008,0.0,0.0
+ink V120 w0.5,s14g8,dark_on_light,1.0,1.0,0.008,0.0,0.0
+ink V120 w0.5,s14o2,dark_on_light,1.0,1.0,0.008,0.0,0.0
+ink V120 w0.5,s14x,dark_on_light,1.0,1.0,0.008,0.0,0.0
+ink V120 w0.5,s14y2,dark_on_light,1.0,1.0,0.008,0.0,0.0
+ink V140 w1.0,race_default/s14g+,dark_on_light,0.0,0.0,0.0,0.0,0.0
+ink V140 w1.0,s14g3,dark_on_light,0.0,0.0,0.0,0.0,0.0
+ink V140 w1.0,s14g5/s14g6,dark_on_light,0.0,0.0,0.0,0.0,0.0
+ink V140 w1.0,s14g8,dark_on_light,0.0,0.0,0.0,0.0,0.0
+ink V140 w1.0,s14o2,dark_on_light,0.0,0.0,0.0,0.0,0.0
+ink V140 w1.0,s14x,dark_on_light,0.0,0.0,0.0,0.0,0.0
+ink V140 w1.0,s14y2,dark_on_light,0.0,0.0,0.0,0.0,0.0
+ink V140 w0.5,race_default/s14g+,dark_on_light,0.0,0.0,0.0,0.0,0.0
+ink V140 w0.5,s14g3,dark_on_light,0.0,0.0,0.0,0.0,0.0
+ink V140 w0.5,s14g5/s14g6,dark_on_light,0.0,0.0,0.0,0.0,0.0
+ink V140 w0.5,s14g8,dark_on_light,0.0,0.0,0.0,0.0,0.0
+ink V140 w0.5,s14o2,dark_on_light,0.0,0.0,0.0,0.0,0.0
+ink V140 w0.5,s14x,dark_on_light,0.0,0.0,0.0,0.0,0.0
+ink V140 w0.5,s14y2,dark_on_light,0.0,0.0,0.0,0.0,0.0
+ink V25 w0.5,race_default/s14g+,dark_on_light,1.0,1.0,0.008,0.0,0.0
+ink V25 w0.5,s14g3,dark_on_light,1.0,1.0,0.008,0.0,0.0
+ink V25 w0.5,s14g5/s14g6,dark_on_light,1.0,1.0,0.008,0.0,0.0
+ink V25 w0.5,s14g8,dark_on_light,1.0,1.0,0.008,0.0,0.0
+ink V25 w0.5,s14o2,dark_on_light,1.0,1.0,0.008,0.0,0.0
+ink V25 w0.5,s14x,dark_on_light,1.0,1.0,0.008,0.0,0.0
+ink V25 w0.5,s14y2,dark_on_light,1.0,1.0,0.008,0.0,0.0
+ink V25 w0.3,race_default/s14g+,dark_on_light,1.0,1.0,0.002,0.0,0.0
+ink V25 w0.3,s14g3,dark_on_light,1.0,1.0,0.002,0.0,0.0
+ink V25 w0.3,s14g5/s14g6,dark_on_light,1.0,1.0,0.002,0.0,0.0
+ink V25 w0.3,s14g8,dark_on_light,1.0,1.0,0.002,0.0,0.0
+ink V25 w0.3,s14o2,dark_on_light,1.0,1.0,0.002,0.0,0.0
+ink V25 w0.3,s14x,dark_on_light,1.0,1.0,0.002,0.0,0.0
+ink V25 w0.3,s14y2,dark_on_light,1.0,1.0,0.002,0.0,0.0
+label X1.5 Z1.5 along,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.6666666666666666,0.0108
+label X1.5 Z1.5 along,s14g3,dark_on_light,1.0,1.0,0.037,0.6666666666666666,0.0108
+label X1.5 Z1.5 along,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.6666666666666666,0.0108
+label X1.5 Z1.5 along,s14g8,dark_on_light,1.0,1.0,0.037,0.6666666666666666,0.0108
+label X1.5 Z1.5 along,s14o2,dark_on_light,1.0,1.0,0.037,0.6666666666666666,0.0108
+label X1.5 Z1.5 along,s14x,dark_on_light,1.0,1.0,0.037,0.6666666666666666,0.0108
+label X1.5 Z1.5 along,s14y2,dark_on_light,1.0,1.0,0.037,0.6666666666666666,0.0108
+label X1.5 Z1.5 across,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.011
+label X1.5 Z1.5 across,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.011
+label X1.5 Z1.5 across,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.011
+label X1.5 Z1.5 across,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.011
+label X1.5 Z1.5 across,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.011
+label X1.5 Z1.5 across,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.011
+label X1.5 Z1.5 across,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.011
+label X0.9 Z1.2 along,race_default/s14g+,dark_on_light,1.0,1.0,0.036,1.0,0.0194
+label X0.9 Z1.2 along,s14g3,dark_on_light,1.0,1.0,0.036,1.0,0.0194
+label X0.9 Z1.2 along,s14g5/s14g6,dark_on_light,1.0,1.0,0.036,1.0,0.0194
+label X0.9 Z1.2 along,s14g8,dark_on_light,1.0,1.0,0.036,1.0,0.0194
+label X0.9 Z1.2 along,s14o2,dark_on_light,1.0,1.0,0.036,1.0,0.0194
+label X0.9 Z1.2 along,s14x,dark_on_light,1.0,1.0,0.036,1.0,0.0194
+label X0.9 Z1.2 along,s14y2,dark_on_light,1.0,1.0,0.036,1.0,0.0194
+label X0.9 Z1.2 across,race_default/s14g+,dark_on_light,1.0,1.0,0.036,0.0,0.0194
+label X0.9 Z1.2 across,s14g3,dark_on_light,1.0,1.0,0.036,0.0,0.0194
+label X0.9 Z1.2 across,s14g5/s14g6,dark_on_light,1.0,1.0,0.036,0.0,0.0194
+label X0.9 Z1.2 across,s14g8,dark_on_light,1.0,1.0,0.036,0.0,0.0194
+label X0.9 Z1.2 across,s14o2,dark_on_light,1.0,1.0,0.036,0.0,0.0194
+label X0.9 Z1.2 across,s14x,dark_on_light,1.0,1.0,0.036,0.0,0.0194
+label X0.9 Z1.2 across,s14y2,dark_on_light,1.0,1.0,0.036,0.0,0.0194
+label X0.0 Z1.5 along,race_default/s14g+,dark_on_light,1.0,1.0,0.066,1.0,0.0123
+label X0.0 Z1.5 along,s14g3,dark_on_light,1.0,1.0,0.066,1.0,0.0123
+label X0.0 Z1.5 along,s14g5/s14g6,dark_on_light,1.0,1.0,0.066,1.0,0.0123
+label X0.0 Z1.5 along,s14g8,dark_on_light,1.0,1.0,0.066,1.0,0.0123
+label X0.0 Z1.5 along,s14o2,dark_on_light,1.0,1.0,0.066,1.0,0.0123
+label X0.0 Z1.5 along,s14x,dark_on_light,1.0,1.0,0.066,1.0,0.0123
+label X0.0 Z1.5 along,s14y2,dark_on_light,1.0,1.0,0.066,1.0,0.0123
+label X0.0 Z1.5 across,race_default/s14g+,dark_on_light,1.0,1.0,0.066,0.0,0.0148
+label X0.0 Z1.5 across,s14g3,dark_on_light,1.0,1.0,0.066,0.0,0.0148
+label X0.0 Z1.5 across,s14g5/s14g6,dark_on_light,1.0,1.0,0.066,0.0,0.0148
+label X0.0 Z1.5 across,s14g8,dark_on_light,1.0,1.0,0.066,0.0,0.0148
+label X0.0 Z1.5 across,s14o2,dark_on_light,1.0,1.0,0.066,0.0,0.0148
+label X0.0 Z1.5 across,s14x,dark_on_light,1.0,1.0,0.066,0.0,0.0148
+label X0.0 Z1.5 across,s14y2,dark_on_light,1.0,1.0,0.066,0.0,0.0148
+label X-1.2 Z0.8 along,race_default/s14g+,dark_on_light,1.0,1.0,0.042,1.0,0.0464
+label X-1.2 Z0.8 along,s14g3,dark_on_light,1.0,1.0,0.042,1.0,0.0464
+label X-1.2 Z0.8 along,s14g5/s14g6,dark_on_light,1.0,1.0,0.042,1.0,0.0464
+label X-1.2 Z0.8 along,s14g8,dark_on_light,1.0,1.0,0.042,1.0,0.0464
+label X-1.2 Z0.8 along,s14o2,dark_on_light,1.0,1.0,0.042,1.0,0.0464
+label X-1.2 Z0.8 along,s14x,dark_on_light,1.0,1.0,0.042,1.0,0.0464
+label X-1.2 Z0.8 along,s14y2,dark_on_light,1.0,1.0,0.042,1.0,0.0464
+label X-1.2 Z0.8 across,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0478
+label X-1.2 Z0.8 across,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0478
+label X-1.2 Z0.8 across,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0478
+label X-1.2 Z0.8 across,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0478
+label X-1.2 Z0.8 across,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0478
+label X-1.2 Z0.8 across,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0478
+label X-1.2 Z0.8 across,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0478
+label X0.4 Z0.6 along,race_default/s14g+,dark_on_light,1.0,1.0,0.037,1.0,0.0695
+label X0.4 Z0.6 along,s14g3,dark_on_light,1.0,1.0,0.037,1.0,0.0695
+label X0.4 Z0.6 along,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,1.0,0.0695
+label X0.4 Z0.6 along,s14g8,dark_on_light,1.0,1.0,0.037,1.0,0.0695
+label X0.4 Z0.6 along,s14o2,dark_on_light,1.0,1.0,0.037,1.0,0.0695
+label X0.4 Z0.6 along,s14x,dark_on_light,1.0,1.0,0.036,1.0,0.0695
+label X0.4 Z0.6 along,s14y2,dark_on_light,1.0,1.0,0.037,1.0,0.0695
+label X0.4 Z0.6 across,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0639
+label X0.4 Z0.6 across,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0639
+label X0.4 Z0.6 across,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0639
+label X0.4 Z0.6 across,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0639
+label X0.4 Z0.6 across,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0639
+label X0.4 Z0.6 across,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0639
+label X0.4 Z0.6 across,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0639
+edge far Z2.0 cool,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z2.0 cool,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z2.0 cool,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z2.0 cool,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z2.0 cool,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z2.0 cool,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z2.0 cool,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z4.0 cool,race_default/s14g+,dark_on_light,1.0,1.0,0.036,0.0,0.0001
+edge far Z4.0 cool,s14g3,dark_on_light,1.0,1.0,0.036,0.0,0.0001
+edge far Z4.0 cool,s14g5/s14g6,dark_on_light,1.0,1.0,0.036,0.0,0.0001
+edge far Z4.0 cool,s14g8,dark_on_light,1.0,1.0,0.036,0.0,0.0001
+edge far Z4.0 cool,s14o2,dark_on_light,1.0,1.0,0.036,0.0,0.0001
+edge far Z4.0 cool,s14x,dark_on_light,1.0,1.0,0.036,0.0,0.0001
+edge far Z4.0 cool,s14y2,dark_on_light,1.0,1.0,0.036,0.0,0.0001
+edge far Z7.0 cool,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z7.0 cool,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z7.0 cool,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z7.0 cool,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z7.0 cool,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z7.0 cool,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z7.0 cool,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge side X1.6 cool,race_default/s14g+,dark_on_light,1.0,1.0,0.037,1.0,0.0074
+edge side X1.6 cool,s14g3,dark_on_light,1.0,1.0,0.037,1.0,0.0074
+edge side X1.6 cool,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,1.0,0.0074
+edge side X1.6 cool,s14g8,dark_on_light,1.0,1.0,0.037,1.0,0.0074
+edge side X1.6 cool,s14o2,dark_on_light,1.0,1.0,0.037,1.0,0.0074
+edge side X1.6 cool,s14x,dark_on_light,1.0,1.0,0.037,1.0,0.0074
+edge side X1.6 cool,s14y2,dark_on_light,1.0,1.0,0.037,1.0,0.0074
+edge side X-1.2 cool,race_default/s14g+,dark_on_light,1.0,1.0,0.039,1.0,0.0142
+edge side X-1.2 cool,s14g3,dark_on_light,1.0,1.0,0.039,1.0,0.0142
+edge side X-1.2 cool,s14g5/s14g6,dark_on_light,1.0,1.0,0.039,1.0,0.0142
+edge side X-1.2 cool,s14g8,dark_on_light,1.0,1.0,0.039,1.0,0.0142
+edge side X-1.2 cool,s14o2,dark_on_light,1.0,1.0,0.039,1.0,0.0142
+edge side X-1.2 cool,s14x,dark_on_light,1.0,1.0,0.039,1.0,0.0142
+edge side X-1.2 cool,s14y2,dark_on_light,1.0,1.0,0.039,1.0,0.0142
+edge side X1.4 cool,race_default/s14g+,dark_on_light,1.0,1.0,0.036,1.0,0.0103
+edge side X1.4 cool,s14g3,dark_on_light,1.0,1.0,0.036,1.0,0.0103
+edge side X1.4 cool,s14g5/s14g6,dark_on_light,1.0,1.0,0.036,1.0,0.0103
+edge side X1.4 cool,s14g8,dark_on_light,1.0,1.0,0.036,1.0,0.0103
+edge side X1.4 cool,s14o2,dark_on_light,1.0,1.0,0.036,1.0,0.0103
+edge side X1.4 cool,s14x,dark_on_light,1.0,1.0,0.037,1.0,0.0103
+edge side X1.4 cool,s14y2,dark_on_light,1.0,1.0,0.036,1.0,0.0103
+edge far Z2.0 warm,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z2.0 warm,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z2.0 warm,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z2.0 warm,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z2.0 warm,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z2.0 warm,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z2.0 warm,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z4.0 warm,race_default/s14g+,dark_on_light,1.0,1.0,0.036,0.0,0.0
+edge far Z4.0 warm,s14g3,dark_on_light,1.0,1.0,0.036,0.0,0.0
+edge far Z4.0 warm,s14g5/s14g6,dark_on_light,1.0,1.0,0.036,0.0,0.0
+edge far Z4.0 warm,s14g8,dark_on_light,1.0,1.0,0.036,0.0,0.0
+edge far Z4.0 warm,s14o2,dark_on_light,1.0,1.0,0.036,0.0,0.0
+edge far Z4.0 warm,s14x,dark_on_light,1.0,1.0,0.036,0.0,0.0
+edge far Z4.0 warm,s14y2,dark_on_light,1.0,1.0,0.036,0.0,0.0
+edge far Z7.0 warm,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z7.0 warm,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z7.0 warm,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z7.0 warm,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z7.0 warm,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z7.0 warm,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z7.0 warm,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge side X1.6 warm,race_default/s14g+,dark_on_light,1.0,1.0,0.037,1.0,0.0062
+edge side X1.6 warm,s14g3,dark_on_light,1.0,1.0,0.037,1.0,0.0062
+edge side X1.6 warm,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,1.0,0.0062
+edge side X1.6 warm,s14g8,dark_on_light,1.0,1.0,0.037,1.0,0.0062
+edge side X1.6 warm,s14o2,dark_on_light,1.0,1.0,0.037,1.0,0.0062
+edge side X1.6 warm,s14x,dark_on_light,1.0,1.0,0.037,1.0,0.0062
+edge side X1.6 warm,s14y2,dark_on_light,1.0,1.0,0.037,1.0,0.0062
+edge side X-1.2 warm,race_default/s14g+,dark_on_light,1.0,1.0,0.04,1.0,0.0128
+edge side X-1.2 warm,s14g3,dark_on_light,1.0,1.0,0.04,1.0,0.0128
+edge side X-1.2 warm,s14g5/s14g6,dark_on_light,1.0,1.0,0.04,1.0,0.0128
+edge side X-1.2 warm,s14g8,dark_on_light,1.0,1.0,0.04,1.0,0.0128
+edge side X-1.2 warm,s14o2,dark_on_light,1.0,1.0,0.04,1.0,0.0128
+edge side X-1.2 warm,s14x,dark_on_light,1.0,1.0,0.04,1.0,0.0128
+edge side X-1.2 warm,s14y2,dark_on_light,1.0,1.0,0.04,1.0,0.0128
+edge side X1.4 warm,race_default/s14g+,dark_on_light,1.0,1.0,0.036,1.0,0.0091
+edge side X1.4 warm,s14g3,dark_on_light,1.0,1.0,0.036,1.0,0.0091
+edge side X1.4 warm,s14g5/s14g6,dark_on_light,1.0,1.0,0.036,1.0,0.0091
+edge side X1.4 warm,s14g8,dark_on_light,1.0,1.0,0.036,1.0,0.0091
+edge side X1.4 warm,s14o2,dark_on_light,1.0,1.0,0.036,1.0,0.0091
+edge side X1.4 warm,s14x,dark_on_light,1.0,1.0,0.036,1.0,0.0091
+edge side X1.4 warm,s14y2,dark_on_light,1.0,1.0,0.036,1.0,0.0091
+edge far Z2.0 lightgrey,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z2.0 lightgrey,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z2.0 lightgrey,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z2.0 lightgrey,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z2.0 lightgrey,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z2.0 lightgrey,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z2.0 lightgrey,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z4.0 lightgrey,race_default/s14g+,dark_on_light,1.0,1.0,0.036,0.0,0.0
+edge far Z4.0 lightgrey,s14g3,dark_on_light,1.0,1.0,0.036,0.0,0.0
+edge far Z4.0 lightgrey,s14g5/s14g6,dark_on_light,1.0,1.0,0.036,0.0,0.0
+edge far Z4.0 lightgrey,s14g8,dark_on_light,1.0,1.0,0.036,0.0,0.0
+edge far Z4.0 lightgrey,s14o2,dark_on_light,1.0,1.0,0.036,0.0,0.0
+edge far Z4.0 lightgrey,s14x,dark_on_light,1.0,1.0,0.036,0.0,0.0
+edge far Z4.0 lightgrey,s14y2,dark_on_light,1.0,1.0,0.036,0.0,0.0
+edge far Z7.0 lightgrey,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z7.0 lightgrey,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z7.0 lightgrey,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z7.0 lightgrey,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z7.0 lightgrey,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z7.0 lightgrey,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge far Z7.0 lightgrey,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+edge side X1.6 lightgrey,race_default/s14g+,dark_on_light,1.0,1.0,0.037,1.0,0.0061
+edge side X1.6 lightgrey,s14g3,dark_on_light,1.0,1.0,0.037,1.0,0.0061
+edge side X1.6 lightgrey,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,1.0,0.0061
+edge side X1.6 lightgrey,s14g8,dark_on_light,1.0,1.0,0.037,1.0,0.0061
+edge side X1.6 lightgrey,s14o2,dark_on_light,1.0,1.0,0.037,1.0,0.0061
+edge side X1.6 lightgrey,s14x,dark_on_light,1.0,1.0,0.037,1.0,0.0061
+edge side X1.6 lightgrey,s14y2,dark_on_light,1.0,1.0,0.037,1.0,0.0061
+edge side X-1.2 lightgrey,race_default/s14g+,dark_on_light,1.0,1.0,0.04,1.0,0.0126
+edge side X-1.2 lightgrey,s14g3,dark_on_light,1.0,1.0,0.04,1.0,0.0126
+edge side X-1.2 lightgrey,s14g5/s14g6,dark_on_light,1.0,1.0,0.04,1.0,0.0126
+edge side X-1.2 lightgrey,s14g8,dark_on_light,1.0,1.0,0.04,1.0,0.0126
+edge side X-1.2 lightgrey,s14o2,dark_on_light,1.0,1.0,0.04,1.0,0.0126
+edge side X-1.2 lightgrey,s14x,dark_on_light,1.0,1.0,0.04,1.0,0.0126
+edge side X-1.2 lightgrey,s14y2,dark_on_light,1.0,1.0,0.04,1.0,0.0126
+edge side X1.4 lightgrey,race_default/s14g+,dark_on_light,1.0,1.0,0.036,1.0,0.0091
+edge side X1.4 lightgrey,s14g3,dark_on_light,1.0,1.0,0.036,1.0,0.0091
+edge side X1.4 lightgrey,s14g5/s14g6,dark_on_light,1.0,1.0,0.036,1.0,0.0091
+edge side X1.4 lightgrey,s14g8,dark_on_light,1.0,1.0,0.036,1.0,0.0091
+edge side X1.4 lightgrey,s14o2,dark_on_light,1.0,1.0,0.036,1.0,0.0091
+edge side X1.4 lightgrey,s14x,dark_on_light,1.0,1.0,0.037,1.0,0.0091
+edge side X1.4 lightgrey,s14y2,dark_on_light,1.0,1.0,0.036,1.0,0.0091
+edge far Z4 warm pinkwarm,race_default/s14g+,dark_on_light,1.0,1.0,0.036,0.0,0.0
+edge far Z4 warm pinkwarm,s14g3,dark_on_light,1.0,1.0,0.036,0.0,0.0
+edge far Z4 warm pinkwarm,s14g5/s14g6,dark_on_light,1.0,1.0,0.036,0.0,0.0
+edge far Z4 warm pinkwarm,s14g8,dark_on_light,1.0,1.0,0.036,0.0,0.0
+edge far Z4 warm pinkwarm,s14o2,dark_on_light,1.0,1.0,0.036,0.0,0.0
+edge far Z4 warm pinkwarm,s14x,dark_on_light,1.0,1.0,0.036,0.0,0.0
+edge far Z4 warm pinkwarm,s14y2,dark_on_light,1.0,1.0,0.036,0.0,0.0
+edge side X1.4 warm salmon H8,race_default/s14g+,dark_on_light,1.0,1.0,0.036,1.0,0.0091
+edge side X1.4 warm salmon H8,s14g3,dark_on_light,1.0,1.0,0.036,1.0,0.0091
+edge side X1.4 warm salmon H8,s14g5/s14g6,dark_on_light,1.0,1.0,0.036,1.0,0.0091
+edge side X1.4 warm salmon H8,s14g8,dark_on_light,1.0,1.0,0.036,1.0,0.0091
+edge side X1.4 warm salmon H8,s14o2,dark_on_light,1.0,1.0,0.036,1.0,0.0091
+edge side X1.4 warm salmon H8,s14x,dark_on_light,1.0,1.0,0.036,1.0,0.0091
+edge side X1.4 warm salmon H8,s14y2,dark_on_light,1.0,1.0,0.036,1.0,0.0091
+seam across 1.0,race_default/s14g+,dark_on_light,1.0,1.0,0.006,0.0,0.0
+seam across 1.0,s14g3,dark_on_light,1.0,1.0,0.006,0.0,0.0
+seam across 1.0,s14g5/s14g6,dark_on_light,1.0,1.0,0.006,0.0,0.0
+seam across 1.0,s14g8,dark_on_light,1.0,1.0,0.006,0.0,0.0
+seam across 1.0,s14o2,dark_on_light,1.0,1.0,0.006,0.0,0.0
+seam across 1.0,s14x,dark_on_light,1.0,1.0,0.006,0.0,0.0
+seam across 1.0,s14y2,dark_on_light,1.0,1.0,0.006,0.0,0.0
+seam across 3.0,race_default/s14g+,dark_on_light,1.0,1.0,0.037,0.0,0.0
+seam across 3.0,s14g3,dark_on_light,1.0,1.0,0.037,0.0,0.0
+seam across 3.0,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,0.0,0.0
+seam across 3.0,s14g8,dark_on_light,1.0,1.0,0.037,0.0,0.0
+seam across 3.0,s14o2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+seam across 3.0,s14x,dark_on_light,1.0,1.0,0.037,0.0,0.0
+seam across 3.0,s14y2,dark_on_light,1.0,1.0,0.037,0.0,0.0
+seam along 0.8,race_default/s14g+,dark_on_light,1.0,1.0,0.037,1.0,0.0071
+seam along 0.8,s14g3,dark_on_light,1.0,1.0,0.037,1.0,0.0071
+seam along 0.8,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,1.0,0.0071
+seam along 0.8,s14g8,dark_on_light,1.0,1.0,0.037,1.0,0.0071
+seam along 0.8,s14o2,dark_on_light,1.0,1.0,0.037,1.0,0.0071
+seam along 0.8,s14x,dark_on_light,1.0,1.0,0.037,1.0,0.0071
+seam along 0.8,s14y2,dark_on_light,1.0,1.0,0.037,1.0,0.0071
+seam along -0.2,race_default/s14g+,dark_on_light,1.0,1.0,0.037,1.0,0.0106
+seam along -0.2,s14g3,dark_on_light,1.0,1.0,0.037,1.0,0.0106
+seam along -0.2,s14g5/s14g6,dark_on_light,1.0,1.0,0.037,1.0,0.0106
+seam along -0.2,s14g8,dark_on_light,1.0,1.0,0.037,1.0,0.0106
+seam along -0.2,s14o2,dark_on_light,1.0,1.0,0.037,1.0,0.0106
+seam along -0.2,s14x,dark_on_light,1.0,1.0,0.037,1.0,0.0106
+seam along -0.2,s14y2,dark_on_light,1.0,1.0,0.037,1.0,0.0106
+seam along 0.3,race_default/s14g+,dark_on_light,1.0,0.0,3.098,1.0,0.0106
+seam along 0.3,s14g3,dark_on_light,1.0,0.0,3.098,1.0,0.0106
+seam along 0.3,s14g5/s14g6,dark_on_light,1.0,0.0,3.098,1.0,0.0106
+seam along 0.3,s14g8,dark_on_light,1.0,0.0,3.098,1.0,0.0106
+seam along 0.3,s14o2,dark_on_light,1.0,0.0,3.098,1.0,0.0106
+seam along 0.3,s14x,dark_on_light,1.0,0.0,3.098,1.0,0.0106
+seam along 0.3,s14y2,dark_on_light,1.0,0.0,3.098,1.0,0.0106
+combo flutes0.06+glare+label+edge,race_default/s14g+,dark_on_light,1.0,1.0,0.035,0.6666666666666666,0.0192
+combo flutes0.06+glare+label+edge,s14g3,dark_on_light,1.0,1.0,0.035,0.6666666666666666,0.0192
+combo flutes0.06+glare+label+edge,s14g5/s14g6,dark_on_light,1.0,1.0,0.035,0.6666666666666666,0.0192
+combo flutes0.06+glare+label+edge,s14g8,dark_on_light,1.0,1.0,0.035,0.6666666666666666,0.0192
+combo flutes0.06+glare+label+edge,s14o2,dark_on_light,1.0,1.0,0.035,0.6666666666666666,0.0192
+combo flutes0.06+glare+label+edge,s14x,dark_on_light,1.0,1.0,0.035,0.6666666666666666,0.0192
+combo flutes0.06+glare+label+edge,s14y2,dark_on_light,1.0,1.0,0.035,0.6666666666666666,0.0192

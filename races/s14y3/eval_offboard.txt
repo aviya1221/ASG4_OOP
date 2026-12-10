@@ -1,0 +1,269 @@
+== off-board: share of frames with no lane (1.0 = guard / detector drops the floor) ==
+paper | floor | edge | race_default/s14g+ | s14g3 | s14g5/s14g6 | s14g8 | s14y2 | s14o2 | s14x
+white | grey tile cool (0.71x) | 0.3 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00
+white | grey tile cool (0.71x) | 0.8 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00
+white | grey tile warm (0.82x) | 0.3 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00
+white | grey tile warm (0.82x) | 0.8 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00
+white | light grey neutral (0.85x) | 0.3 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00
+white | light grey neutral (0.85x) | 0.8 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00
+white | wood (ref) | 0.3 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00
+white | wood (ref) | 0.8 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00
+pink cool S80 | grey tile cool (0.71x) | 0.3 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00
+pink cool S80 | grey tile cool (0.71x) | 0.8 | 0.00 | 0.00 | 0.00 | 1.00 | 0.00 | 0.00 | 0.00
+pink cool S80 | grey tile warm (0.82x) | 0.3 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00
+pink cool S80 | grey tile warm (0.82x) | 0.8 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00
+pink cool S80 | light grey neutral (0.85x) | 0.3 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00
+pink cool S80 | light grey neutral (0.85x) | 0.8 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00
+pink cool S80 | wood (ref) | 0.3 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00
+pink cool S80 | wood (ref) | 0.8 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00
+pink warm S110 | grey tile cool (0.71x) | 0.3 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00
+pink warm S110 | grey tile cool (0.71x) | 0.8 | 0.00 | 0.00 | 0.00 | 1.00 | 0.00 | 0.00 | 0.00
+pink warm S110 | grey tile warm (0.82x) | 0.3 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00
+pink warm S110 | grey tile warm (0.82x) | 0.8 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00
+pink warm S110 | light grey neutral (0.85x) | 0.3 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00
+pink warm S110 | light grey neutral (0.85x) | 0.8 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00
+pink warm S110 | wood (ref) | 0.3 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00
+pink warm S110 | wood (ref) | 0.8 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00
+pink AWB S40 | grey tile cool (0.71x) | 0.3 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00
+pink AWB S40 | grey tile cool (0.71x) | 0.8 | 0.00 | 0.00 | 0.00 | 1.00 | 0.00 | 0.00 | 0.00
+pink AWB S40 | grey tile warm (0.82x) | 0.3 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00
+pink AWB S40 | grey tile warm (0.82x) | 0.8 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00
+pink AWB S40 | light grey neutral (0.85x) | 0.3 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00
+pink AWB S40 | light grey neutral (0.85x) | 0.8 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00
+pink AWB S40 | wood (ref) | 0.3 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00
+pink AWB S40 | wood (ref) | 0.8 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00
+salmon H8 S90 | grey tile cool (0.71x) | 0.3 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00
+salmon H8 S90 | grey tile cool (0.71x) | 0.8 | 0.00 | 0.00 | 0.00 | 1.00 | 0.00 | 0.00 | 0.00
+salmon H8 S90 | grey tile warm (0.82x) | 0.3 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00
+salmon H8 S90 | grey tile warm (0.82x) | 0.8 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00
+salmon H8 S90 | light grey neutral (0.85x) | 0.3 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00
+salmon H8 S90 | light grey neutral (0.85x) | 0.8 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00
+salmon H8 S90 | wood (ref) | 0.3 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00
+salmon H8 S90 | wood (ref) | 0.8 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00
+salmon H14 S90 | grey tile cool (0.71x) | 0.3 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00
+salmon H14 S90 | grey tile cool (0.71x) | 0.8 | 0.00 | 0.00 | 0.00 | 1.00 | 0.00 | 0.00 | 0.00
+salmon H14 S90 | grey tile warm (0.82x) | 0.3 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00
+salmon H14 S90 | grey tile warm (0.82x) | 0.8 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00
+salmon H14 S90 | light grey neutral (0.85x) | 0.3 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00
+salmon H14 S90 | light grey neutral (0.85x) | 0.8 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00
+salmon H14 S90 | wood (ref) | 0.3 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00
+salmon H14 S90 | wood (ref) | 0.8 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00
+
+== board check, static texture + 0.7 V temporal noise ==
+col H170 S30 black                     paper pink  (170, 32, 235)   ink black (19, 39, 26)     share 0.0441  contrast 9.04  motion 0.79 -> race_default  
+col H170 S30 blue150                   paper pink  (170, 32, 235)   ink blue  (110, 151, 199)  share 0.0441  contrast 1.18  motion 0.79 -> race_default  
+col H170 S30 blue122                   paper pink  (170, 32, 235)   ink blue  (110, 122, 209)  share 0.0441  contrast 1.12  motion 0.79 -> race_default  
+col H170 S55 black                     paper pink  (170, 57, 235)   ink black (19, 39, 26)     share 0.0441  contrast 9.04  motion 0.79 -> race_default  
+col H170 S55 blue150                   paper pink  (170, 57, 235)   ink blue  (110, 151, 199)  share 0.0441  contrast 1.18  motion 0.79 -> race_default  
+col H170 S55 blue122                   paper pink  (170, 57, 235)   ink blue  (110, 122, 209)  share 0.0412  contrast 1.12  motion 0.79 -> race_default  
+col H170 S80 black                     paper pink  (170, 82, 235)   ink black (19, 39, 26)     share 0.0441  contrast 9.04  motion 0.79 -> race_default  
+col H170 S80 blue150                   paper pink  (170, 82, 235)   ink blue  (110, 151, 199)  share 0.044   contrast 1.18  motion 0.79 -> race_default  
+col H170 S80 blue122                   paper pink  (170, 82, 235)   ink none  (0, 0, 0)        share 0.0     contrast 0.0   motion 0.79 -> race_default  little ink (0.0 %): lines not in view?; no profile lists paper pink + ink none: default race_default
+col H170 S110 black                    paper pink  (170, 111, 235)  ink black (19, 39, 26)     share 0.0441  contrast 9.04  motion 0.79 -> race_default  
+col H170 S110 blue150                  paper pink  (170, 111, 235)  ink none  (0, 0, 0)        share 0.0     contrast 0.0   motion 0.79 -> race_default  little ink (0.0 %): lines not in view?; no profile lists paper pink + ink none: default race_default
+col H170 S110 blue122                  paper pink  (170, 111, 235)  ink none  (0, 0, 0)        share 0.0     contrast 0.0   motion 0.79 -> race_default  little ink (0.0 %): lines not in view?; no profile lists paper pink + ink none: default race_default
+col H170 S140 black                    paper pink  (170, 142, 235)  ink black (19, 39, 26)     share 0.0441  contrast 9.04  motion 0.79 -> race_default  
+col H170 S140 blue150                  paper pink  (170, 142, 235)  ink none  (0, 0, 0)        share 0.0     contrast 0.0   motion 0.79 -> race_default  little ink (0.0 %): lines not in view?; no profile lists paper pink + ink none: default race_default
+col H170 S140 blue122                  paper pink  (170, 142, 235)  ink none  (0, 0, 0)        share 0.0     contrast 0.0   motion 0.79 -> race_default  little ink (0.0 %): lines not in view?; no profile lists paper pink + ink none: default race_default
+col H176 S30 black                     paper pink  (176, 32, 235)   ink black (19, 39, 26)     share 0.0441  contrast 9.04  motion 0.79 -> race_default  
+col H176 S30 blue150                   paper pink  (176, 32, 235)   ink blue  (110, 151, 199)  share 0.0441  contrast 1.18  motion 0.79 -> race_default  
+col H176 S30 blue122                   paper pink  (176, 32, 235)   ink blue  (110, 122, 209)  share 0.0441  contrast 1.12  motion 0.79 -> race_default  
+col H176 S55 black                     paper pink  (176, 57, 235)   ink black (19, 39, 26)     share 0.0441  contrast 9.04  motion 0.79 -> race_default  
+col H176 S55 blue150                   paper pink  (176, 57, 235)   ink blue  (110, 151, 199)  share 0.0441  contrast 1.18  motion 0.79 -> race_default  
+col H176 S55 blue122                   paper pink  (176, 57, 235)   ink blue  (110, 122, 209)  share 0.0412  contrast 1.12  motion 0.79 -> race_default  
+col H176 S80 black                     paper pink  (176, 82, 235)   ink black (19, 39, 26)     share 0.0441  contrast 9.04  motion 0.79 -> race_default  
+col H176 S80 blue150                   paper pink  (176, 82, 235)   ink blue  (110, 151, 199)  share 0.044   contrast 1.18  motion 0.79 -> race_default  
+col H176 S80 blue122                   paper pink  (176, 82, 235)   ink none  (0, 0, 0)        share 0.0     contrast 0.0   motion 0.79 -> race_default  little ink (0.0 %): lines not in view?; no profile lists paper pink + ink none: default race_default
+col H176 S110 black                    paper pink  (176, 111, 235)  ink black (19, 39, 26)     share 0.0441  contrast 9.04  motion 0.79 -> race_default  
+col H176 S110 blue150                  paper pink  (176, 111, 235)  ink none  (0, 0, 0)        share 0.0     contrast 0.0   motion 0.79 -> race_default  little ink (0.0 %): lines not in view?; no profile lists paper pink + ink none: default race_default
+col H176 S110 blue122                  paper pink  (176, 111, 235)  ink none  (0, 0, 0)        share 0.0     contrast 0.0   motion 0.79 -> race_default  little ink (0.0 %): lines not in view?; no profile lists paper pink + ink none: default race_default
+col H176 S140 black                    paper pink  (176, 142, 235)  ink black (19, 39, 26)     share 0.0441  contrast 9.04  motion 0.79 -> race_default  
+col H176 S140 blue150                  paper pink  (176, 142, 235)  ink none  (0, 0, 0)        share 0.0     contrast 0.0   motion 0.79 -> race_default  little ink (0.0 %): lines not in view?; no profile lists paper pink + ink none: default race_default
+col H176 S140 blue122                  paper pink  (176, 142, 235)  ink none  (0, 0, 0)        share 0.0     contrast 0.0   motion 0.79 -> race_default  little ink (0.0 %): lines not in view?; no profile lists paper pink + ink none: default race_default
+col H1 S30 black                       paper pink  (1, 33, 235)     ink black (19, 39, 26)     share 0.0441  contrast 9.04  motion 0.79 -> race_default  
+col H1 S30 blue150                     paper pink  (1, 33, 235)     ink blue  (110, 151, 199)  share 0.0441  contrast 1.18  motion 0.79 -> race_default  
+col H1 S30 blue122                     paper pink  (1, 33, 235)     ink blue  (110, 122, 209)  share 0.0441  contrast 1.12  motion 0.79 -> race_default  
+col H1 S55 black                       paper pink  (1, 58, 235)     ink black (19, 39, 26)     share 0.0441  contrast 9.04  motion 0.79 -> race_default  
+col H1 S55 blue150                     paper pink  (1, 58, 235)     ink blue  (110, 151, 199)  share 0.0441  contrast 1.18  motion 0.79 -> race_default  
+col H1 S55 blue122                     paper pink  (1, 58, 235)     ink blue  (110, 123, 209)  share 0.0398  contrast 1.12  motion 0.79 -> race_default  
+col H1 S80 black                       paper pink  (1, 82, 235)     ink black (19, 39, 26)     share 0.0441  contrast 9.04  motion 0.79 -> race_default  
+col H1 S80 blue150                     paper pink  (1, 82, 235)     ink blue  (110, 151, 199)  share 0.044   contrast 1.18  motion 0.79 -> race_default  
+col H1 S80 blue122                     paper pink  (1, 82, 235)     ink none  (0, 0, 0)        share 0.0     contrast 0.0   motion 0.79 -> race_default  little ink (0.0 %): lines not in view?; no profile lists paper pink + ink none: default race_default
+col H1 S110 black                      paper pink  (1, 111, 235)    ink black (19, 39, 26)     share 0.0441  contrast 9.04  motion 0.79 -> race_default  
+col H1 S110 blue150                    paper pink  (1, 111, 235)    ink none  (0, 0, 0)        share 0.0     contrast 0.0   motion 0.79 -> race_default  little ink (0.0 %): lines not in view?; no profile lists paper pink + ink none: default race_default
+col H1 S110 blue122                    paper pink  (1, 111, 235)    ink none  (0, 0, 0)        share 0.0     contrast 0.0   motion 0.79 -> race_default  little ink (0.0 %): lines not in view?; no profile lists paper pink + ink none: default race_default
+col H1 S140 black                      paper pink  (1, 142, 235)    ink black (19, 39, 26)     share 0.0441  contrast 9.04  motion 0.79 -> race_default  
+col H1 S140 blue150                    paper pink  (1, 142, 235)    ink none  (0, 0, 0)        share 0.0     contrast 0.0   motion 0.79 -> race_default  little ink (0.0 %): lines not in view?; no profile lists paper pink + ink none: default race_default
+col H1 S140 blue122                    paper pink  (1, 142, 235)    ink none  (0, 0, 0)        share 0.0     contrast 0.0   motion 0.79 -> race_default  little ink (0.0 %): lines not in view?; no profile lists paper pink + ink none: default race_default
+col H6 S30 black                       paper pink  (6, 32, 235)     ink black (19, 39, 26)     share 0.0441  contrast 9.04  motion 0.79 -> race_default  
+col H6 S30 blue150                     paper pink  (6, 32, 235)     ink blue  (110, 151, 199)  share 0.0441  contrast 1.18  motion 0.79 -> race_default  
+col H6 S30 blue122                     paper pink  (6, 32, 235)     ink blue  (110, 122, 209)  share 0.0441  contrast 1.12  motion 0.79 -> race_default  
+col H6 S55 black                       paper pink  (6, 57, 235)     ink black (19, 39, 26)     share 0.0441  contrast 9.04  motion 0.79 -> race_default  
+col H6 S55 blue150                     paper pink  (6, 57, 235)     ink blue  (110, 151, 199)  share 0.0441  contrast 1.18  motion 0.79 -> race_default  
+col H6 S55 blue122                     paper pink  (6, 57, 235)     ink blue  (110, 122, 209)  share 0.0412  contrast 1.12  motion 0.79 -> race_default  
+col H6 S80 black                       paper pink  (6, 82, 235)     ink black (19, 39, 26)     share 0.0441  contrast 9.04  motion 0.79 -> race_default  
+col H6 S80 blue150                     paper pink  (6, 82, 235)     ink blue  (110, 151, 199)  share 0.044   contrast 1.18  motion 0.79 -> race_default  
+col H6 S80 blue122                     paper pink  (6, 82, 235)     ink none  (0, 0, 0)        share 0.0     contrast 0.0   motion 0.79 -> race_default  little ink (0.0 %): lines not in view?; no profile lists paper pink + ink none: default race_default
+col H6 S110 black                      paper pink  (6, 111, 235)    ink black (19, 39, 26)     share 0.0441  contrast 9.04  motion 0.79 -> race_default  
+col H6 S110 blue150                    paper pink  (6, 111, 235)    ink none  (0, 0, 0)        share 0.0     contrast 0.0   motion 0.79 -> race_default  little ink (0.0 %): lines not in view?; no profile lists paper pink + ink none: default race_default
+col H6 S110 blue122                    paper pink  (6, 111, 235)    ink none  (0, 0, 0)        share 0.0     contrast 0.0   motion 0.79 -> race_default  little ink (0.0 %): lines not in view?; no profile lists paper pink + ink none: default race_default
+col H6 S140 black                      paper pink  (6, 142, 235)    ink black (19, 39, 26)     share 0.0441  contrast 9.04  motion 0.79 -> race_default  
+col H6 S140 blue150                    paper pink  (6, 142, 235)    ink none  (0, 0, 0)        share 0.0     contrast 0.0   motion 0.79 -> race_default  little ink (0.0 %): lines not in view?; no profile lists paper pink + ink none: default race_default
+col H6 S140 blue122                    paper pink  (6, 142, 235)    ink none  (0, 0, 0)        share 0.0     contrast 0.0   motion 0.79 -> race_default  little ink (0.0 %): lines not in view?; no profile lists paper pink + ink none: default race_default
+col H10 S30 black                      paper pink  (10, 32, 235)    ink black (19, 39, 26)     share 0.0441  contrast 9.04  motion 0.79 -> race_default  
+col H10 S30 blue150                    paper pink  (10, 32, 235)    ink blue  (110, 151, 199)  share 0.0441  contrast 1.18  motion 0.79 -> race_default  
+col H10 S30 blue122                    paper pink  (10, 32, 235)    ink blue  (110, 122, 209)  share 0.0441  contrast 1.12  motion 0.79 -> race_default  
+col H10 S55 black                      paper pink  (10, 57, 235)    ink black (19, 39, 26)     share 0.0441  contrast 9.04  motion 0.79 -> race_default  
+col H10 S55 blue150                    paper pink  (10, 57, 235)    ink blue  (110, 151, 199)  share 0.0441  contrast 1.18  motion 0.79 -> race_default  
+col H10 S55 blue122                    paper pink  (10, 57, 235)    ink blue  (110, 122, 209)  share 0.0412  contrast 1.12  motion 0.79 -> race_default  
+col H10 S80 black                      paper pink  (10, 82, 235)    ink black (19, 39, 26)     share 0.0441  contrast 9.04  motion 0.79 -> race_default  
+col H10 S80 blue150                    paper pink  (10, 82, 235)    ink blue  (110, 151, 199)  share 0.044   contrast 1.18  motion 0.79 -> race_default  
+col H10 S80 blue122                    paper pink  (10, 82, 235)    ink none  (0, 0, 0)        share 0.0     contrast 0.0   motion 0.79 -> race_default  little ink (0.0 %): lines not in view?; no profile lists paper pink + ink none: default race_default
+col H10 S110 black                     paper pink  (10, 111, 235)   ink black (19, 39, 26)     share 0.0441  contrast 9.04  motion 0.79 -> race_default  
+col H10 S110 blue150                   paper pink  (10, 111, 235)   ink none  (0, 0, 0)        share 0.0     contrast 0.0   motion 0.79 -> race_default  little ink (0.0 %): lines not in view?; no profile lists paper pink + ink none: default race_default
+col H10 S110 blue122                   paper pink  (10, 111, 235)   ink none  (0, 0, 0)        share 0.0     contrast 0.0   motion 0.79 -> race_default  little ink (0.0 %): lines not in view?; no profile lists paper pink + ink none: default race_default
+col H10 S140 black                     paper pink  (10, 142, 235)   ink black (19, 39, 26)     share 0.0441  contrast 9.04  motion 0.79 -> race_default  
+col H10 S140 blue150                   paper pink  (10, 142, 235)   ink none  (0, 0, 0)        share 0.0     contrast 0.0   motion 0.79 -> race_default  little ink (0.0 %): lines not in view?; no profile lists paper pink + ink none: default race_default
+col H10 S140 blue122                   paper pink  (10, 142, 235)   ink none  (0, 0, 0)        share 0.0     contrast 0.0   motion 0.79 -> race_default  little ink (0.0 %): lines not in view?; no profile lists paper pink + ink none: default race_default
+col H14 S30 black                      paper white (13, 32, 235)    ink black (19, 39, 26)     share 0.0441  contrast 9.04  motion 0.79 -> race_default  
+col H14 S30 blue150                    paper white (13, 32, 235)    ink blue  (110, 151, 199)  share 0.0441  contrast 1.18  motion 0.79 -> race_default  
+col H14 S30 blue122                    paper white (13, 32, 235)    ink blue  (110, 122, 209)  share 0.0441  contrast 1.12  motion 0.79 -> race_default  
+col H14 S55 black                      paper warm  (14, 57, 235)    ink black (19, 39, 26)     share 0.0441  contrast 9.04  motion 0.79 -> race_default  warm paper: floor in view or a warm lamp; point the car at the board; no profile lists paper warm + ink black: default race_default
+col H14 S55 blue150                    paper warm  (14, 57, 235)    ink blue  (110, 151, 199)  share 0.0441  contrast 1.18  motion 0.79 -> race_default  warm paper: floor in view or a warm lamp; point the car at the board; no profile lists paper warm + ink blue: default race_default
+col H14 S55 blue122                    paper warm  (14, 57, 235)    ink blue  (110, 122, 209)  share 0.0412  contrast 1.12  motion 0.79 -> race_default  warm paper: floor in view or a warm lamp; point the car at the board; no profile lists paper warm + ink blue: default race_default
+col H14 S80 black                      paper warm  (14, 82, 235)    ink black (19, 39, 26)     share 0.0441  contrast 9.04  motion 0.79 -> race_default  warm paper: floor in view or a warm lamp; point the car at the board; no profile lists paper warm + ink black: default race_default
+col H14 S80 blue150                    paper warm  (14, 82, 235)    ink blue  (110, 151, 199)  share 0.044   contrast 1.18  motion 0.79 -> race_default  warm paper: floor in view or a warm lamp; point the car at the board; no profile lists paper warm + ink blue: default race_default
+col H14 S80 blue122                    paper warm  (14, 82, 235)    ink none  (0, 0, 0)        share 0.0     contrast 0.0   motion 0.79 -> race_default  warm paper: floor in view or a warm lamp; point the car at the board; little ink (0.0 %): lines not in view?; no profile lists paper warm + ink none: default race_default
+col H14 S110 black                     paper warm  (14, 111, 235)   ink black (19, 39, 26)     share 0.0441  contrast 9.04  motion 0.79 -> race_default  warm paper: floor in view or a warm lamp; point the car at the board; no profile lists paper warm + ink black: default race_default
+col H14 S110 blue150                   paper warm  (14, 111, 235)   ink none  (0, 0, 0)        share 0.0     contrast 0.0   motion 0.79 -> race_default  warm paper: floor in view or a warm lamp; point the car at the board; little ink (0.0 %): lines not in view?; no profile lists paper warm + ink none: default race_default
+col H14 S110 blue122                   paper warm  (14, 111, 235)   ink none  (0, 0, 0)        share 0.0     contrast 0.0   motion 0.79 -> race_default  warm paper: floor in view or a warm lamp; point the car at the board; little ink (0.0 %): lines not in view?; no profile lists paper warm + ink none: default race_default
+col H14 S140 black                     paper warm  (14, 142, 235)   ink black (19, 39, 26)     share 0.0441  contrast 9.04  motion 0.79 -> race_default  warm paper: floor in view or a warm lamp; point the car at the board; no profile lists paper warm + ink black: default race_default
+col H14 S140 blue150                   paper warm  (14, 142, 235)   ink none  (0, 0, 0)        share 0.0     contrast 0.0   motion 0.79 -> race_default  warm paper: floor in view or a warm lamp; point the car at the board; little ink (0.0 %): lines not in view?; no profile lists paper warm + ink none: default race_default
+col H14 S140 blue122                   paper warm  (14, 142, 235)   ink none  (0, 0, 0)        share 0.0     contrast 0.0   motion 0.79 -> race_default  warm paper: floor in view or a warm lamp; point the car at the board; little ink (0.0 %): lines not in view?; no profile lists paper warm + ink none: default race_default
+col H176 S80 V150 black                paper pink  (177, 82, 150)   ink black (19, 39, 26)     share 0.0441  contrast 5.77  motion 0.79 -> race_default  
+col H176 S80 V190 black                paper pink  (176, 82, 190)   ink black (19, 39, 26)     share 0.0441  contrast 7.31  motion 0.79 -> race_default  
+flute 0deg a0.01 p0.06                 paper pink  (176, 82, 234)   ink black (19, 39, 26)     share 0.0441  contrast 9.0   motion 0.79 -> race_default  
+flute 0deg a0.01 p0.08                 paper pink  (176, 82, 234)   ink black (19, 39, 26)     share 0.0441  contrast 9.0   motion 0.79 -> race_default  
+flute 0deg a0.01 p0.1                  paper pink  (176, 82, 234)   ink black (19, 39, 26)     share 0.0441  contrast 9.0   motion 0.79 -> race_default  
+flute 0deg a0.03 p0.06                 paper pink  (176, 82, 232)   ink black (19, 39, 26)     share 0.0441  contrast 8.92  motion 0.79 -> race_default  
+flute 0deg a0.03 p0.08                 paper pink  (176, 82, 232)   ink black (19, 39, 26)     share 0.0441  contrast 8.92  motion 0.79 -> race_default  
+flute 0deg a0.03 p0.1                  paper pink  (176, 82, 232)   ink black (19, 39, 26)     share 0.0441  contrast 8.92  motion 0.79 -> race_default  
+flute 0deg a0.06 p0.06                 paper pink  (176, 81, 230)   ink black (19, 39, 26)     share 0.0441  contrast 8.85  motion 0.79 -> race_default  
+flute 0deg a0.06 p0.08                 paper pink  (176, 81, 230)   ink black (19, 39, 26)     share 0.0441  contrast 8.85  motion 0.79 -> race_default  
+flute 0deg a0.06 p0.1                  paper pink  (176, 81, 230)   ink black (19, 39, 26)     share 0.0441  contrast 8.85  motion 0.79 -> race_default  
+flute 0deg a0.12 p0.06                 paper pink  (176, 81, 227)   ink black (19, 39, 26)     share 0.0441  contrast 8.73  motion 0.79 -> race_default  
+flute 0deg a0.12 p0.08                 paper pink  (176, 81, 227)   ink black (19, 39, 26)     share 0.0441  contrast 8.73  motion 0.79 -> race_default  
+flute 0deg a0.12 p0.1                  paper pink  (176, 81, 228)   ink black (19, 39, 26)     share 0.0441  contrast 8.77  motion 0.79 -> race_default  
+flute 0deg a0.25 p0.06                 paper pink  (176, 81, 220)   ink black (19, 39, 26)     share 0.0441  contrast 8.46  motion 0.79 -> race_default  
+flute 0deg a0.25 p0.08                 paper pink  (176, 81, 221)   ink black (19, 39, 26)     share 0.0441  contrast 8.5   motion 0.79 -> race_default  
+flute 0deg a0.25 p0.1                  paper pink  (176, 81, 222)   ink black (19, 39, 26)     share 0.0441  contrast 8.54  motion 0.79 -> race_default  
+flute 0deg a0.45 p0.06                 paper pink  (176, 81, 209)   ink black (19, 39, 26)     share 0.0441  contrast 8.04  motion 0.79 -> race_default  
+flute 0deg a0.45 p0.08                 paper pink  (176, 81, 211)   ink black (19, 39, 26)     share 0.0441  contrast 8.12  motion 0.79 -> race_default  
+flute 0deg a0.45 p0.1                  paper pink  (176, 81, 214)   ink black (19, 39, 26)     share 0.0441  contrast 8.23  motion 0.79 -> race_default  
+flute 0deg ridge0.3                    paper pink  (176, 81, 236)   ink black (19, 39, 26)     share 0.0441  contrast 9.08  motion 0.79 -> race_default  
+flute 0deg ridge0.6                    paper pink  (176, 80, 236)   ink black (19, 39, 26)     share 0.0441  contrast 9.08  motion 0.79 -> race_default  
+flute 30deg a0.01 p0.06                paper pink  (176, 82, 234)   ink black (19, 39, 26)     share 0.0441  contrast 9.0   motion 0.79 -> race_default  
+flute 30deg a0.01 p0.08                paper pink  (176, 82, 234)   ink black (19, 39, 26)     share 0.0441  contrast 9.0   motion 0.79 -> race_default  
+flute 30deg a0.01 p0.1                 paper pink  (176, 82, 234)   ink black (19, 39, 26)     share 0.0441  contrast 9.0   motion 0.79 -> race_default  
+flute 30deg a0.03 p0.06                paper pink  (176, 82, 232)   ink black (19, 39, 26)     share 0.0441  contrast 8.92  motion 0.79 -> race_default  
+flute 30deg a0.03 p0.08                paper pink  (176, 82, 232)   ink black (19, 39, 26)     share 0.0441  contrast 8.92  motion 0.79 -> race_default  
+flute 30deg a0.03 p0.1                 paper pink  (176, 82, 232)   ink black (19, 39, 26)     share 0.0441  contrast 8.92  motion 0.79 -> race_default  
+flute 30deg a0.06 p0.06                paper pink  (176, 81, 230)   ink black (19, 39, 26)     share 0.0441  contrast 8.85  motion 0.79 -> race_default  
+flute 30deg a0.06 p0.08                paper pink  (176, 81, 230)   ink black (19, 39, 26)     share 0.0441  contrast 8.85  motion 0.79 -> race_default  
+flute 30deg a0.06 p0.1                 paper pink  (176, 81, 230)   ink black (19, 39, 26)     share 0.0441  contrast 8.85  motion 0.79 -> race_default  
+flute 30deg a0.12 p0.06                paper pink  (176, 81, 227)   ink black (19, 39, 26)     share 0.0441  contrast 8.73  motion 0.79 -> race_default  
+flute 30deg a0.12 p0.08                paper pink  (176, 81, 228)   ink black (19, 39, 26)     share 0.0441  contrast 8.77  motion 0.79 -> race_default  
+flute 30deg a0.12 p0.1                 paper pink  (176, 81, 228)   ink black (19, 39, 26)     share 0.0441  contrast 8.77  motion 0.79 -> race_default  
+flute 30deg a0.25 p0.06                paper pink  (176, 81, 221)   ink black (19, 39, 26)     share 0.0441  contrast 8.5   motion 0.79 -> race_default  
+flute 30deg a0.25 p0.08                paper pink  (176, 81, 221)   ink black (19, 39, 26)     share 0.0441  contrast 8.5   motion 0.79 -> race_default  
+flute 30deg a0.25 p0.1                 paper pink  (176, 81, 222)   ink black (19, 39, 26)     share 0.0441  contrast 8.54  motion 0.79 -> race_default  
+flute 30deg a0.45 p0.06                paper pink  (176, 81, 210)   ink black (19, 39, 26)     share 0.0441  contrast 8.08  motion 0.79 -> race_default  
+flute 30deg a0.45 p0.08                paper pink  (176, 81, 212)   ink black (19, 39, 26)     share 0.0441  contrast 8.15  motion 0.79 -> race_default  
+flute 30deg a0.45 p0.1                 paper pink  (176, 81, 213)   ink black (19, 39, 26)     share 0.0441  contrast 8.19  motion 0.79 -> race_default  
+flute 30deg ridge0.3                   paper pink  (176, 81, 236)   ink black (19, 39, 26)     share 0.0441  contrast 9.08  motion 0.79 -> race_default  
+flute 30deg ridge0.6                   paper pink  (176, 80, 236)   ink black (19, 39, 26)     share 0.0441  contrast 9.08  motion 0.79 -> race_default  
+flute 90deg a0.01 p0.06                paper pink  (176, 82, 234)   ink black (19, 39, 26)     share 0.0441  contrast 9.0   motion 0.79 -> race_default  
+flute 90deg a0.01 p0.08                paper pink  (176, 82, 234)   ink black (19, 39, 26)     share 0.0441  contrast 9.0   motion 0.79 -> race_default  
+flute 90deg a0.01 p0.1                 paper pink  (176, 82, 234)   ink black (19, 39, 26)     share 0.0441  contrast 9.0   motion 0.79 -> race_default  
+flute 90deg a0.03 p0.06                paper pink  (176, 82, 232)   ink black (19, 39, 26)     share 0.0441  contrast 8.92  motion 0.79 -> race_default  
+flute 90deg a0.03 p0.08                paper pink  (176, 82, 232)   ink black (19, 39, 26)     share 0.0441  contrast 8.92  motion 0.79 -> race_default  
+flute 90deg a0.03 p0.1                 paper pink  (176, 82, 232)   ink black (19, 39, 26)     share 0.0441  contrast 8.92  motion 0.79 -> race_default  
+flute 90deg a0.06 p0.06                paper pink  (176, 82, 229)   ink black (19, 39, 26)     share 0.0441  contrast 8.81  motion 0.79 -> race_default  
+flute 90deg a0.06 p0.08                paper pink  (176, 81, 230)   ink black (19, 39, 26)     share 0.0441  contrast 8.85  motion 0.79 -> race_default  
+flute 90deg a0.06 p0.1                 paper pink  (176, 81, 230)   ink black (19, 39, 26)     share 0.0441  contrast 8.85  motion 0.79 -> race_default  
+flute 90deg a0.12 p0.06                paper pink  (176, 81, 225)   ink black (19, 39, 26)     share 0.0441  contrast 8.65  motion 0.79 -> race_default  
+flute 90deg a0.12 p0.08                paper pink  (176, 81, 226)   ink black (19, 39, 26)     share 0.0441  contrast 8.69  motion 0.79 -> race_default  
+flute 90deg a0.12 p0.1                 paper pink  (176, 81, 227)   ink black (19, 39, 26)     share 0.0441  contrast 8.73  motion 0.79 -> race_default  
+flute 90deg a0.25 p0.06                paper pink  (176, 81, 215)   ink black (19, 39, 26)     share 0.0441  contrast 8.27  motion 0.79 -> race_default  
+flute 90deg a0.25 p0.08                paper pink  (176, 81, 219)   ink black (19, 39, 26)     share 0.0441  contrast 8.42  motion 0.79 -> race_default  
+flute 90deg a0.25 p0.1                 paper pink  (176, 81, 221)   ink black (19, 39, 26)     share 0.0441  contrast 8.5   motion 0.79 -> race_default  
+flute 90deg a0.45 p0.06                paper pink  (176, 81, 200)   ink black (19, 39, 26)     share 0.0441  contrast 7.69  motion 0.79 -> race_default  
+flute 90deg a0.45 p0.08                paper pink  (176, 81, 208)   ink black (19, 39, 26)     share 0.0441  contrast 8.0   motion 0.79 -> race_default  
+flute 90deg a0.45 p0.1                 paper pink  (176, 81, 211)   ink black (19, 39, 26)     share 0.0441  contrast 8.12  motion 0.79 -> race_default  
+flute 90deg ridge0.3                   paper pink  (176, 80, 236)   ink black (19, 39, 26)     share 0.0441  contrast 9.08  motion 0.79 -> race_default  
+flute 90deg ridge0.6                   paper pink  (176, 79, 237)   ink black (19, 39, 26)     share 0.0441  contrast 9.12  motion 0.79 -> race_default  
+flute 0deg a0.12 warm S110             paper pink  (1, 111, 227)    ink black (19, 39, 26)     share 0.0441  contrast 8.73  motion 0.79 -> race_default  
+flute 0deg a0.12 blue150               paper pink  (176, 81, 227)   ink blue  (110, 151, 199)  share 0.0441  contrast 1.14  motion 0.79 -> race_default  
+glare rows Z2 g0.4                     paper pink  (176, 65, 238)   ink black (19, 39, 26)     share 0.0441  contrast 9.15  motion 0.79 -> race_default  
+glare rows Z0.6 g0.4                   paper pink  (176, 60, 239)   ink black (19, 39, 26)     share 0.0441  contrast 9.19  motion 0.79 -> race_default  
+glare cols X-0.4 g0.4                  paper pink  (176, 80, 237)   ink black (19, 39, 26)     share 0.0441  contrast 9.12  motion 0.79 -> race_default  
+glare cols X0.3 g0.4                   paper pink  (176, 80, 236)   ink black (19, 39, 26)     share 0.0441  contrast 9.08  motion 0.79 -> race_default  
+glare cols X0.8 g0.4                   paper pink  (176, 80, 236)   ink black (19, 39, 26)     share 0.0441  contrast 9.08  motion 0.79 -> race_default  
+glare rows Z2 g0.7                     paper pink  (176, 47, 242)   ink black (19, 39, 26)     share 0.0441  contrast 9.31  motion 0.79 -> race_default  
+glare rows Z0.6 g0.7                   paper pink  (176, 41, 243)   ink black (19, 39, 26)     share 0.0441  contrast 9.35  motion 0.79 -> race_default  
+glare cols X-0.4 g0.7                  paper pink  (176, 79, 237)   ink black (19, 39, 26)     share 0.0441  contrast 9.12  motion 0.79 -> race_default  
+glare cols X0.3 g0.7                   paper pink  (176, 79, 237)   ink black (19, 39, 26)     share 0.0441  contrast 9.12  motion 0.79 -> race_default  
+glare cols X0.8 g0.7                   paper pink  (176, 80, 237)   ink black (19, 39, 26)     share 0.0441  contrast 9.12  motion 0.79 -> race_default  
+glare rows Z2 g0.95                    paper pink  (176, 36, 245)   ink black (19, 39, 26)     share 0.0441  contrast 9.42  motion 0.79 -> race_default  
+glare rows Z0.6 g0.95                  paper white (176, 25, 247)   ink red   (175, 86, 31)    share 0.0877  contrast 7.97  motion 0.79 -> race_default  faint pink cast (S 25): a very light pink board or a tinted lamp
+glare cols X-0.4 g0.95                 paper pink  (176, 79, 237)   ink black (19, 39, 26)     share 0.0441  contrast 9.12  motion 0.79 -> race_default  
+glare cols X0.3 g0.95                  paper pink  (176, 79, 237)   ink black (19, 39, 26)     share 0.0441  contrast 9.12  motion 0.79 -> race_default  
+glare cols X0.8 g0.95                  paper pink  (176, 80, 237)   ink black (19, 39, 26)     share 0.0441  contrast 9.12  motion 0.79 -> race_default  
+glare cols X0.3 g0.95 blue122          paper pink  (176, 79, 237)   ink none  (0, 0, 0)        share 0.0     contrast 0.0   motion 0.79 -> race_default  little ink (0.0 %): lines not in view?; no profile lists paper pink + ink none: default race_default
+glare rows Z2 g0.95 blue122            paper pink  (176, 36, 245)   ink blue  (110, 122, 209)  share 0.0441  contrast 1.17  motion 0.79 -> race_default  
+ink V60 w1.0                           paper pink  (176, 82, 235)   ink black (19, 17, 61)     share 0.0441  contrast 3.85  motion 0.79 -> race_default  
+ink V60 w0.5                           paper pink  (176, 82, 235)   ink black (17, 17, 61)     share 0.0239  contrast 3.85  motion 0.79 -> race_default  
+ink V90 w1.0                           paper pink  (176, 82, 235)   ink black (19, 11, 91)     share 0.0441  contrast 2.58  motion 0.79 -> race_default  
+ink V90 w0.5                           paper pink  (176, 82, 235)   ink black (17, 11, 91)     share 0.0239  contrast 2.58  motion 0.79 -> race_default  
+ink V120 w1.0                          paper pink  (176, 82, 235)   ink black (19, 8, 121)     share 0.0441  contrast 1.94  motion 0.79 -> race_default  
+ink V120 w0.5                          paper pink  (176, 82, 235)   ink black (17, 8, 121)     share 0.0239  contrast 1.94  motion 0.79 -> race_default  
+ink V140 w1.0                          paper pink  (176, 82, 235)   ink none  (0, 0, 0)        share 0.0     contrast 0.0   motion 0.79 -> race_default  little ink (0.0 %): lines not in view?; no profile lists paper pink + ink none: default race_default
+ink V140 w0.5                          paper pink  (176, 82, 235)   ink none  (0, 0, 0)        share 0.0     contrast 0.0   motion 0.79 -> race_default  little ink (0.0 %): lines not in view?; no profile lists paper pink + ink none: default race_default
+ink V25 w0.5                           paper pink  (176, 82, 235)   ink black (17, 39, 26)     share 0.0239  contrast 9.04  motion 0.79 -> race_default  
+ink V25 w0.3                           paper pink  (176, 82, 235)   ink black (118, 39, 26)    share 0.0156  contrast 9.04  motion 0.79 -> race_default  
+label X1.5 Z1.5 along                  paper pink  (176, 82, 235)   ink black (17, 36, 27)     share 0.0537  contrast 8.7   motion 0.79 -> race_default  
+label X1.5 Z1.5 across                 paper pink  (176, 82, 235)   ink black (16, 32, 27)     share 0.0545  contrast 8.7   motion 0.79 -> race_default  
+label X0.9 Z1.2 along                  paper pink  (177, 82, 236)   ink black (15, 32, 27)     share 0.0586  contrast 8.74  motion 0.79 -> race_default  
+label X0.9 Z1.2 across                 paper pink  (177, 82, 235)   ink black (16, 32, 27)     share 0.0599  contrast 8.7   motion 0.79 -> race_default  
+label X0.0 Z1.5 along                  paper pink  (177, 82, 236)   ink black (16, 38, 27)     share 0.0544  contrast 8.74  motion 0.79 -> race_default  
+label X0.0 Z1.5 across                 paper pink  (177, 82, 235)   ink black (16, 31, 27)     share 0.057   contrast 8.7   motion 0.79 -> race_default  
+label X-1.2 Z0.8 along                 paper pink  (179, 81, 236)   ink black (11, 31, 30)     share 0.0848  contrast 7.87  motion 0.79 -> race_default  
+label X-1.2 Z0.8 across                paper pink  (179, 81, 236)   ink black (11, 31, 30)     share 0.0872  contrast 7.87  motion 0.79 -> race_default  
+label X0.4 Z0.6 along                  paper pink  (179, 81, 236)   ink black (12, 32, 30)     share 0.1188  contrast 7.87  motion 0.79 -> race_default  
+label X0.4 Z0.6 across                 paper pink  (179, 81, 236)   ink black (20, 33, 30)     share 0.1081  contrast 7.87  motion 0.79 -> race_default  
+edge far Z2.0 cool                     paper pink  (176, 81, 235)   ink black (20, 49, 27)     share 0.0528  contrast 8.7   motion 0.79 -> race_default  
+edge far Z4.0 cool                     paper pink  (176, 82, 235)   ink black (19, 39, 26)     share 0.0439  contrast 9.04  motion 0.79 -> race_default  
+edge far Z7.0 cool                     paper pink  (176, 82, 235)   ink black (19, 39, 26)     share 0.0441  contrast 9.04  motion 0.79 -> race_default  
+edge side X1.6 cool                    paper pink  (176, 82, 235)   ink black (20, 44, 26)     share 0.0513  contrast 9.04  motion 0.79 -> race_default  
+edge side X-1.2 cool                   paper pink  (176, 81, 235)   ink black (19, 49, 27)     share 0.0592  contrast 8.7   motion 0.79 -> race_default  
+edge side X1.4 cool                    paper pink  (176, 82, 235)   ink black (19, 47, 27)     share 0.0543  contrast 8.7   motion 0.79 -> race_default  
+edge far Z2.0 warm                     paper pink  (176, 81, 235)   ink black (21, 39, 26)     share 0.0395  contrast 9.04  motion 0.79 -> race_default  
+edge far Z4.0 warm                     paper pink  (176, 82, 235)   ink black (19, 39, 26)     share 0.0439  contrast 9.04  motion 0.79 -> race_default  
+edge far Z7.0 warm                     paper pink  (176, 82, 235)   ink black (19, 39, 26)     share 0.0441  contrast 9.04  motion 0.79 -> race_default  
+edge side X1.6 warm                    paper pink  (176, 82, 235)   ink black (17, 43, 26)     share 0.0503  contrast 9.04  motion 0.79 -> race_default  
+edge side X-1.2 warm                   paper pink  (176, 81, 235)   ink black (16, 49, 27)     share 0.0575  contrast 8.7   motion 0.79 -> race_default  
+edge side X1.4 warm                    paper pink  (176, 82, 235)   ink black (16, 46, 27)     share 0.0531  contrast 8.7   motion 0.79 -> race_default  
+edge far Z2.0 lightgrey                paper pink  (176, 81, 235)   ink black (22, 39, 26)     share 0.0391  contrast 9.04  motion 0.79 -> race_default  
+edge far Z4.0 lightgrey                paper pink  (176, 82, 235)   ink black (19, 39, 26)     share 0.0439  contrast 9.04  motion 0.79 -> race_default  
+edge far Z7.0 lightgrey                paper pink  (176, 82, 235)   ink black (19, 39, 26)     share 0.0441  contrast 9.04  motion 0.79 -> race_default  
+edge side X1.6 lightgrey               paper pink  (176, 82, 235)   ink black (21, 36, 26)     share 0.0501  contrast 9.04  motion 0.79 -> race_default  
+edge side X-1.2 lightgrey              paper pink  (176, 81, 235)   ink black (19, 32, 27)     share 0.0572  contrast 8.7   motion 0.79 -> race_default  
+edge side X1.4 lightgrey               paper pink  (176, 82, 235)   ink black (18, 34, 27)     share 0.053   contrast 8.7   motion 0.79 -> race_default  
+edge far Z4 warm pinkwarm              paper pink  (1, 111, 235)    ink black (19, 39, 26)     share 0.0439  contrast 9.04  motion 0.79 -> race_default  
+edge side X1.4 warm salmon H8          paper pink  (8, 92, 235)     ink black (17, 46, 27)     share 0.0531  contrast 8.7   motion 0.79 -> race_default  
+seam across 1.0                        paper pink  (176, 82, 235)   ink black (178, 49, 27)    share 0.0571  contrast 8.7   motion 0.79 -> race_default  
+seam across 3.0                        paper pink  (176, 82, 235)   ink black (19, 39, 26)     share 0.0441  contrast 9.04  motion 0.79 -> race_default  
+seam along 0.8                         paper pink  (176, 82, 235)   ink black (0, 44, 26)      share 0.0513  contrast 9.04  motion 0.79 -> race_default  
+seam along -0.2                        paper pink  (176, 82, 235)   ink black (179, 47, 27)    share 0.0545  contrast 8.7   motion 0.79 -> race_default  
+seam along 0.3                         paper pink  (176, 82, 235)   ink black (178, 47, 27)    share 0.0491  contrast 8.7   motion 0.79 -> race_default  
+combo flutes0.06+glare+label+edge      paper pink  (177, 77, 233)   ink black (16, 32, 27)     share 0.0582  contrast 8.63  motion 0.79 -> race_default  

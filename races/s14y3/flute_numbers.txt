@@ -1,0 +1,10 @@
+pink_top V down rows: high-pass std 0.16, p2-p98 0.68, dominant period 8.0 px  (board long side ~2800 px -> 2.9 mm if 1 m)
+pink_top V across cols: high-pass std 0.21, p2-p98 0.83, dominant period 32.0 px  (board long side ~2800 px -> 11.4 mm if 1 m)
+pink_top S down rows: high-pass std 0.14, p2-p98 0.50, dominant period 54.5 px  (board long side ~2800 px -> 19.5 mm if 1 m)
+pink_top S across cols: high-pass std 0.11, p2-p98 0.47, dominant period 32.0 px  (board long side ~2800 px -> 11.4 mm if 1 m)
+pink_top raw V local std (5x5) median 2.45
+pink_desk V down rows: high-pass std 0.11, p2-p98 0.45, dominant period 8.0 px  (board long side ~3300 px -> 2.4 mm if 1 m)
+pink_desk V across cols: high-pass std 0.20, p2-p98 0.79, dominant period 19.6 px  (board long side ~3300 px -> 6.0 mm if 1 m)
+pink_desk S down rows: high-pass std 0.09, p2-p98 0.39, dominant period 46.2 px  (board long side ~3300 px -> 14.0 mm if 1 m)
+pink_desk S across cols: high-pass std 0.12, p2-p98 0.45, dominant period 35.5 px  (board long side ~3300 px -> 10.8 mm if 1 m)
+pink_desk raw V local std (5x5) median 2.31

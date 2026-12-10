@@ -1,0 +1,22 @@
+pink_top: board median H 177 S 80 V 195; floor H p50 19 S 61 V 135  (floor V / board V 0.69)
+   paper = hue within  6 of board hue, S >=  0: board kept 1.0000, floor taken 0.0000
+   paper = hue within  6 of board hue, S >= 30: board kept 1.0000, floor taken 0.0000
+   paper = hue within  8 of board hue, S >=  0: board kept 1.0000, floor taken 0.0000
+   paper = hue within  8 of board hue, S >= 30: board kept 1.0000, floor taken 0.0000
+   paper = hue within 10 of board hue, S >=  0: board kept 1.0000, floor taken 0.0000
+   paper = hue within 10 of board hue, S >= 30: board kept 1.0000, floor taken 0.0000
+   paper = hue within 12 of board hue, S >=  0: board kept 1.0000, floor taken 0.0000
+   paper = hue within 12 of board hue, S >= 30: board kept 1.0000, floor taken 0.0000
+   paper = hue within 15 of board hue, S >=  0: board kept 1.0000, floor taken 0.0000
+   paper = hue within 15 of board hue, S >= 30: board kept 1.0000, floor taken 0.0000
+pink_desk: board median H 0 S 110 V 194; floor H p50 16 S 79 V 163  (floor V / board V 0.84)
+   paper = hue within  6 of board hue, S >=  0: board kept 1.0000, floor taken 0.0000
+   paper = hue within  6 of board hue, S >= 30: board kept 1.0000, floor taken 0.0000
+   paper = hue within  8 of board hue, S >=  0: board kept 1.0000, floor taken 0.0000
+   paper = hue within  8 of board hue, S >= 30: board kept 1.0000, floor taken 0.0000
+   paper = hue within 10 of board hue, S >=  0: board kept 1.0000, floor taken 0.0000
+   paper = hue within 10 of board hue, S >= 30: board kept 1.0000, floor taken 0.0000
+   paper = hue within 12 of board hue, S >=  0: board kept 1.0000, floor taken 0.0000
+   paper = hue within 12 of board hue, S >= 30: board kept 1.0000, floor taken 0.0000
+   paper = hue within 15 of board hue, S >=  0: board kept 1.0000, floor taken 0.3936
+   paper = hue within 15 of board hue, S >= 30: board kept 1.0000, floor taken 0.3936
