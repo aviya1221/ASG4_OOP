@@ -209,3 +209,34 @@ key("keydown", "Digit0");
 assert.strictEqual(rot("h-cap"), 135, "cap 100 % -> end of the arc");
 assert.ok(rafs.length === 1, "one animation loop, re-armed every frame");
 ok("hud_wheel_speed_cap");
+
+// S15f dial colours: blue = the speed (eased arc above), red = from the cap to 100 and it moves with the cap;
+// no fixed red ticks / numbers any more. Wheel: amber arcs where the saturation zone starts (none without a knee)
+key("keydown", "Digit7");
+assert.strictEqual(els["h-sred"].attrs["stroke-dasharray"], "0 70 30", "red from the 70 % cap to the end");
+key("keydown", "Minus");
+assert.strictEqual(els["h-sred"].attrs["stroke-dasharray"], "0 65 35", "red follows a fine cap step");
+assert.ok(!els["h-ticks"].innerHTML.includes("red"), "no fixed red zone ticks");
+run("show")({ ...status("race"), wheel: 50, speed: 30, max_steer_deg: 18.7, steer_knee: 0.9 });
+const kd = els["h-knee"].attrs.d;
+assert.ok(/^M [\d.]+ [\d.]+ A 52 52 0 0 1 112\.00 60\.00 M 8\.00 60\.00 A 52 52/.test(kd), "two arcs, knee -> lock: " + kd);
+const kx = +kd.split(" ")[1];
+assert.ok(Math.abs(kx - (60 + 52 * Math.sin(0.9 * 90 * Math.PI / 180))) < 0.01, "arc starts at knee * 90 deg");
+run("show")({ ...status("idle"), wheel: 50 });          // sim: no knee -> no arc
+assert.strictEqual(els["h-knee"].attrs.d, "");
+key("keydown", "Digit6");
+ok("dial_colours_and_knee_arcs");
+
+// S15f mini-map: a sim track shape is fitted into the tile, the car dot follows the status pose
+run("mapShape")({ name: "sq", lane_w: 0.1, xy: [[0, 0], [2, 0], [2, 2], [0, 2]] });
+assert.strictEqual(els["mapcap"].textContent, "sq");
+assert.ok(els["h-mapg"].innerHTML.includes("<polygon"), "track drawn");
+assert.strictEqual(els["h-mapnone"].style.display, "none");
+run("show")({ ...status("race"), source: "sim", pose: { x: 2, y: 2, psi: Math.PI / 2 } });
+assert.strictEqual(els["h-car"].style.display, "");
+assert.strictEqual(els["h-car"].attrs.transform, "translate(106.0 14.0) rotate(-90)", "top-right corner, heading up");
+run("show")({ ...status("race"), source: "sim", pose: null });
+assert.strictEqual(els["h-car"].style.display, "none", "no pose -> no dot");
+run("mapImage")("");
+assert.strictEqual(els["h-mapnone"].textContent, "no map");
+ok("mini_map");

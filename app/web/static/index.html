@@ -7,7 +7,8 @@
 <title>Amazing Race</title>
 <style>
   /* One page, two layouts.
-     Phone: one column (video, status, KILL, modes, telemetry, thumb pads), no page scroll.
+     Phone: one column (video, status, KILL, modes, telemetry, thumb pads, recordings, setup); it scrolls
+     (S15f: the setup card was cut off) and the KILL row sticks to the top while it does.
      Desktop >= 900 px: cockpit. Left: video + telemetry deck. Right: 420 px control panel with
      KILL / Arm, a 2x2 mode grid, the keyboard drive card and the recordings card (latest one + a link to the race library page, S15c). */
   :root { --bg:#0a0c0f; --panel:#13171d; --panel2:#181d25; --line:#252d38; --line2:#323c4a;
@@ -21,7 +22,8 @@
   [hidden] { display:none !important; }
 
   /* ---------- phone (base): one flex column; the two wrappers dissolve ---------- */
-  .app { display:flex; flex-direction:column; gap:6px; height:100dvh; padding-bottom:6px; }
+  .app { display:flex; flex-direction:column; gap:6px; height:100dvh; padding-bottom:6px;
+          overflow-y:auto; overscroll-behavior:contain; }
   .left, .side { display:contents; }
   .app > * , .left > *, .side > * { margin-inline:6px; }
   .view { position:relative; background:#000; margin-inline:0 !important; order:1; flex:0 0 auto; }
@@ -60,7 +62,7 @@
         border-radius:5px; background:#141920; color:var(--fg); white-space:nowrap; }
   button kbd { display:none; }
 
-  .killrow { display:flex; gap:6px; }
+  .killrow { display:flex; gap:6px; position:sticky; top:0; z-index:5; background:var(--bg); padding-block:3px; }
   #kill { flex:1; background:var(--red); border:1px solid #ff8080; color:#fff; font-weight:900; font-size:24px;
           letter-spacing:.1em; padding:14px 8px; box-shadow:0 3px 0 #7f1d1d; }
   #kill:hover { background:#f25555; }
@@ -79,6 +81,7 @@
 
   /* telemetry deck */
   .deck { display:grid; grid-template-columns:auto auto 1fr; gap:6px 14px; align-items:center; padding:7px 10px; }
+  .deck .hud { grid-column:1/-1; }
   .big { font:800 24px/1.05 var(--mono); font-variant-numeric:tabular-nums; }
   .big small { font-size:.5em; font-weight:600; color:var(--mut); margin-left:2px; }
   /* S15b HUD: speed dial + steering wheel side by side, drawn client-side (SVG) from the 10 Hz status,
@@ -91,14 +94,23 @@
   .disc { fill:#0b0f15; fill-opacity:.92; stroke:#6b7d93; stroke-width:1.2; }
   .ring2 { fill:none; stroke:#1f2a37; stroke-width:7; }
   .arc { fill:none; stroke-width:7; stroke-linecap:butt; }
-  .arc.bg { stroke:#1b2430; } .arc.v { stroke:#3b8cf6; } .arc.red { stroke:#b4232a; stroke-opacity:.85; }
-  .tick { stroke:#9fb0c4; stroke-width:1.4; } .tick.red { stroke:#ef4444; }
-  .tnum { font:700 8.5px var(--mono); fill:#c9d4e1; text-anchor:middle; dominant-baseline:central; } .tnum.red { fill:#f87171; }
-  .capmark { stroke:#f5f7fa; stroke-width:3; stroke-linecap:round; }
+  /* S15f colours: blue = the current speed command, red = from the cap (keys 1-0) to 100 (moves with the cap),
+     white mark = the cap itself */
+  .arc.bg { stroke:#1b2430; } .arc.v { stroke:#3b8cf6; } .arc.red { stroke:#b4232a; stroke-opacity:.9; }
+  .tick { stroke:#9fb0c4; stroke-width:1.4; }
+  .tnum { font:700 8.5px var(--mono); fill:#c9d4e1; text-anchor:middle; dominant-baseline:central; }
+  .capmark { stroke:#fff; stroke-width:4; stroke-linecap:round; filter:drop-shadow(0 0 1.5px #000); }
   .dv { font:800 25px var(--mono); fill:#f5f7fa; text-anchor:middle; font-variant-numeric:tabular-nums; letter-spacing:-.02em; }
   .du { font:700 7.5px system-ui,sans-serif; fill:#8d99aa; text-anchor:middle; letter-spacing:.1em; }
   .gbox { fill:#1b2430; stroke:#6b7d93; stroke-width:1; }
-  .gtxt { font:800 7.5px var(--mono); fill:#e8edf2; text-anchor:middle; dominant-baseline:central; }
+  .gtxt { font:800 9.5px var(--mono); fill:#e8edf2; text-anchor:middle; dominant-baseline:central; }
+  .knee { fill:none; stroke:var(--amber); stroke-width:2.5; stroke-linecap:butt; }
+  /* S15f mini-map: same tile as the dials; sim = the running track + the true car dot, real = a picked map image */
+  .mroad { fill:none; stroke:#3a4656; stroke-linejoin:round; stroke-linecap:round; }
+  .mline { fill:none; stroke:#c9d4e1; stroke-width:.8; stroke-dasharray:2 2; }
+  .mstart { fill:#f5f7fa; }
+  .mcar { fill:var(--amber); stroke:#fff; stroke-width:1.2; }
+  .mnone { font:700 9px var(--mono); fill:#8d99aa; text-anchor:middle; dominant-baseline:central; }
   .rim { fill:none; stroke:#c9d4e1; stroke-width:6; stroke-linejoin:round; }
   .spoke { stroke:#c9d4e1; stroke-width:5; stroke-linecap:round; fill:none; }
   .hub { fill:#1b2430; stroke:#c9d4e1; stroke-width:1.5; }
@@ -106,7 +118,7 @@
   #h-wheel.sat .rim, #h-wheel.sat .spoke { stroke:var(--amber); }
   #h-wheel.lock .rim, #h-wheel.lock .spoke { stroke:var(--red); }
   #h-wheel.sat .dcap { color:var(--amber); } #h-wheel.lock .dcap { color:#ff7b7b; }
-  .pills { grid-column:1/-1; display:grid; grid-template-columns:repeat(4,1fr); gap:5px; }
+  .pills { display:grid; grid-template-columns:repeat(2,1fr); gap:5px; }
   .pill { display:flex; align-items:baseline; justify-content:center; gap:4px; padding:3px 4px; border-radius:6px;
           background:var(--panel2); border:1px solid var(--line); white-space:nowrap; }
   .pill b { font:700 13px var(--mono); font-variant-numeric:tabular-nums; }
@@ -116,7 +128,7 @@
   .msg:empty { display:none; }
 
   /* touch / mouse pads */
-  #pads { flex:1 1 auto; min-height:140px; display:flex; gap:6px; }
+  #pads { flex:0 0 auto; height:max(150px, 30dvh); display:flex; gap:6px; }
   .pad { position:relative; flex:1; background:var(--panel); border:1px solid var(--line); border-radius:12px;
          touch-action:none; cursor:crosshair; }
   #speedpad { flex:0 0 32%; }
@@ -141,20 +153,29 @@
            border:1px solid var(--line2); }
   #toast.show { opacity:1; }
 
-  /* phone: the S15d profile card goes to the bottom (it is a pre-race action), compact, info on one line */
-  @media (max-width: 899px) {
-    .prof { order:8; display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:6px 10px; flex:0 0 auto; }
-    .prof .row { display:flex; gap:6px; flex:1 1 200px; }
-    .prof select { flex:1; min-width:0; font:inherit; padding:6px; border-radius:8px; }
-    .prof button { padding:6px 10px; }
-    .prof small { flex:1 1 100%; font-size:12px; color:var(--mut); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .prof small:empty { display:none; }
-  }
+  /* setup card (S15d profile + S15f sim track / map), dark HUD look on every layout; on the phone it sits at the
+     bottom (a pre-race action) and the page scrolls to it */
+  .prof { order:8; display:grid; gap:7px; padding:9px 11px; flex:0 0 auto; }
+  .prof .row { display:flex; gap:7px; align-items:center; }
+  .prof .row > .lbl { flex:0 0 58px; }
+  .prof .now { font:700 12px var(--mono); color:#cfe3ff; background:#13243d; border:1px solid #2f5f99; border-radius:6px;
+               padding:2px 7px; margin-left:4px; text-transform:none; letter-spacing:0; }
+  .prof select { flex:1; min-width:0; appearance:none; -webkit-appearance:none; color:var(--fg); font:600 14px var(--mono);
+                 padding:7px 28px 7px 10px; border-radius:8px; border:1px solid var(--line2); background:#0b0f15
+                 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238d99aa'/%3E%3C/svg%3E")
+                 no-repeat right 10px center; }
+  .prof select:focus-visible { outline:3px solid #93c5fd; outline-offset:1px; }
+  .prof select option { background:var(--panel); color:var(--fg); }
+  .prof button { padding:7px 12px; font-weight:700; }
+  .prof .info { font:12px/1.35 var(--mono); color:var(--mut); background:#0b0f15; border:1px solid var(--line); border-radius:7px;
+                padding:5px 8px; overflow-wrap:anywhere; }
+  .prof .info:empty { display:none; }
 
   /* ---------- desktop / laptop cockpit ---------- */
   @media (min-width: 900px) {
     html,body { font-size:15px; }
-    .app { display:grid; grid-template-columns:minmax(0,1fr) 420px; grid-template-rows:minmax(0,1fr); gap:0; padding:0; }
+    .app { display:grid; grid-template-columns:minmax(0,1fr) 420px; grid-template-rows:minmax(0,1fr); gap:0; padding:0;
+           overflow:hidden; }
     .app > *, .left > *, .side > * { margin-inline:0; order:0; }
     .left { display:flex; flex-direction:column; min-width:0; min-height:0; }
     .side { display:flex; flex-direction:column; gap:10px; padding:12px; min-height:0; overflow-y:auto;
@@ -165,14 +186,14 @@
 
     /* telemetry deck under the video */
     .deck { flex:0 0 auto; border-radius:0; border-width:1px 0 0; padding:12px 18px; gap:10px 28px;
-            grid-template-columns:auto auto minmax(220px,1fr) minmax(260px,330px); background:var(--panel); }
+            grid-template-columns:auto auto minmax(260px,1fr); background:var(--panel); }
     .big { font-size:40px; }
     .stat .lbl { margin-bottom:4px; }
     #s-left { min-width:7ch; }
     .hud { gap:34px; }
     .dial svg { width:118px; height:118px; }
     .dial .dcap { font-size:14px; }
-    .pills { grid-column:auto; grid-template-columns:repeat(2,1fr); gap:6px; }
+    .pills { grid-template-columns:repeat(4,1fr); gap:6px; }
     .pill { justify-content:space-between; padding:6px 10px; }
     .pill b { font-size:17px; }
     .pill i { font-size:12px; order:-1; }
@@ -211,10 +232,7 @@
     .legend { display:grid; gap:7px; font-size:14px; color:var(--mut); }
     .legend b { color:var(--fg); font-weight:700; }
 
-    .prof { display:grid; gap:6px; }
-    .prof .row { display:flex; gap:8px; align-items:center; }
-    .prof select { flex:1; min-width:0; font:inherit; padding:6px; border-radius:8px; }
-    .prof small { opacity:.75; line-height:1.3; }
+    .prof { padding:11px 14px; }
     .cap { display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:center; }
     .capbar { display:grid; grid-template-columns:repeat(10,1fr); gap:3px; }
     .capbar button { padding:5px 0; font:700 12px var(--mono); color:var(--dim); background:#161b22; border-radius:4px; }
@@ -227,7 +245,7 @@
     .deadman::before { content:"⚠"; color:var(--amber); font-size:15px; }
 
     /* mouse pads: a drawer on desktop (opened from the drive card); always shown on touch screens */
-    #pads { flex:0 0 150px; min-height:0; order:0; }
+    #pads { flex:0 0 150px; height:auto; min-height:0; order:0; }
     .app:not(.pads-on) #pads { display:none; }
 
     .recs { padding:12px 14px; }
@@ -250,7 +268,8 @@
   }
   /* Phone held sideways: the same two columns with a narrower side panel. */
   @media (max-width: 899px) and (orientation: landscape) and (max-height: 500px) {
-    .app { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:0; padding:0; }
+    .app { display:grid; grid-template-columns:minmax(0,1fr) 300px; grid-template-rows:minmax(0,1fr); gap:0; padding:0;
+           overflow:hidden; }
     .app > *, .left > *, .side > * { margin-inline:0; order:0; }
     .left { display:flex; flex-direction:column; min-width:0; min-height:0; }
     .side { display:flex; flex-direction:column; gap:6px; padding:6px; overflow-y:auto; }
@@ -270,27 +289,26 @@
     </section>
 
     <section class="deck card" aria-label="Race telemetry">
-      <div class="stat" id="s-left"><div class="lbl">Race left</div><div class="big"><span id="left">–</span><small id="left-u" hidden>s</small></div></div>
-      <div class="stat"><div class="lbl">Laps</div><div id="laps" class="big">–</div></div>
-      <div class="hud" aria-label="Speed and steering">
-        <div class="dial" id="h-speed" title="Speed command, % of the car's 100 % (white mark = speed cap, keys 1-0)">
+      <div class="hud" aria-label="Speed, steering and mini-map">
+        <div class="dial" id="h-speed" title="Speed command, % of the car's 100 % (blue = now; white mark = speed cap, keys 1-0; red = above the cap)">
           <svg viewBox="0 0 120 120" aria-hidden="true">
             <circle class="disc" cx="60" cy="60" r="58"/>
             <path class="arc bg" d="M 31.72 88.28 A 40 40 0 1 1 88.28 88.28" pathLength="100"/>
-            <path class="arc red" d="M 99.51 53.74 A 40 40 0 0 1 88.28 88.28"/>
+            <path class="arc red" id="h-sred" d="M 31.72 88.28 A 40 40 0 1 1 88.28 88.28" pathLength="100" stroke-dasharray="0 60 40"/>
             <path class="arc v" id="h-sarc" d="M 31.72 88.28 A 40 40 0 1 1 88.28 88.28" pathLength="100" stroke-dasharray="0 100"/>
             <g id="h-ticks"></g>
-            <line class="capmark" id="h-cap" x1="60" y1="16" x2="60" y2="27"/>
+            <line class="capmark" id="h-cap" x1="60" y1="15" x2="60" y2="28"/>
             <text class="dv" x="60" y="65" id="speed">–</text>
             <text class="du" x="60" y="77">SPEED %</text>
-            <rect class="gbox" x="39" y="88" width="42" height="12" rx="2"/>
-            <text class="gtxt" x="60" y="94" id="h-captxt">cap –</text>
+            <rect class="gbox" x="35" y="92" width="50" height="15" rx="2"/>
+            <text class="gtxt" x="60" y="99.5" id="h-captxt">cap –</text>
           </svg>
         </div>
-        <div class="dial" id="h-wheel" title="Steering command; rim amber = saturation zone, red = full lock">
+        <div class="dial" id="h-wheel" title="Steering command; rim amber = saturation zone (starts at the amber arcs), red = full lock">
           <svg viewBox="0 0 120 120" aria-hidden="true">
             <circle class="disc" cx="60" cy="60" r="58"/>
             <circle class="ring2" cx="60" cy="60" r="50"/>
+            <path class="knee" id="h-knee" d=""/>
             <g id="h-wrot">
               <path class="rim" d="M 24 52 A 37 37 0 0 1 96 52 L 92 78 Q 88 90 76 92 L 44 92 Q 32 90 28 78 Z"/>
               <path class="spoke" d="M 27 60 L 48 62 M 93 60 L 72 62 M 60 74 L 60 91"/>
@@ -300,7 +318,18 @@
           </svg>
           <span class="dcap" id="wheel">–</span>
         </div>
+        <div class="dial" id="h-map" title="Mini-map. Sim: the running track, car dot = sim truth. Real car: a map picked in Setup (the car's position needs S13m)">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <rect class="disc" x="2" y="2" width="116" height="116" rx="16"/>
+            <g id="h-mapg"></g>
+            <g id="h-car" style="display:none"><path class="mcar" d="M 11 0 L -7 -7 L -3 0 L -7 7 Z"/></g>
+            <text class="mnone" id="h-mapnone" x="60" y="60">no map</text>
+          </svg>
+          <span class="dcap" id="mapcap">–</span>
+        </div>
       </div>
+      <div class="stat" id="s-left"><div class="lbl">Race left</div><div class="big"><span id="left">–</span><small id="left-u" hidden>s</small></div></div>
+      <div class="stat"><div class="lbl">Laps</div><div id="laps" class="big">–</div></div>
       <div class="pills">
         <span class="pill" id="p-fps"><b id="t-fps">–</b><i>fps</i></span>
         <span class="pill" id="p-ms"><b id="t-ms">–</b><i>step ms</i></span>
@@ -364,15 +393,28 @@
       <div class="pad" id="speedpad" aria-label="Speed pad (release = stop)"><span class="lbl">Speed</span><div class="knob"></div></div>
     </div>
 
-    <section class="prof card" id="profbox" hidden>
-      <span class="lbl">Config profile · now <b id="profnow">–</b></span>
-      <div class="row">
+    <section class="prof card" id="profbox" aria-label="Setup: track, map and config profile">
+      <span class="lbl">Setup</span>
+      <div class="row" id="trackrow" hidden>
+        <span class="lbl">Track</span>
+        <select id="tracksel" aria-label="Sim track"></select>
+        <button type="button" id="b-track" title="Restart the sim on this track (not while racing, recording or killed)">Run</button>
+      </div>
+      <div class="row" id="maprow" hidden>
+        <span class="lbl">Map</span>
+        <select id="mapsel" aria-label="Map of the real track for the mini-map"></select>
+      </div>
+      <div class="row" id="profrow" hidden>
+        <span class="lbl">Profile</span>
         <select id="profsel" aria-label="Config profile"></select>
         <button type="button" id="b-prof" title="Run this profile from the next frame (not while racing or recording)">Use</button>
       </div>
-      <button type="button" id="b-board" title="Car standing on the start line: 5 s read-out of paper / ink / contrast; selects the recommended profile (press Use to confirm)">Board check (5 s)</button>
-      <small id="boardinfo"></small>
-      <small id="profinfo"></small>
+      <div class="info" id="profinfo"></div>
+      <div class="row" id="boardrow" hidden>
+        <button type="button" id="b-board" title="Car standing on the start line: 5 s read-out of paper / ink / contrast; selects the recommended profile (press Use to confirm)">Board check (5 s)</button>
+        <span class="lbl">now <b class="now" id="profnow">–</b></span>
+      </div>
+      <div class="info" id="boardinfo"></div>
     </section>
 
     <section class="recs card" aria-label="Recordings">
@@ -438,9 +480,23 @@ function hudTarget(m) {
   $("speed").textContent = hud.ts.toFixed(0);
   $("wheel").textContent = steerText(hud.tw, m.max_steer_deg);
   $("h-wheel").className = "dial " + steerZone(hud.tw, m.steer_knee);
+  kneeArcs(m.steer_knee);
 }
-function hudCap(cap) {                // the page's speed cap (keys 1-0) as a mark on the dial
+// S15f: thin amber arcs on the wheel's outer ring where the saturation zone starts on each side (the drawn
+// wheel turns WHEEL_VIS_DEG at full lock, so the knee sits at knee * WHEEL_VIS_DEG); none without a knee (sim)
+let kneeDrawn;
+function kneeArcs(knee) {
+  const k = Number.isFinite(knee) && knee > 0 && knee < 1 ? knee : null;
+  if (k === kneeDrawn) return;
+  kneeDrawn = k;
+  const R = 52, pt = deg => { const a = deg * Math.PI / 180; return `${(60 + R * Math.sin(a)).toFixed(2)} ${(60 - R * Math.cos(a)).toFixed(2)}`; };
+  const a0 = k == null ? 0 : k * WHEEL_VIS_DEG, a1 = WHEEL_VIS_DEG;
+  $("h-knee").setAttribute("d", k == null ? ""
+    : `M ${pt(a0)} A ${R} ${R} 0 0 1 ${pt(a1)} M ${pt(-a1)} A ${R} ${R} 0 0 1 ${pt(-a0)}`);
+}
+function hudCap(cap) {                // the page's speed cap (keys 1-0): white mark + red from the cap to 100
   $("h-cap").setAttribute("transform", `rotate(${dialAngle(cap).toFixed(1)} 60 60)`);
+  $("h-sred").setAttribute("stroke-dasharray", `0 ${cap} ${100 - cap}`);
   $("h-captxt").textContent = `cap ${cap} %`;
 }
 function hudPaint() {
@@ -461,12 +517,48 @@ function hudFrame(now) {
   requestAnimationFrame(hudFrame);
 }
 $("h-ticks").innerHTML = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map(p => {
-  const a = dialAngle(p) * Math.PI / 180, r = p >= 80 ? " red" : "";
-  return `<line class="tick${r}" x1="60" y1="10" x2="60" y2="${p % 50 ? 14 : 16}" transform="rotate(${dialAngle(p)} 60 60)"/>`
-    + `<text class="tnum${r}" x="${(60 + 30 * Math.sin(a)).toFixed(1)}" y="${(60 - 30 * Math.cos(a)).toFixed(1)}">${p / 10}</text>`;
+  const a = dialAngle(p) * Math.PI / 180;
+  return `<line class="tick" x1="60" y1="10" x2="60" y2="${p % 50 ? 14 : 16}" transform="rotate(${dialAngle(p)} 60 60)"/>`
+    + `<text class="tnum" x="${(60 + 30 * Math.sin(a)).toFixed(1)}" y="${(60 - 30 * Math.cos(a)).toFixed(1)}">${p / 10}</text>`;
 }).join("");
 if (typeof requestAnimationFrame === "function") requestAnimationFrame(hudFrame);
 else hudPaint();
+
+// ---------- mini-map (S15f), client-side only ----------
+// Sim: the running track's centre line (GET /api/track_shape) and the car's true pose from the status.
+// Real car / video: the map image the operator picked (S13m tracks/), no dot yet (localisation = S13m).
+let mapT = null;                      // world (m, y up) -> svg (y down) for the drawn sim track
+const svgShow = (id, on) => { $(id).style.display = on ? "" : "none"; };   // `hidden` does not work on SVG nodes
+function mapNone(text, cap) {
+  mapT = null; $("h-mapg").innerHTML = ""; svgShow("h-car", false);
+  $("h-mapnone").textContent = text; svgShow("h-mapnone", true); $("mapcap").textContent = cap || "–";
+}
+function mapShape(d) {                // d = {name, lane_w, xy: [[x, y], ...]}
+  const xy = d && Array.isArray(d.xy) ? d.xy : [];
+  if (xy.length < 3) { mapNone("no map"); return; }
+  const xs = xy.map(p => p[0]), ys = xy.map(p => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const k = 92 / Math.max(x1 - x0, y1 - y0, 1e-6);
+  mapT = {k, ox: 60 - k * (x0 + x1) / 2, oy: 60 + k * (y0 + y1) / 2};
+  const P = (x, y) => `${(mapT.ox + k * x).toFixed(1)},${(mapT.oy - k * y).toFixed(1)}`;
+  const pts = xy.map(p => P(p[0], p[1])).join(" ");
+  const road = Math.max(3, Math.min(14, 2 * (d.lane_w || 0) * k));
+  const [sx, sy] = P(xy[0][0], xy[0][1]).split(",");
+  $("h-mapg").innerHTML = `<polygon class="mroad" points="${pts}" stroke-width="${road.toFixed(1)}"/>`
+    + `<polygon class="mline" points="${pts}"/><circle class="mstart" cx="${sx}" cy="${sy}" r="2.5"/>`;
+  svgShow("h-mapnone", false); $("mapcap").textContent = d.name || "sim";
+}
+function mapImage(name) {             // a real-track map (S13m image); the dot comes with S13m localisation
+  if (!name) { mapNone("no map", "pick a map in Setup"); return; }
+  mapT = null; svgShow("h-car", false); svgShow("h-mapnone", false);
+  $("h-mapg").innerHTML = `<image href="/api/map/${encodeURIComponent(name)}.png" x="8" y="8" width="104" height="104" preserveAspectRatio="xMidYMid meet"/>`;
+  $("mapcap").textContent = `${name} · no dot (S13m)`;
+}
+function mapPose(pose) {
+  const ok = mapT && pose && Number.isFinite(pose.x) && Number.isFinite(pose.y);
+  svgShow("h-car", ok);
+  if (ok) $("h-car").setAttribute("transform", `translate(${(mapT.ox + mapT.k * pose.x).toFixed(1)} ${(mapT.oy - mapT.k * pose.y).toFixed(1)}) rotate(${(-(pose.psi || 0) * 180 / Math.PI).toFixed(0)})`);
+}
 
 // ---------- driving input: touch / mouse pads and keyboard ----------
 const pad = {steer: false, speed: false, wheel: 50, v: 0};
@@ -627,7 +719,11 @@ function show(m) {
   $("p-exits").className = "pill" + (!sim ? " na" : m.sim_exits > 0 ? " bad" : "");
   $("p-cte").className = "pill" + (!sim ? " na" : Math.abs(m.sim_cte_cm) > 10 ? " warn" : "");
   $("extra").textContent = m.message || "";
-  if (m.profile !== undefined) { $("profnow").textContent = m.profile || "–"; $("b-prof").disabled = m.mode === "race" || !!m.recording; }
+  const busy = m.mode === "race" || m.mode === "killed" || !!m.recording;   // the server refuses these too
+  if (m.profile !== undefined) { $("profnow").textContent = m.profile || "–"; $("b-prof").disabled = busy; }
+  $("b-track").disabled = busy;
+  if (m.source === "sim" && m.track && m.track !== shownTrack) loadShape(m.track);
+  mapPose(m.pose);
   if (was && !m.recording) setTimeout(loadBundles, 800);
 }
 function showLink() {
@@ -654,6 +750,45 @@ async function loadBundles() {        // S15c: only the latest recording here; d
   } catch (_) { /* offline: keep the old text */ }
 }
 
+// ---------- sim track picker + map picker (S15f) ----------
+let shownTrack = null;
+const store = {get: k => { try { return localStorage.getItem(k); } catch (_) { return null; } },
+               set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} }};
+async function loadShape(name) {
+  shownTrack = name;
+  try {
+    const r = await fetch("/api/track_shape");
+    mapShape(r.ok === false ? null : await r.json());
+  } catch (_) { shownTrack = null; }
+}
+async function loadTracks() {
+  try {
+    const d = await (await fetch("/api/tracks")).json();
+    const opts = (names, cur) => names.map(n => `<option value="${n}"${n === cur ? " selected" : ""}>${n}</option>`).join("");
+    if (d.source === "sim" && (d.tracks || []).length) {
+      $("trackrow").hidden = false;
+      $("tracksel").innerHTML = opts(d.tracks, d.current);
+      loadShape(d.current);
+    } else if (d.source) {                       // real car / video: the map is picked by hand (kept in the browser)
+      const maps = d.maps || [], keep = store.get("ar.map");
+      $("maprow").hidden = !maps.length;
+      $("mapsel").innerHTML = `<option value="">– none –</option>` + opts(maps, keep);
+      mapImage(maps.includes(keep) ? keep : "");
+    }
+  } catch (_) { /* offline: no picker */ }
+}
+$("tracksel").addEventListener("change", () => $("tracksel").blur());
+$("mapsel").addEventListener("change", () => { store.set("ar.map", $("mapsel").value); mapImage($("mapsel").value); $("mapsel").blur(); });
+$("b-track").addEventListener("click", async () => {
+  $("b-track").blur();
+  const name = $("tracksel").value;
+  try {
+    const r = await (await fetch(`/api/track/${encodeURIComponent(name)}`, {method: "POST"})).json();
+    toast(r.ok ? `Track ${r.track}` : `Track refused: ${r.message}`);
+    if (r.ok) loadShape(r.track);
+  } catch (_) { toast("Track: no link"); }
+});
+
 // ---------- config profiles (S15d): pick before the race; refused while racing / recording ----------
 let profs = [];
 function profInfo() {
@@ -664,7 +799,7 @@ async function loadProfiles() {
   try {
     const d = await (await fetch("/api/profiles")).json();
     profs = d.profiles || [];
-    $("profbox").hidden = !profs.length;
+    $("profrow").hidden = $("boardrow").hidden = !profs.length;
     $("profsel").innerHTML = profs.map(p => `<option value="${p.name}">${p.name}${p.name === d.default ? " (default)" : ""}</option>`).join("");
     if (profs.some(p => p.name === d.current)) $("profsel").value = d.current;
     profInfo();
@@ -698,7 +833,7 @@ async function keepAwake() {
 }
 addEventListener("pointerdown", keepAwake);
 
-connect(); loadBundles(); loadProfiles(); keepAwake();
+connect(); loadBundles(); loadProfiles(); loadTracks(); keepAwake();
 </script>
 </body>
 </html>

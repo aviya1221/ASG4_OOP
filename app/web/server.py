@@ -32,6 +32,10 @@ Endpoints
                           stands on the start line; not while racing; the profile is NOT changed)
 - `POST /api/profile/<name>` run that profile's config from the next frame (a fresh pipeline; refused
                           while racing, recording or killed); the name goes into the status and the bundle's summary.json
+- S15f track picker + mini-map: `GET /api/tracks` (source, running sim track, sim track names, map names),
+  `POST /api/track/<name>` (sim only: restart the sim on that track from the next frame; refused while racing,
+  recording or killed), `GET /api/track_shape` (the running sim track's centre line, metres),
+  `GET /api/maps`, `GET /api/map/<name>.png` (the S13m map images in tracks/, for the real-track picker)
 
 Laptop-local kill: in the server's console, press k, space or Enter (the phone -> laptop
 link can fail; the client watchdog also kills when the phone goes silent while driving
@@ -42,6 +46,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import re
 import sys
 import threading
 from dataclasses import replace
@@ -57,6 +62,8 @@ from app.web.library import Library, LibraryError
 from app.web.session import DriveSession, SessionConfig
 
 STATIC = Path(__file__).parent / "static"
+MAPS_DIR = Path(__file__).resolve().parents[2] / "tracks"     # S13m map library (<name>.yaml + <name>.png)
+MAP_NAME = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 COMMANDS = ("kill", "arm", "manual", "idle", "race", "record", "stop_record")
 
 
@@ -186,6 +193,38 @@ def create_app(session: DriveSession) -> FastAPI:
         ok, msg = session.set_profile(name, names[name].config.as_posix())
         return {"ok": ok, "profile": session.status.profile, "message": msg}
 
+    # ---- S15f: sim track picker + mini-map ----
+    @app.get("/api/tracks")
+    def tracks():
+        return {"source": session.status.source, "current": session.status.track,
+                "tracks": list(session.track_names), "maps": list_maps()}
+
+    @app.post("/api/track/{name}")
+    def pick_track(name: str):
+        if session.make_track_car is not None and name not in session.track_names:
+            raise HTTPException(404, f"unknown track {name}")
+        ok, msg = session.set_track(name)
+        return {"ok": ok, "track": session.status.track, "message": msg}
+
+    @app.get("/api/track_shape")
+    def track_shape():
+        car = session._next_car or session.car
+        trk = getattr(car, "track", None)
+        if trk is None or session.make_track_car is None:
+            raise HTTPException(404, "no sim track")
+        return centre_line(session.status.track or trk.id, trk)
+
+    @app.get("/api/maps")
+    def maps():
+        return list_maps()
+
+    @app.get("/api/map/{fname}")
+    def map_png(fname: str):
+        name = fname[:-4] if fname.endswith(".png") else ""
+        if not MAP_NAME.match(name) or not (MAPS_DIR / f"{name}.png").is_file():
+            raise HTTPException(404, "no such map")
+        return FileResponse(MAPS_DIR / f"{name}.png", media_type="image/png")
+
     @app.get("/video.mjpg")
     async def video():
         async def frames():
@@ -246,6 +285,19 @@ def create_app(session: DriveSession) -> FastAPI:
             pusher.cancel()
 
     return app
+
+
+def list_maps() -> list[str]:
+    """S15f: map names in tracks/ that have both the yaml and the png (S13m format)."""
+    return sorted(p.stem for p in MAPS_DIR.glob("*.yaml") if (MAPS_DIR / f"{p.stem}.png").is_file())
+
+
+def centre_line(name: str, trk, max_pts: int = 300) -> dict:
+    """S15f: a sim track's centre line for the page's mini-map, at most `max_pts` points (metres, y up)."""
+    xy = np.asarray(trk.xy)[: trk.n]
+    step = max(1, int(np.ceil(len(xy) / max_pts)))
+    return {"name": name, "lane_w": round(float(trk.lane_w), 4),
+            "xy": np.round(xy[::step], 4).tolist()}
 
 
 def library_busy(s: DriveSession) -> str:
@@ -312,6 +364,14 @@ def controller_cfgs(config: Path | None, controller: str) -> dict:
     return out
 
 
+def _sim_tracks() -> tuple[str, ...]:
+    from app.sim import track_gen
+    return track_gen.ALL + track_gen.MICRO_ALL + track_gen.TRACED
+
+
+SIM_TRACKS = _sim_tracks()        # S15f picker: big, micro and traced sim tracks (track_gen names)
+
+
 def build_session(source: str, *, track: str = "video", video: Path | None = None, controller: str = "pd",
                   seed: int = 0, cfg: SessionConfig | None = None, real_config: Path | None = None,
                   config: Path | None = None, profile: str | None = None,
@@ -321,6 +381,7 @@ def build_session(source: str, *, track: str = "video", video: Path | None = Non
     `profiles` ({name: Profile}, S15d): the picker's choices; `profile` = start on that one (overrides `config`)."""
     s = _build(source, track=track, video=video, controller=controller, seed=seed, cfg=cfg,
                real_config=real_config, config=profiles[profile].config if profile else config)
+    s.status.source = source
     if s.status.max_steer_deg is None:              # video / real: the real car's sysid values
         s.status.max_steer_deg, s.status.steer_knee = real_steer_hud(real_config)
     if track_map:
@@ -350,16 +411,22 @@ def _build(source: str, *, track: str, video: Path | None, controller: str, seed
         from app.sim.vehicle import CarParams
 
         car_p = replace(CarParams.from_yaml(), latency_s=0.1)
-        trk = track_gen.get_track(track, lane_w=car_p.lane_w_m)
         rng = np.random.default_rng(seed)
 
-        def make_car():
+        def track_car(name: str):
+            trk = track_gen.get_track(name, lane_w=car_p.lane_w_m)
             return SimCar(trk, car_p, rng=rng, noise_model=NoiseModel.load(), fps=25.0, proc_s="measured",
                           duration_s=24 * 3600.0, texture_seed=seed)
-        car = make_car()
-        s = DriveSession(car, pipe, cfg, make_car=make_car, truth=lambda: _sim_truth(s.car),
-                         lap_count=lambda: s.car.ref.laps)
+        car = track_car(track)
+        s = DriveSession(car, pipe, cfg, make_car=lambda: track_car(s.status.track or track),
+                         truth=lambda: _sim_truth(s.car), lap_count=lambda: s.car.ref.laps)
         s.status.max_steer_deg = car_p.max_steer_deg    # the sim car's lock; no saturation extension
+        s.status.track = track
+        s.track_names = SIM_TRACKS if track in SIM_TRACKS else SIM_TRACKS + (track,)
+        s.make_track_car = track_car                    # S15f: the page's sim track picker
+        s.make_track_progress = lambda name: (map_progress("sim", name, s)
+                                              if (MAPS_DIR / f"{name}.yaml").is_file() else None)
+        s.pose = lambda: _sim_pose(s.car)
         return s
     if source == "video":
         path = video or Path("data/raw/sample_fpv.mp4")
@@ -395,6 +462,12 @@ def map_progress(source: str, name: str, s: DriveSession):
         return MapProgress.for_sim(tmap, lambda: s.car)
     from app.sim.vehicle import CAR_BOARD_YAML, CarParams
     return MapProgress.for_commands(tmap, CarParams.from_yaml(CAR_BOARD_YAML))
+
+
+def _sim_pose(car) -> dict:
+    """S15f mini-map dot: the sim car's true position (m) and heading (rad, CCW from +x)."""
+    v = car.veh
+    return {"x": round(float(v.x), 3), "y": round(float(v.y), 3), "psi": round(float(v.psi), 3)}
 
 
 def _sim_truth(car) -> dict:

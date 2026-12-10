@@ -124,6 +124,9 @@ class Status:
     steer_knee: float | None = None
     # S13m: map / progress / lap state when the session runs with a track map (None = no map)
     map: dict | None = None
+    # S15f: the source ("sim" | "video" | "real") and the sim track that runs (the page's track picker / mini-map)
+    source: str | None = None
+    track: str | None = None
     extra: dict = field(default_factory=dict)
 
 
@@ -197,6 +200,14 @@ class DriveSession:
         self._q_max = 0
         self.progress = progress
         self._reset_progress = progress is not None
+        # S15f sim track picker: `make_track_car(name)` builds a car on that track, `make_track_progress(name)` the
+        # S13m map progress for it (None = no map); the control thread swaps `_next_car` in (like `_next_pipe`).
+        # `pose()`: the car's position for the page's mini-map, read in `snapshot()` (10 Hz push, not per frame).
+        self.track_names: tuple[str, ...] = ()
+        self.make_track_car: Callable[[str], CarInterface] | None = None
+        self.make_track_progress: Callable[[str], object] | None = None
+        self.pose: Callable[[], dict] | None = None
+        self._next_car: CarInterface | None = None
 
     # ---------------- lifecycle ----------------
     def start(self) -> "DriveSession":
@@ -331,6 +342,33 @@ class DriveSession:
             self.status.message = f"profile {name}"
         return True, name
 
+    def set_track(self, name: str) -> tuple[bool, str]:
+        """S15f: restart the sim source on track `name` from the next frame (a fresh car at the start line, the
+        pipeline reset), without restarting the server. Same refusals as `set_profile`: racing, recording,
+        killed."""
+        if self.make_track_car is None:
+            return False, "not a sim session"
+        if name not in self.track_names:
+            return False, f"unknown track {name}"
+        with self._lock:
+            busy = self._busy_reason()
+        if busy:
+            return False, busy
+        car = self.make_track_car(name)               # builds the track + car (off the control thread)
+        prog = self.make_track_progress(name) if self.progress is not None and self.make_track_progress else None
+        with self._lock:
+            busy = self._busy_reason()                # a race may have started while it was built
+            if busy:
+                car.stop()
+                return False, busy
+            self._next_car = car
+            if self.progress is not None:             # S13m map on: the new track's map, or none
+                self.progress, self._reset_progress = prog, prog is not None
+                self.status.map = None
+            self.status.track = name
+            self.status.message = f"track {name}"
+        return True, name
+
     def board_check(self, seconds: float = 5.0) -> dict:
         """S15d: collect `seconds` of frames (car standing on the start line, not racing), read paper / ink /
         contrast and recommend a profile. Blocks the caller for `seconds`; never changes the profile (the
@@ -428,10 +466,21 @@ class DriveSession:
         s = self.status
         d = {k: (round(v, 2) if isinstance(v, float) else v) for k, v in s.__dict__.items() if k != "extra"}
         d.update(s.extra)
+        if self.pose is not None:                    # S15f mini-map car dot (sim truth)
+            try:
+                d["pose"] = self.pose()
+            except Exception:  # noqa: BLE001  a car being swapped: no dot this push
+                d["pose"] = None
         return d
 
     # ---------------- threads ----------------
     def _get_frame(self):
+        if self._next_car is not None:               # S15f: a new sim track, fresh car + pipeline state
+            with self._car_lock:
+                old, self.car, self._next_car = self.car, self._next_car, None
+                old.stop()
+                self.pipe.reset()
+            self._wall0 = None
         wait = getattr(self.car, "wait_frame", None)
         if wait is not None:                         # live car (RealCar): block here, never under the car lock
             wait(0.1)

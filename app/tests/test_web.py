@@ -639,7 +639,7 @@ def test_page_dead_man_kill_and_cap_behaviour():
     harness = Path(__file__).with_name("web_page_harness.js")
     r = subprocess.run([node, str(harness), str(PAGE)], text=True, capture_output=True, timeout=30)
     assert r.returncode == 0, r.stdout + r.stderr
-    assert r.stdout.count("ok ") == 11
+    assert r.stdout.count("ok ") == 13
 
 
 def test_hud_steer_values_in_status(tmp_path):
@@ -669,6 +669,75 @@ def test_hud_is_client_side_only():
     assert page.index('id="kill"') > 0 and page.count('id="kill"') == 1
     src = (Path(__file__).parents[1] / "web" / "session.py").read_text(encoding="utf-8")
     assert "max_steer_deg" in src and "hud" not in src.split("def _output_item")[1]
+
+
+# ---------------- S15f sim track picker + mini-map ----------------
+
+def test_sim_track_picker_switches_and_is_refused_while_busy(tmp_path):
+    """S15f: the page restarts the sim on another track without a server restart (a fresh car from the next
+    frame); refused while racing, recording or killed (same rule as the profile switch); the mini-map gets the
+    running track's centre line and the car's true pose."""
+    from fastapi.testclient import TestClient
+    cfg = SessionConfig(race_s=30.0, require_client=False, realtime=False, races_dir=tmp_path)
+    s = build_session("sim", track="oval", cfg=cfg).start()
+    try:
+        with TestClient(create_app(s)) as c:
+            d = c.get("/api/tracks").json()
+            assert d["source"] == "sim" and d["current"] == "oval"
+            assert {"oval", "chicane", "m_oval", "x_friend"} <= set(d["tracks"])
+            shape = c.get("/api/track_shape").json()
+            assert shape["name"] == "oval" and 50 <= len(shape["xy"]) <= 300
+            pose = c.get("/api/status").json()["pose"]
+            assert set(pose) == {"x", "y", "psi"}
+            assert c.post("/api/track/nope").status_code == 404
+            old = s.car
+            r = c.post("/api/track/chicane").json()
+            assert r["ok"] and r["track"] == "chicane"
+            assert _wait(lambda: s.car is not old and s.car.track.id == "chicane")
+            assert c.get("/api/track_shape").json()["name"] == "chicane"
+            assert s.start_race()
+            r = c.post("/api/track/oval").json()
+            assert not r["ok"] and "racing" in r["message"] and s.status.track == "chicane"
+            s.idle()
+            s.start_recording()
+            r = c.post("/api/track/oval").json()
+            assert not r["ok"] and "recording" in r["message"]
+            s.stop_recording()
+            s.kill("test")
+            assert not c.post("/api/track/oval").json()["ok"]
+            s.arm()
+            assert c.post("/api/track/oval").json()["ok"]
+            assert _wait(lambda: s.car.track.id == "oval")
+    finally:
+        s.close()
+
+
+def test_track_picker_on_a_non_sim_source_and_map_images(fake):
+    """S15f: a recorded-video / real-car session has no sim tracks (the picker refuses); the real-track map
+    picker lists the S13m maps in tracks/ and serves their images behind a name guard."""
+    from fastapi.testclient import TestClient
+    s, _ = fake
+    with TestClient(create_app(s)) as c:
+        d = c.get("/api/tracks").json()
+        assert d["tracks"] == [] and "x_home" in d["maps"]
+        assert not c.post("/api/track/oval").json()["ok"]
+        assert c.get("/api/track_shape").status_code == 404
+        r = c.get("/api/map/x_home.png")
+        assert r.status_code == 200 and r.content[:4] == b"\x89PNG"
+        for bad in ("..%2Fx_home.png", "x_home.yaml", "nope.png", "a.b.png"):
+            assert c.get(f"/api/map/{bad}").status_code == 404, bad
+    assert "pose" not in s.snapshot()
+
+
+def test_s15f_page_hud_row_and_phone_scroll():
+    """S15f: the mini-map sits in the HUD row with the dial and the wheel, above Race left / Laps; the phone
+    page scrolls (the setup card was unreachable) with KILL sticky on top; the dial's red zone follows the cap."""
+    page = PAGE.read_text(encoding="utf-8")
+    hud = page.index('class="hud"')
+    assert hud < page.index('id="h-speed"') < page.index('id="h-wheel"') < page.index('id="h-map"') < page.index('id="s-left"')
+    assert "overflow-y:auto" in page.split("@media")[0] and "position:sticky" in page
+    assert 'id="h-sred"' in page and "tick red" not in page and 'id="h-knee"' in page
+    assert 'id="tracksel"' in page and 'id="mapsel"' in page and 'id="profsel"' in page
 
 
 # ---------------- S15c race library ----------------
