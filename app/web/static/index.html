@@ -846,13 +846,26 @@ async function loadShape(name) {
     mapShape(r.ok === false ? null : await r.json());
   } catch (_) { shownTrack = null; }
 }
+// S15i: the sim tracks in three groups; the real boards run the real micro car, stress tests are built to exit
+const TRACK_GROUPS = [["Real boards (real car)", n => n.startsWith("x_")],
+                      ["Stress tests: exits expected", n => n.startsWith("m_") || n.startsWith("mrand")],
+                      ["Development tracks", () => true]];
+function trackOpts(names, cur) {
+  const left = [...names];
+  return TRACK_GROUPS.map(([label, test]) => {
+    const mine = left.filter(test);
+    mine.forEach(n => left.splice(left.indexOf(n), 1));
+    return mine.length ? `<optgroup label="${escH(label)}">` + mine.map(n =>
+      `<option value="${escH(n)}"${n === cur ? " selected" : ""}>${escH(n)}</option>`).join("") + "</optgroup>" : "";
+  }).join("");
+}
 async function loadTracks() {
   try {
     const d = await (await fetch("/api/tracks")).json();
     const opts = (names, cur) => names.map(n => `<option value="${n}"${n === cur ? " selected" : ""}>${n}</option>`).join("");
     if (d.source === "sim" && (d.tracks || []).length) {
       $("trackrow").hidden = false; $("maprow").hidden = true;
-      $("tracksel").innerHTML = opts(d.tracks, d.current);
+      $("tracksel").innerHTML = trackOpts(d.tracks, d.current);
       loadShape(d.current);
     } else if (d.source) {                       // real car / video: the map is picked by hand (kept in the browser)
       const maps = d.maps || [], keep = store.get("ar.map");
@@ -888,7 +901,7 @@ function srcRows() {                  // rows for the picked source; the sim tra
   $("vidrow").hidden = pick !== "video";
   if (pick === "sim" && run !== "sim") {
     $("trackrow").hidden = false; $("b-track").hidden = true;
-    if (!$("tracksel").innerHTML) $("tracksel").innerHTML = (srcInfo.tracks || []).map(n => `<option value="${escH(n)}">${escH(n)}</option>`).join("");
+    if (!$("tracksel").innerHTML) $("tracksel").innerHTML = trackOpts(srcInfo.tracks || []);
   } else {
     $("trackrow").hidden = run !== "sim"; $("b-track").hidden = false;
   }

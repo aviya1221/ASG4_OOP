@@ -639,7 +639,7 @@ def test_page_dead_man_kill_and_cap_behaviour():
     harness = Path(__file__).with_name("web_page_harness.js")
     r = subprocess.run([node, str(harness), str(PAGE)], text=True, capture_output=True, timeout=30)
     assert r.returncode == 0, r.stdout + r.stderr
-    assert r.stdout.count("ok ") == 14
+    assert r.stdout.count("ok ") == 15
 
 
 def test_hud_steer_values_in_status(tmp_path):
@@ -708,6 +708,29 @@ def test_sim_track_picker_switches_and_is_refused_while_busy(tmp_path):
             s.arm()
             assert c.post("/api/track/oval").json()["ok"]
             assert _wait(lambda: s.car.track.id == "oval")
+    finally:
+        s.close()
+
+
+def test_sim_real_boards_run_the_real_car(tmp_path):
+    """S15i: board #2 is a sim track (the S13t map's points, real size); the real boards run the real micro car
+    (car_real_board.yaml), the other tracks the big default car; the steering lock follows the running car."""
+    from fastapi.testclient import TestClient
+    from app.sim import track_gen
+    assert {"x_home", "x_board2", "x_friend"} == set(track_gen.REAL_BOARDS)
+    t = track_gen.get_track("x_board2", lane_w=0.35)              # fixed scale: the car's lane does not stretch it
+    assert t.lane_w == 0.05 and 3.0 <= t.length <= 3.2
+    cfg = SessionConfig(race_s=30.0, require_client=False, realtime=False, races_dir=tmp_path)
+    s = build_session("sim", track="x_board2", cfg=cfg).start()
+    try:
+        assert s.car.car_profile == "real_board" and s.car.car.lane_w_m == 0.05
+        board_lock = s.status.max_steer_deg
+        with TestClient(create_app(s)) as c:
+            assert "x_board2" in c.get("/api/tracks").json()["tracks"]
+            assert c.post("/api/track/oval").json()["ok"]
+            assert _wait(lambda: s.car.track.id == "oval")
+            assert s.car.car_profile == "default" and s.car.car.latency_s == 0.1
+            assert s.status.max_steer_deg != board_lock
     finally:
         s.close()
 

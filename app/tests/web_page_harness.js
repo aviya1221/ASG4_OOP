@@ -277,3 +277,11 @@ els["srcsel"].value = "real"; els["srcsel"].fire("change", {});
 assert.strictEqual(els["vidrow"].hidden, true);
 assert.strictEqual(els["trackrow"].hidden, true, "Real picked while video runs: no track / video rows");
 ok("source_picker");
+
+// S15i: the sim track list in three groups (real boards first, then stress tests, then development tracks)
+const grouped = run(`trackOpts(["oval", "m_tight", "x_board2", "x_home", "holdout", "m_holdout"], "x_board2")`);
+const labels = [...grouped.matchAll(/<optgroup label="([^"]+)"/g)].map(m => m[1]);
+assert.deepStrictEqual(labels, ["Real boards (real car)", "Stress tests: exits expected", "Development tracks"]);
+assert.ok(/Real boards[^]*x_board2" selected[^]*x_home[^]*Stress[^]*m_tight[^]*m_holdout[^]*Development[^]*oval[^]*holdout/.test(grouped));
+assert.strictEqual(run(`trackOpts(["oval"])`).includes("Real boards"), false, "empty groups are left out");
+ok("track_groups");
