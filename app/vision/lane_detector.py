@@ -205,6 +205,23 @@ class DetectorConfig:
                                     #   crosses straight ahead (|X| < 0.2) and the chain linked onto its pieces; the
                                     #   home board's far pieces lie >= 0.5 to the side, where taking them cut real
                                     #   chains (225643 tier 0 -43). Growth along the line is unchanged. 0 = all pieces
+    board_edge: bool = False        # S14g5: where the board ends. Per image column of the scan region, from the
+                                    #   bottom up: paper level = median V of the nearest non-line rows; the board
+                                    #   ends at the first row where V stays < board_edge_drop x that level for
+                                    #   board_edge_k rows (an ink line is a dip and is skipped; the edge is a step
+                                    #   that stays). Columns are independent (a flood fill leaked through the
+                                    #   board's own edge line). A dash whose centroid lies above its column's edge
+                                    #   row is not a dash: corridor floor tile seams past the board corner were
+                                    #   linked as a chain (235216 Y3 f1561-1563 -> right flip, exit). Off = old bit for bit
+    board_edge_drop: float = 0.75   #   ... a row starts the floor when the brightest of the board_edge_k rows from
+    board_edge_k: int = 4           #   it up is < this x the mean of the board_edge_ref rows just below it (a
+    board_edge_ref: int = 6         #   step that stays; gradual shading moves the reference along). Scaled rows
+    board_edge_scale: int = 2       #   ... computed at 1 / this resolution
+    board_edge_blur: int = 5        #   ... V averaged across this many (scaled) columns, ink pixels left out
+    board_edge_near: int = 6        #   ... a column's paper level = mean of this many nearest (scaled) rows
+    board_edge_med: int = 21        #   ... edge row smoothed by a running median over this many (scaled) columns
+    board_edge_col: float = 0.6     #   ... a column whose near level is < this x the 90th percentile of the near
+                                    #   rows is not paper at the bottom: no board in that column (car at the edge)
     # S13d-b clutter guard (dark_on_light only; off = the S13d detector bit for bit): a detection
     # is dropped (the filter holds) when its road centre does not lie on the paper. Facing the
     # floor beyond the board edge, the centre implied from the board's edge line, or a chain of
@@ -418,10 +435,13 @@ class LaneDetector:
         if c.auto_rule not in ("median_v", "contrast"):
             raise ValueError(f"auto_rule must be median_v or contrast, not {c.auto_rule!r}")
         self._cc_kernel = np.ones((3, 1), np.uint8)
+        self._edge_kernel = np.ones((5, 3), np.uint8)       # S14g5 board_edge: ink + its fringe
         self._last_polarity: str | None = None      # set per frame by _paint_masks
         self._sat_thr: np.ndarray | None = None      # S14z per-band ink S threshold (_paint_masks)
         self._hue_bands: list | None = None          # S14y2 per-band paper hue rule (_paint_masks)
         self._roi_hsv: np.ndarray | None = None      # scan region in HSV, paper frames only (_scan)
+        self._board_top: np.ndarray | None = None    # S14g5 board_edge: per column, row where the board ends
+        self.edge_dropped = 0                        # S14g5: dash components dropped past the edge, this frame
         self._lat_cum: np.ndarray | None = None      # S14y2 guard_lat_win brightness cumsums (_paper_bands)
         self._vsum_cum: np.ndarray | None = None     # S14y2 guard_lat_step: cumsum of non-line V per band
         self.track_stopped = False                   # S14y2 guard_need_view "stop": set by the pipeline per frame
@@ -595,6 +615,8 @@ class LaneDetector:
         c = self.cfg
         nb = self.band_idx.shape[1]
         self._roi_hsv = None
+        self._board_top = None
+        self.edge_dropped = 0
         if self.polarity == "dark_on_light" and c.side_blur <= 1:
             # paper mat (decided): _mark_solid_cc needs the whole scan region in HSV anyway, so
             # convert it once and take the bands from it (cvtColor is per pixel: same values)
@@ -805,6 +827,8 @@ class LaneDetector:
         roi = self._roi_hsv if self._roi_hsv is not None else cv2.cvtColor(proc[y0:y1], cv2.COLOR_BGR2HSV)
         line = self._line_mask_roi(roi, y0)
         self._line_roi = line                           # S14z2 piece_ink: undilated line pixels
+        if c.board_edge:
+            self._board_top = self._board_edge(roi, line, y0)
         line = cv2.dilate(line, self._cc_kernel)        # bridge 1-px marker breaks
         _, lab, stats, cents = cv2.connectedComponentsWithStats(line, connectivity=8)
         self._cc = (lab, stats, cents, y0, np.zeros(len(stats), bool))   # for _dash_chain (S9d)
@@ -836,6 +860,67 @@ class LaneDetector:
         for r in runs:
             r[:, 2] = new[k:k + len(r)]
             k += len(r)
+
+    def _board_edge(self, roi: np.ndarray, line: np.ndarray, y0: int) -> np.ndarray:
+        """S14g5 board_edge: per proc column, the image row where the board ends (rows above it are past
+        the board's edge; y0 = the whole scan region is board, y0 + height = no board in that column).
+        Half resolution, V smoothed across board_edge_blur columns (ink pixels left out and filled from the
+        sides). Going up a column, row r is the first floor row when the brightest non-ink V of the
+        board_edge_k rows from r up is < board_edge_drop x the mean non-ink V of the board_edge_ref rows
+        just below r: a step that stays, against the paper right below it, so window light that shades the
+        paper gradually moves the reference along and an ink line (left out) neither starts nor breaks it."""
+        c = self.cfg
+        sc = max(1, int(c.board_edge_scale))
+        h, w = roi.shape[:2]
+        hs, ws = h // sc, w // sc
+        Vs = cv2.resize(cv2.extractChannel(roi, 2), (ws, hs), interpolation=cv2.INTER_AREA).astype(np.float32)
+        Ls = cv2.resize(line, (ws, hs), interpolation=cv2.INTER_NEAREST)
+        free = cv2.compare(cv2.dilate(Ls, self._edge_kernel), 0, cv2.CMP_EQ).astype(np.float32) * (1.0 / 255)
+        bw = max(1, int(c.board_edge_blur))
+        num = cv2.blur(Vs * free, (bw, 1), borderType=cv2.BORDER_REPLICATE)
+        den = cv2.blur(free, (bw, 1), borderType=cv2.BORDER_REPLICATE)
+        ok = den > 0.2
+        okf = ok.astype(np.float32)
+        Vh = num * okf / np.maximum(den, 1e-3)
+        k, m = int(c.board_edge_k), int(c.board_edge_ref)
+        # max of the k rows r-k+1 .. r (top-down index; ink rows are 0 = skipped)
+        above = cv2.dilate(Vh, np.ones((k, 1), np.uint8), anchor=(0, k - 1), borderType=cv2.BORDER_CONSTANT,
+                           borderValue=0)
+        n_above = cv2.boxFilter(okf, -1, (1, k), anchor=(0, k - 1), normalize=False,
+                                borderType=cv2.BORDER_CONSTANT)
+        # sum / count of the m rows r+1 .. r+m below (rows past the bottom count as nothing)
+        pad = np.zeros((m + 1, ws), np.float32)
+        s_v = cv2.boxFilter(np.vstack([Vh, pad]), -1, (1, m), anchor=(0, 0), normalize=False,
+                            borderType=cv2.BORDER_CONSTANT)[1:hs + 1]
+        n_below = cv2.boxFilter(np.vstack([okf, pad]), -1, (1, m), anchor=(0, 0), normalize=False,
+                                borderType=cv2.BORDER_CONSTANT)[1:hs + 1]
+        cand = ok & (n_above >= max(2, k // 2)) & (n_below >= max(2, m // 2)) & (above * n_below < c.board_edge_drop * s_v)
+        cand_b = cand[::-1]                                              # bottom-up
+        anyc = cand_b.any(axis=0)
+        top_s = np.where(anyc, hs - cand_b.argmax(axis=0), 0).astype(np.float32)   # first floor row + 1
+        # a column that is mostly ink (a floor seam running up the image, a line seen along it) has nothing
+        # to judge: it takes the edge of the nearest judged columns; then a running median across
+        # board_edge_med columns (the board's edge is smooth, a narrow spike either way is noise)
+        known = okf.mean(axis=0) >= 0.5
+        if known.any() and not known.all():
+            xs = np.arange(ws)
+            top_s = np.interp(xs, xs[known], top_s[known]).astype(np.float32)
+        hm = int(c.board_edge_med) // 2
+        if hm > 0:
+            win = np.lib.stride_tricks.sliding_window_view(np.pad(top_s, hm, mode="edge"), 2 * hm + 1)
+            top_s = np.median(win, axis=1)
+        top_s = np.round(top_s).astype(int)
+        nb = max(1, min(int(c.board_edge_near), hs))
+        cnt = okf[-nb:].sum(axis=0)
+        lev = Vh[-nb:].sum(axis=0) / np.maximum(cnt, 1.0)
+        glob = float(np.percentile(lev[cnt > 0], 90)) if (cnt > 0).any() else 0.0
+        top_s = np.where((cnt > 0) & (lev < c.board_edge_col * glob), hs, top_s)    # bottom not paper: no board
+        # (a column whose nearest rows are all ink is board: a dash / line at the car)
+        top = np.where(top_s >= hs, y0 + h, y0 + top_s * sc)
+        out = np.repeat(top, sc)
+        if len(out) < w:
+            out = np.concatenate([out, np.full(w - len(out), out[-1])])
+        return out[:w]
 
     def _mark_solid(self, runs: list[np.ndarray]) -> None:
         """Use the dash pattern. Runs are linked into segments over consecutive rows.
@@ -1269,6 +1354,11 @@ class LaneDetector:
               # cheap bound first: wider in px than dash_max_len lane widths at its nearest row
               & (stats[:, 2] <= c.dash_max_len * a * (bottom - wy0) + 2))
         ok[0] = False
+        if self._board_top is not None:                 # S14g5: a "dash" past the board's edge is floor
+            cx = np.clip(cents[:, 0].astype(int), 0, len(self._board_top) - 1)
+            past = ok & (cents[:, 1] + y0 < self._board_top[cx])
+            self.edge_dropped = int(past.sum())
+            ok &= ~past
         if not ok.any():
             return []
         # pixels of each kept component from its own bounding box (~1.8k px) instead of a mask
