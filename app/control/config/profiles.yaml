@@ -42,6 +42,17 @@ profiles:
       1061 / 408 -> 1064 / 409, 172838 1240 -> 1244, 235216 944 / 470 / 52 -> 951 / 463 / 52, home 225643 / 175621 /
       093559 equal or +1, 225805 -3 / +6, 233935 -3 / +5, 094344 hold -19 / stop +21; sim gate 7 / 3 / 39 (= base).
       Block candidate for board #2 dir. 2 (ROADMAP S14g4); not race_default until that block.
+  s14g5:
+    config: app/control/config/tuned_real_comp_crawl_s14g5.yaml
+    boards: [board2, home]
+    match: {paper: [white, pink], ink: [black, blue, green, purple, red]}
+    chosen: 2026-12-10
+    numbers: >-
+      S14g5 candidate = s14g3 + detector board_edge (per column the paper -> floor step; a dash past it is not a
+      dash). 235216 Y3 right-hold frames 55 -> 0 (floor tile seams). Matrix vs s14g3 (races/s14g5/matrix_g5c.txt,
+      tier 0 / hold / stop): home all within +-4, 233935 -4 / 0 / +8, 094344 hold +37 / stop -44, 231738 hold -27 /
+      stop +36, 235216 hold -32 / stop +32 (Y3 holds to a stop instead of flipping); sim gate 7 / 3 / 39 (= base).
+      233935 S reversal right flip f1225 -> f1229 (s14g3's on-time flip used a floor read). Block candidate (ROADMAP S14g5).
   s14y2:
     config: app/control/config/tuned_real_comp_crawl_s14y2.yaml
     boards: [home, home_side2, clutter, friend_blue, pink]
