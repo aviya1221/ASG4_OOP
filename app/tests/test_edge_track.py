@@ -599,3 +599,61 @@ def test_grace_side_off_by_default_and_config_loads():
     assert EdgeTrackConfig().grace_side is False
     assert EdgeTrackConfig.from_yaml("app/control/config/tuned_real_comp_crawl_s14g2.yaml").grace_side is True
     assert EdgeTrackConfig.from_yaml("app/control/config/tuned_real_comp_crawl_s14g.yaml").grace_side is False
+
+
+# ---- S14g6: side kept after a stop (113432 bend Y pass 2: restart on a lane built on "#2" strokes flipped a left hold right) ----
+KEEP_CFG = replace(FLIP_CFG, keep_side_after_stop=True)
+
+
+def _stopped_left(cfg):
+    """Left bend (turn -1), the lane lost: hold left until the hold runs out -> STOP."""
+    det, tr, w_far = _flip_tracker(cfg)
+    t = 0.04
+    while tr.mode != STOP:
+        lost_frame(det, tr, t, lines=())
+        t += 0.1
+    return det, tr, w_far, t
+
+
+def test_keep_side_after_stop_trusted_frames_do_not_flip():
+    """113432 f1451-1455: 3+ trusted frames with lat +1.41 / e_far +1.18 after the stop, then a dropout."""
+    det, tr, w_far, t = _stopped_left(KEEP_CFG)
+    assert tr.kept_side == -1.0
+    for k in range(5):
+        _read(det, tr, t + 0.04 * k, +1.18, +1.41, w_far)
+    assert tr.mode == PASS and tr.turn == -1.0
+    out = lost_frame(det, tr, t + 0.2, lines=())
+    assert tr.mode == HOLD and out.center_x(DC.near_row) < DC.cam_x    # holds LEFT, not full right
+    det, tr, w_far, t = _stopped_left(FLIP_CFG)                         # key off: the live flip
+    for k in range(5):
+        _read(det, tr, t + 0.04 * k, +1.18, +1.41, w_far)
+    assert tr.turn == 1.0
+
+
+def test_keep_side_after_stop_a_vote_still_flips():
+    det, tr, w_far, t = _stopped_left(KEEP_CFG)
+    for k in range(4):                                                  # re-lock on a straight (no votes while
+        _read(det, tr, t + 0.04 * k, +0.3, 0.0, w_far)                  #   still in STOP: the 4th is the mid read)
+    assert tr.turn == -1.0
+    _read(det, tr, t + 0.16, +1.7, -0.2, w_far, conf=0.45)
+    _read(det, tr, t + 0.20, +2.2, -0.3, w_far, conf=0.45)
+    assert tr.flipped and tr.turn == 1.0 and tr.kept_side == 0.0
+
+
+def test_keep_side_after_stop_ends_on_a_kept_side_read():
+    det, tr, w_far, t = _stopped_left(KEEP_CFG)
+    for k in range(3):
+        _read(det, tr, t + 0.04 * k, -1.2, -0.2, w_far)                 # the left bend found again
+    assert tr.kept_side == 0.0 and tr.turn == -1.0
+    for k in range(3):                                                  # a later right bend: turn_confirm as before
+        _read(det, tr, t + 0.2 + 0.04 * k, +0.5, 0.0, w_far)
+    assert tr.turn == 1.0
+
+
+def test_keep_side_after_stop_off_by_default_and_reset():
+    assert EdgeTrackConfig().keep_side_after_stop is False
+    det, tr, _, _ = _stopped_left(FLIP_CFG)
+    assert tr.kept_side == 0.0
+    det, tr, _, _ = _stopped_left(KEEP_CFG)
+    tr.reset()
+    assert tr.kept_side == 0.0

@@ -77,6 +77,14 @@ instead: a read on the side opposite `turn` with |e_far| >= hold_reach_ef and la
 hold_reach_lat, neither ends the hold nor votes, once the hold has lasted `hold_reach_s` (Y3: 0.8 s; a hold 2 frames
 old on a stale side, 093559 f798, must still end on the real bend: e_far -1.1..-2.5, lat -0.34..-0.70). A real
 reversal after over-rotating keeps lat on the hold side (233935 f1112: e_far +3.8, lat -0.75).
+
+S14g6 side kept after a stop (`keep_side_after_stop`, off by default): board #2 block 113432 bend Y pass 2, a left hold
+ran out (hold_s) -> STOP at the U entry, bend not done; the restart's lane was built on hand-drawn strokes on the paper
+(lat +1.41, e_far +1.18), and 3 trusted frames (`turn_confirm`) set turn = right -> the next dropout held full right
+4 s, off the board. Once the tracker has stopped, `turn` keeps the side of the hold that ended there: trusted frames
+for the other side no longer change it (`_set_turn`), only the S14o2 flip vote does (an accepted |e_far| < flip_ef
+read first, then `flip_votes` strong reads for the other side). A trusted frame for the kept side or a vote flip ends
+it. It does not stop pass frames from steering along a false lane; it stops the long hold on the wrong side.
 """
 from __future__ import annotations
 
@@ -133,6 +141,7 @@ class EdgeTrackConfig:
     hold_reach_lat: float = 0.0  # ... and lat on the same side, |lat| >= this (floor seams past the board edge)
     hold_reach_s: float = 0.0   # ... only once the hold has lasted this long (s): a fresh hold can be on the wrong
                                 #   side (093559 f798: a stale `turn` after a grace, the real bend read 2 frames later)
+    keep_side_after_stop: bool = False  # S14g6: after a STOP only a flip vote changes `turn` (not turn_confirm)
 
     @classmethod
     def from_yaml(cls, path: Path | str) -> "EdgeTrackConfig":
@@ -176,11 +185,17 @@ class EdgeTracker:
         self.flipped = False                   # S14o2: a vote flip set `turn` this frame (debug)
         self.out_of_reach = False              # S14g: this frame's read was dropped by reach_ef (debug)
         self.t_hold: float | None = None       # S14g4: when the current hold started
+        self.kept_side = 0.0                   # S14g6: the hold side kept since a STOP (0 = none)
 
     def _set_turn(self, sign: float) -> None:
         """S14t (drive 225805 f514 / f1487): a re-lock after 3 trusted frames read the far leg (centre to
         the right inside a left corner), took turn = right, and the next dropout held full right. A new
         side now has to show on `turn_confirm` consecutive trusted frames; a dropout clears it."""
+        if self.kept_side != 0.0:              # S14g6: after a stop only a vote may change the side
+            if sign != self.kept_side:
+                self._new_turn_n = 0
+                return
+            self.kept_side = 0.0               # the kept side read again: back to normal
         if self.turn == 0.0 or sign == self.turn or self.cfg.turn_confirm <= 1:
             self.turn, self._new_turn_n = sign, 0
             return
@@ -242,6 +257,8 @@ class EdgeTracker:
             self.mode = HOLD
             return self._const_state(t, self.dc.cam_x + self.turn * c.hold_e * width, width, c.hold_conf, 3)
         self.mode = STOP
+        if c.keep_side_after_stop and self.turn != 0.0:
+            self.kept_side = self.turn
         return self._const_state(t, self.dc.cam_x, width, 0.0, 3)
 
     def _vote(self, det: Detection, state: LaneState | None, t: float, width: float) -> None:
@@ -270,6 +287,7 @@ class EdgeTracker:
         self._votes = [v for v in self._votes if t - v <= c.flip_window_s] + [t]
         if len(self._votes) >= c.flip_votes:
             self.turn, self._votes, self._new_turn_n, self.flipped = float(np.sign(ef)), [], 0, True
+            self.kept_side = 0.0
             self._mid, self._vote_turn = False, self.turn
 
     def _beyond_reach(self, state: LaneState | None, width: float, t: float | None = None) -> bool:

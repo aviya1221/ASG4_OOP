@@ -53,6 +53,16 @@ profiles:
       tier 0 / hold / stop): home all within +-4, 233935 -4 / 0 / +8, 094344 hold +37 / stop -44, 231738 hold -27 /
       stop +36, 235216 hold -32 / stop +32 (Y3 holds to a stop instead of flipping); sim gate 7 / 3 / 39 (= base).
       233935 S reversal right flip f1225 -> f1229 (s14g3's on-time flip used a floor read). Block candidate (ROADMAP S14g5).
+  s14g6:
+    config: app/control/config/tuned_real_comp_crawl_s14g6.yaml
+    boards: [board2, home]
+    match: {paper: [white, pink], ink: [black, blue, green, purple, red]}
+    chosen: 2026-12-10
+    numbers: >-
+      S14g6 candidate = s14g5 + (a) edge_track keep_side_after_stop (after a STOP only a flip vote changes the hold
+      side) + (b) hold_s / hold_floor_s 2.0 -> 3.0 (live re-locked holds p95 1.40 / max 2.00 s, cut at the limit).
+      Replays (races/s14g6/matrix_g6_rec.txt): (a) = s14g5 frame for frame on all 14; (b) tier 0 same (+-1, 225805
+      +17), stop -> hold swaps (113432 stop 82 -> 24). Block candidate (ROADMAP S14g6).
   s14y2:
     config: app/control/config/tuned_real_comp_crawl_s14y2.yaml
     boards: [home, home_side2, clutter, friend_blue, pink]

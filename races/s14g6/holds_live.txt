@@ -1,0 +1,40 @@
+web_manual_20261207_225643: episodes 0 relocked 0 p95 0.00 max 0.00 s; with stop / unended: []
+web_manual_20261207_225805: episodes 0 relocked 0 p95 0.00 max 0.00 s; with stop / unended: []
+web_manual_20261208_175621: episodes 25 relocked 25 p95 0.79 max 1.14 s; with stop / unended: []
+web_manual_20261208_093559: episodes 47 relocked 44 p95 1.35 max 1.73 s; with stop / unended: [(1114, 1256, 5.73, 'stop'), (1482, 1544, 2.5, 'stop'), (1691, 1696, 0.27, 'end')]
+web_manual_20261208_095802: episodes 32 relocked 31 p95 0.60 max 1.93 s; with stop / unended: [(290, 360, 2.83, 'stop')]
+web_manual_20261208_233935: episodes 31 relocked 30 p95 1.03 max 2.00 s; with stop / unended: [(1618, 1677, 2.43, 'stop')]
+web_manual_20261203_204940: episodes 0 relocked 0 p95 0.00 max 0.00 s; with stop / unended: []
+web_race_20261208_094344: episodes 0 relocked 0 p95 0.00 max 0.00 s; with stop / unended: []
+web_race_20261208_231738: episodes 21 relocked 17 p95 1.80 max 1.83 s; with stop / unended: [(682, 735, 2.16, 'stop'), (882, 996, 4.6, 'stop'), (1068, 1238, 6.83, 'stop'), (1467, 1499, 1.3, 'end')]
+web_manual_20261209_174552: episodes 42 relocked 39 p95 1.16 max 2.00 s; with stop / unended: [(541, 608, 2.8, 'stop'), (1458, 1529, 2.9, 'stop'), (1873, 1875, 0.13, 'end')]
+web_manual_20261209_172838: episodes 38 relocked 38 p95 0.86 max 1.33 s; with stop / unended: []
+web_manual_20261209_212528: episodes 40 relocked 40 p95 1.50 max 1.97 s; with stop / unended: []
+web_manual_20261209_235216: episodes 39 relocked 37 p95 1.32 max 1.60 s; with stop / unended: [(1043, 1108, 2.63, 'stop'), (1571, 1630, 2.4, 'stop')]
+web_manual_20261210_113432: episodes 42 relocked 40 p95 1.61 max 1.76 s; with stop / unended: [(1396, 1451, 2.26, 'stop'), (1503, 1592, 3.6, 'stop')]
+ALL relocked n 341: p50 0.20 p90 0.87 p95 1.40 p99 1.89 max 2.00
+  web_manual_20261209_174552 f902-950 2.00 s
+  web_manual_20261208_233935 f1102-1151 2.00 s
+  web_manual_20261209_212528 f3311-3359 1.97 s
+  web_manual_20261208_095802 f811-858 1.93 s
+  web_race_20261208_231738 f1414-1459 1.83 s
+  web_race_20261208_231738 f1360-1404 1.80 s
+  web_manual_20261210_113432 f768-811 1.76 s
+  web_manual_20261210_113432 f999-1041 1.73 s
+  web_manual_20261208_093559 f287-329 1.73 s
+  web_manual_20261208_093559 f556-596 1.63 s
+  web_manual_20261209_235216 f329-368 1.60 s
+  web_manual_20261210_113432 f1846-1884 1.60 s
+  web_manual_20261209_212528 f3566-3604 1.57 s
+  web_manual_20261209_212528 f3361-3397 1.50 s
+  web_manual_20261209_212528 f2505-2541 1.47 s
+  web_manual_20261208_093559 f770-805 1.43 s
+  web_manual_20261209_174552 f806-839 1.40 s
+  web_manual_20261209_235216 f835-868 1.40 s
+  web_manual_20261208_233935 f1194-1227 1.37 s
+  web_manual_20261209_172838 f1028-1060 1.33 s
+  web_manual_20261209_235216 f539-570 1.30 s
+  web_manual_20261209_172838 f1487-1516 1.20 s
+  web_manual_20261210_113432 f1043-1072 1.20 s
+  web_race_20261208_231738 f790-819 1.20 s
+  web_manual_20261209_212528 f2981-3009 1.17 s
