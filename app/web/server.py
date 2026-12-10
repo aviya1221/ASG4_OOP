@@ -94,10 +94,12 @@ def parse_message(text: str | None) -> dict | None:
 def create_app(session: DriveSession) -> FastAPI:
     app = FastAPI(title="Amazing Race")
     app.state.session = session
+    # S15c: the browser asks again for each page (a 304 when unchanged), so a new page shows without a hard refresh
+    no_cache = {"Cache-Control": "no-cache"}
 
     @app.get("/")
     def index():
-        return FileResponse(STATIC / "index.html")
+        return FileResponse(STATIC / "index.html", headers=no_cache)
 
     @app.get("/api/status")
     def status():
@@ -128,7 +130,7 @@ def create_app(session: DriveSession) -> FastAPI:
     # ---- S15c race library (own page; reads / writes bundle folders only) ----
     @app.get("/library")
     def library_page():
-        return FileResponse(STATIC / "library.html")
+        return FileResponse(STATIC / "library.html", headers=no_cache)
 
     @app.get("/api/library")
     def library_list():

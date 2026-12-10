@@ -827,6 +827,14 @@ def test_library_page_is_separate_from_the_drive_page():
     assert "/ws" not in lib and "/api/kill" not in lib and "confirm(" in lib
 
 
+def test_pages_are_not_served_from_a_stale_cache(lib_app):
+    """After an update the browser must show the new page on a plain visit (no hard refresh)."""
+    client = lib_app[0]
+    for url in ("/", "/library"):
+        r = client.get(url)
+        assert r.status_code == 200 and r.headers["cache-control"] == "no-cache"
+
+
 def test_library_page_script_parses():
     import re
     import shutil
