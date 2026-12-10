@@ -29,7 +29,7 @@
   .view { position:relative; background:#000; margin-inline:0 !important; order:1; flex:0 0 auto; }
   #video { display:block; width:100%; aspect-ratio:16/9; object-fit:contain; background:#000; }
   .status { order:2; } .killrow { order:3; } .cmds { order:4; } .deck { order:5; }
-  #pads { order:6; } .recs { order:7; } .drive { display:none; }
+  #pads { order:6; } .recs { order:9; } .drive { display:none; }
 
   .card { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); }
   .lbl { color:var(--mut); font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.07em; }
@@ -87,15 +87,17 @@
   .deck .hud { grid-area:hud; }
   .deck .racebox { grid-area:race; } .deck .pills { grid-area:tel; } .deck .msg { grid-area:msg; }
   .dbox { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:8px 10px; }
-  .dhead { grid-column:1/-1; color:var(--dim); font-size:10px; }
-  .racebox { display:grid; grid-template-columns:1fr 1fr; gap:4px 10px; align-content:center; }
+  .dhead { grid-column:1/-1; color:#c9d4e1; font-size:12px; font-weight:700; letter-spacing:.07em; }
+  .racebox { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:auto 1fr; gap:4px 10px; }
+  .racebox .stat { align-self:center; }
   .stat .lbl { margin-bottom:2px; }
   .big { font:800 24px/1.05 var(--mono); font-variant-numeric:tabular-nums; }
   .big small { font-size:.5em; font-weight:600; color:var(--mut); margin-left:2px; }
   /* S15b HUD: speed dial + steering wheel side by side, drawn client-side (SVG) from the 10 Hz status,
      eased between updates with requestAnimationFrame. Nothing here touches the video / overlay frame. */
-  .hud { display:flex; justify-content:center; gap:14px; background:var(--panel); border:1px solid var(--line);
+  .hud { display:flex; flex-direction:column; gap:4px; background:var(--panel); border:1px solid var(--line);
          border-radius:var(--r); padding:8px 10px 6px; }
+  .dials { display:flex; justify-content:center; gap:14px; }
   .dial { display:flex; flex-direction:column; align-items:center; gap:1px; }
   .dial svg { width:66px; height:66px; display:block; overflow:visible; }
   .dial .dcap { font:700 11px var(--mono); color:var(--mut); font-variant-numeric:tabular-nums; white-space:nowrap; }
@@ -148,12 +150,18 @@
   #speedpad::after { display:none; }
 
   /* S15c: recordings live in the race library (own page); here only the latest one and the way there */
-  .recs { display:flex; align-items:center; gap:10px; padding:7px 10px; }
-  .recs .lastrec { font:12px var(--mono); color:var(--mut); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  /* S15g: the single way to the recordings: one big card (the whole card is the link) */
+  .recs { display:flex; align-items:center; gap:12px; padding:12px 14px; text-decoration:none; color:var(--fg);
+          background:linear-gradient(90deg,#10213a,#13171d 70%); border-color:#2f5f99; }
+  .recs:hover { border-color:#60a5fa; } .recs:hover .libbtn { background:#2563eb; }
+  .recs:focus-visible { outline:3px solid #93c5fd; outline-offset:2px; }
+  .recico { font-size:28px; line-height:1; }
+  .rectitle { font-size:17px; font-weight:800; }
+  .recs #bcount { color:#93c5fd; font-weight:700; }
+  .recs .lastrec { font:13px var(--mono); color:#c3cdd9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
   .recs > div { flex:1; min-width:0; }
-  .libbtn { display:inline-flex; align-items:center; gap:6px; padding:8px 12px; border-radius:var(--r); text-decoration:none;
-            font-weight:700; color:#fff; background:#1e3a5f; border:1px solid #2f5f99; white-space:nowrap; }
-  .libbtn:hover { background:#24497a; }
+  .libbtn { display:inline-flex; align-items:center; gap:6px; padding:10px 16px; border-radius:var(--r);
+            font-weight:800; font-size:16px; color:#fff; background:#1d4ed8; border:1px solid #3b82f6; white-space:nowrap; }
   .chip.nav { color:#cfe3ff; border-color:#2f5f99; background:#13243d; text-decoration:none; }
   .chip.nav:hover { background:#1e3a5f; }
 
@@ -181,16 +189,24 @@
   .prof .info:empty { display:none; }
   /* S15g: the profile read-out in parts (boards it is good on, one-line summary, file + date, full notes folded) */
   .phead { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-  .running { font-size:12px; color:var(--mut); }
+  .running { font-size:13px; color:var(--mut); }
   .prof .hint { font-size:12px; color:var(--dim); line-height:1.3; }
-  .prof .pinfo { font:14px/1.4 system-ui,sans-serif; color:#c3cdd9; padding:8px 10px; display:grid; gap:6px; }
-  .pinfo .kv { display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
-  .pinfo .k { font-size:11px; font-weight:600; color:var(--mut); text-transform:uppercase; letter-spacing:.06em; margin-right:3px; }
-  .pinfo .bchip { font:600 12px var(--mono); color:#bbf7d0; background:#0c1f14; border:1px solid #1d4d31; border-radius:5px; padding:2px 7px; }
+  .prof .pinfo { font:15px/1.4 system-ui,sans-serif; color:#c3cdd9; padding:10px 12px; display:grid;
+                 grid-template-columns:auto 1fr; gap:8px 12px; align-items:baseline; }
+  .pinfo .ptop { grid-column:1/-1; display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+                 padding-bottom:7px; border-bottom:1px solid var(--line); }
+  .pinfo .pname { font:800 16px var(--mono); color:var(--fg); }
+  .pinfo .tag { font-size:12px; font-weight:700; border-radius:5px; padding:2px 8px; }
+  .pinfo .tag.on { color:#04140a; background:var(--green); }
+  .pinfo .tag.off { color:#fde68a; background:#2a2108; border:1px solid #6b520f; }
+  .pinfo .tag.def { color:var(--mut); border:1px solid var(--line2); }
+  .pinfo .k { font-size:12px; font-weight:700; color:var(--mut); text-transform:uppercase; letter-spacing:.06em; white-space:nowrap; }
+  .pinfo .v { display:flex; flex-wrap:wrap; gap:5px; min-width:0; }
+  .pinfo .bchip { font:600 13px var(--mono); color:#bbf7d0; background:#0c1f14; border:1px solid #1d4d31; border-radius:5px; padding:2px 8px; }
   .pinfo .sum { color:var(--fg); }
-  .pinfo .meta { font:12px var(--mono); color:var(--dim); overflow-wrap:anywhere; }
-  .pinfo details { font-size:13px; color:var(--mut); }
-  .pinfo summary { cursor:pointer; color:#93c5fd; font-size:12px; }
+  .pinfo .meta { font:13px var(--mono); color:#9aa7b8; overflow-wrap:anywhere; }
+  .pinfo details { grid-column:1/-1; font-size:14px; color:var(--mut); }
+  .pinfo summary { cursor:pointer; color:#93c5fd; font-size:13px; }
   .pinfo details p { margin:5px 0 0; overflow-wrap:anywhere; -webkit-user-select:text; user-select:text; }
 
   /* ---------- desktop / laptop cockpit ---------- */
@@ -204,26 +220,26 @@
             border-left:1px solid var(--line); background:#0d1014; }
     .view { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; }
     #video { width:100%; height:100%; aspect-ratio:auto; }
-    .lbl { font-size:13px; }
+    .lbl { font-size:14px; }
 
     /* telemetry deck under the video */
     .deck { flex:0 0 auto; border-radius:0; border-top:1px solid var(--line); padding:10px 12px; gap:10px;
             grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); grid-template-areas:"race hud tel" "msg msg msg";
             background:#0d1014; }
     .dbox { padding:12px 16px; }
-    .dhead { font-size:11px; margin-bottom:2px; }
-    .racebox { gap:6px 18px; align-content:center; }
+    .dhead { font-size:15px; margin-bottom:4px; }
+    .racebox { gap:6px 18px; }
     .racebox .big { font-size:46px; }
     .big { font-size:40px; }
     .stat .lbl { margin-bottom:4px; }
     #s-left { min-width:6ch; }
-    .hud { gap:30px; padding:10px 26px 8px; }
-    .dial svg { width:118px; height:118px; }
-    .dial .dcap { font-size:14px; }
+    .hud { padding:12px 22px 8px; } .dials { gap:30px; }
+    .dial svg { width:128px; height:128px; }
+    .dial .dcap { font-size:15px; }
     .pills { grid-template-columns:repeat(2,1fr); gap:8px; align-content:center; }
     .pill { padding:7px 12px; gap:3px; }
-    .pill b { font-size:22px; }
-    .pill i { font-size:11px; }
+    .pill b { font-size:27px; }
+    .pill i { font-size:13px; }
     .msg { font-size:13px; }
 
     /* control panel */
@@ -235,15 +251,15 @@
     #kill.latched { font-size:20px; white-space:nowrap; } #kill.latched kbd { display:none; }
     #b-arm { flex:0 0 112px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; font-size:17px; }
     .cmds { grid-template-columns:1fr 1fr; gap:8px; }
-    .cmds button { display:flex; align-items:center; justify-content:space-between; padding:13px 14px; font-size:16px; text-align:left; }
+    .cmds button { display:flex; align-items:center; justify-content:space-between; padding:13px 14px; font-size:17px; text-align:left; }
 
     .drive { display:flex; flex-direction:column; gap:12px; padding:12px 14px; }
     .drive header { display:flex; align-items:center; justify-content:space-between; }
     #b-pads { padding:5px 10px; font-size:13px; color:var(--mut); }
     #b-pads[aria-expanded="true"] { color:var(--fg); border-color:var(--blue); }
     /* S15g: bigger keys and a two-column legend, same quiet palette as the rest of the panel */
-    .kbrow { display:flex; gap:22px; align-items:center; justify-content:center; }
-    .cluster { display:grid; grid-template-columns:repeat(3,54px); grid-template-rows:repeat(2,50px); gap:6px; flex:0 0 auto; }
+    .kbrow { display:flex; gap:14px; align-items:center; justify-content:space-between; }
+    .cluster { display:grid; grid-template-columns:repeat(3,48px); grid-template-rows:repeat(2,48px); gap:5px; flex:0 0 auto; }
     .key { display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:8px;
            background:#171c23; border:1px solid var(--line2); border-bottom-width:3px; font:800 18px/1 var(--mono);
            color:#cfd8e3; transition:background .05s, transform .05s; }
@@ -257,20 +273,21 @@
     .key[data-k="up"].on { background:var(--green); border-color:#86efac; color:#04140a; }
     .key[data-k="up"].on small { color:#04140a; }
     .key[data-k="down"].on { background:var(--red); border-color:#fca5a5; }
-    .legend { display:grid; grid-template-columns:auto 1fr; gap:7px 10px; align-items:center; margin:0; font-size:14px; }
+    .legend { display:grid; grid-template-columns:auto 1fr; gap:7px 10px; align-items:center; margin:0; font-size:15px; }
     .legend dt { display:flex; gap:3px; align-items:center; justify-content:flex-end; color:var(--dim); }
     .legend dd { margin:0; color:#b8c3d1; white-space:nowrap; }
-    .legend kbd { font-size:12px; padding:3px 6px; color:#dbe3ec; }
+    .legend kbd { font-size:13px; padding:3px 7px; color:#dbe3ec; }
 
 
-    .prof { padding:11px 14px; }
+    .prof { padding:12px 16px; gap:9px; }
+    .prof select { font-size:15px; }
     .cap { display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:center; }
     .capbar { display:grid; grid-template-columns:repeat(10,1fr); gap:3px; }
-    .capbar button { padding:7px 0; font:700 13px var(--mono); color:var(--dim); background:#161b22; border-radius:5px; }
+    .capbar button { padding:8px 0; font:700 14px var(--mono); color:var(--dim); background:#161b22; border-radius:5px; }
     .capbar button.lit { background:#1f3a2a; color:#86efac; border-color:#2b5a3d; }
     .capbar button.cur { background:var(--green); color:#04140a; border-color:var(--green); }
     #kbmax { font:800 20px var(--mono); font-variant-numeric:tabular-nums; min-width:5ch; text-align:right; }
-    .deadman { margin:0; font-size:13px; color:var(--mut); display:flex; gap:8px; align-items:center;
+    .deadman { margin:0; font-size:14px; color:var(--mut); display:flex; gap:8px; align-items:center;
                padding:6px 2px 0; border-top:1px solid var(--line); }
     .kbcruise:empty { display:none; }
     .kbcruise { margin:0; font-weight:700; color:var(--amber); min-height:1em; }
@@ -280,8 +297,13 @@
     #pads { flex:0 0 150px; height:auto; min-height:0; order:0; }
     .app:not(.pads-on) #pads { display:none; }
 
-    .recs { padding:12px 14px; }
-    .recs .lastrec { font-size:13px; margin-top:3px; }
+    .recs { padding:14px 16px; position:sticky; bottom:0; z-index:4; box-shadow:0 -10px 14px #0d1014; }
+  }
+  /* wide screens: a wider control panel for the larger S15g text */
+  @media (min-width: 1600px) {
+    .app { grid-template-columns:minmax(0,1fr) 470px; }
+    .kbrow { justify-content:center; gap:24px; }
+    .cluster { grid-template-columns:repeat(3,54px); grid-template-rows:repeat(2,52px); gap:6px; }
   }
   @media (min-width: 900px) and (pointer: coarse) {
     .app #pads { display:flex; }
@@ -293,10 +315,10 @@
     #kill { padding:12px; font-size:27px; }
     .cmds button { padding:10px 14px; }
     .drive { gap:9px; padding:10px 12px; }
-    .cluster { grid-template-rows:repeat(2,44px); } .legend { gap:5px 10px; }
-    .deck { padding:8px 10px; } .dbox { padding:9px 14px; } .pill b { font-size:19px; } .pill { padding:5px 10px; }
+    .cluster { grid-template-rows:repeat(2,44px); } .legend { gap:5px 8px; font-size:14px; }
+    .deck { padding:8px 10px; } .dbox { padding:9px 14px; } .pill b { font-size:22px; } .pill { padding:5px 10px; } .dhead { font-size:13px; margin-bottom:2px; }
     .big { font-size:34px; }
-    .dial svg { width:92px; height:92px; }
+    .dial svg { width:98px; height:98px; }
   }
   /* Phone held sideways: the same two columns with a narrower side panel. */
   @media (max-width: 899px) and (orientation: landscape) and (max-height: 500px) {
@@ -310,7 +332,7 @@
     .deck { border-radius:0; padding:4px; gap:4px; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
             grid-template-areas:"race hud tel" "msg msg msg"; }
     .dbox { padding:4px 6px; } .dhead { display:none; } .pills { gap:3px; } .pill { padding:2px 5px; } .pill b { font-size:13px; }
-    .hud { padding:4px 6px; gap:8px; } .big { font-size:18px; } #pads { order:0; }
+    .hud { padding:4px 6px; } .dials { gap:8px; } .big { font-size:18px; } #pads { order:0; }
     .dial svg { width:46px; height:46px; } .dial .dcap { font-size:10px; }
     #kill { padding:8px; font-size:18px; } button { padding:8px 2px; }
   }
@@ -325,6 +347,8 @@
 
     <section class="deck card" aria-label="Race telemetry">
       <div class="hud" aria-label="Speed, steering and mini-map">
+        <span class="lbl dhead">Instruments</span>
+        <div class="dials">
         <div class="dial" id="h-speed" title="Speed command, % of the car's 100 % (blue = now; white mark = speed cap, keys 1-0; red = above the cap)">
           <svg viewBox="0 0 120 120" aria-hidden="true">
             <circle class="disc" cx="60" cy="60" r="58"/>
@@ -362,9 +386,10 @@
           </svg>
           <span class="dcap" id="mapcap">–</span>
         </div>
+        </div>
       </div>
       <div class="dbox racebox" aria-label="Race">
-        <span class="lbl dhead">Race</span>
+        <span class="lbl dhead">Race status</span>
         <div class="stat" id="s-left"><div class="lbl">Time left</div><div class="big"><span id="left">–</span><small id="left-u" hidden>s</small></div></div>
         <div class="stat"><div class="lbl">Laps</div><div id="laps" class="big">–</div></div>
       </div>
@@ -389,7 +414,6 @@
       <span id="errs" class="chip warn" hidden></span>
       <span class="grow"></span>
       <span id="killinfo" class="chip" hidden></span>
-      <a class="chip nav" href="/library" target="_blank" rel="noopener" title="Race library: recordings, downloads, videos, tags (opens in a new tab)">📁 Library</a>
     </div>
 
     <div class="killrow">
@@ -417,7 +441,7 @@
         <dl class="legend">
           <dt><kbd>W</kbd><kbd>↑</kbd></dt><dd>Throttle (hold)</dd>
           <dt><kbd>A</kbd><kbd>D</kbd></dt><dd>Steer</dd>
-          <dt><kbd>S</kbd><kbd>↓</kbd></dt><dd>Brake, no reverse</dd>
+          <dt><kbd>S</kbd><kbd>↓</kbd></dt><dd>Brake (no reverse)</dd>
           <dt><kbd>Q</kbd></dt><dd>Cruise at cap</dd>
           <dt><kbd>1</kbd>–<kbd>0</kbd></dt><dd>Cap 10–100 %</dd>
           <dt><kbd>-</kbd><kbd>=</kbd></dt><dd>Cap ±5 %</dd>
@@ -435,7 +459,7 @@
 
     <section class="prof card" id="profbox" aria-label="Setup: track, map and config profile">
       <header class="phead"><span class="lbl">Setup</span>
-        <span class="running">running <b class="now" id="profnow">–</b></span></header>
+        <span class="running">Running now <b class="now" id="profnow">–</b></span></header>
       <div class="row" id="trackrow" hidden>
         <span class="lbl">Track</span>
         <select id="tracksel" aria-label="Sim track"></select>
@@ -458,10 +482,13 @@
       <div class="info" id="boardinfo"></div>
     </section>
 
-    <section class="recs card" aria-label="Recordings">
-      <div><span class="lbl">Recordings <span id="bcount"></span></span><div class="lastrec" id="lastrec">–</div></div>
-      <a class="libbtn" href="/library" target="_blank" rel="noopener" title="Downloads, videos, tags and notes (opens in a new tab)">📁 Open library</a>
-    </section>
+    <a class="recs card" href="/library" target="_blank" rel="noopener" aria-label="Open the race library (new tab)"
+       title="All recordings: watch, download, tag and note them (opens in a new tab)">
+      <span class="recico" aria-hidden="true">📁</span>
+      <div><div class="rectitle">Race library</div>
+        <div class="lastrec"><span id="bcount"></span></div><div class="lastrec" id="lastrec">–</div></div>
+      <span class="libbtn">Open ↗</span>
+    </a>
   </aside>
 </main>
 <div id="toast" role="alert"></div>
@@ -761,7 +788,10 @@ function show(m) {
   $("p-cte").className = "pill" + (!sim ? " na" : Math.abs(m.sim_cte_cm) > 10 ? " warn" : "");
   $("extra").textContent = m.message || "";
   const busy = m.mode === "race" || m.mode === "killed" || !!m.recording;   // the server refuses these too
-  if (m.profile !== undefined) { $("profnow").textContent = m.profile || "–"; $("b-prof").disabled = busy; }
+  if (m.profile !== undefined) {
+    $("profnow").textContent = m.profile || "–"; $("b-prof").disabled = busy;
+    if ((m.profile || null) !== curProf) { curProf = m.profile || null; profInfo(); }   // only on a change: keeps "full notes" open
+  }
   $("b-track").disabled = busy;
   if (m.source === "sim" && m.track && m.track !== shownTrack) loadShape(m.track);
   mapPose(m.pose);
@@ -782,7 +812,7 @@ function toast(text) { const t = $("toast"); t.textContent = text; t.classList.a
 async function loadBundles() {        // S15c: only the latest recording here; downloads are in the library page
   try {
     const list = await (await fetch("/api/bundles")).json();
-    $("bcount").textContent = list.length ? `· ${list.length}` : "";
+    $("bcount").textContent = `${list.length} recordings`;
     const key = b => (b.id.match(/_(\d{8}_\d{6})/) || ["", ""])[1];      // recording time from the name (newest first)
     const last = list.slice().sort((a, b) => key(b).localeCompare(key(a)))[0];
     const m = last && key(last).match(/^(\d{4})(\d\d)(\d\d)_(\d\d)(\d\d)/);
@@ -831,7 +861,7 @@ $("b-track").addEventListener("click", async () => {
 });
 
 // ---------- config profiles (S15d): pick before the race; refused while racing / recording ----------
-let profs = [];
+let profs = [], curProf = null, defProf = null;
 function profInfo() {
   const p = profs.find(x => x.name === $("profsel").value);
   if (!p) { $("profinfo").innerHTML = ""; return; }
@@ -839,16 +869,20 @@ function profInfo() {
   const notes = String(p.numbers || "");
   const cut = notes.search(/[.;](\s|$)/);                       // first sentence = the one-line summary
   const sum = cut > 0 && cut < 160 ? notes.slice(0, cut + 1) : notes.slice(0, 140) + (notes.length > 140 ? "…" : "");
+  const state = p.name === curProf ? `<span class="tag on">running</span>`
+    : `<span class="tag off">not running · press Use</span>`;
   $("profinfo").innerHTML =
-    `<div class="kv"><span class="k">Good on</span>${p.boards.map(b => `<span class="bchip">${esc(b)}</span>`).join("")}</div>`
-    + `<div class="sum">${esc(sum)}</div>`
-    + `<div class="meta">${esc(p.config.split("/").pop())} · chosen ${esc(p.chosen)}</div>`
-    + (notes.length > sum.length ? `<details><summary>Full notes</summary><p>${esc(notes)}</p></details>` : "");
+    `<div class="ptop"><span class="pname">${esc(p.name)}</span>${state}${p.name === defProf ? `<span class="tag def">default</span>` : ""}</div>`
+    + `<span class="k">Boards</span><span class="v">${p.boards.map(b => `<span class="bchip">${esc(b)}</span>`).join("")}</span>`
+    + `<span class="k">What</span><span class="sum">${esc(sum)}</span>`
+    + `<span class="k">File</span><span class="meta">${esc(p.config.split("/").pop())}</span>`
+    + `<span class="k">Chosen</span><span class="meta">${esc(p.chosen)}</span>`
+    + (notes.length > sum.length ? `<details><summary>Show full notes</summary><p>${esc(notes)}</p></details>` : "");
 }
 async function loadProfiles() {
   try {
     const d = await (await fetch("/api/profiles")).json();
-    profs = d.profiles || [];
+    profs = d.profiles || []; curProf = d.current; defProf = d.default;
     $("profrow").hidden = $("boardrow").hidden = !profs.length;
     $("profsel").innerHTML = profs.map(p => `<option value="${p.name}">${p.name}${p.name === d.default ? " (default)" : ""}</option>`).join("");
     if (profs.some(p => p.name === d.current)) $("profsel").value = d.current;
