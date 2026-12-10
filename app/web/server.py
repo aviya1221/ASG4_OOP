@@ -134,7 +134,7 @@ def create_app(session: DriveSession) -> FastAPI:
 
     @app.get("/api/library")
     def library_list():
-        return lib.list()
+        return {**lib.list(), "busy": library_busy(session)}   # the page says why videos / zips wait
 
     @app.get("/api/bundle/{name}/file/{fname}")
     def bundle_file(name: str, fname: str, dl: int = 0):

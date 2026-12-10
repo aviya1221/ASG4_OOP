@@ -96,6 +96,8 @@
   .files .btn { padding:0.3125rem 0.6875rem; font-size:0.875rem; }
   .hint { color:var(--mut); font-size:0.875rem; margin:0; }
   .hint.warn { color:#fbbf24; }
+  .busy { display:flex; flex-wrap:wrap; gap:0.625rem; align-items:center; justify-content:space-between; padding:0.75rem 1rem;
+          border-radius:var(--r); background:#2a1f05; border:1px solid #92400e; color:#fde68a; }
   video { width:100%; max-height:60vh; background:#000; border-radius:0.5rem; display:block; }
   .row { display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center; }
   .row select { flex:1 1 16.25rem; min-width:0; }
@@ -283,7 +285,30 @@ function renderDetail() {
     <header class="dhead"><h2>${esc(w.full)}</h2>
       <div class="sub"><span class="kind ${k}">${KIND_TEXT[k]}</span><span>${dur(b)}</span>${b.source ? `<span>${esc(b.source)}</span>` : ""}
         ${b.profile ? `<span>profile <b>${esc(b.profile)}</b></span>` : ""}<code>${esc(b.id)}</code></div></header>
-    ${downloadsHTML(b)}${phoneHTML(b)}${tagsHTML(b)}</div>`;
+    ${busyHTML()}${downloadsHTML(b)}${phoneHTML(b)}${tagsHTML(b)}</div>`;
+  $("detail").querySelectorAll("video").forEach(v => v.addEventListener("error", () => videoError(v)));
+}
+// Videos, zips and git wait while the car drives (so they never compete with the car's stream): say so instead of a black player.
+function busyHTML() {
+  return data.busy ? `<div class="busy" role="status"><span>⏸ <b>The car is ${esc(data.busy)}.</b> Videos and "Everything (zip)" wait until you press
+    <b>Stop</b> on the Drive page. Logs and tags still work.</span><button type="button" class="btn" data-recheck>Check again</button></div>` : "";
+}
+async function videoError(v) {
+  if (v.nextElementSibling && v.nextElementSibling.classList.contains("verr")) return;
+  let why = "This browser cannot play this video file. Use Download and open it in a video player.";
+  try {
+    const r = await fetch(v.currentSrc || v.src, {headers: {Range: "bytes=0-0"}});
+    if (!r.ok) why = ((await r.json().catch(() => ({}))).detail || r.statusText) + ".";
+    if (r.status === 409) why = `Video paused: ${why} Press Stop on the Drive page, then Check again.`;
+  } catch (e) { why = "Server not reachable: " + e.message; }
+  v.insertAdjacentHTML("afterend", `<div class="row verr"><span class="hint warn">${esc(why)}</span><span style="flex:1"></span>
+    <button type="button" class="btn" data-recheck>Check again</button></div>`);
+}
+async function recheck() {
+  const was = data.busy;
+  await load(true);
+  if (!data.busy || data.busy !== was) renderDetail();
+  toast(data.busy ? `Still ${data.busy}: press Stop on the Drive page` : "Ready: videos and zips can load");
 }
 function select(id, push = true) {
   sel = id;
@@ -329,13 +354,14 @@ async function openPicker() {
 }
 
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-f],[data-sel],[data-back],[data-untag],[data-pick],[data-attach],[data-detach],[data-push]");
+  const t = e.target.closest("[data-f],[data-sel],[data-back],[data-untag],[data-pick],[data-attach],[data-detach],[data-push],[data-recheck]");
   if (!t) return;
   const d = t.dataset;
   if (d.f !== undefined) { filt.has(d.f) ? filt.delete(d.f) : filt.add(d.f); renderFilter(); renderList(); }
   else if (d.sel) select(d.sel);
   else if (d.back !== undefined) history.length > 1 && location.hash ? history.back() : select(null);
   else if (d.untag) save({tags: bundle(sel).tags.filter(x => x !== d.untag)});
+  else if (d.recheck !== undefined) recheck();
   else if (d.pick !== undefined) openPicker();
   else if (d.detach !== undefined) { if (confirm("Unlink the phone video from this recording? The video file stays.")) save({phone: null}, false); }
   else if (d.attach !== undefined) save({phone: {file: $("pickfile").value, offset_s: +$("pickoff").value}}, false);
@@ -360,6 +386,13 @@ document.addEventListener("input", e => {
   if (e.target.id === "note") $("notestate").textContent = e.target.value !== bundle(sel).note ? "not saved" : "";
 });
 $("q").addEventListener("input", renderList);
+// back from the Drive tab (e.g. after Stop): pick up the new state without a refresh
+document.addEventListener("visibilitychange", async () => {
+  if (document.hidden || !data) return;
+  const was = data.busy;
+  await load(true);
+  if ((data.busy || "") !== (was || "")) renderDetail();
+});
 load();
 </script>
 </body>

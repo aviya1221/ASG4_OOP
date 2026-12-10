@@ -806,6 +806,7 @@ def test_library_heavy_work_refused_while_driving(lib_app):
     b = "web_manual_20261208_175621"
     for mode in ("race", "manual"):
         s.status.mode = mode
+        assert c.get("/api/library").json()["busy"] == {"race": "racing", "manual": "driving (manual)"}[mode]
         for url in (f"/api/bundle/{b}", f"/api/bundle/{b}/file/original.mp4", "/api/phone/20261208_175635.mp4"):
             assert c.get(url).status_code == 409, (mode, url)
         assert c.post(f"/api/bundle/{b}/meta", json={"tags": ["best"]}).status_code == 409
@@ -817,6 +818,7 @@ def test_library_heavy_work_refused_while_driving(lib_app):
     assert c.get(f"/api/bundle/{b}").status_code == 409
     s.status.recording = None
     assert c.get(f"/api/bundle/{b}").status_code == 200
+    assert c.get("/api/library").json()["busy"] == ""
 
 
 def test_library_page_is_separate_from_the_drive_page():
