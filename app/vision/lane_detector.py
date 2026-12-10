@@ -268,6 +268,11 @@ class DetectorConfig:
                                     #   only while the pipeline's edge tracker is stopped (`track_stopped`, set
                                     #   per frame). 094344 f287: lanes on a curtain, centre out of view, re-locked
                                     #   a stopped car; "always" also cut short bend holds (225805 stop 62 -> 110)
+    guard_board_edge: bool = False  # S14g8: with board_edge, a centre whose nearest in-view scan rows lie past the
+                                    #   board's edge (the row above its column's edge row on more than half of the
+                                    #   nearest half of the rows the guard judges) fails: the board's own outer line
+                                    #   taken as the far-side edge puts the centre one lane width out on a grey floor
+                                    #   that passes the brightness test (113432 f1042-1046 / f1843-1848, 235216 f1562-1565)
     guard_lat_win: float = 0.0      # S14y2: > 0 = guard_warm_dark's brightness rows may also pass against a LATERAL
                                     #   paper level: per column block (guard_lat_blocks across the image) the
                                     #   guard_pct level of the band, then the guard_lat_q quantile over the blocks
@@ -774,6 +779,12 @@ class LaneDetector:
             need = c.guard_need_view == "always" or (c.guard_need_view == "stop" and self.track_stopped)
             return not need                     # S14y2: no row to judge
         i = np.nonzero(inside)[0]
+        top = self._board_top
+        if c.guard_board_edge and top is not None:      # S14g8: the centre's near rows past the board's edge
+            nr = i[:max(1, (len(i) + 1) // 2)]
+            past = self.rows[nr] < top[np.clip(x[nr].astype(int), 0, len(top) - 1)]
+            if 2 * int(past.sum()) > len(nr):
+                return False
         lo, mid, hi = (x - hw)[i].astype(int), x[i].astype(int), (x + hw)[i].astype(int) + 1
         nb = self.band_idx.shape[1]
 
