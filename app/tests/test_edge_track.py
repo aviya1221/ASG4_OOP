@@ -520,6 +520,58 @@ def test_reach_off_by_default_and_config_loads():
     assert (c.reach_ef, c.reach_lat) == (1.4, 0.5)
 
 
+# ---- S14g4: hold reach (235216 bend Y3 f1561-1563: floor tile seams past the board edge voted a left hold right) ----
+HREACH_CFG = replace(REACH_CFG, hold_reach_ef=0.8, hold_reach_lat=0.15)
+Y3 = ((+0.97, +0.20), (+1.05, +0.28), (+1.11, +0.34), (+0.95, +0.37))
+
+
+def test_hold_reach_seam_reads_neither_end_nor_flip_the_hold():
+    det, tr, w_far = _hold_left(HREACH_CFG)
+    for k, (ef, lat) in enumerate(Y3):
+        out = _read(det, tr, 0.08 + 0.04 * k, ef, lat, w_far, conf=0.6 + 0.05 * k)
+        assert tr.out_of_reach and tr.mode == HOLD and tr.turn == -1.0 and not tr.flipped
+        assert out.center_x(DC.near_row) < DC.cam_x
+    det, tr, w_far = _hold_left(REACH_CFG)                          # S14g thresholds only: the live flip
+    for k, (ef, lat) in enumerate(Y3):
+        _read(det, tr, 0.08 + 0.04 * k, ef, lat, w_far, conf=0.6 + 0.05 * k)
+    assert tr.turn == 1.0
+
+
+def test_hold_reach_keeps_real_reversals_and_applies_only_while_holding():
+    det, tr, w_far = _hold_left(HREACH_CFG)                         # 233935 shape: near centre on the hold side
+    _read(det, tr, 0.08, -0.5, 0.0, w_far, conf=0.45)
+    _read(det, tr, 0.12, +1.7, -1.2, w_far, conf=0.45)
+    _read(det, tr, 0.16, +3.8, -0.75, w_far, conf=0.45)
+    assert tr.flipped and tr.turn == 1.0
+    det, tr, _ = _grace_tracker(HREACH_CFG, -0.21)                 # in grace the S14g thresholds stay
+    lost_frame(det, tr, 0.08, lines=())
+    assert tr.mode == GRACE
+    _read(det, tr, 0.12, +1.0, +0.3, WIDTH * tr._far_scale())
+    assert not tr.out_of_reach and tr.mode == PASS
+
+
+def test_hold_reach_waits_for_the_hold_age():
+    """093559 f798-801: a hold 2 frames old on a stale side must still end on the real bend read."""
+    det, tr, w_far = _hold_left(replace(HREACH_CFG, hold_reach_s=0.4))
+    for k, (ef, lat) in enumerate(Y3[:3]):
+        _read(det, tr, 0.08 + 0.04 * k, ef, lat, w_far, conf=0.6 + 0.05 * k)
+    assert not tr.out_of_reach and tr.turn == 1.0                  # 0.04-0.12 s into the hold: as S14g
+    det, tr, w_far = _hold_left(replace(HREACH_CFG, hold_reach_s=0.4))
+    for k in range(12):                                            # the hold goes on for 0.48 s
+        lost_frame(det, tr, 0.08 + 0.04 * k, lines=())
+    assert tr.mode == HOLD
+    for k, (ef, lat) in enumerate(Y3):
+        _read(det, tr, 0.6 + 0.04 * k, ef, lat, w_far, conf=0.6 + 0.05 * k)
+        assert tr.out_of_reach and tr.mode == HOLD and tr.turn == -1.0
+
+
+def test_hold_reach_off_by_default_and_config_loads():
+    assert EdgeTrackConfig().hold_reach_ef == 0.0
+    c = EdgeTrackConfig.from_yaml("app/control/config/tuned_real_comp_crawl_s14g4.yaml")
+    assert c.hold_reach_ef > 0 and c.hold_reach_lat > 0
+    assert EdgeTrackConfig.from_yaml("app/control/config/tuned_real_comp_crawl_s14g3.yaml").hold_reach_ef == 0.0
+
+
 # ---- S14g2: grace side (212528 f3250-3251: the grace kept a straight / right centre at the left bend X) ----
 SIDE_CFG = replace(GRACE_CFG, grace_side=True)
 
