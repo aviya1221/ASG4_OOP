@@ -127,6 +127,7 @@ class Status:
     # S15f: the source ("sim" | "video" | "real") and the sim track that runs (the page's track picker / mini-map)
     source: str | None = None
     track: str | None = None
+    video: str | None = None            # S15i: the recorded video that runs (id from the source picker), else None
     extra: dict = field(default_factory=dict)
 
 

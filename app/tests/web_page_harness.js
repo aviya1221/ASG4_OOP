@@ -66,6 +66,7 @@ const ctx = {
   requestAnimationFrame: fn => { rafs.push(fn); return rafs.length; },
   setTimeout: () => 0, clearTimeout: () => {},
   matchMedia: () => ({ matches: false }),
+  confirm: () => ctx.confirmAnswer !== false, confirmAnswer: true,
   fetch: (url, opt) => { posts.push([url, opt && opt.method]); return Promise.resolve({ json: async () => [] }); },
 };
 vm.createContext(ctx);
@@ -240,3 +241,39 @@ assert.strictEqual(els["h-car"].style.display, "none", "no pose -> no dot");
 run("mapImage")("");
 assert.strictEqual(els["h-mapnone"].textContent, "no map");
 ok("mini_map");
+
+// S15i source picker: the rows follow the picked source; Switch asks to confirm, then posts the source with its
+// track / video; disabled unless Idle (manual / race / recording / killed); a new running source reloads the stream
+run("srcInfo = {source: 'sim', can_switch: true, track: 'oval', video: null, tracks: ['oval', 'chicane'], " +
+    "videos: [{id: 'raw:sample_fpv', label: 'sample_fpv (data/raw)'}]}");
+run("show")({ ...status("idle"), source: "sim", track: "oval" });
+assert.strictEqual(els["b-src"].disabled, false, "Idle: Switch enabled");
+els["srcsel"].value = "video"; els["srcsel"].fire("change", {});
+assert.strictEqual(els["vidrow"].hidden, false, "Video picked -> video list shown");
+els["vidsel"].value = "raw:sample_fpv";
+const p0 = posts.length;
+ctx.confirmAnswer = false; els["b-src"].fire("click", {});
+assert.strictEqual(posts.length, p0, "confirm cancelled -> nothing sent");
+ctx.confirmAnswer = true; els["b-src"].fire("click", {});
+assert.deepStrictEqual(posts.slice(p0), [["/api/source/video?video=raw%3Asample_fpv", "POST"]]);
+run("switching = false");
+for (const m of ["manual", "race", "killed"]) {
+  run("show")({ ...status(m), source: "sim" });
+  assert.strictEqual(els["b-src"].disabled, true, "Switch disabled in " + m);
+}
+run("show")({ ...status("idle"), source: "sim", recording: "web_manual_x" });
+assert.strictEqual(els["b-src"].disabled, true, "Switch disabled while recording");
+const src0 = document.getElementById("video").src;
+run("show")({ ...status("idle"), source: "video" });          // the switch landed
+assert.ok(els["video"].src !== src0 && els["video"].src.startsWith("/video.mjpg?"), "stream reloaded");
+els["srcsel"].value = "sim"; els["srcsel"].fire("change", {});
+assert.strictEqual(els["trackrow"].hidden, false, "Sim picked while video runs -> track list for the switch");
+assert.strictEqual(els["b-track"].hidden, true, "the in-place Run button only when the sim runs");
+els["tracksel"].value = "chicane";
+const p1 = posts.length; els["b-src"].fire("click", {});
+assert.deepStrictEqual(posts.slice(p1), [["/api/source/sim?track=chicane", "POST"]]);
+run("switching = false");
+els["srcsel"].value = "real"; els["srcsel"].fire("change", {});
+assert.strictEqual(els["vidrow"].hidden, true);
+assert.strictEqual(els["trackrow"].hidden, true, "Real picked while video runs: no track / video rows");
+ok("source_picker");

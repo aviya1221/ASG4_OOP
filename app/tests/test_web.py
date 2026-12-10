@@ -639,7 +639,7 @@ def test_page_dead_man_kill_and_cap_behaviour():
     harness = Path(__file__).with_name("web_page_harness.js")
     r = subprocess.run([node, str(harness), str(PAGE)], text=True, capture_output=True, timeout=30)
     assert r.returncode == 0, r.stdout + r.stderr
-    assert r.stdout.count("ok ") == 13
+    assert r.stdout.count("ok ") == 14
 
 
 def test_hud_steer_values_in_status(tmp_path):
@@ -738,6 +738,205 @@ def test_s15f_page_hud_row_and_phone_scroll():
     assert "overflow-y:auto" in page.split("@media")[0] and "position:sticky" in page
     assert 'id="h-sred"' in page and "tick red" not in page and 'id="h-knee"' in page
     assert 'id="tracksel"' in page and 'id="mapsel"' in page and 'id="profsel"' in page
+
+
+# ---------------- S15i source picker: sim / video / real car without a server restart ----------------
+
+class StopCar(FakeCar):
+    """Logs stop(); `live` like RealCar; `hold_stop` makes stop() wait (a link that is slow to close)."""
+    live = True
+
+    def __init__(self):
+        super().__init__()
+        self.stopped = threading.Event()
+        self.in_stop = threading.Event()
+        self.hold_stop = None
+
+    def get_frame(self):
+        return None if self.stopped.is_set() else super().get_frame()
+
+    def set_control(self, wheel, speed):
+        assert not self.stopped.is_set(), "command after the link was closed"
+        super().set_control(wheel, speed)
+
+    def stop(self):
+        self.in_stop.set()
+        if self.hold_stop is not None:
+            self.hold_stop.wait(3.0)
+        self.stopped.set()
+
+
+def _fake_builder(tmp_path, cars, calls):
+    def build(source, *, track=None, video=None, profile=None, config=None):
+        calls.append(source)
+        car = cars.pop(0) if cars else StopCar()
+        if isinstance(car, Exception):
+            raise car
+        s = DriveSession(car, Pipeline(), SessionConfig(require_client=False, races_dir=tmp_path))
+        s.status.source = source
+        return s
+    return build
+
+
+def _fake_switch(tmp_path, cars=(), source="real", link_s=0.5):
+    from app.web.server import SourceSwitch
+    calls = []
+    old_car = StopCar()
+    old = DriveSession(old_car, Pipeline(), SessionConfig(require_client=False, races_dir=tmp_path)).start()
+    old.status.source = source
+    return SourceSwitch(old, _fake_builder(tmp_path, list(cars), calls), link_s=link_s), old, old_car, calls
+
+
+def test_source_switch_sim_to_video_and_back(tmp_path):
+    """S15i: sim -> a recorded video -> sim on another track from the page, one server: the old session's threads
+    and car are closed before the new one starts, and the status follows (source, video / track, steer limits and
+    knee, lap counting, the sim mini-map)."""
+    from fastapi.testclient import TestClient
+    from app.web.server import SourceSwitch, source_builder
+    (tmp_path / "web_manual_20261210_000000").mkdir()
+    _mp4(tmp_path / "web_manual_20261210_000000" / "original.mp4", n=40)
+    cfg = SessionConfig(require_client=False, realtime=False, races_dir=tmp_path)
+    base = len(_drive_threads())
+    first = build_session("sim", track="oval", cfg=cfg).start()
+    sw = SourceSwitch(first, source_builder(cfg=cfg, track="oval"))
+    try:
+        with TestClient(create_app(sw)) as c:
+            d = c.get("/api/sources").json()
+            assert d["source"] == "sim" and d["can_switch"] and "oval" in d["tracks"]
+            vids = [v["id"] for v in d["videos"]]
+            assert "web_manual_20261210_000000" in vids and any(v.startswith("raw:") for v in vids)
+            assert c.post("/api/source/rc").status_code == 404
+            assert c.post("/api/source/video?video=..%2Fsecret").status_code == 404
+            assert c.post("/api/source/sim?track=nope").status_code == 404
+            r = c.post("/api/source/video?video=web_manual_20261210_000000").json()
+            assert r["ok"] and r["source"] == "video", r
+            st = c.get("/api/status").json()
+            assert st["source"] == "video" and st["video"] == "web_manual_20261210_000000"
+            assert st["max_steer_deg"] == pytest.approx(18.7) and st["steer_knee"] is not None
+            assert st["lap_counting"] is False and "pose" not in st and st["track"] is None
+            assert not first.alive and first._stop.is_set() and sw.session is not first
+            assert _wait(lambda: sw.session.alive) and len(_drive_threads()) == base + 3
+            assert c.get("/api/track_shape").status_code == 404
+            assert not c.post("/api/source/video?video=web_manual_20261210_000000").json()["ok"]   # already on it
+            vid = sw.session
+            r = c.post("/api/source/sim?track=chicane").json()
+            assert r["ok"] and not vid.alive
+            st = c.get("/api/status").json()
+            assert st["source"] == "sim" and st["track"] == "chicane" and st["steer_knee"] is None
+            assert st["lap_counting"] is True and c.get("/api/track_shape").json()["name"] == "chicane"
+            assert len(_drive_threads()) == base + 3
+    finally:
+        sw.close()
+    assert len(_drive_threads()) == base
+
+
+def test_source_switch_refused_unless_idle(tmp_path):
+    """S15i: same rule as the profile / track switch, plus manual driving and a running board check: nothing is
+    built, the old source keeps running."""
+    sw, old, _, calls = _fake_switch(tmp_path)
+    try:
+        old.manual()
+        ok, msg = sw.switch("sim")
+        assert not ok and "manual" in msg
+        assert old.start_race()
+        assert not sw.switch("sim")[0]
+        old.idle()
+        old.start_recording()
+        ok, msg = sw.switch("sim")
+        assert not ok and "recording" in msg
+        old.stop_recording()
+        old.kill("t")
+        ok, msg = sw.switch("sim")
+        assert not ok and "killed" in msg
+        old.arm()
+        old._bc = []
+        assert not sw.switch("sim")[0]
+        old._bc = None
+        assert not sw.switch("real")[0]                     # already on the real car
+        assert calls == [] and sw.session is old and old.alive
+    finally:
+        sw.close()
+
+
+def test_switch_from_real_closes_the_link_first(tmp_path):
+    """S15i: leaving the real car: speed 0 is the last command, the link is closed, and no command reaches the old
+    car after that; then the new source runs Idle."""
+    sw, old, old_car, calls = _fake_switch(tmp_path, source="real")
+    try:
+        ok, msg = sw.switch("sim")
+        assert ok, msg
+        assert old_car.stopped.is_set() and old_car.cmds[-1][1:] == (50.0, 0.0) and not old.alive
+        new = sw.session
+        assert new is not old and new.alive and new.status.mode == "idle" and calls == ["sim"]
+        n = len(old_car.cmds)
+        assert _wait(lambda: len(new.car.cmds) > 5)
+        assert len(old_car.cmds) == n                       # nothing more went to the old car
+        assert sw.status is new.status and sw.snapshot()["source"] == "sim"
+    finally:
+        sw.close()
+
+
+def test_failed_real_switch_keeps_the_old_source(tmp_path):
+    """S15i: the car link does not open (no frames: laptop not on the car WiFi) or its constructor raises: the
+    switch is refused with a clear message and the old source keeps running untouched."""
+    dead = StopCar()
+    dead.freeze.set()
+    sw, old, old_car, calls = _fake_switch(tmp_path, cars=[dead, ConnectionError("car AP unreachable")], source="sim")
+    try:
+        ok, msg = sw.switch("real")
+        assert not ok and "no frames" in msg and "car WiFi" in msg and "still on sim" in msg
+        assert dead.stopped.is_set() and dead.cmds[-1][1:] == (50.0, 0.0)   # neutral, then closed
+        ok, msg = sw.switch("real")
+        assert not ok and "car AP unreachable" in msg
+        assert sw.session is old and old.alive and not old_car.stopped.is_set() and sw.pending is None
+        n = len(old_car.cmds)
+        assert _wait(lambda: len(old_car.cmds) > n + 3)     # the old source still runs
+    finally:
+        sw.close()
+
+
+def test_kill_during_a_switch(tmp_path):
+    """S15i: KILL works at every moment: during the link check it aborts the switch (old killed, new closed); while
+    the old source is closing it also latches the new session, which then starts killed."""
+    slow = StopCar()
+    gate = threading.Event()
+    orig = slow.get_frame
+    slow.get_frame = lambda: (gate.wait(2.0), orig())[1]
+    sw, old, old_car, _ = _fake_switch(tmp_path, cars=[slow], source="sim", link_s=3.0)
+    try:
+        th = threading.Thread(target=lambda: setattr(th, "res", sw.switch("real")))
+        th.start()
+        time.sleep(0.2)                                     # inside the link check
+        sw.kill("t")
+        gate.set()
+        th.join(5)
+        assert not th.res[0] and "killed" in th.res[1]
+        assert old.status.mode == "killed" and slow.stopped.is_set() and sw.session is old
+    finally:
+        sw.close()
+    sw, old, old_car, _ = _fake_switch(tmp_path, source="sim")
+    try:
+        old_car.hold_stop = threading.Event()
+        th = threading.Thread(target=lambda: setattr(th, "res", sw.switch("real")))
+        th.start()
+        assert old_car.in_stop.wait(3.0)                    # the old source is closing
+        sw.kill("t")
+        old_car.hold_stop.set()
+        th.join(5)
+        assert th.res[0] and sw.session.status.mode == "killed"
+        assert _wait(lambda: sw.session.car.cmds and sw.session.car.cmds[-1][2] == 0.0)
+    finally:
+        sw.close()
+
+
+def test_bare_session_app_cannot_switch(fake):
+    """A plain DriveSession (tests, scripts) has no builder: the page hides the picker, the switch refuses."""
+    from fastapi.testclient import TestClient
+    s, _ = fake
+    with TestClient(create_app(s)) as c:
+        assert c.get("/api/sources").json()["can_switch"] is False
+        assert not c.post("/api/source/sim").json()["ok"]
+        assert c.post("/api/kill").json()["ok"] and s.status.mode == "killed"
 
 
 # ---------------- S15c race library ----------------

@@ -460,6 +460,18 @@
     <section class="prof card" id="profbox" aria-label="Setup: track, map and config profile">
       <header class="phead"><span class="lbl">Setup</span>
         <span class="running">Running now <b class="now" id="profnow">–</b></span></header>
+      <div class="row" id="srcrow" hidden>
+        <span class="lbl">Source</span>
+        <select id="srcsel" aria-label="Source: sim, recorded video or the real car">
+          <option value="sim">Sim</option><option value="video">Video</option><option value="real">Real car</option>
+        </select>
+        <button type="button" id="b-src" title="Close the running source and open this one (only when Idle; asks to confirm)">Switch</button>
+      </div>
+      <div class="row" id="vidrow" hidden>
+        <span class="lbl">Video</span>
+        <select id="vidsel" aria-label="Recorded video for the Video source"></select>
+      </div>
+      <div class="info" id="srcinfo"></div>
       <div class="row" id="trackrow" hidden>
         <span class="lbl">Track</span>
         <select id="tracksel" aria-label="Sim track"></select>
@@ -793,6 +805,8 @@ function show(m) {
     if ((m.profile || null) !== curProf) { curProf = m.profile || null; profInfo(); }   // only on a change: keeps "full notes" open
   }
   $("b-track").disabled = busy;
+  $("b-src").disabled = switching || busy || m.mode === "manual";   // S15i: Idle only (the server refuses too)
+  if (m.source && m.source !== shownSource) onSource(m.source);
   if (m.source === "sim" && m.track && m.track !== shownTrack) loadShape(m.track);
   mapPose(m.pose);
   if (was && !m.recording) setTimeout(loadBundles, 800);
@@ -837,17 +851,77 @@ async function loadTracks() {
     const d = await (await fetch("/api/tracks")).json();
     const opts = (names, cur) => names.map(n => `<option value="${n}"${n === cur ? " selected" : ""}>${n}</option>`).join("");
     if (d.source === "sim" && (d.tracks || []).length) {
-      $("trackrow").hidden = false;
+      $("trackrow").hidden = false; $("maprow").hidden = true;
       $("tracksel").innerHTML = opts(d.tracks, d.current);
       loadShape(d.current);
     } else if (d.source) {                       // real car / video: the map is picked by hand (kept in the browser)
       const maps = d.maps || [], keep = store.get("ar.map");
-      $("maprow").hidden = !maps.length;
+      $("trackrow").hidden = true; $("maprow").hidden = !maps.length;
       $("mapsel").innerHTML = `<option value="">– none –</option>` + opts(maps, keep);
       mapImage(maps.includes(keep) ? keep : "");
     }
+    srcRows();
   } catch (_) { /* offline: no picker */ }
 }
+
+// ---------- source picker (S15i): sim / video / real car without a server restart ----------
+// The server closes the running source first (real car: speed 0, link closed), checks that the new one sends
+// frames (real: laptop on the car WiFi) and stays on the old one otherwise. Only when Idle; confirm first.
+let srcInfo = null, shownSource, switching = false;
+const SRC_TEXT = {sim: "Sim", video: "Video", real: "Real car"};
+const escH = t => String(t ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"})[c]);
+async function loadSources() {
+  try {
+    const d = await (await fetch("/api/sources")).json();
+    if (!d || !Array.isArray(d.sources)) return;
+    srcInfo = d;
+    $("srcrow").hidden = !d.can_switch;
+    $("srcsel").value = d.source;
+    $("vidsel").innerHTML = (d.videos || []).map(v =>
+      `<option value="${escH(v.id)}"${v.id === d.video ? " selected" : ""}>${escH(v.label)}</option>`).join("");
+    srcRows();
+  } catch (_) { /* offline: no picker */ }
+}
+function srcRows() {                  // rows for the picked source; the sim track list doubles as the switch's track
+  if (!srcInfo || !srcInfo.can_switch) return;
+  const pick = $("srcsel").value, run = st.source || srcInfo.source;
+  $("vidrow").hidden = pick !== "video";
+  if (pick === "sim" && run !== "sim") {
+    $("trackrow").hidden = false; $("b-track").hidden = true;
+    if (!$("tracksel").innerHTML) $("tracksel").innerHTML = (srcInfo.tracks || []).map(n => `<option value="${escH(n)}">${escH(n)}</option>`).join("");
+  } else {
+    $("trackrow").hidden = run !== "sim"; $("b-track").hidden = false;
+  }
+}
+function onSource(src) {              // the running source changed (a switch from this page or another one)
+  const first = shownSource === undefined;
+  shownSource = src; shownTrack = null;
+  if (!first) {
+    $("tracksel").innerHTML = "";
+    $("video").src = "/video.mjpg?" + Date.now();   // a fresh stream of the new session
+    loadTracks(); loadSources(); loadProfiles();
+  }
+}
+$("srcsel").addEventListener("change", () => { srcRows(); $("srcsel").blur(); });
+$("vidsel").addEventListener("change", () => $("vidsel").blur());
+$("b-src").addEventListener("click", async () => {
+  const b = $("b-src"); b.blur();
+  const pick = $("srcsel").value;
+  let q = "";
+  if (pick === "sim" && $("tracksel").value) q = `?track=${encodeURIComponent($("tracksel").value)}`;
+  if (pick === "video" && $("vidsel").value) q = `?video=${encodeURIComponent($("vidsel").value)}`;
+  const what = SRC_TEXT[pick] + (pick === "sim" && $("tracksel").value ? ` (${$("tracksel").value})` : "");
+  if (!confirm(`Switch the source to ${what}?\nThe running source is closed first (real car: speed 0, link closed).`
+               + (pick === "real" ? "\nThe laptop must be on the car WiFi." : ""))) return;
+  switching = b.disabled = true; $("srcinfo").textContent = `switching to ${what}...`;
+  try {
+    const r = await (await fetch(`/api/source/${pick}${q}`, {method: "POST"})).json();
+    $("srcinfo").textContent = r.ok ? `running: ${SRC_TEXT[r.source] || r.source}` : `switch refused: ${r.message}`;
+    toast(r.ok ? `Source ${SRC_TEXT[r.source] || r.source}` : "Switch refused");
+    if (r.ok && r.source === shownSource) { shownTrack = null; loadTracks(); }   // sim -> sim: a new track
+  } catch (_) { $("srcinfo").textContent = "switch: no link"; }
+  finally { switching = false; }
+});
 $("tracksel").addEventListener("change", () => $("tracksel").blur());
 $("mapsel").addEventListener("change", () => { store.set("ar.map", $("mapsel").value); mapImage($("mapsel").value); $("mapsel").blur(); });
 $("b-track").addEventListener("click", async () => {
@@ -917,7 +991,7 @@ async function keepAwake() {
 }
 addEventListener("pointerdown", keepAwake);
 
-connect(); loadBundles(); loadProfiles(); loadTracks(); keepAwake();
+connect(); loadBundles(); loadProfiles(); loadTracks(); loadSources(); keepAwake();
 </script>
 </body>
 </html>

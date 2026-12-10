@@ -36,6 +36,9 @@ Endpoints
   `POST /api/track/<name>` (sim only: restart the sim on that track from the next frame; refused while racing,
   recording or killed), `GET /api/track_shape` (the running sim track's centre line, metres),
   `GET /api/maps`, `GET /api/map/<name>.png` (the S13m map images in tracks/, for the real-track picker)
+- S15i source picker: `GET /api/sources` (running source, sim tracks, recorded videos), `POST /api/source/<sim|video|real>
+  [?track=<sim track>][&video=<id>]`: close the running source and open the new one without a server restart
+  (`SourceSwitch`: refused unless Idle; the new source must deliver a frame within 4 s, else the old one stays)
 
 Laptop-local kill: in the server's console, press k, space or Enter (the phone -> laptop
 link can fail; the client watchdog also kills when the phone goes silent while driving
@@ -49,6 +52,7 @@ import json
 import re
 import sys
 import threading
+import time
 from dataclasses import replace
 from pathlib import Path
 
@@ -64,7 +68,150 @@ from app.web.session import DriveSession, SessionConfig
 STATIC = Path(__file__).parent / "static"
 MAPS_DIR = Path(__file__).resolve().parents[2] / "tracks"     # S13m map library (<name>.yaml + <name>.png)
 MAP_NAME = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+RAW_VIDEOS = Path(__file__).resolve().parents[2] / "data" / "raw"   # S15i video picker: data/raw/*.mp4
+VIDEO_ID = re.compile(r"^(raw:)?[A-Za-z0-9_-]{1,80}$")
+SOURCES = ("sim", "video", "real")
 COMMANDS = ("kill", "arm", "manual", "idle", "race", "record", "stop_record")
+
+
+def idle_reason(s: DriveSession) -> str:
+    """S15i: why the source must not be switched now ("" = Idle): racing, manual, recording, killed, board check."""
+    with s._lock:
+        busy = s._busy_reason()
+        if not busy and s.status.mode == "manual":
+            busy = "driving (manual): stop first"
+        if not busy and s._bc is not None:
+            busy = "a board check is running"
+    return busy
+
+
+def first_frame(car, timeout_s: float) -> bool:
+    """S15i link check: True when `car` delivers a frame within `timeout_s` (real car: laptop on the car WiFi)."""
+    end = time.perf_counter() + timeout_s
+    wait = getattr(car, "wait_frame", None)
+    while time.perf_counter() < end:
+        if wait is not None:
+            wait(0.1)
+        if car.get_frame() is not None:
+            return True
+        if wait is None:
+            if not getattr(car, "live", False):
+                return False                  # a file / sim source that gives no frame now never will
+            time.sleep(0.02)
+    return False
+
+
+class SourceSwitch:
+    """S15i: the app's one live `DriveSession` and the switch between sources (sim / video / real car) without a
+    server restart. Every attribute not defined here is read from the running session, so the endpoints, the
+    WebSocket and the console kill always talk to the session that runs now.
+
+    A switch builds a brand-new session (`build_session`, not started), checks that its source delivers a frame,
+    then closes the old session completely (kill: speed 0 sent, threads joined, car / link stopped) and only then
+    starts the new one. Refused unless the old session is Idle; one switch at a time. KILL during a switch reaches
+    both sessions (`kill` below), so the new one starts latched when a kill landed meanwhile; a kill before the new
+    session exists makes the old one non-Idle, which aborts the switch."""
+
+    def __init__(self, session: DriveSession, build=None, link_s: float = 4.0):
+        self.__dict__.update(session=session, build=build, link_s=link_s, pending=None,
+                             _switch_lock=threading.Lock(), _stop=threading.Event(), switching="")
+
+    def __getattr__(self, name):              # only for names not set on the switch itself
+        return getattr(self.__dict__["session"], name)
+
+    def kill(self, reason: str = "button") -> float:
+        ms = self.session.kill(reason)
+        p = self.pending
+        if p is not None:
+            p.kill(reason)
+        return ms
+
+    def close(self) -> None:
+        self._stop.set()
+        p = self.pending
+        if p is not None:
+            p.close()
+        self.session.close()
+
+    def switch(self, source: str, track: str | None = None, video: str | None = None) -> tuple[bool, str]:
+        if self.build is None:
+            return False, "this server cannot switch sources"
+        if source not in SOURCES:
+            return False, f"unknown source {source}"
+        if not self._switch_lock.acquire(blocking=False):
+            return False, "a source switch is already running"
+        try:
+            old = self.session
+            busy = idle_reason(old)
+            if busy:
+                return False, busy
+            cur = old.status.source
+            if source == cur == "sim":                # same source: the S15f track picker does it in place
+                return old.set_track(track) if track and track != old.status.track else (False, "already on the sim")
+            if source == cur == "real":
+                return False, "already on the real car"
+            if source == cur == "video" and (video or None) == old.status.video:
+                return False, "already on this video"
+            self.switching = source
+            try:
+                new = self.build(source, track=track, video=video, profile=old.status.profile,
+                                 config=old._profile_config)
+            except Exception as e:  # noqa: BLE001  e.g. the car link cannot open: stay on the old source
+                return False, f"{source} failed ({type(e).__name__}: {e}); still on {cur}"
+            try:
+                new._send(50.0, 0.0)                  # active neutral before anything else
+                ok = first_frame(new.car, self.link_s)
+            except Exception as e:  # noqa: BLE001
+                ok, why = False, f"{type(e).__name__}: {e}"
+            else:
+                why = f"no frames in {self.link_s:.0f} s" + (" (laptop on the car WiFi?)" if source == "real" else "")
+            if ok:
+                self.pending = new                    # from here a KILL reaches the new session too
+                busy = idle_reason(old)               # a kill / race may have landed while it was built
+                ok, why = not busy, busy
+            if not ok:
+                self.pending = None
+                new.car.stop()
+                return False, f"{source} refused: {why}; still on {cur}"
+            try:
+                old.close()                           # speed 0 sent, threads joined, the old car / link closed
+            finally:
+                new.start()
+                self.session = new
+                self.pending = None
+            new.status.message = f"source {source}" + (f" ({new.status.track})" if source == "sim" else
+                                                        f" ({new.status.video})" if source == "video" else "")
+            return True, source
+        finally:
+            self.switching = ""
+            self._switch_lock.release()
+
+
+def list_videos(races_dir: Path) -> list[dict]:
+    """S15i video picker: data/raw/*.mp4 (id `raw:<stem>`) and the race bundles' original.mp4 (id = bundle name),
+    newest bundle first."""
+    out = [{"id": f"raw:{p.stem}", "label": f"{p.stem} (data/raw)"} for p in sorted(RAW_VIDEOS.glob("*.mp4"))
+           if VIDEO_ID.match(f"raw:{p.stem}")]
+    bundles = [d for d in Path(races_dir).glob("web_*") if (d / "original.mp4").is_file() and VIDEO_ID.match(d.name)]
+    for d in sorted(bundles, key=lambda d: d.name.split("_", 2)[-1], reverse=True):
+        out.append({"id": d.name, "label": d.name.removeprefix("web_")})
+    return out
+
+
+def video_path(vid: str, races_dir: Path) -> Path | None:
+    """S15i: the file of a video id from `list_videos` (None = no such video; ids never contain a path)."""
+    if not VIDEO_ID.match(vid or ""):
+        return None
+    p = RAW_VIDEOS / f"{vid[4:]}.mp4" if vid.startswith("raw:") else Path(races_dir) / vid / "original.mp4"
+    return p if p.is_file() else None
+
+
+def video_id(path: Path | None) -> str:
+    """S15i: the picker id of a `--video` path (data/raw/<x>.mp4 -> raw:<x>, races/<bundle>/original.mp4 -> <bundle>)."""
+    p = Path(path or RAW_VIDEOS / "sample_fpv.mp4").resolve()
+    if p.parent == RAW_VIDEOS.resolve():
+        return f"raw:{p.stem}"
+    return p.parent.name if p.name == "original.mp4" else p.stem
 
 
 def run_command(s: DriveSession, cmd: str, source: str = "web") -> dict:
@@ -98,8 +245,13 @@ def parse_message(text: str | None) -> dict | None:
     return msg if isinstance(msg, dict) else None
 
 
-def create_app(session: DriveSession) -> FastAPI:
+def create_app(session: DriveSession | SourceSwitch) -> FastAPI:
+    """`session`: a `SourceSwitch` (S15i: the page can change the source) or a bare `DriveSession` (no switching).
+    Every endpoint reads the running session through the switch, so it follows a source switch."""
+    if not isinstance(session, SourceSwitch):
+        session = SourceSwitch(session)
     app = FastAPI(title="Amazing Race")
+    app.state.switch = session
     app.state.session = session
     # S15c: the browser asks again for each page (a 304 when unchanged), so a new page shows without a hard refresh
     no_cache = {"Cache-Control": "no-cache"}
@@ -214,6 +366,25 @@ def create_app(session: DriveSession) -> FastAPI:
             raise HTTPException(404, "no sim track")
         return centre_line(session.status.track or trk.id, trk)
 
+    # ---- S15i: source picker (sim / video / real car) ----
+    @app.get("/api/sources")
+    def sources():
+        st = session.status
+        return {"source": st.source, "sources": list(SOURCES), "can_switch": session.build is not None,
+                "track": st.track, "video": st.video, "switching": session.switching,
+                "tracks": list(session.track_names or SIM_TRACKS), "videos": list_videos(session.cfg.races_dir)}
+
+    @app.post("/api/source/{name}")
+    def pick_source(name: str, track: str | None = None, video: str | None = None):
+        if name not in SOURCES:
+            raise HTTPException(404, f"unknown source {name}")
+        if name == "sim" and track is not None and track not in SIM_TRACKS + tuple(session.track_names):
+            raise HTTPException(404, f"unknown track {track}")
+        if name == "video" and video is not None and video_path(video, session.cfg.races_dir) is None:
+            raise HTTPException(404, "no such video")
+        ok, msg = session.switch(name, track=track, video=video)
+        return {"ok": ok, "source": session.status.source, "message": msg}
+
     @app.get("/api/maps")
     def maps():
         return list_maps()
@@ -228,11 +399,18 @@ def create_app(session: DriveSession) -> FastAPI:
     @app.get("/video.mjpg")
     async def video():
         async def frames():
-            seq = 0
+            seq, src = 0, None
             while True:
-                seq, jpg = await asyncio.to_thread(session.wait_jpeg, seq, 1.0)
+                s = session.session                    # S15i: follows a source switch (new session, own seq)
+                if s is not src:
+                    seq, src = 0, s
+                new_seq, jpg = await asyncio.to_thread(s.wait_jpeg, seq, 1.0)
                 if session._stop.is_set():
                     return
+                if new_seq == seq:
+                    await asyncio.sleep(0.05)          # no new frame (or the old session is closing)
+                    continue
+                seq = new_seq
                 if jpg is not None:
                     yield (b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: "
                            + str(len(jpg)).encode() + b"\r\n\r\n" + jpg + b"\r\n")
@@ -401,6 +579,37 @@ def build_session(source: str, *, track: str = "video", video: Path | None = Non
     return s
 
 
+def source_builder(*, controller: str = "pd", seed: int = 0, cfg: SessionConfig | None = None,
+                   real_config: Path | None = None, profiles: dict | None = None,
+                   default_profile: str | None = None, track: str = "video", track_map: str | None = None):
+    """S15i: `build(source, track=, video=, profile=, config=)` -> a new, not started `DriveSession` with the
+    server's start-up options; the running profile (or config file) carries over to the new source. `video` is an
+    id from `list_videos`; `track_map` (`--map`) stays on for video / real, and in the sim follows the track's map."""
+    races = (cfg or SessionConfig()).races_dir
+
+    def build(source: str, *, track: str | None = None, video: str | None = None, profile: str | None = None,
+              config: str | None = None) -> DriveSession:
+        trk = track or track0
+        vpath = None
+        if source == "video":
+            vpath = video_path(video, races) if video else None
+            if video and vpath is None:
+                raise FileNotFoundError(f"no such video {video}")
+        prof = profile if profiles and profile in profiles else None
+        tmap = track_map
+        if source == "sim" and track_map:
+            tmap = trk if (MAPS_DIR / f"{trk}.yaml").is_file() else None
+        s = build_session(source, track=trk, video=vpath, controller=controller, seed=seed, cfg=cfg,
+                          real_config=real_config, config=None if prof else (Path(config) if config else None),
+                          profile=prof, profiles=profiles, default_profile=default_profile, track_map=tmap)
+        if source == "video":
+            s.status.video = video or video_id(None)
+        return s
+
+    track0 = track
+    return build
+
+
 def _build(source: str, *, track: str, video: Path | None, controller: str, seed: int,
            cfg: SessionConfig | None, real_config: Path | None, config: Path | None) -> DriveSession:
     pipe = Pipeline(controller=controller, **controller_cfgs(config, controller))
@@ -502,9 +711,15 @@ def main() -> None:
     profiles, default = load_profiles(a.profiles)
     if a.profile and a.profile not in profiles:
         ap.error(f"unknown profile {a.profile}; known: {', '.join(profiles)}")
-    session = build_session(a.source, track=a.track, video=a.video, controller=a.controller, seed=a.seed,
-                            cfg=cfg, real_config=a.real_config, config=a.config, profile=a.profile,
-                            profiles=profiles, default_profile=default, track_map=a.map).start()
+    first = build_session(a.source, track=a.track, video=a.video, controller=a.controller, seed=a.seed,
+                          cfg=cfg, real_config=a.real_config, config=a.config, profile=a.profile,
+                          profiles=profiles, default_profile=default, track_map=a.map).start()
+    if a.source == "video":
+        first.status.video = video_id(a.video)
+    # S15i: the page's source picker builds the next session with the same start-up options
+    session = SourceSwitch(first, source_builder(controller=a.controller, seed=a.seed, cfg=cfg,
+                                                 real_config=a.real_config, profiles=profiles,
+                                                 default_profile=default, track=a.track, track_map=a.map))
     print(f"profile: {session.status.profile}  (picker: {', '.join(profiles)})", flush=True)
     local_kill_thread(session)
     print(f"web app on http://{a.host}:{a.port}  (console: k/space/Enter = kill, a = arm)", flush=True)
