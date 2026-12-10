@@ -617,19 +617,31 @@ def _build(source: str, *, track: str, video: Path | None, controller: str, seed
         from app.sim import track_gen
         from app.sim.noise_model import NoiseModel
         from app.sim.sim_car import SimCar
-        from app.sim.vehicle import CarParams
+        from app.sim.vehicle import CarParams, car_yaml_path
+        from app.training.benchmark import noise_path
 
-        car_p = replace(CarParams.from_yaml(), latency_s=0.1)
         rng = np.random.default_rng(seed)
 
         def track_car(name: str):
+            """S15i: the real boards (x_home, x_board2, x_friend) run the real micro car as it drove the home board
+            (car_real_board.yaml + noise_real.yaml, its own latency); every other track the big default car."""
+            prof = "real_board" if name in track_gen.REAL_BOARDS else "default"
+            car_p = CarParams.from_yaml(car_yaml_path(prof))
+            if prof == "default":
+                car_p = replace(car_p, latency_s=0.1)
             trk = track_gen.get_track(name, lane_w=car_p.lane_w_m)
-            return SimCar(trk, car_p, rng=rng, noise_model=NoiseModel.load(), fps=25.0, proc_s="measured",
-                          duration_s=24 * 3600.0, texture_seed=seed)
+            c = SimCar(trk, car_p, rng=rng, noise_model=NoiseModel.load(noise_path(prof)), fps=25.0,
+                       proc_s="measured", duration_s=24 * 3600.0, texture_seed=seed)
+            c.car_profile = prof
+            if s_box:
+                s_box[0].status.max_steer_deg = car_p.max_steer_deg   # the running car's lock
+            return c
+        s_box: list = []
         car = track_car(track)
         s = DriveSession(car, pipe, cfg, make_car=lambda: track_car(s.status.track or track),
                          truth=lambda: _sim_truth(s.car), lap_count=lambda: s.car.ref.laps)
-        s.status.max_steer_deg = car_p.max_steer_deg    # the sim car's lock; no saturation extension
+        s_box.append(s)
+        s.status.max_steer_deg = car.car.max_steer_deg  # the sim car's lock; no saturation extension
         s.status.track = track
         s.track_names = SIM_TRACKS if track in SIM_TRACKS else SIM_TRACKS + (track,)
         s.make_track_car = track_car                    # S15f: the page's sim track picker
