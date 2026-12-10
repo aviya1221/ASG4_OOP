@@ -222,6 +222,14 @@ class DetectorConfig:
     board_edge_med: int = 21        #   ... edge row smoothed by a running median over this many (scaled) columns
     board_edge_col: float = 0.6     #   ... a column whose near level is < this x the 90th percentile of the near
                                     #   rows is not paper at the bottom: no board in that column (car at the edge)
+    board_edge_rel: bool = False    # S14g7: columns that are floor from the image bottom up (car at the board's
+                                    #   edge on a light floor: no paper -> floor step, near level above
+                                    #   board_edge_col x p90, kept as board with the floor tile seams, 113432
+                                    #   f1836-1848). From the columns with a clear step in THIS frame (raw step that
+                                    #   the median keeps, >= board_edge_med columns): paper level = median V just
+                                    #   below their step, floor level = median V just above it. A column with no
+                                    #   step of its own whose bottom level is nearer the floor level than the paper
+                                    #   level (below their midpoint) has no board. No step anywhere: nothing, as before
     # S13d-b clutter guard (dark_on_light only; off = the S13d detector bit for bit): a detection
     # is dropped (the filter holds) when its road centre does not lie on the paper. Facing the
     # floor beyond the board edge, the centre implied from the board's edge line, or a chain of
@@ -901,6 +909,7 @@ class LaneDetector:
         # a column that is mostly ink (a floor seam running up the image, a line seen along it) has nothing
         # to judge: it takes the edge of the nearest judged columns; then a running median across
         # board_edge_med columns (the board's edge is smooth, a narrow spike either way is noise)
+        raw_top = top_s.copy()
         known = okf.mean(axis=0) >= 0.5
         if known.any() and not known.all():
             xs = np.arange(ws)
@@ -915,6 +924,23 @@ class LaneDetector:
         lev = Vh[-nb:].sum(axis=0) / np.maximum(cnt, 1.0)
         glob = float(np.percentile(lev[cnt > 0], 90)) if (cnt > 0).any() else 0.0
         top_s = np.where((cnt > 0) & (lev < c.board_edge_col * glob), hs, top_s)    # bottom not paper: no board
+        if c.board_edge_rel:                            # S14g7: bottom nearer this frame's floor level than its paper
+            clear = anyc & (raw_top < hs) & (top_s > 0)    # own step, and the median keeps an edge there
+            if clear.sum() >= max(1, int(c.board_edge_med)):
+                xs_c = np.nonzero(clear)[0]
+                rr = (raw_top[xs_c] - 1).astype(int)    # first floor row (top-down) of each clear column
+                paper = np.median(s_v[rr, xs_c] / np.maximum(n_below[rr, xs_c], 1.0))
+                s_a = cv2.boxFilter(Vh, -1, (1, k), anchor=(0, k - 1), normalize=False, borderType=cv2.BORDER_CONSTANT)
+                floor = np.median(s_a[rr, xs_c] / np.maximum(n_above[rr, xs_c], 1.0))
+                low = ~anyc & (cnt > 0) & (lev < 0.5 * (paper + floor))
+                # only a run of such columns that borders the clear columns (within board_edge_blur): the floor
+                # seen from the bottom continues the floor past the edge; a vignetted image corner is cut off
+                # from it by board columns
+                near_c = cv2.dilate(clear.astype(np.uint8)[None, :], np.ones((1, 2 * bw + 1), np.uint8))[0] > 0
+                d = np.diff(np.concatenate([[0], low.astype(np.int8), [0]]))
+                for a0, a1 in zip(np.nonzero(d == 1)[0], np.nonzero(d == -1)[0]):
+                    if near_c[max(0, a0 - 1)] or near_c[min(ws - 1, a1)]:
+                        top_s[a0:a1] = hs
         # (a column whose nearest rows are all ink is board: a dash / line at the car)
         top = np.where(top_s >= hs, y0 + h, y0 + top_s * sc)
         out = np.repeat(top, sc)
