@@ -30,6 +30,18 @@ profiles:
       stop 977 / 440 / 39 -> 974 / 419 / 63, 095802 1174 / 210 -> 1172 / 212, 204940 1748 -> 1744);
       225643 / 225805 / 175621 / 233935 / 231738 identical frame for frame; sim gate 7 / 3 / 39 (= base).
       Becomes race_default after the board #2 dir. 2 block (ROADMAP S14g).
+  s14g3:
+    config: app/control/config/tuned_real_comp_crawl_s14g3.yaml
+    boards: [board2, home]
+    match: {paper: [white, pink], ink: [black, blue, green, purple, red]}
+    chosen: 2026-12-10
+    numbers: >-
+      S14g3 candidate = s14g + edge_track grace_side + pd lock_v_floor 22 + detector dash_piece_guard with
+      piece_ahead 0.2 (only far outer-line pieces straight ahead count: board #2 bend X turn-in). Final matrix
+      (races/s14g/matrix_g34.txt, tier 0 / hold / stop, vs s14g): 174552 974 / 419 / 63 -> 980 / 417 / 64, 212528
+      1061 / 408 -> 1064 / 409, 172838 1240 -> 1244, 235216 944 / 470 / 52 -> 951 / 463 / 52, home 225643 / 175621 /
+      093559 equal or +1, 225805 -3 / +6, 233935 -3 / +5, 094344 hold -19 / stop +21; sim gate 7 / 3 / 39 (= base).
+      Block candidate for board #2 dir. 2 (ROADMAP S14g4); not race_default until that block.
   s14y2:
     config: app/control/config/tuned_real_comp_crawl_s14y2.yaml
     boards: [home, home_side2, clutter, friend_blue, pink]
