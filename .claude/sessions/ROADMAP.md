@@ -1273,8 +1273,14 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 - **Opening prompt:** "Read `.claude/sessions/ROADMAP.md` and do card `S15h` only. Read only the files listed in the card's "Read" field and the Handoffs of the cards it depends on."
 - **Start:** ask the user for a screenshot from their phone and what looks odd (emulated phones did not show it); list the issues with them before changing anything.
 - **Scope:** the phone layout of the drive page (portrait + landscape): sizes, spacing, order, what is reachable; accessibility basics: touch targets >= 44 px, contrast, labels / aria for screen readers, focus order, no text below ~12 px. KILL stays on top on every layout.
+- **Setup without side buttons (user, 2026-12-10):** remove the **Switch** (Source), **Run** (Track) and **Use** (Profile) buttons; picking from a list applies it at once.
+  - **Same refusals as today:** applies only when Idle (not racing, manual, recording, killed or board check). Otherwise the list snaps back to the running value and shows why ("Arm first", "Stop the race first"), next to the row.
+  - **Source = Real car keeps one confirm dialog:** it opens the car link. Cancel = the list goes back to the running source.
+  - **One request at a time:** a pick made while a switch is still running is ignored. The "Running now" label shows the result.
+  - **Server:** the server (`server.py` / `session.py`) needs no change; this is the page script.
+- **Disabled-reason hints (2026-12-10):** a greyed-out control says why (e.g. "Arm first" while Killed). The user hit a silent refusal of the track switch.
 - **Hard rule (from S15b):** client-side only, no new per-frame work on the control / output thread.
-- **Read:** this card, the S15f + S15g Handoffs, `app/web/static/index.html`, `app/tests/test_web.py`, `app/tests/web_page_harness.js`.
+- **Read:** this card, the S15f + S15g + S15i Handoffs, `app/web/static/index.html`, `app/tests/test_web.py`, `app/tests/web_page_harness.js`.
 - **Done:** the user's issues fixed and checked on their real phone; phone screenshots; web tests green; docs/06 (2b) updated if the layout changes, lecturer-doc-check clean.
 - **Handoff:**
 
@@ -1326,6 +1332,32 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 - **Read:** `docs/10`, `docs/11`, `docs/02`, `README.md`, the Handoffs from S8 onward, the Backlog "Doc 11" and "README" items.
 - **Done:** `check_docs.py` = 0 errors; TODO Steps 10–11 ticked.
 - **Handoff:**
+
+## Car queue: every open task that needs the car (user, 2026-12-10)
+One place for the real-car work; each item points to its card for the full instructions. Rules: each block <= 6 min, full charge before, no streaming on the charger; **give all block instructions before `car_hop`** (no messages reach the user on the car WiFi).
+
+**Next:**
+1. **S14g8 block** (board #2 dir. 2, `block.ps1 -Profile s14g8`, cap 30 %).
+   - Tests Y (S14g6) and the lower-left bend (S14g8) together; decided 2026-12-10, no separate S14g6 block.
+   - If it fails: isolate with `s14g6` in a later block.
+   - Full steps: card S14g8 "Block instructions".
+2. **S15i car check** (no driving, can share the same charge).
+   - Source Real car -> Switch -> Idle + video -> KILL -> Arm -> back to Sim: the link closes.
+   - Then Real with the laptop off the car WiFi: expect "still on sim".
+3. **S14h next ladder block** (board #1 = home board).
+   - Switch the profile **before** Record, page cap 50.
+   - Race 1 `s14h40`; race 2 `s14h50` only if race 1 is clean.
+   - Phone landscape over the corner after the S.
+
+**Needs something first:**
+4. **S14y3 pink board clip** (no driving): 10-20 s of the car camera standing on the blank pink board. Needs the board, plus a drawn test line if the lecturer allows.
+5. **S14y2 real block** in a side-lit room (lighting gradient).
+6. **S13m part 2:** one short drive with `--map x_home` (mini-map, lap count) + exit detection on recordings.
+7. **S13t:** recheck on each new track or room, when one is available.
+
+**Older open blocks; check whether still needed before driving (later candidates may cover them):**
+- S13s / S14p / S14q crawl blocks (2026-12-06).
+- S14g / S14g2 / S14g4 / S14g5 / S14g6 board #2 blocks. The S14g8 profile (`_s14g8`) carries the later fixes.
 
 ## Recommended order
 S0 → S1 → S4 → S5 (Gate 2a) → S4b → S6 → S7 → S8 (Gate 2b) → S9 → S9b → S9c (race mat = hand-drawn white mat, confirmed) → **S9d** (paper mat bends) → S11 → remaining car-independent cards (S10a–c, S12, S12b) → TC-032 phone check (whenever convenient) → *car arrives* → S13a (investigation) → S13 (RealCar) → S13c-a (stream instrumentation, laptop only) → S13b (similar track) → S13d (perception + ROI, offline) → S14 → S13d-b (race-day clutter guard, offline) → S14c (command-history latency compensation) → S14w (wide entry, un-deferred by S14e; NO-GO) → S14b (full render at micro scale, done 2026-12-06) → S14i (micro image effects, done 2026-12-06) → S13r (real-car sysid + live test on the race mat, before S15) → S14r (home board in the sim) → S14s (kf / gain middle value under the micro-track gate) → S14t (tracker hold: replay parity, no flip; done 2026-12-08) → S14v (dash-chain guard) → S14y (perception under any lighting) → S14k (inside hug at full lock) → S14y2 (lighting audit, lateral gradient; still open) → S14x (hold grace) → S14u (ROI slightly higher, NO-GO) → S14z (coloured lines on white, friend's track: sanity block) → S14o (home board other side, black: sanity block; done, 2 exits -> S14o2) → S14o2 (hold side at a reversal, over-rotating U holds; before S14h, decided with the user) → **S15d** (per-track config choice; before S14h, decided with the user 2026-12-09) → S14g (board corner in view: no floor-side re-lock; from S13t board #2, before S14h) → S14g2 / S14g3 / S14g4 (X turn-in, floor seams past the board edge; board #2 must pass before a speed step counts there) → S14h (speed ladder, clean on every track) → S15 → S13m (map library + localisation + exit detection; offline on the recordings first, then one short drive) → S15b part B (mini-map + map picker) → (S16, only if S15 shows time lost) → S17 (docs + demo plan, with the HUD in the screenshots). **S15b part A** (HUD gauges, laptop only) is independent: run it at any point (planned overnight, before or after S14h). **S14z2** (dash chain across a broken coloured line) is a backlog side card, not blocking S14o / S14h. **S15c** (race library: tags, per-file download, viewer, phone video, best tag; laptop only) is an independent side card: run it at any time. **S15f** (web UI round 2: dial colours, profile card look, sim picker, sim mini-map; laptop only) is an independent side card too. **S15g** (UI round 3) done 2026-12-10; **S15h** (phone UI + accessibility fixes, needs the user's real phone) is an independent side card: run it whenever convenient. **S15i** (switch sim / video / real car from the page, no server restart; part 2: board #2 in the sim, real car on the real boards, grouped track list) is an independent side card too; only its short car check is left. **S14y3** (pink corrugated-plastic race board: research, no code) is an independent card: run it before the race, once a car-camera clip on the blank board exists. **S14e** done (2026-12-03). **S14w** (wide entry) is un-deferred by `x_friend` (S14e): run it after S14c (its oracle needs pose prediction), before S13r; **S14b** done (2026-12-06); **S14i** done (2026-12-06); **S14p** (perception that places the bend ahead) is deferred until S13r shows it is needed. Documentation sessions (S2, S3, S10a–c, S12, S17) and S11 go in between, whenever you want a lighter session.
