@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0c0f">
+<title>Race library</title>
+<style>
+  /* S15c race library: its own page, so typing a tag never reaches the drive page's keys (W / R / Space). */
+  :root { --bg:#0a0c0f; --panel:#13171d; --panel2:#181d25; --line:#252d38; --line2:#323c4a;
+          --fg:#e8edf2; --mut:#8d99aa; --green:#22c55e; --blue:#3b82f6; --amber:#f59e0b; --red:#ef4444;
+          --r:10px; --mono:ui-monospace,"Cascadia Mono",Consolas,monospace; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  [hidden] { display:none !important; }
+  a { color:#7cc4ff; }
+  header { position:sticky; top:0; z-index:3; background:#0d1014; border-bottom:1px solid var(--line); padding:8px 12px;
+           display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  header h1 { font-size:17px; margin:0 8px 0 0; }
+  input, select, textarea, button { font:inherit; color:var(--fg); background:#1b212a; border:1px solid var(--line2);
+           border-radius:8px; padding:6px 9px; }
+  button { cursor:pointer; background:#222a35; } button:hover:not(:disabled) { background:#2a3340; }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  #q { flex:1 1 160px; min-width:0; }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; }
+  .chip { font:600 12px var(--mono); padding:3px 8px; border-radius:6px; border:1px solid var(--line2); color:var(--mut);
+          background:transparent; }
+  .chip.on { color:#04140a; background:var(--green); border-color:var(--green); }
+  .chip.best { color:#1a1400; background:var(--amber); border-color:var(--amber); }
+  .chip .x { margin-left:5px; cursor:pointer; opacity:.7; }
+  #player { position:sticky; top:52px; z-index:2; background:#000; border-bottom:1px solid var(--line); }
+  #player video { display:block; width:100%; max-height:45vh; background:#000; }
+  #player .bar { display:flex; gap:8px; align-items:center; padding:4px 10px; font:12px var(--mono); color:var(--mut); background:#0d1014; }
+  #player .bar span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  main { padding:8px; display:grid; gap:8px; max-width:1100px; margin:0 auto; }
+  .b { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:9px 11px; display:grid; gap:7px; }
+  .b h2 { font:700 14px var(--mono); margin:0; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .b h2 small { font:12px system-ui,sans-serif; color:var(--mut); }
+  .row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .lbl { color:var(--mut); font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.07em; min-width:52px; }
+  .files a, .files button { font:12px var(--mono); padding:4px 8px; border-radius:6px; border:1px solid var(--line2);
+          background:#1b212a; color:var(--fg); text-decoration:none; }
+  .files a.dl::before { content:"⬇ "; color:var(--mut); }
+  .files a.zip { border-color:#2b5a3d; color:#86efac; }
+  .files button.watch { border-color:#1e3a5f; color:#93c5fd; }
+  .warn { color:var(--amber); font-size:12px; }
+  .note { width:100%; min-height:34px; resize:vertical; font-size:13px; }
+  .addtag { width:9.5em; }
+  .off { width:5.5em; }
+  .phone select { max-width:100%; min-width:0; flex:1 1 200px; }
+  #toast { position:fixed; left:50%; bottom:16px; transform:translateX(-50%); background:#000e; color:#fff; z-index:9;
+           padding:9px 16px; border-radius:8px; font-size:14px; pointer-events:none; opacity:0; transition:opacity .2s;
+           border:1px solid var(--line2); max-width:92vw; }
+  #toast.show { opacity:1; }
+  @media (max-width: 600px) { header { top:0; } #player { top:0; position:relative; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Race library</h1>
+  <a href="/">◂ drive page</a>
+  <input id="q" type="search" placeholder="search id / note / profile" aria-label="Search">
+  <div class="chips" id="filter" aria-label="Filter by tag"></div>
+</header>
+<section id="player" hidden aria-label="Video player">
+  <video id="video" controls playsinline preload="metadata"></video>
+  <div class="bar"><span id="ptitle"></span><button type="button" id="pclose">Close</button></div>
+</section>
+<main id="list">loading…</main>
+<datalist id="tagsugg"></datalist>
+<div id="toast" role="alert"></div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const enc = encodeURIComponent;
+let data = {bundles: [], tags: [], codecs: {}}, filt = new Set(), phoneCache = {};
+const probe = document.createElement("video");
+
+function size(n) { return n > 1e6 ? (n / 1e6).toFixed(1) + " MB" : n > 1e3 ? (n / 1e3).toFixed(0) + " kB" : n + " B"; }
+function playable(codec) {           // the recorder writes mp4v (MPEG-4 Part 2): most browsers cannot play it
+  const t = data.codecs[codec];
+  return !!(t && probe.canPlayType && probe.canPlayType(t));
+}
+let toastT = 0;
+function toast(t) { const e = $("toast"); e.textContent = t; e.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove("show"), 2600); }
+
+async function api(url, opt) {
+  const r = await fetch(url, opt);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.detail || r.statusText);
+  return j;
+}
+async function load() {
+  try { data = await api("/api/library"); } catch (e) { $("list").textContent = "library: " + e.message; return; }
+  $("tagsugg").innerHTML = data.tags.map(t => `<option value="${esc(t)}">`).join("");
+  render();
+}
+
+function renderFilter() {
+  $("filter").innerHTML = data.tags.map(t =>
+    `<button type="button" class="chip${filt.has(t) ? " on" : ""}" data-f="${esc(t)}">${esc(t)}</button>`).join("");
+}
+function shown(b) {
+  const q = $("q").value.trim().toLowerCase();
+  if ([...filt].some(t => !b.tags.includes(t))) return false;
+  return !q || [b.id, b.note, b.profile, b.tags.join(" ")].join(" ").toLowerCase().includes(q);
+}
+function fileLinks(b) {
+  const base = `/api/bundle/${enc(b.id)}`;
+  const out = b.files.map(f => {
+    let s = `<a class="dl" href="${base}/file/${enc(f.name)}?dl=1" download="${esc(f.name)}" title="${size(f.size)}">${esc(f.name)} <small>${size(f.size)}</small></a>`;
+    if (f.codec) s += playable(f.codec)
+      ? `<button type="button" class="watch" data-play="${base}/file/${enc(f.name)}" data-title="${esc(b.id + " / " + f.name)}">▶ ${esc(f.name)}</button>`
+      : `<span class="warn" title="this browser cannot play the ${esc(f.codec)} codec: download it">${esc(f.codec)}: download only</span>`;
+    return s;
+  });
+  out.push(`<a class="zip" href="${base}/logs" download>logs only (zip)</a>`, `<a class="zip" href="${base}" download>all (zip)</a>`);
+  return out.join("");
+}
+function phoneRow(b) {
+  const p = b.phone;
+  const cur = p ? `<a class="dl" href="/api/phone/${enc(p.file)}?dl=1" download>${esc(p.file)}</a>
+      <button type="button" class="watch" data-play="/api/phone/${enc(p.file)}" data-title="${esc("phone " + p.file + " · phone t = rec t " + (p.offset_s >= 0 ? "+ " : "- ") + Math.abs(p.offset_s) + " s")}">▶ phone</button>
+      <small>phone t = rec t ${p.offset_s >= 0 ? "+" : "−"} ${Math.abs(p.offset_s)} s</small>
+      <button type="button" data-detach="${esc(b.id)}" title="Remove the link (the video file stays)">detach</button>` : `<small class="warn">none</small>`;
+  return `<div class="row phone"><span class="lbl">Phone</span>${cur}
+      <button type="button" data-pick="${esc(b.id)}">${p ? "change…" : "attach…"}</button></div>
+    <div class="row phone" id="pick-${esc(b.id)}" hidden></div>`;
+}
+function render() {
+  renderFilter();
+  const rows = data.bundles.filter(shown);
+  $("list").innerHTML = rows.length ? rows.map(b => `
+    <article class="b" data-id="${esc(b.id)}">
+      <h2>${esc(b.id)} <small>${b.duration_s != null ? b.duration_s.toFixed(0) + " s · " : ""}${esc(b.source || "")}${b.profile ? " · " + esc(b.profile) : ""}</small></h2>
+      <div class="row"><span class="lbl">Tags</span><span class="chips">${b.tags.map(t =>
+        `<span class="chip${t === "best" ? " best" : ""}">${esc(t)}<span class="x" data-untag="${esc(t)}" title="remove tag">×</span></span>`).join("")}</span>
+        <input class="addtag" list="tagsugg" placeholder="+ tag" aria-label="Add tag" data-add="${esc(b.id)}">
+        ${b.git_tag ? `<small>git <b>${esc(b.git_tag)}</b></small> <button type="button" data-push="${esc(b.git_tag)}" title="git push origin ${esc(b.git_tag)} (asks first)">push tag…</button>` : ""}</div>
+      <textarea class="note" placeholder="note" aria-label="Note" data-note="${esc(b.id)}">${esc(b.note)}</textarea>
+      <div class="row files"><span class="lbl">Files</span>${fileLinks(b)}</div>
+      ${phoneRow(b)}
+    </article>`).join("") : "no bundles match";
+}
+
+async function save(id, body) {
+  try {
+    const r = await api(`/api/bundle/${enc(id)}/meta`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+    if (r.message) toast(r.message); else toast("saved");
+    await load();
+  } catch (e) { toast(e.message); }
+}
+const bundle = id => data.bundles.find(b => b.id === id);
+
+function play(url, title) {
+  const v = $("video");
+  $("player").hidden = false; $("ptitle").textContent = title;
+  v.src = url; v.play().catch(() => {});
+  scrollTo({top: 0, behavior: "smooth"});
+}
+$("video").addEventListener("error", () => toast("this browser cannot play the video: use the download link"));
+$("pclose").addEventListener("click", () => { const v = $("video"); v.pause(); v.removeAttribute("src"); v.load(); $("player").hidden = true; });
+
+async function openPicker(id) {
+  const box = $("pick-" + id);
+  if (!box.hidden) { box.hidden = true; return; }
+  let vids = phoneCache[id];
+  if (!vids) try { vids = phoneCache[id] = await api(`/api/phone_videos?bundle=${enc(id)}`); } catch (e) { toast(e.message); return; }
+  const b = bundle(id), cur = b.phone || {};
+  box.innerHTML = `<select aria-label="Phone video">${vids.map(v =>
+      `<option value="${esc(v.file)}"${v.file === cur.file ? " selected" : ""}>${esc(v.file)} · ${v.dt_s != null ? (v.dt_s < 3600 ? v.dt_s + " s" : (v.dt_s / 3600).toFixed(1) + " h") + " from rec" : ""}</option>`).join("")}</select>
+    <label><small>phone t = rec t +</small> <input class="off" type="number" step="0.5" value="${cur.offset_s ?? 0}" aria-label="Offset s"></label><small>s</small>
+    <button type="button" data-attach="${esc(id)}">save</button>`;
+  box.hidden = false;
+}
+
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-f],[data-untag],[data-play],[data-pick],[data-attach],[data-detach],[data-push]");
+  if (!t) return;
+  const art = t.closest("article"), id = art && art.dataset.id;
+  if (t.dataset.f !== undefined) { filt.has(t.dataset.f) ? filt.delete(t.dataset.f) : filt.add(t.dataset.f); render(); }
+  else if (t.dataset.untag !== undefined) { const b = bundle(id); save(id, {tags: b.tags.filter(x => x !== t.dataset.untag)}); }
+  else if (t.dataset.play) play(t.dataset.play, t.dataset.title);
+  else if (t.dataset.pick) openPicker(t.dataset.pick);
+  else if (t.dataset.detach) save(t.dataset.detach, {phone: null});
+  else if (t.dataset.attach) {
+    const box = $("pick-" + t.dataset.attach);
+    save(t.dataset.attach, {phone: {file: box.querySelector("select").value, offset_s: +box.querySelector("input").value}});
+  } else if (t.dataset.push) {
+    if (!confirm(`Push git tag ${t.dataset.push} to origin (GitHub)?\nThis publishes the tag; it is not undone by deleting it locally.`)) return;
+    api(`/api/git/push/${enc(t.dataset.push)}`, {method: "POST"}).then(r => toast(r.message), err => toast(err.message));
+  }
+});
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.dataset && t.dataset.add && t.value.trim()) {       // Enter, blur or a suggestion picked from the list
+    const b = bundle(t.dataset.add), v = t.value.trim().toLowerCase();
+    if (!b.tags.includes(v)) save(b.id, {tags: [...b.tags, v]});
+    t.value = "";
+  } else if (t.dataset && t.dataset.note !== undefined && t.value !== bundle(t.dataset.note).note) {
+    save(t.dataset.note, {note: t.value});
+  }
+});
+$("q").addEventListener("input", render);
+load();
+</script>
+</body>
+</html>

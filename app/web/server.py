@@ -21,7 +21,12 @@ Endpoints
                           {"type": "cmd", "cmd": "kill|arm|manual|idle|race|record|stop_record"};
                           server -> client: status JSON at 10 Hz
 - `POST /api/<cmd>`       same commands over HTTP (kill, arm, manual, idle, race, record, stop_record)
-- `GET /api/status`, `GET /api/bundles`, `GET /api/bundle/<id>` (zip download)
+- `GET /api/status`, `GET /api/bundles`, `GET /api/bundle/<id>` (zip download; refused while driving)
+- S15c race library (`app/web/library.py`, page `GET /library`): `GET /api/library` (bundles + tags, notes,
+  phone link, files with codec), `GET /api/bundle/<id>/file/<name>[?dl=1]` (one file, HTTP Range),
+  `GET /api/bundle/<id>/logs` (csv + json zip, no video), `POST /api/bundle/<id>/meta` {tags, note, phone}
+  (tags.json; `best` -> local git tag), `GET /api/phone_videos?bundle=<id>`, `GET /api/phone/<file.mp4>`,
+  `POST /api/git/push/<best-run-tag>`. Videos, zips and git are refused while racing / driving / recording.
 - `GET /api/profiles`     config profiles (S15d, `profiles.yaml`) + the current one
 - `POST /api/board_check?seconds=5` paper / ink / contrast read-out + recommended profile (S15d; the car
                           stands on the start line; not while racing; the profile is NOT changed)
@@ -43,11 +48,12 @@ from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi import Body, FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse, Response, StreamingResponse
 
 from app.car_interface import VideoFileCar
 from app.pipeline import Pipeline
+from app.web.library import Library, LibraryError
 from app.web.session import DriveSession, SessionConfig
 
 STATIC = Path(__file__).parent / "static"
@@ -107,13 +113,58 @@ def create_app(session: DriveSession) -> FastAPI:
     def bundles():
         return session.bundles()
 
+    lib = Library(session.cfg.races_dir, busy=lambda: library_busy(session))
+    app.state.library = lib
+
     @app.get("/api/bundle/{name}")
     def bundle(name: str):
+        _lib(lib.check_free)                 # S15c: no zipping while the car drives
         try:
             z = session.bundle_zip(name)
         except FileNotFoundError:
             raise HTTPException(404, "no such bundle") from None
         return FileResponse(z, media_type="application/zip", filename=z.name)
+
+    # ---- S15c race library (own page; reads / writes bundle folders only) ----
+    @app.get("/library")
+    def library_page():
+        return FileResponse(STATIC / "library.html")
+
+    @app.get("/api/library")
+    def library_list():
+        return lib.list()
+
+    @app.get("/api/bundle/{name}/file/{fname}")
+    def bundle_file(name: str, fname: str, dl: int = 0):
+        p = _lib(lib.bundle_file, name, fname)
+        return FileResponse(p, filename=p.name if dl else None,
+                            content_disposition_type="attachment" if dl else "inline")
+
+    @app.get("/api/bundle/{name}/logs")
+    def bundle_logs(name: str):
+        data = _lib(lib.logs_zip, name)
+        return Response(data, media_type="application/zip",
+                        headers={"Content-Disposition": f'attachment; filename="{name}_logs.zip"'})
+
+    @app.post("/api/bundle/{name}/meta")
+    def bundle_meta(name: str, body: dict = Body(...)):
+        phone = body.get("phone", False) if "phone" in body else False
+        return _lib(lib.update, name, tags=body.get("tags"), note=body.get("note"), phone=phone)
+
+    @app.get("/api/phone_videos")
+    def phone_videos(bundle: str | None = None):
+        return lib.phone_videos(bundle)
+
+    @app.get("/api/phone/{fname}")
+    def phone_video(fname: str, dl: int = 0):
+        _lib(lib.check_free)
+        p = _lib(lib.phone_file, fname)
+        return FileResponse(p, filename=p.name if dl else None,
+                            content_disposition_type="attachment" if dl else "inline")
+
+    @app.post("/api/git/push/{tag}")
+    def push_tag(tag: str):
+        return {"ok": True, "message": _lib(lib.push_tag, tag)}
 
     @app.get("/api/profiles")
     def profiles():
@@ -193,6 +244,24 @@ def create_app(session: DriveSession) -> FastAPI:
             pusher.cancel()
 
     return app
+
+
+def library_busy(s: DriveSession) -> str:
+    """S15c: why the library must not zip / serve videos / run git now ("" = free): the car drives."""
+    st = s.status
+    if st.mode == "race":
+        return "racing"
+    if st.mode == "manual":
+        return "driving (manual)"
+    return "recording" if st.recording else ""
+
+
+def _lib(fn, *args, **kw):
+    """Run a library call; its refusals become HTTP errors."""
+    try:
+        return fn(*args, **kw)
+    except LibraryError as e:
+        raise HTTPException(e.status, str(e)) from None
 
 
 def local_kill_thread(session: DriveSession) -> threading.Thread:

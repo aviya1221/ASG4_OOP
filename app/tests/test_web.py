@@ -669,3 +669,172 @@ def test_hud_is_client_side_only():
     assert page.index('id="kill"') > 0 and page.count('id="kill"') == 1
     src = (Path(__file__).parents[1] / "web" / "session.py").read_text(encoding="utf-8")
     assert "max_steer_deg" in src and "hud" not in src.split("def _output_item")[1]
+
+
+# ---------------- S15c race library ----------------
+
+def _git(cwd, *args):
+    import subprocess
+    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=True).stdout
+
+
+def _mp4(path, n=3):
+    import cv2
+    w = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), 25.0, (64, 36))
+    for _ in range(n):
+        w.write(np.zeros((36, 64, 3), np.uint8))
+    w.release()
+
+
+@pytest.fixture
+def lib_app(tmp_path):
+    """A git repo with races/: two bundles, a non-web_ folder, a phone video; app on an unstarted session."""
+    import json
+    from fastapi.testclient import TestClient
+    repo = tmp_path / "repo"
+    races = repo / "races"
+    races.mkdir(parents=True)
+    _git(repo, "init", "-q")
+    _git(repo, "config", "user.email", "t@example.com")
+    _git(repo, "config", "user.name", "t")
+    (repo / "f.txt").write_text("x")
+    _git(repo, "add", "f.txt")
+    _git(repo, "commit", "-qm", "init")
+    for name in ("web_manual_20261208_175621", "web_manual_20261208_164301"):
+        d = races / name
+        d.mkdir()
+        (d / "summary.json").write_text(json.dumps({"duration_s": 74.5, "source": "RealCar"}))
+        (d / "telemetry.csv").write_text("time,frame,wheel,speed\n0,0,50,0\n")
+        (d / "debug.csv").write_text("a\n1\n")
+        _mp4(d / "original.mp4")
+    (races / "other").mkdir()
+    (races / "other" / "summary.json").write_text("{}")
+    (races / "secret.txt").write_text("s")
+    _mp4(races / "20261208_175635.mp4")
+    _mp4(races / "20261208_093606.mp4")
+    s = DriveSession(FakeCar(), Pipeline(), SessionConfig(require_client=False, races_dir=races))
+    with TestClient(create_app(s)) as c:
+        yield c, s, races, repo
+
+
+def test_library_path_guard(lib_app):
+    """S15c: one file directly inside a web_* bundle folder; '..', absolute paths, folders, non-web_ -> 404."""
+    from app.web.library import Library, LibraryError
+    c, s, races, _ = lib_app
+    b = "web_manual_20261208_175621"
+    r = c.get(f"/api/bundle/{b}/file/telemetry.csv?dl=1")
+    assert r.status_code == 200 and r.text.startswith("time,frame")
+    assert "attachment" in r.headers["content-disposition"]
+    for bad in (f"/api/bundle/{b}/file/..%2Fsecret.txt", f"/api/bundle/{b}/file/..%5Csecret.txt",
+                f"/api/bundle/{b}/file/%2E%2E", f"/api/bundle/other/file/summary.json",
+                f"/api/bundle/..%2Fother/file/summary.json", f"/api/bundle/{b}/file/nope.csv",
+                f"/api/bundle/{b}/file/C:%5CWindows%5Cwin.ini", f"/api/bundle/{b}/file/%2Fetc%2Fpasswd",
+                "/api/bundle/other/logs", "/api/bundle/..%2Fsecret.txt/logs",
+                "/api/phone/..%2Fsecret.txt", "/api/phone/secret.txt", "/api/bundle/other"):
+        assert c.get(bad).status_code == 404, bad
+    lib = Library(races)
+    for name, f in ((b, "../secret.txt"), (b, str((races / "secret.txt").resolve())), ("../races/" + b, "debug.csv"),
+                    ("other", "summary.json"), (b, ".")):
+        with pytest.raises(LibraryError):
+            lib.bundle_file(name, f)
+
+
+def test_library_logs_zip_has_no_video_and_range_seeks(lib_app):
+    c, *_ = lib_app
+    b = "web_manual_20261208_175621"
+    z = zipfile.ZipFile(io.BytesIO(c.get(f"/api/bundle/{b}/logs").content))
+    assert sorted(n.split("/")[1] for n in z.namelist()) == ["debug.csv", "summary.json", "telemetry.csv"]
+    r = c.get(f"/api/bundle/{b}/file/original.mp4", headers={"Range": "bytes=0-99"})
+    assert r.status_code == 206 and len(r.content) == 100 and r.headers["content-range"].startswith("bytes 0-99/")
+    assert c.get("/library").status_code == 200
+
+
+def test_library_tags_note_filter_and_phone(lib_app):
+    import json
+    c, s, races, _ = lib_app
+    b = "web_manual_20261208_175621"
+    r = c.post(f"/api/bundle/{b}/meta", json={"tags": ["Exit", "friend-track", "exit"], "note": "2 laps"})
+    assert r.status_code == 200 and r.json()["tags"] == ["exit", "friend-track"]
+    meta = json.loads((races / b / "tags.json").read_text())
+    assert meta == {"tags": ["exit", "friend-track"], "note": "2 laps", "phone": None}
+    assert c.post(f"/api/bundle/{b}/meta", json={"tags": ["bad tag!"]}).status_code == 400
+    assert c.post("/api/bundle/other/meta", json={"tags": ["x"]}).status_code == 404
+    # suggestions = tags used on any bundle; the page filters on the tags of each entry
+    c.post("/api/bundle/web_manual_20261208_164301/meta", json={"tags": ["exit"]})
+    lst = c.get("/api/library").json()
+    assert lst["tags"] == ["exit", "friend-track"]
+    assert {x["id"] for x in lst["bundles"] if "friend-track" in x["tags"]} == {b}
+    assert [f["codec"] for f in lst["bundles"][0]["files"] if f["name"] == "original.mp4"] == ["mp4v"]
+    # phone video: picker sorted by time from the bundle, offset stored, served with Range; detach
+    vids = c.get(f"/api/phone_videos?bundle={b}").json()
+    assert [v["file"] for v in vids] == ["20261208_175635.mp4", "20261208_093606.mp4"] and vids[0]["dt_s"] == 14
+    r = c.post(f"/api/bundle/{b}/meta", json={"phone": {"file": "20261208_175635.mp4", "offset_s": -14}})
+    assert r.json()["phone"] == {"file": "20261208_175635.mp4", "offset_s": -14.0}
+    assert c.post(f"/api/bundle/{b}/meta", json={"phone": {"file": "../secret.txt"}}).status_code == 404
+    assert c.get("/api/phone/20261208_175635.mp4", headers={"Range": "bytes=0-9"}).status_code == 206
+    assert json.loads((races / b / "tags.json").read_text())["tags"] == ["exit", "friend-track"]   # kept
+    assert c.post(f"/api/bundle/{b}/meta", json={"phone": None}).json()["phone"] is None
+
+
+def test_library_best_makes_local_git_tag_push_only_on_request(lib_app, tmp_path):
+    c, s, races, repo = lib_app
+    b, old = "web_manual_20261208_175621", "web_manual_20261208_164301"
+    _git(repo, "tag", "-a", "best-run-20261208-1642", "-m", f"Best drive so far, recording races/{old}, phone x")
+    lst = {x["id"]: x for x in c.get("/api/library").json()["bundles"]}
+    assert lst[old]["tags"] == ["best"] and lst[old]["git_tag"] == "best-run-20261208-1642"    # read from git
+    r = c.post(f"/api/bundle/{b}/meta", json={"tags": ["best"], "note": "16.4 s laps"}).json()
+    assert "best-run-20261208-1756" in r["message"]
+    msg = _git(repo, "tag", "-l", "-n9", "best-run-20261208-1756")
+    assert f"races/{b}" in msg and "16.4 s laps" in msg
+    assert _git(repo, "cat-file", "-t", "best-run-20261208-1756").strip() == "tag"          # annotated
+    c.post(f"/api/bundle/{b}/meta", json={"tags": ["best", "x"]})                           # no second tag
+    assert _git(repo, "tag", "-l", "best-run-*").split() == ["best-run-20261208-1642", "best-run-20261208-1756"]
+    assert c.post(f"/api/bundle/{b}/meta", json={"tags": ["x"]}).status_code == 409         # git tag names it
+    # push: nothing was pushed by tagging; the explicit push goes to the remote
+    remote = tmp_path / "remote.git"
+    _git(tmp_path, "init", "-q", "--bare", str(remote))
+    _git(repo, "remote", "add", "origin", str(remote))
+    assert _git(remote, "tag", "-l").split() == []
+    assert c.post("/api/git/push/not-a-best-tag").status_code == 404
+    assert c.post("/api/git/push/best-run-20261208-1756").json()["ok"]
+    assert _git(remote, "tag", "-l").split() == ["best-run-20261208-1756"]
+
+
+def test_library_heavy_work_refused_while_driving(lib_app):
+    """S15c hard rule: no zip / video / git while racing, driving or recording; logs and tags still work."""
+    c, s, races, repo = lib_app
+    b = "web_manual_20261208_175621"
+    for mode in ("race", "manual"):
+        s.status.mode = mode
+        for url in (f"/api/bundle/{b}", f"/api/bundle/{b}/file/original.mp4", "/api/phone/20261208_175635.mp4"):
+            assert c.get(url).status_code == 409, (mode, url)
+        assert c.post(f"/api/bundle/{b}/meta", json={"tags": ["best"]}).status_code == 409
+        assert _git(repo, "tag", "-l").split() == []
+        assert c.get(f"/api/bundle/{b}/file/debug.csv").status_code == 200
+        assert c.get(f"/api/bundle/{b}/logs").status_code == 200
+        assert c.post(f"/api/bundle/{b}/meta", json={"tags": ["exit"]}).status_code == 200
+    s.status.mode, s.status.recording = "idle", "web_manual_x"
+    assert c.get(f"/api/bundle/{b}").status_code == 409
+    s.status.recording = None
+    assert c.get(f"/api/bundle/{b}").status_code == 200
+
+
+def test_library_page_is_separate_from_the_drive_page():
+    """The drive page only links to the library (no inputs there: typing a tag must never drive / kill)."""
+    page = PAGE.read_text(encoding="utf-8")
+    assert 'href="/library"' in page and "<input" not in page and "<textarea" not in page
+    lib = (PAGE.parent / "library.html").read_text(encoding="utf-8")
+    assert "/ws" not in lib and "/api/kill" not in lib and "confirm(" in lib
+
+
+def test_library_page_script_parses():
+    import re
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node not installed")
+    script = re.search(r"<script>(.*)</script>", (PAGE.parent / "library.html").read_text(encoding="utf-8"), re.S).group(1)
+    r = subprocess.run([node, "--check", "--input-type=commonjs", "-"], input=script, text=True, encoding="utf-8",
+                       capture_output=True, timeout=30)
+    assert r.returncode == 0, r.stderr

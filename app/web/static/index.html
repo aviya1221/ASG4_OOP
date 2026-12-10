@@ -142,6 +142,9 @@
   #bundles div { display:flex; justify-content:space-between; gap:8px; padding:6px 2px; border-bottom:1px solid var(--line); }
   #bundles div:last-child { border-bottom:0; }
   #bundles span { color:var(--mut); white-space:nowrap; }
+  /* S15c: the race library is its own page (its text fields must never reach this page's drive keys) */
+  .libl { display:none; padding:6px 10px; font-size:13px; color:#7cc4ff; text-decoration:none; }
+  .bundles.open .libl { display:block; }
 
   #toast { position:fixed; left:50%; bottom:16px; transform:translateX(-50%); background:#000e; color:#fff; z-index:9;
            padding:9px 16px; border-radius:8px; font-size:14px; pointer-events:none; opacity:0; transition:opacity .2s;
@@ -387,6 +390,7 @@
     <section class="bundles card" id="bundlebox">
       <button type="button" class="bhead" id="b-bundles" aria-expanded="false" aria-controls="bundles">Race bundles<span class="count" id="bcount"></span></button>
       <div id="bundles">–</div>
+      <a class="libl" href="/library" target="_blank" rel="noopener" title="Race library: tags, notes, per-file download, video, phone video (own page)">Library: tags · files · video ↗</a>
     </section>
   </aside>
 </main>
