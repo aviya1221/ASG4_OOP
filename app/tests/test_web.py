@@ -122,6 +122,35 @@ def test_sim_race_writes_bundle(tmp_path):
     assert max(float(r[3]) for r in rows[1:]) > 0                    # the pipeline drove
 
 
+def test_record_and_race_keep_the_chosen_profile(tmp_path):
+    """S15e: Record, a race (pipeline reset) and the bundle meta all stay on the start profile; meta has the
+    config path + hash (S14h block 1 bundles said race_default: nothing may swap the pipeline back)."""
+    from app.control.profiles import load_profiles
+    from app.web.session import config_hash
+    profs, default = load_profiles()
+    assert default != "s14g5" and profs["s14g5"].config != profs[default].config
+    cfg = SessionConfig(race_s=0.5, require_client=False, realtime=False, races_dir=tmp_path)
+    s = build_session("sim", track="oval", cfg=cfg, profile="s14g5", profiles=profs, default_profile=default).start()
+    try:
+        pipe = s.pipe
+        assert s.status.profile == "s14g5" and pipe.det_cfg.board_edge      # s14g5 = board_edge on
+        name = s.start_recording()
+        assert _wait(lambda: s._rec is not None)
+        s.stop_recording()
+        assert _wait(lambda: (tmp_path / name / "summary.json").exists())
+        assert s.start_race()
+        assert _wait(lambda: s.status.mode == "idle" and len(s.bundles()) == 2, timeout=20)
+        assert s.pipe is pipe and s.status.profile == "s14g5"                # reset, never rebuilt / swapped
+    finally:
+        s.close()
+    import json
+    for b in s.bundles():
+        meta = json.loads((tmp_path / b["id"] / "summary.json").read_text())
+        assert meta["profile"] == "s14g5"
+        assert Path(meta["config"]).name == profs["s14g5"].config.name
+        assert meta["config_sha256"] == config_hash(profs["s14g5"].config.as_posix()) and len(meta["config_sha256"]) == 16
+
+
 def test_http_and_websocket(tmp_path):
     from fastapi.testclient import TestClient
 

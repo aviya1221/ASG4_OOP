@@ -5,15 +5,19 @@
 #   .\app\tools\car_probe\car_hop.ps1 -Module app.web.server -ServeS 240 -ProbeArgs '--source real'
 #   with beeps for the driver (sec:count): -ServeS 225 -Beeps '20:1,110:2,210:3'
 # Outputs (log, JSON, captures) go to data\raw\s13a (gitignored).
-param([string]$Car = 'WL_FPV_CAR_64933830', [string]$HomeNet = '', [string]$Probe = 'car_failsafe.py', [string]$Out = 'car_probe_out.json', [string]$OutDir = 'data\raw\s13a', [string]$ProbeArgs = '', [string]$Module = '', [int]$ServeS = 0, [string]$Beeps = '')
+# S15e (used by block.ps1): -NoWifi = serve on the laptop without touching the WiFi (dry run);
+#   -OnReady { param($ServerPid) ... } runs once the server process started; it returns $false -> the server is stopped, no beeps.
+param([string]$Car = 'WL_FPV_CAR_64933830', [string]$HomeNet = '', [string]$Probe = 'car_failsafe.py', [string]$Out = 'car_probe_out.json', [string]$OutDir = 'data\raw\s13a', [string]$ProbeArgs = '', [string]$Module = '', [int]$ServeS = 0, [string]$Beeps = '', [switch]$NoWifi, [scriptblock]$OnReady = $null)
 $dir = Split-Path -Parent $MyInvocation.MyCommand.Path
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 $log = Join-Path $OutDir 'car_hop.log'
 function Log($m) { "$(Get-Date -Format HH:mm:ss.fff) $m" | Tee-Object -FilePath $log -Append }
 Remove-Item $log -ErrorAction SilentlyContinue
+if ($NoWifi) { $HomeNet = '(no wifi change)' }
 if (-not $HomeNet) { $HomeNet = ((netsh wlan show interfaces | Select-String '^\s+SSID\s+:' | Select-Object -First 1).ToString() -replace '^\s+SSID\s+:\s*', '').Trim() }
 if (-not $HomeNet -or $HomeNet -eq $Car) { throw 'Connect to your normal WiFi first (or pass -HomeNet); refusing to start without a network to return to.' }
 try {
+    if ($NoWifi) { $gw = 'local'; Log 'NoWifi: serving on this laptop, WiFi untouched' } else {
     Log "connect $Car"
     netsh wlan connect name="$Car" ssid="$Car" interface="Wi-Fi" | Out-Null
     $gw = $null
@@ -32,9 +36,12 @@ try {
         Log "no gateway; ipconfig:"; ipconfig /all | Out-File (Join-Path $OutDir 'car_ipconfig.txt')
         if ($ip -like '172.16.11.*') { $gw = '172.16.11.1'; Log "guess gw $gw" } else { Log "NOT on the car AP, abort probe" }
     }
+    }
     if ($gw) {
+        if (-not $NoWifi) {
         $ping = Test-Connection $gw -Count 5 -TimeoutSeconds 1 -ErrorAction SilentlyContinue
         Log ("ping ok {0}/20, ms: {1}" -f @($ping | Where-Object Status -eq 'Success').Count, (($ping | ForEach-Object Latency) -join ','))
+        }
         $target = if ($Module) { @('-m', $Module) } else { @('-I', (Join-Path $dir $Probe)) }   # -Module: repo package (cwd = repo root)
         if ($ServeS -gt 0) {   # a server: no gw / out args; stop it after ServeS (the car's dead man stops the wheels)
             $pargs = @('-X', 'faulthandler') + $target + @($ProbeArgs -split ' ' | Where-Object { $_ })
@@ -42,6 +49,14 @@ try {
             $pr = Start-Process "$PWD\.venv\Scripts\python.exe" -ArgumentList $pargs -PassThru -NoNewWindow -RedirectStandardOutput $so -RedirectStandardError $se
             Log "serving pid $($pr.Id) for $ServeS s"
             $t0 = Get-Date
+            $ready = $true
+            if ($OnReady) { $ready = [bool](& $OnReady $pr.Id | Select-Object -Last 1) }
+            if (-not $ready) {
+                Log 'OnReady failed: stopping the server, no drive'
+                try { Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8000/api/kill' -TimeoutSec 3 | Out-Null } catch { }
+                if (-not $pr.HasExited) { Stop-Process -Id $pr.Id -Force }
+                $Beeps = ''
+            }
             foreach ($b in @($Beeps -split ',' | Where-Object { $_ })) {   # "sec:count": operator cues while offline
                 $at, $n = $b -split ':'; $left = [int]$at - ((Get-Date) - $t0).TotalSeconds
                 if ($left -gt 0 -and $pr.WaitForExit([int]($left * 1000))) { break }
@@ -64,12 +79,14 @@ try {
     }
 } catch { Log "ERROR $_" }
 finally {
+  if (-not $NoWifi) {
     Log "back to $HomeNet"
     netsh wlan connect name="$HomeNet" ssid="$HomeNet" interface="Wi-Fi" | Out-Null
     for ($i = 0; $i -lt 30; $i++) {
         Start-Sleep -Seconds 1
         if (Test-Connection 1.1.1.1 -Count 1 -TimeoutSeconds 1 -Quiet) { Log "internet back"; break }
     }
+  }
 }
 
 

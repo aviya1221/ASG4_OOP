@@ -42,6 +42,7 @@ A car with `stage_row` / `debug_fields` (RealCar) adds its per-frame stage timin
 """
 from __future__ import annotations
 
+import hashlib
 import math
 import queue
 import threading
@@ -124,6 +125,17 @@ class Status:
     # S13m: map / progress / lap state when the session runs with a track map (None = no map)
     map: dict | None = None
     extra: dict = field(default_factory=dict)
+
+
+def config_hash(path: str | None) -> str | None:
+    """S15e: first 16 hex digits of the config file's sha256 (bundle meta: which file content drove);
+    None without a file."""
+    if not path:
+        return None
+    try:
+        return hashlib.sha256(Path(path).read_bytes()).hexdigest()[:16]
+    except OSError:
+        return None
 
 
 def valid_frame(frame) -> bool:
@@ -363,7 +375,8 @@ class DriveSession:
             self._rec_names.add(name)
             self._rec_meta = {"mode": f"web_{prefix}", "source": type(self.car).__name__,
                               "controller": "manual" if prefix == "manual" else "pipeline",
-                              "profile": self.status.profile, "config": self._profile_config}
+                              "profile": self.status.profile, "config": self._profile_config,
+                              "config_sha256": config_hash(self._profile_config)}   # S15e: offline check
             self._pending_rec = self.cfg.races_dir / name
             self.status.recording = name
             return name
