@@ -80,13 +80,22 @@
   #b-rec[aria-pressed="true"] { background:var(--red); color:#fff; border-color:var(--red); }
 
   /* telemetry deck */
-  .deck { display:grid; grid-template-columns:auto auto 1fr; gap:6px 14px; align-items:center; padding:7px 10px; }
-  .deck .hud { grid-column:1/-1; }
+  /* S15g deck: three panels. Centre = speed, wheel, map; left = race clock + laps; right = telemetry tiles.
+     Phone: the centre row on top, the two data panels side by side under it. */
+  .deck { display:grid; grid-template-columns:1fr 1fr; grid-template-areas:"hud hud" "race tel" "msg msg";
+          gap:6px; padding:0; background:transparent; border:0; }
+  .deck .hud { grid-area:hud; }
+  .deck .racebox { grid-area:race; } .deck .pills { grid-area:tel; } .deck .msg { grid-area:msg; }
+  .dbox { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:8px 10px; }
+  .dhead { grid-column:1/-1; color:var(--dim); font-size:10px; }
+  .racebox { display:grid; grid-template-columns:1fr 1fr; gap:4px 10px; align-content:center; }
+  .stat .lbl { margin-bottom:2px; }
   .big { font:800 24px/1.05 var(--mono); font-variant-numeric:tabular-nums; }
   .big small { font-size:.5em; font-weight:600; color:var(--mut); margin-left:2px; }
   /* S15b HUD: speed dial + steering wheel side by side, drawn client-side (SVG) from the 10 Hz status,
      eased between updates with requestAnimationFrame. Nothing here touches the video / overlay frame. */
-  .hud { display:flex; justify-content:center; gap:14px; }
+  .hud { display:flex; justify-content:center; gap:14px; background:var(--panel); border:1px solid var(--line);
+         border-radius:var(--r); padding:8px 10px 6px; }
   .dial { display:flex; flex-direction:column; align-items:center; gap:1px; }
   .dial svg { width:66px; height:66px; display:block; overflow:visible; }
   .dial .dcap { font:700 11px var(--mono); color:var(--mut); font-variant-numeric:tabular-nums; white-space:nowrap; }
@@ -118,11 +127,11 @@
   #h-wheel.sat .rim, #h-wheel.sat .spoke { stroke:var(--amber); }
   #h-wheel.lock .rim, #h-wheel.lock .spoke { stroke:var(--red); }
   #h-wheel.sat .dcap { color:var(--amber); } #h-wheel.lock .dcap { color:#ff7b7b; }
-  .pills { display:grid; grid-template-columns:repeat(2,1fr); gap:5px; }
-  .pill { display:flex; align-items:baseline; justify-content:center; gap:4px; padding:3px 4px; border-radius:6px;
-          background:var(--panel2); border:1px solid var(--line); white-space:nowrap; }
-  .pill b { font:700 13px var(--mono); font-variant-numeric:tabular-nums; }
-  .pill i { font-style:normal; font-size:11px; color:var(--mut); text-transform:uppercase; letter-spacing:.05em; }
+  .pills { display:grid; grid-template-columns:repeat(2,1fr); gap:5px; align-content:start; }
+  .pill { display:flex; flex-direction:column; gap:1px; padding:4px 8px; border-radius:7px;
+          background:var(--panel2); border:1px solid var(--line); white-space:nowrap; min-width:0; }
+  .pill b { font:700 16px/1.1 var(--mono); font-variant-numeric:tabular-nums; }
+  .pill i { font-style:normal; font-size:10px; font-weight:600; color:var(--mut); text-transform:uppercase; letter-spacing:.06em; }
   .pill.na { opacity:.45; } .pill.warn b { color:var(--amber); } .pill.bad { border-color:var(--red); } .pill.bad b { color:#ff7b7b; }
   .msg { grid-column:1/-1; color:var(--mut); font:12px var(--mono); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .msg:empty { display:none; }
@@ -166,10 +175,23 @@
                  no-repeat right 10px center; }
   .prof select:focus-visible { outline:3px solid #93c5fd; outline-offset:1px; }
   .prof select option { background:var(--panel); color:var(--fg); }
-  .prof button { padding:7px 12px; font-weight:700; }
+  .prof button { padding:7px 12px; font-weight:700; white-space:nowrap; }
   .prof .info { font:12px/1.35 var(--mono); color:var(--mut); background:#0b0f15; border:1px solid var(--line); border-radius:7px;
                 padding:5px 8px; overflow-wrap:anywhere; }
   .prof .info:empty { display:none; }
+  /* S15g: the profile read-out in parts (boards it is good on, one-line summary, file + date, full notes folded) */
+  .phead { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .running { font-size:12px; color:var(--mut); }
+  .prof .hint { font-size:12px; color:var(--dim); line-height:1.3; }
+  .prof .pinfo { font:14px/1.4 system-ui,sans-serif; color:#c3cdd9; padding:8px 10px; display:grid; gap:6px; }
+  .pinfo .kv { display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
+  .pinfo .k { font-size:11px; font-weight:600; color:var(--mut); text-transform:uppercase; letter-spacing:.06em; margin-right:3px; }
+  .pinfo .bchip { font:600 12px var(--mono); color:#bbf7d0; background:#0c1f14; border:1px solid #1d4d31; border-radius:5px; padding:2px 7px; }
+  .pinfo .sum { color:var(--fg); }
+  .pinfo .meta { font:12px var(--mono); color:var(--dim); overflow-wrap:anywhere; }
+  .pinfo details { font-size:13px; color:var(--mut); }
+  .pinfo summary { cursor:pointer; color:#93c5fd; font-size:12px; }
+  .pinfo details p { margin:5px 0 0; overflow-wrap:anywhere; -webkit-user-select:text; user-select:text; }
 
   /* ---------- desktop / laptop cockpit ---------- */
   @media (min-width: 900px) {
@@ -185,18 +207,23 @@
     .lbl { font-size:13px; }
 
     /* telemetry deck under the video */
-    .deck { flex:0 0 auto; border-radius:0; border-width:1px 0 0; padding:12px 18px; gap:10px 28px;
-            grid-template-columns:auto auto minmax(260px,1fr); background:var(--panel); }
+    .deck { flex:0 0 auto; border-radius:0; border-top:1px solid var(--line); padding:10px 12px; gap:10px;
+            grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); grid-template-areas:"race hud tel" "msg msg msg";
+            background:#0d1014; }
+    .dbox { padding:12px 16px; }
+    .dhead { font-size:11px; margin-bottom:2px; }
+    .racebox { gap:6px 18px; align-content:center; }
+    .racebox .big { font-size:46px; }
     .big { font-size:40px; }
     .stat .lbl { margin-bottom:4px; }
-    #s-left { min-width:7ch; }
-    .hud { gap:34px; }
+    #s-left { min-width:6ch; }
+    .hud { gap:30px; padding:10px 26px 8px; }
     .dial svg { width:118px; height:118px; }
     .dial .dcap { font-size:14px; }
-    .pills { grid-template-columns:repeat(4,1fr); gap:6px; }
-    .pill { justify-content:space-between; padding:6px 10px; }
-    .pill b { font-size:17px; }
-    .pill i { font-size:12px; order:-1; }
+    .pills { grid-template-columns:repeat(2,1fr); gap:8px; align-content:center; }
+    .pill { padding:7px 12px; gap:3px; }
+    .pill b { font-size:22px; }
+    .pill i { font-size:11px; }
     .msg { font-size:13px; }
 
     /* control panel */
@@ -214,12 +241,13 @@
     .drive header { display:flex; align-items:center; justify-content:space-between; }
     #b-pads { padding:5px 10px; font-size:13px; color:var(--mut); }
     #b-pads[aria-expanded="true"] { color:var(--fg); border-color:var(--blue); }
-    .kbrow { display:flex; gap:16px; align-items:center; }
-    .cluster { display:grid; grid-template-columns:repeat(3,48px); grid-template-rows:repeat(2,44px); gap:5px; flex:0 0 auto; }
-    .key { display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:7px;
-           background:#1b212a; border:1px solid var(--line2); border-bottom-width:3px; font:800 16px/1 var(--mono);
-           transition:background .05s, transform .05s; }
-    .key small { font-size:12px; color:var(--mut); font-weight:600; margin-top:3px; }
+    /* S15g: bigger keys and a two-column legend, same quiet palette as the rest of the panel */
+    .kbrow { display:flex; gap:22px; align-items:center; justify-content:center; }
+    .cluster { display:grid; grid-template-columns:repeat(3,54px); grid-template-rows:repeat(2,50px); gap:6px; flex:0 0 auto; }
+    .key { display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:8px;
+           background:#171c23; border:1px solid var(--line2); border-bottom-width:3px; font:800 18px/1 var(--mono);
+           color:#cfd8e3; transition:background .05s, transform .05s; }
+    .key small { font-size:12px; color:var(--dim); font-weight:600; margin-top:4px; }
     .key[data-k="up"] { grid-column:2; }
     .key[data-k="left"] { grid-column:1; grid-row:2; }
     .key[data-k="down"] { grid-column:2; grid-row:2; }
@@ -229,18 +257,22 @@
     .key[data-k="up"].on { background:var(--green); border-color:#86efac; color:#04140a; }
     .key[data-k="up"].on small { color:#04140a; }
     .key[data-k="down"].on { background:var(--red); border-color:#fca5a5; }
-    .legend { display:grid; gap:7px; font-size:14px; color:var(--mut); }
-    .legend b { color:var(--fg); font-weight:700; }
+    .legend { display:grid; grid-template-columns:auto 1fr; gap:7px 10px; align-items:center; margin:0; font-size:14px; }
+    .legend dt { display:flex; gap:3px; align-items:center; justify-content:flex-end; color:var(--dim); }
+    .legend dd { margin:0; color:#b8c3d1; white-space:nowrap; }
+    .legend kbd { font-size:12px; padding:3px 6px; color:#dbe3ec; }
+
 
     .prof { padding:11px 14px; }
     .cap { display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:center; }
     .capbar { display:grid; grid-template-columns:repeat(10,1fr); gap:3px; }
-    .capbar button { padding:5px 0; font:700 12px var(--mono); color:var(--dim); background:#161b22; border-radius:4px; }
+    .capbar button { padding:7px 0; font:700 13px var(--mono); color:var(--dim); background:#161b22; border-radius:5px; }
     .capbar button.lit { background:#1f3a2a; color:#86efac; border-color:#2b5a3d; }
     .capbar button.cur { background:var(--green); color:#04140a; border-color:var(--green); }
-    #kbmax { font:800 18px var(--mono); font-variant-numeric:tabular-nums; min-width:5ch; text-align:right; }
+    #kbmax { font:800 20px var(--mono); font-variant-numeric:tabular-nums; min-width:5ch; text-align:right; }
     .deadman { margin:0; font-size:13px; color:var(--mut); display:flex; gap:8px; align-items:center;
-               padding:7px 10px; border-radius:7px; background:#1c1708; border:1px solid #4a3a10; }
+               padding:6px 2px 0; border-top:1px solid var(--line); }
+    .kbcruise:empty { display:none; }
     .kbcruise { margin:0; font-weight:700; color:var(--amber); min-height:1em; }
     .deadman::before { content:"⚠"; color:var(--amber); font-size:15px; }
 
@@ -261,8 +293,8 @@
     #kill { padding:12px; font-size:27px; }
     .cmds button { padding:10px 14px; }
     .drive { gap:9px; padding:10px 12px; }
-    .cluster { grid-template-rows:repeat(2,40px); }
-    .deck { padding:10px 18px; }
+    .cluster { grid-template-rows:repeat(2,44px); } .legend { gap:5px 10px; }
+    .deck { padding:8px 10px; } .dbox { padding:9px 14px; } .pill b { font-size:19px; } .pill { padding:5px 10px; }
     .big { font-size:34px; }
     .dial svg { width:92px; height:92px; }
   }
@@ -275,7 +307,10 @@
     .side { display:flex; flex-direction:column; gap:6px; padding:6px; overflow-y:auto; }
     .view { flex:1; min-height:0; display:flex; align-items:center; }
     #video { height:100%; aspect-ratio:auto; }
-    .deck { border-radius:0; padding:4px 8px; } .big { font-size:18px; } #pads { order:0; }
+    .deck { border-radius:0; padding:4px; gap:4px; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+            grid-template-areas:"race hud tel" "msg msg msg"; }
+    .dbox { padding:4px 6px; } .dhead { display:none; } .pills { gap:3px; } .pill { padding:2px 5px; } .pill b { font-size:13px; }
+    .hud { padding:4px 6px; gap:8px; } .big { font-size:18px; } #pads { order:0; }
     .dial svg { width:46px; height:46px; } .dial .dcap { font-size:10px; }
     #kill { padding:8px; font-size:18px; } button { padding:8px 2px; }
   }
@@ -328,13 +363,17 @@
           <span class="dcap" id="mapcap">–</span>
         </div>
       </div>
-      <div class="stat" id="s-left"><div class="lbl">Race left</div><div class="big"><span id="left">–</span><small id="left-u" hidden>s</small></div></div>
-      <div class="stat"><div class="lbl">Laps</div><div id="laps" class="big">–</div></div>
-      <div class="pills">
-        <span class="pill" id="p-fps"><b id="t-fps">–</b><i>fps</i></span>
-        <span class="pill" id="p-ms"><b id="t-ms">–</b><i>step ms</i></span>
-        <span class="pill" id="p-exits"><b id="t-exits">–</b><i>exits</i></span>
-        <span class="pill" id="p-cte"><b id="t-cte">–</b><i>cte cm</i></span>
+      <div class="dbox racebox" aria-label="Race">
+        <span class="lbl dhead">Race</span>
+        <div class="stat" id="s-left"><div class="lbl">Time left</div><div class="big"><span id="left">–</span><small id="left-u" hidden>s</small></div></div>
+        <div class="stat"><div class="lbl">Laps</div><div id="laps" class="big">–</div></div>
+      </div>
+      <div class="dbox pills" aria-label="Telemetry">
+        <span class="lbl dhead">Telemetry</span>
+        <span class="pill" id="p-fps"><i>fps</i><b id="t-fps">–</b></span>
+        <span class="pill" id="p-ms"><i>step ms</i><b id="t-ms">–</b></span>
+        <span class="pill" id="p-exits"><i>exits</i><b id="t-exits">–</b></span>
+        <span class="pill" id="p-cte"><i>cte cm</i><b id="t-cte">–</b></span>
       </div>
       <div class="msg" id="extra"></div>
     </section>
@@ -375,17 +414,18 @@
           <span class="key" data-k="down">S<small>↓</small></span>
           <span class="key" data-k="right">D<small>→</small></span>
         </div>
-        <div class="legend">
-          <span><b>W ↑</b> throttle (hold)</span>
-          <span><b>A D ← →</b> steer</span>
-          <span><b>S ↓</b> brake, no reverse</span>
-          <span><b>Q</b> cruise at the cap (no W needed)</span>
-          <span><b>1-0</b> cap 10-100 % · <b>- =</b> ±5 %</span>
-        </div>
+        <dl class="legend">
+          <dt><kbd>W</kbd><kbd>↑</kbd></dt><dd>Throttle (hold)</dd>
+          <dt><kbd>A</kbd><kbd>D</kbd></dt><dd>Steer</dd>
+          <dt><kbd>S</kbd><kbd>↓</kbd></dt><dd>Brake, no reverse</dd>
+          <dt><kbd>Q</kbd></dt><dd>Cruise at cap</dd>
+          <dt><kbd>1</kbd>–<kbd>0</kbd></dt><dd>Cap 10–100 %</dd>
+          <dt><kbd>-</kbd><kbd>=</kbd></dt><dd>Cap ±5 %</dd>
+        </dl>
       </div>
       <div class="cap"><span class="lbl">Speed cap</span><div class="capbar" id="capbar"></div><b id="kbmax">60 %</b></div>
       <p class="kbcruise" id="kbcruise"></p>
-      <p class="deadman">Dead man: W up (unless cruise), S, Space or leaving the window stops the car.</p>
+      <p class="deadman">Releasing W (unless cruising), S, Space or leaving the window stops the car.</p>
     </section>
 
     <div id="pads">
@@ -394,7 +434,8 @@
     </div>
 
     <section class="prof card" id="profbox" aria-label="Setup: track, map and config profile">
-      <span class="lbl">Setup</span>
+      <header class="phead"><span class="lbl">Setup</span>
+        <span class="running">running <b class="now" id="profnow">–</b></span></header>
       <div class="row" id="trackrow" hidden>
         <span class="lbl">Track</span>
         <select id="tracksel" aria-label="Sim track"></select>
@@ -409,10 +450,10 @@
         <select id="profsel" aria-label="Config profile"></select>
         <button type="button" id="b-prof" title="Run this profile from the next frame (not while racing or recording)">Use</button>
       </div>
-      <div class="info" id="profinfo"></div>
+      <div class="info pinfo" id="profinfo"></div>
       <div class="row" id="boardrow" hidden>
         <button type="button" id="b-board" title="Car standing on the start line: 5 s read-out of paper / ink / contrast; selects the recommended profile (press Use to confirm)">Board check (5 s)</button>
-        <span class="lbl">now <b class="now" id="profnow">–</b></span>
+        <span class="hint">car still on the start line; picks a profile for this board</span>
       </div>
       <div class="info" id="boardinfo"></div>
     </section>
@@ -793,7 +834,16 @@ $("b-track").addEventListener("click", async () => {
 let profs = [];
 function profInfo() {
   const p = profs.find(x => x.name === $("profsel").value);
-  $("profinfo").textContent = p ? `${p.config.split("/").pop()} · boards ${p.boards.join(", ")} · ${p.chosen} · ${p.numbers}` : "";
+  if (!p) { $("profinfo").innerHTML = ""; return; }
+  const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"})[c]);
+  const notes = String(p.numbers || "");
+  const cut = notes.search(/[.;](\s|$)/);                       // first sentence = the one-line summary
+  const sum = cut > 0 && cut < 160 ? notes.slice(0, cut + 1) : notes.slice(0, 140) + (notes.length > 140 ? "…" : "");
+  $("profinfo").innerHTML =
+    `<div class="kv"><span class="k">Good on</span>${p.boards.map(b => `<span class="bchip">${esc(b)}</span>`).join("")}</div>`
+    + `<div class="sum">${esc(sum)}</div>`
+    + `<div class="meta">${esc(p.config.split("/").pop())} · chosen ${esc(p.chosen)}</div>`
+    + (notes.length > sum.length ? `<details><summary>Full notes</summary><p>${esc(notes)}</p></details>` : "");
 }
 async function loadProfiles() {
   try {
