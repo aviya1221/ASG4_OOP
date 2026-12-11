@@ -288,6 +288,22 @@ class DetectorConfig:
     guard_lat_anchor: int = 2       #   ... used only on guard_warm_dark's brightness rows, and only when the
                                     #   nearest this many scan rows are judged (centre in view) and pass the
                                     #   full paper test: band level and not warm (0 = no anchor)
+    # S14y4: learnt board hue on a COLOURED board (pink corrugated plastic, S14y3). Learnt by paper_guard over its
+    # guard_ref_frames start-up frames (the car starts on the board): median S of the bright non-line band pixels
+    # >= board_hue_min_s -> their circular mean hue; a white board learns nothing and both rules stay off.
+    board_hue_min_s: float = 30.0   #   paper S median needed to learn a board hue
+    board_hue_h: tuple = (140, 16)  #   ... and the hue in [lo, hi] (wraps): pink / magenta / salmon only; warm-lit
+                                    #   white paper (H 15-30, S14y2) or a bluish vignette learns nothing
+    guard_paper_hue: float = 0.0    # S14y4 (1): > 0 = a guard pixel is paper only if its hue is within +- this of the
+                                    #   learnt board hue (pixels at or above the band's guard_pct level are exempt:
+                                    #   glare whitens the board and its hue is noise). Also the brightness path of
+                                    #   guard_warm_dark / guard_lat_win: the grey tile past a pink board (H 16-20,
+                                    #   0.71-0.85 x the board) passed by brightness (S14y3 Q4). 0 = off
+    guard_hue_rows: float = 1.0     #   ... only on the nearest this share of the scan rows (a lamp ahead tints the
+                                    #   far rows warmer; facing off the board the near rows are floor too)
+    line_hue_learnt: float = 0.0    # S14y4 (2): > 0 = the hue rule's paper-hue gate (line_hue_paper_h) becomes learnt
+                                    #   board hue +- this once a hue is learnt (fixed range before / on white boards):
+                                    #   a board read at H 13-15 (salmon / warm AWB) lost blue ink (S14y3 Q1). 0 = off
 
     @classmethod
     def from_yaml(cls, path: Path | str = DEFAULT_CONFIG) -> "DetectorConfig":
@@ -469,6 +485,8 @@ class LaneDetector:
         self._auto_v: list[float] = []
         self._paper_refs: list[float] = []      # S13d-b warm share of the paper, learnt after reset
         self._paper_ref: float | None = None
+        self._hue_refs: list[tuple[float, float, float]] = []   # S14y4 (sin, cos, S median) per start-up frame
+        self.board_hue: float | None = None     # S14y4 learnt board hue (OpenCV 0-179), None = white / not learnt
 
     def _band_contrast(self, hsv: np.ndarray) -> float:
         """S14y auto_rule contrast: median over the scan bands of (band median V / band p98 V).
@@ -591,8 +609,13 @@ class LaneDetector:
                 continue
             a = H[b][sel] * (np.pi / 90.0)
             h0 = (np.degrees(np.arctan2(np.sin(a).mean(), np.cos(a).mean())) / 2.0) % 180.0
-            lo, hi = c.line_hue_paper_h
-            if not ((lo <= h0 <= hi) if lo <= hi else (h0 >= lo or h0 <= hi)):
+            if c.line_hue_learnt > 0 and self.board_hue is not None:    # S14y4: gate on the learnt board hue
+                dh = abs(h0 - self.board_hue)
+                gate = min(dh, 180.0 - dh) <= c.line_hue_learnt
+            else:
+                lo, hi = c.line_hue_paper_h
+                gate = (lo <= h0 <= hi) if lo <= hi else (h0 >= lo or h0 <= hi)
+            if not gate:
                 out.append(None)
                 continue
             d = np.abs(idx - h0)
@@ -721,6 +744,13 @@ class LaneDetector:
         paper = bands[..., 2] >= (c.guard_v_rel * lev.astype(float))[:, None, None]
         if self._sat_thr is not None:          # S14z: coloured ink is as bright as paper; it is line, not paper
             paper &= line.reshape(n, -1, W) == 0
+        hue_ok = None
+        if c.guard_paper_hue > 0 or c.line_hue_learnt > 0:
+            if len(self._hue_refs) < c.guard_ref_frames:     # the same start-up frames as guard_warm_paper
+                self._learn_board_hue(bands, paper & (line.reshape(n, -1, W) == 0))
+            if c.guard_paper_hue > 0 and self.board_hue is not None:
+                hue_ok = self._hue_ok(bands, lev)
+                paper &= hue_ok
         zero = np.zeros((n, 1), np.int64)
         self._lat_cum = None
         if c.guard_lat_win > 0 and c.guard_warm_dark:   # S14y2: brightness against the lateral level
@@ -728,6 +758,8 @@ class LaneDetector:
             lat = bands[..., 2] >= thr[:, None, :]
             if self._sat_thr is not None:
                 lat &= line.reshape(n, -1, W) == 0
+            if hue_ok is not None:
+                lat &= hue_ok
             self._lat_cum = np.concatenate([zero, np.cumsum(lat.sum(axis=1), axis=1)], axis=1)
             vfree = np.where(line.reshape(n, -1, W) == 0, bands[..., 2], 0).astype(np.int64)
             self._vsum_cum = np.concatenate([zero, np.cumsum(vfree.sum(axis=1), axis=1)], axis=1)
@@ -738,6 +770,42 @@ class LaneDetector:
         self._guard_cum = (np.concatenate([zero, np.cumsum(paper.sum(axis=1), axis=1)], axis=1),
                            np.concatenate([zero, np.cumsum(np.count_nonzero(line.reshape(n, -1, W), axis=1),
                                                            axis=1)], axis=1))
+
+    def _learn_board_hue(self, bands: np.ndarray, paper: np.ndarray) -> None:
+        """S14y4: one start-up frame's board colour (paper pixels of the scan bands, line pixels left out):
+        median S and the circular mean hue of the pixels within +-15 S of it. After guard_ref_frames
+        frames: board_hue = their circular mean if the median S >= board_hue_min_s and the hue is in
+        board_hue_h, else None (white board: nothing learnt)."""
+        c = self.cfg
+        H = bands[..., 0][paper][::4].astype(float)
+        S = bands[..., 1][paper][::4].astype(float)
+        if len(S):
+            s_med = float(np.median(S))
+            a = H[np.abs(S - s_med) <= 15] * (np.pi / 90.0)
+            self._hue_refs.append((float(np.sin(a).mean()), float(np.cos(a).mean()), s_med) if len(a)
+                                  else (0.0, 0.0, 0.0))
+        else:
+            self._hue_refs.append((0.0, 0.0, 0.0))
+        if len(self._hue_refs) < c.guard_ref_frames:
+            return
+        r = np.array(self._hue_refs)
+        h0 = (np.degrees(np.arctan2(r[:, 0].mean(), r[:, 1].mean())) / 2.0) % 180.0
+        lo, hi = c.board_hue_h
+        in_range = (lo <= h0 <= hi) if lo <= hi else (h0 >= lo or h0 <= hi)
+        self.board_hue = float(h0) if np.median(r[:, 2]) >= c.board_hue_min_s and in_range else None
+
+    def _hue_ok(self, bands: np.ndarray, lev: np.ndarray) -> np.ndarray:
+        """S14y4 guard_paper_hue: (bands, rows, W) bool, hue within +- guard_paper_hue of the learnt board
+        hue, or V at / above the band's level (glare), or a row beyond the nearest guard_hue_rows share."""
+        c = self.cfg
+        n = bands.shape[0]
+        d = np.abs(bands[..., 0].astype(np.int16) - int(round(self.board_hue)))
+        d = np.minimum(d, 180 - d)
+        ok = (d <= c.guard_paper_hue) | (bands[..., 2] >= lev[:, None, None])
+        k = max(1, int(round(c.guard_hue_rows * n)))
+        if k < n:
+            ok[k:] = True                       # scan rows are ordered near to far
+        return ok
 
     def _lateral_level(self, V: np.ndarray, lev: np.ndarray) -> np.ndarray:
         """S14y2 guard_lat_win: per band and column, the paper level measured laterally: the guard_pct

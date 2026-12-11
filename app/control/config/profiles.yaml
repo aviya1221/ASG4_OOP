@@ -81,6 +81,18 @@ profiles:
     numbers: >-
       race_default until the S14y2 gradient part (S15d matrix run 1); = s14o2 + line_hue_delta 30 (pink /
       salmon paper only). Fallback if the lateral guard misbehaves on the car (093559 stop 42).
+  s14y4:
+    config: app/control/config/tuned_real_comp_crawl_s14y4.yaml
+    boards: [home, home_side2, clutter, friend_blue, board2, pink]
+    match: {paper: [white, pink], ink: [black, blue, green, purple, red]}
+    chosen: 2026-12-11
+    numbers: >-
+      S14y4 candidate = race_default + learnt board hue (guard_paper_hue 10 on the 2 nearest scan rows,
+      line_hue_learnt 15; a coloured board only). Synthetic pink plastic (races/s14y4/eval_s14y4.txt): grey tile
+      past a pink board rejected 0.00 -> 1.00 on every floor / edge; blue ink on a board read at H 14 kept; white
+      boards identical frame for frame. Replays byte-identical to race_default on all 14 matrix recordings (incl. board #2,
+      races/s14y4/matrix_y4.txt). Not race_default
+      until the S14y6 car clip on the pink board agrees.
   s14o2:
     config: app/control/config/tuned_real_comp_crawl_s14o2.yaml
     boards: [home, home_side2, clutter, friend_blue]
