@@ -16,6 +16,19 @@ recommendation + manual confirmation, never a silent switch). Pixels: the detect
   boards' coloured share is <= 0.6 %).
 - contrast = paper V / ink V (medians); ink share = ink pixels / region pixels.
 
+S14y5, saturated pink-family boards only (paper S >= `TINT_S` 60 and H 140..16); anything below is read exactly as
+above (the white home board under the warm lamp reads "pink" up to S 56, and its bluish shadows S ~67 would
+pass the hue rule as blue ink):
+
+- glare: when a washed-out band pulls the bright half's S down, paper S / H come from the board's most common
+  strong colour instead (`_under_glare`: pink-hued S >= 45 pixels cover >= 20 % of the region and >= 80 % of the
+  non-dark pixels are pink-hued or neutral; taken only if that colour's S >= `TINT_S`).
+- coloured ink also by the detector's hue rule: hue >= 30 from the paper's and S >= paper S + 30. If that finds
+  nothing, another hue with S >= 60 still names the ink, with a "detector may not see it" warning.
+- nothing found at all: V <= 0.65 x paper V reads as faint black ink, with a warning.
+- a warning when the board hue is at the edge of the detector's pink gate (H 10-16 / 150-155, paper S >= 75:
+  the white board with the floor in view reads H 12 S 66, 095802).
+
 Recommendation: the first profile (default first) whose `match:` in profiles.yaml lists this paper and ink
 (a profile without `match:` matches nothing; `[any]` matches everything). Warnings when the view is
 doubtful (warm paper, little ink, low contrast of black ink, frames that change = the car moved: mean |dV|
@@ -72,6 +85,27 @@ def paper_name(h: int, s: int, pink_s: int = 30, warm_s: int = 40) -> str:
     return "white"
 
 
+TINT_S = 60
+
+
+def tinted_board(h: int, s: int) -> bool:
+    """S14y5: a saturated pink-family board, salmon up to H 16 (reads "warm") and magenta from H 140 included."""
+    return s >= TINT_S and (h >= 140 or h <= 16)
+
+
+def _under_glare(h: np.ndarray, s: np.ndarray, v: np.ndarray, pv: int, line_v_rel: float) -> tuple[int, int] | None:
+    """(hue, S) of a pink board whose bright half is washed out by glare, else None. Needs strong pink on
+    >= 20 % of the region, and >= 80 % of the non-dark pixels pink-hued or neutral (S < 12): a bluish-cast
+    white board with a red object in view is not taken."""
+    lit = v > line_v_rel * pv
+    pink = (h >= 150) | (h <= 12)
+    strong = lit & pink & (s >= 45)
+    if strong.mean() < 0.2 or (lit & (pink | (s < 12))).sum() < 0.8 * lit.sum():
+        return None
+    hist = np.convolve(np.bincount(s[strong], minlength=256), np.ones(9), mode="same")
+    return _circ_mean_h(h[strong]), int(hist.argmax())                  # the most common S, not the median
+
+
 def ink_name(h: int) -> str:
     if 90 <= h <= 135:
         return "blue"
@@ -102,9 +136,29 @@ def read_board(frames: list[np.ndarray], det_cfg: DetectorConfig | None = None, 
     h, s, v = px[:, 0], px[:, 1].astype(np.int32), px[:, 2].astype(np.int32)
     bright = v >= np.median(v)
     ph, ps, pv = _circ_mean_h(h[bright]), int(np.median(s[bright])), int(np.median(v[bright]))
+    if pink_hue(ph):
+        board = _under_glare(h, s, v, pv, c.line_v_rel)
+        if board is not None and board[1] >= max(TINT_S, ps + 10):      # glare pulled the median down
+            ph, ps = board
     dark = v <= c.line_v_rel * pv
     lo, hi = c.line_sat_skip_h
-    coloured = (s >= ps + ink_s_delta) & ~((h >= lo) & (h <= hi)) & ~dark
+    warm = (h >= lo) & (h <= hi)
+    coloured = (s >= ps + ink_s_delta) & ~warm & ~dark
+    tinted = tinted_board(ph, ps)
+    faint_colour = faint_dark = False
+    if tinted:
+        d = np.abs(h.astype(np.int32) - ph)
+        other = (np.minimum(d, 180 - d) >= 30) & ~warm & ~dark
+        coloured |= other & (s >= ps + 30)                              # the detector's hue rule
+        if coloured.mean() < min_coloured:
+            weak = other & (s >= 60)
+            if weak.mean() >= min_coloured:
+                coloured |= weak
+                faint_colour = True
+        if (dark | coloured).mean() < min_ink:
+            weak = v <= 0.65 * pv
+            if weak.mean() >= min_ink:
+                dark, faint_dark = weak, True
     ink = dark | coloured
     share = float(ink.mean())
     if ink.any():
@@ -125,6 +179,12 @@ def read_board(frames: list[np.ndarray], det_cfg: DetectorConfig | None = None, 
         warn.append(f"faint pink cast (S {ps}): a very light pink board or a tinted lamp")
     if pname == "warm":
         warn.append("warm paper: floor in view or a warm lamp; point the car at the board")
+    if tinted and ps >= 75 and (10 <= ph <= 16 or 150 <= ph <= 155):
+        warn.append(f"board hue H {ph} is at the edge of the pink range: the detector may lose coloured ink")
+    if faint_colour and iname not in ("black", "none"):
+        warn.append(f"faint {iname} ink (S {is_} on paper S {ps}): the detector may not see it")
+    if faint_dark and iname == "black":
+        warn.append(f"faint dark ink (V {iv} on paper V {pv}): the detector may not see it")
     if share < min_ink:
         warn.append(f"little ink ({100 * share:.1f} %): lines not in view?")
     if iname == "black" and contrast < min_contrast:      # coloured ink can be as bright as the paper

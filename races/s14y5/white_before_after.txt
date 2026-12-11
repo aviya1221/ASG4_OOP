@@ -1,0 +1,44 @@
+== white-board recordings: board check before (db40d7c) vs after, whole reading + profile ==
+home        web_manual_20261207_225643 f187+125: same | 14 windows + 182 single frames, 0 differ 
+    before: paper white HSV(98, 17, 167) | ink black HSV(4, 62, 63) share 12.8 % | contrast 2.65 | -> race_default
+    after:  paper white HSV(98, 17, 167) | ink black HSV(4, 62, 63) share 12.8 % | contrast 2.65 | -> race_default
+home        web_manual_20261207_225805 f28+25: same | 12 windows + 153 single frames, 0 differ 
+    before: paper white HSV(97, 16, 184) | ink black HSV(60, 37, 50) share 18.6 % | contrast 3.68 | -> race_default | check: the view changed (motion 3.9): stand still
+    after:  paper white HSV(97, 16, 184) | ink black HSV(60, 37, 50) share 18.6 % | contrast 3.68 | -> race_default | check: the view changed (motion 3.9): stand still
+home        web_manual_20261208_175621 f232+125: same | 14 windows + 186 single frames, 0 differ 
+    before: paper white HSV(90, 17, 160) | ink black HSV(9, 55, 71) share 22.2 % | contrast 2.25 | -> race_default
+    after:  paper white HSV(90, 17, 160) | ink black HSV(9, 55, 71) share 22.2 % | contrast 2.25 | -> race_default
+home        web_manual_20261208_093559 f72+125: same | 13 windows + 170 single frames, 0 differ 
+    before: paper white HSV(115, 33, 143) | ink black HSV(175, 76, 51) share 11.6 % | contrast 2.80 | -> race_default
+    after:  paper white HSV(115, 33, 143) | ink black HSV(175, 76, 51) share 11.6 % | contrast 2.80 | -> race_default
+home        web_manual_20261208_095802 f14+25: same | 12 windows + 152 single frames, 0 differ 
+    before: paper white HSV(98, 10, 106) | ink black HSV(144, 68, 24) share 5.9 % | contrast 4.42 | -> race_default
+    after:  paper white HSV(98, 10, 106) | ink black HSV(144, 68, 24) share 5.9 % | contrast 4.42 | -> race_default
+home_side2  web_manual_20261208_233935 f381+125: same | 16 windows + 201 single frames, 0 differ 
+    before: paper white HSV(70, 31, 163) | ink black HSV(118, 144, 40) share 7.2 % | contrast 4.08 | -> race_default
+    after:  paper white HSV(70, 31, 163) | ink black HSV(118, 144, 40) share 7.2 % | contrast 4.08 | -> race_default
+clutter     web_manual_20261203_204940 f0+25: same | 20 windows + 257 single frames, 1 differ ['frame 1050']
+    before: paper white HSV(109, 30, 126) | ink black HSV(114, 128, 33) share 7.0 % | contrast 3.82 | -> race_default
+    after:  paper white HSV(109, 30, 126) | ink black HSV(114, 128, 33) share 7.0 % | contrast 3.82 | -> race_default
+friend_blue web_race_20261208_094344 f0+25: same | 12 windows + 151 single frames, 5 differ ['frame 260', 'frame 270', 'frame 280', 'frame 290', 'frame 300']
+    before: paper white HSV(53, 15, 102) | ink blue HSV(113, 156, 54) share 12.2 % | contrast 1.89 | -> race_default | check: the view changed (motion 5.3): stand still
+    after:  paper white HSV(53, 15, 102) | ink blue HSV(113, 156, 54) share 12.2 % | contrast 1.89 | -> race_default | check: the view changed (motion 5.3): stand still
+friend_blue web_race_20261208_231738 f0+25: same | 12 windows + 150 single frames, 0 differ 
+    before: paper warm HSV(34, 43, 156) | ink blue HSV(116, 241, 81) share 10.2 % | contrast 1.93 | -> race_default | check: warm paper: floor in view or a warm lamp; point the car at the board; no profile lists paper warm + ink blue: default race_default
+    after:  paper warm HSV(34, 43, 156) | ink blue HSV(116, 241, 81) share 10.2 % | contrast 1.93 | -> race_default | check: warm paper: floor in view or a warm lamp; point the car at the board; no profile lists paper warm + ink blue: default race_default
+board2      web_manual_20261209_172838 f71+125: same | 13 windows + 170 single frames, 0 differ 
+    before: paper white HSV(80, 13, 153) | ink black HSV(89, 30, 70) share 16.2 % | contrast 2.19 | -> race_default
+    after:  paper white HSV(80, 13, 153) | ink black HSV(89, 30, 70) share 16.2 % | contrast 2.19 | -> race_default
+board2      web_manual_20261209_174552 f264+125: same | 15 windows + 188 single frames, 0 differ 
+    before: paper white HSV(118, 17, 123) | ink black HSV(100, 25, 56) share 15.4 % | contrast 2.20 | -> race_default
+    after:  paper white HSV(118, 17, 123) | ink black HSV(100, 25, 56) share 15.4 % | contrast 2.20 | -> race_default
+board2      web_manual_20261209_212528 f2036+125: same | 29 windows + 367 single frames, 0 differ 
+    before: paper white HSV(90, 12, 153) | ink black HSV(98, 31, 77) share 12.4 % | contrast 1.99 | -> race_default
+    after:  paper white HSV(90, 12, 153) | ink black HSV(98, 31, 77) share 12.4 % | contrast 1.99 | -> race_default
+board2      web_manual_20261209_235216 f37+125: same | 13 windows + 166 single frames, 1 differ ['frame 350']
+    before: paper white HSV(76, 12, 152) | ink black HSV(95, 34, 78) share 9.8 % | contrast 1.95 | -> race_default
+    after:  paper white HSV(76, 12, 152) | ink black HSV(95, 34, 78) share 9.8 % | contrast 1.95 | -> race_default
+board2      web_manual_20261210_113432 f444+125: same | 15 windows + 199 single frames, 0 differ 
+    before: paper white HSV(89, 12, 157) | ink black HSV(92, 25, 76) share 14.9 % | contrast 2.07 | -> race_default
+    after:  paper white HSV(89, 12, 157) | ink black HSV(92, 25, 76) share 14.9 % | contrast 2.07 | -> race_default
+total readings 2916, differing 7
