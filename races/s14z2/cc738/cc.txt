@@ -1,0 +1,305 @@
+== f660 mode pass wheel 42 e_far -0.18 comps 62 solid 2 block 2 nodes 40 chain 15
+  L  3 x 252 y 214 w   6 h  3 area   18 rows  0 node
+  L  8 x 245 y 215 w   5 h  3 area   15 rows  0 node
+  L  9 x 153 y 217 w   5 h  4 area   15 rows  1 node
+  L 12 x 143 y 219 w   8 h  4 area   24 rows  0 node
+  L 13 x 222 y 219 w  11 h  5 area   33 rows  0 node
+  L 14 x 134 y 222 w   4 h  3 area   12 rows  0 node
+  L 16 x  14 y 222 w 254 h132 area 4909 rows 12 SOLID
+  L 17 x 120 y 224 w   9 h  4 area   27 rows  0 node
+  L 21 x 112 y 226 w   4 h  3 area   12 rows  0 node
+  L 23 x 296 y 226 w  14 h  3 area   42 rows  0 node
+  L 24 x 359 y 225 w   7 h  3 area   21 rows  0 node
+  L 25 x 404 y 226 w   4 h  3 area   12 rows  0 node
+  L 26 x 101 y 227 w  10 h  4 area   30 rows  1 node
+  L 28 x 275 y 228 w   5 h  3 area   15 rows  1 node
+  L 29 x 282 y 227 w   8 h  3 area   24 rows  1 node
+  L 30 x  87 y 230 w   6 h  3 area   18 rows  0 node
+  L 31 x  94 y 229 w   6 h  3 area   18 rows  1 node
+  L 32 x 269 y 229 w   4 h  3 area   12 rows  1 node
+  L 33 x  52 y 231 w  33 h  8 area  107 rows  0 node
+  L 34 x 136 y 233 w   5 h  4 area   16 rows  0 node
+  L 36 x 321 y 235 w   7 h  5 area   21 rows  0 node
+  L 37 x  26 y 237 w  18 h 11 area   70 rows  1 node
+  L 38 x 308 y 240 w   6 h  5 area   23 rows  1 node
+  L 39 x 114 y 242 w   5 h  5 area   17 rows  0 node
+  L 40 x 417 y 242 w  33 h  3 area   99 rows  0 node
+  L 41 x 369 y 244 w 188 h110 area 2108 rows 10 SOLID
+  L 42 x 402 y 243 w   6 h  3 area   18 rows  0 node
+  L 44 x 459 y 243 w  11 h  3 area   33 rows  0 node
+  L 45 x 478 y 244 w   8 h  3 area   24 rows  0 node
+  L 46 x 489 y 245 w   6 h  3 area   18 rows  0 node
+  L 47 x 498 y 246 w  21 h  5 area   66 rows  0 node
+  L 48 x 308 y 247 w   7 h  6 area   29 rows  1 node
+  L 50 x 537 y 249 w   4 h  3 area   12 rows  1 node
+  L 51 x 547 y 250 w  13 h  3 area   39 rows  1 node
+  L 53 x   4 y 252 w   5 h  3 area   15 rows  0 node
+  L 54 x  96 y 251 w   7 h  7 area   27 rows  1 node
+  L 55 x 568 y 251 w  10 h  3 area   30 rows  1 node
+  L 57 x 584 y 252 w  43 h  3 area  129 rows  0 node
+  L 58 x 629 y 252 w  11 h  3 area   33 rows  0 node
+  L 59 x 308 y 262 w   8 h 11 area   60 rows  1 node
+  L 60 x  37 y 267 w  26 h 11 area  101 rows  1 node
+  L 62 x 304 y 295 w  10 h 16 area  130 rows  2 node
+== f665 mode pass wheel 53 e_far +0.09 comps 40 solid 2 block 3 nodes 22 chain 12
+  L  4 x 125 y 218 w  24 h  9 area   72 rows  1 node
+  L  6 x 242 y 218 w   6 h  3 area   18 rows  1 node
+  L  7 x 250 y 217 w   4 h  3 area   12 rows  1 node
+  L  8 x 233 y 219 w   7 h  4 area   21 rows  0 node
+  L  9 x   4 y 221 w 282 h133 area 4692 rows 12 SOLID
+  L 10 x 116 y 225 w   8 h  4 area   24 rows  0 node
+  L 12 x 106 y 228 w   5 h  3 area   15 rows  1 node
+  L 14 x   0 y 230 w 100 h 19 area  322 rows  1 BLOCK
+  L 16 x 147 y 230 w   6 h  4 area   18 rows  0 node
+  L 18 x 302 y 232 w  17 h  3 area   51 rows  0 node
+  L 19 x 337 y 231 w  37 h  3 area  111 rows  0 node
+  L 22 x 436 y 232 w  13 h  3 area   39 rows  0 node
+  L 23 x 289 y 233 w  10 h  3 area   30 rows  0 node
+  L 24 x 127 y 235 w  11 h  5 area   33 rows  0 node
+  L 27 x 459 y 241 w   9 h  3 area   27 rows  0 node
+  L 29 x  99 y 243 w   7 h  4 area   23 rows  0 node
+  L 31 x 323 y 245 w   8 h  6 area   28 rows  0 node
+  L 32 x 307 y 252 w   8 h  7 area   38 rows  0 node
+  L 33 x 387 y 253 w 193 h101 area 2410 rows  9 SOLID
+  L 34 x  66 y 255 w   7 h  4 area   22 rows  0 node
+  L 35 x 588 y 261 w   4 h  3 area   12 rows  1 node
+  L 37 x 604 y 262 w  36 h  4 area  115 rows  1 node
+  L 38 x 308 y 263 w   9 h 10 area   57 rows  0 node
+  L 39 x  30 y 269 w  13 h  8 area   58 rows  1 node
+  L 40 x 306 y 289 w  11 h 21 area  161 rows  2 node
+== f670 mode pass wheel 66 e_far +0.70 comps 49 solid 3 block 4 nodes 26 chain 12
+  L  1 x 132 y 205 w  16 h  2 area   32 rows  0 node
+  L  3 x 198 y 205 w 121 h  3 area  274 rows  1 BLOCK
+  L  6 x 148 y 218 w   4 h  3 area   12 rows  1 node
+  L 10 x 141 y 219 w   5 h  3 area   15 rows  0 node
+  L 13 x 119 y 222 w  11 h  5 area   33 rows  0 node
+  L 15 x 237 y 222 w   5 h  3 area   15 rows  0 node
+  L 16 x 244 y 221 w   4 h  3 area   12 rows  0 node
+  L 17 x 209 y 223 w  27 h  9 area   83 rows  1 node
+  L 18 x 104 y 226 w  10 h  5 area   32 rows  1 node
+  L 20 x  33 y 229 w  70 h 15 area  218 rows  2 node
+  L 21 x   0 y 230 w 208 h124 area 1845 rows 11 SOLID
+  L 24 x 116 y 237 w  12 h  5 area   36 rows  1 node
+  L 25 x 342 y 240 w  35 h  3 area  105 rows  1 node
+  L 26 x 380 y 239 w   7 h  3 area   21 rows  1 node
+  L 27 x 404 y 240 w   4 h  3 area   12 rows  1 node
+  L 30 x 424 y 240 w   5 h  3 area   15 rows  1 node
+  L 31 x   0 y 241 w  32 h  9 area  108 rows  0 node
+  L 32 x 295 y 241 w  34 h  4 area  103 rows  0 node
+  L 36 x  21 y 243 w 272 h111 area 2569 rows 10 SOLID
+  L 37 x 633 y 244 w   4 h  3 area   12 rows  0 node
+  L 38 x  91 y 245 w   9 h  4 area   27 rows  0 node
+  L 41 x  39 y 255 w  18 h  7 area   59 rows  0 node
+  L 42 x 327 y 263 w  10 h  7 area   35 rows  0 node
+  L 43 x   0 y 272 w   5 h  5 area   18 rows  1 node
+  L 44 x 307 y 273 w  10 h 12 area   78 rows  1 node
+  L 45 x 599 y 276 w  41 h  7 area  186 rows  0 node
+  L 46 x 425 y 278 w  61 h 76 area 1471 rows  7 SOLID
+  L 47 x 479 y 277 w  11 h  4 area   41 rows  0 node
+  L 48 x 306 y 295 w  13 h 16 area  132 rows  2 node
+  L 49 x 303 y 351 w   6 h  3 area   14 rows  1 node
+== f675 mode pass wheel 82 e_far +1.31 comps 64 solid 2 block 3 nodes 40 chain 9
+  L  1 x 101 y 205 w   8 h  2 area   16 rows  0 node
+  L  2 x 110 y 205 w  30 h  2 area   60 rows  0 
+  L  4 x 159 y 205 w   5 h  3 area   15 rows  1 node
+  L  6 x 183 y 205 w   5 h  3 area   15 rows  1 node
+  L  8 x 200 y 205 w 163 h  4 area  499 rows  1 BLOCK
+  L 10 x 448 y 213 w   4 h  6 area   15 rows  1 node
+  L 13 x 124 y 220 w   7 h  4 area   21 rows  0 node
+  L 14 x 133 y 219 w   4 h  3 area   12 rows  0 node
+  L 18 x 111 y 221 w  11 h  4 area   33 rows  0 node
+  L 19 x 253 y 222 w   4 h  3 area   12 rows  0 node
+  L 22 x  99 y 224 w   5 h  3 area   15 rows  0 node
+  L 23 x 105 y 223 w   4 h  3 area   12 rows  0 node
+  L 24 x 237 y 224 w   5 h  3 area   15 rows  0 node
+  L 25 x 245 y 223 w   4 h  3 area   12 rows  0 node
+  L 26 x 483 y 224 w   4 h  3 area   12 rows  0 node
+  L 27 x  88 y 226 w   4 h  3 area   12 rows  0 node
+  L 28 x  93 y 225 w   4 h  3 area   12 rows  0 node
+  L 30 x 225 y 226 w   5 h  3 area   15 rows  0 node
+  L 31 x 231 y 225 w   4 h  3 area   12 rows  0 node
+  L 33 x  81 y 227 w   6 h  4 area   18 rows  1 node
+  L 34 x   0 y 227 w 224 h 97 area 1356 rows  9 SOLID
+  L 36 x  49 y 229 w  31 h  9 area   98 rows  1 node
+  L 38 x 549 y 229 w   7 h  3 area   21 rows  1 node
+  L 39 x 577 y 230 w   7 h  3 area   21 rows  0 node
+  L 41 x 126 y 233 w   4 h  3 area   12 rows  0 node
+  L 42 x   0 y 236 w  48 h 11 area  156 rows  1 node
+  L 43 x 101 y 238 w   9 h  5 area   28 rows  1 node
+  L 44 x  65 y 245 w  18 h  6 area   56 rows  0 node
+  L 45 x 344 y 252 w  40 h  4 area  137 rows  0 node
+  L 46 x 385 y 251 w  15 h  4 area   56 rows  1 node
+  L 47 x 422 y 252 w  14 h  4 area   52 rows  0 node
+  L 48 x 438 y 252 w  13 h  4 area   49 rows  0 node
+  L 50 x   0 y 253 w 337 h101 area 2870 rows  9 SOLID
+  L 51 x 468 y 253 w  16 h  3 area   48 rows  0 node
+  L 52 x 488 y 253 w  19 h  3 area   57 rows  0 node
+  L 53 x 508 y 253 w   8 h  4 area   25 rows  0 node
+  L 55 x 574 y 254 w   8 h  4 area   30 rows  0 node
+  L 56 x  20 y 255 w  24 h  7 area   78 rows  0 node
+  L 59 x 621 y 255 w  13 h  3 area   39 rows  0 node
+  L 60 x 327 y 290 w  14 h 12 area   92 rows  1 node
+  L 61 x 606 y 302 w  34 h  8 area  179 rows  1 node
+  L 62 x 592 y 305 w   9 h  5 area   34 rows  1 node
+  L 63 x 295 y 311 w  15 h 25 area  239 rows  2 node
+  L 64 x 495 y 311 w  71 h 43 area  971 rows  4 node
+== f680 mode pass wheel 100 e_far +1.44 comps 45 solid 1 block 4 nodes 22 chain 6
+  L  1 x  61 y 205 w  59 h  3 area  126 rows  1 BLOCK
+  L  2 x 122 y 205 w  10 h  3 area   30 rows  1 node
+  L  5 x 138 y 205 w   5 h  3 area   15 rows  1 node
+  L  7 x 152 y 205 w 180 h  4 area  593 rows  1 BLOCK
+  L 12 x  89 y 220 w   9 h  3 area   27 rows  0 node
+  L 13 x 110 y 219 w   8 h  3 area   24 rows  0 node
+  L 14 x 255 y 220 w   5 h  3 area   15 rows  0 node
+  L 15 x 276 y 219 w   5 h  3 area   15 rows  0 node
+  L 16 x  59 y 223 w   5 h  3 area   15 rows  0 node
+  L 18 x 232 y 223 w   5 h  3 area   15 rows  0 node
+  L 21 x 201 y 227 w   5 h  3 area   15 rows  1 node
+  L 24 x 180 y 230 w   5 h  4 area   19 rows  0 node
+  L 25 x 186 y 229 w   6 h  3 area   18 rows  1 node
+  L 26 x 165 y 231 w  14 h  5 area   44 rows  0 node
+  L 27 x 536 y 232 w  18 h  3 area   54 rows  0 node
+  L 29 x 576 y 233 w  20 h  3 area   60 rows  0 node
+  L 33 x  69 y 253 w  17 h  8 area   67 rows  0 node
+  L 34 x  52 y 259 w  14 h  7 area   52 rows  1 node
+  L 35 x  45 y 263 w   6 h  8 area   27 rows  0 
+  L 36 x   0 y 265 w 404 h 89 area 2991 rows  8 SOLID
+  L 37 x 412 y 266 w 141 h  5 area  564 rows  0 BLOCK
+  L 39 x 581 y 265 w  59 h  5 area  194 rows  0 node
+  L 40 x   0 y 267 w  42 h 21 area  238 rows  2 node
+  L 42 x 577 y 295 w  19 h  5 area   79 rows  1 node
+  L 43 x 389 y 308 w  16 h  5 area   64 rows  0 node
+  L 45 x 298 y 340 w  19 h 14 area  163 rows  2 node
+== f855 mode grace wheel 39 e_far -0.30 comps 60 solid 1 block 3 nodes 38 chain 12
+  L  2 x 132 y 205 w  11 h  7 area   62 rows  1 node
+  L  3 x 148 y 205 w  76 h 15 area  792 rows  2 BLOCK
+  L  4 x 246 y 205 w 394 h 31 area 6053 rows  3 BLOCK
+  L  5 x  75 y 208 w   7 h  6 area   23 rows  0 node
+  L  6 x 276 y 223 w   7 h  3 area   21 rows  0 node
+  L  8 x 288 y 224 w   4 h  3 area   12 rows  0 node
+  L  9 x 384 y 228 w   4 h  3 area   12 rows  1 node
+  L 13 x 475 y 233 w   9 h  3 area   27 rows  0 node
+  L 18 x 164 y 238 w  10 h  3 area   30 rows  1 node
+  L 19 x 185 y 237 w   7 h  3 area   21 rows  0 node
+  L 20 x 194 y 237 w  22 h  3 area   66 rows  0 node
+  L 21 x 217 y 237 w  10 h  4 area   30 rows  1 node
+  L 22 x 228 y 238 w  24 h  4 area   73 rows  1 node
+  L 23 x 124 y 240 w  21 h  3 area   63 rows  1 node
+  L 24 x 146 y 239 w  12 h  3 area   36 rows  1 node
+  L 25 x 255 y 240 w   9 h  3 area   27 rows  1 node
+  L 26 x  72 y 242 w  12 h  3 area   36 rows  0 node
+  L 27 x  86 y 241 w  35 h  3 area  105 rows  0 node
+  L 28 x 265 y 241 w   9 h  3 area   27 rows  0 node
+  L 29 x 278 y 242 w   4 h  3 area   12 rows  0 node
+  L 30 x  29 y 244 w  23 h  4 area   78 rows  0 node
+  L 31 x  56 y 243 w   6 h  4 area   19 rows  0 node
+  L 32 x  63 y 243 w   7 h  3 area   21 rows  0 node
+  L 33 x 283 y 243 w   5 h  3 area   15 rows  0 node
+  L 35 x  17 y 245 w   9 h  3 area   27 rows  0 node
+  L 40 x 314 y 246 w   9 h  4 area   27 rows  0 node
+  L 42 x 337 y 249 w   6 h  3 area   18 rows  1 node
+  L 43 x 344 y 250 w   5 h  3 area   15 rows  1 node
+  L 44 x 352 y 251 w   4 h  3 area   12 rows  1 node
+  L 45 x 357 y 251 w   4 h  3 area   12 rows  1 node
+  L 46 x 363 y 252 w  51 h 13 area  212 rows  1 node
+  L 47 x 133 y 259 w  11 h  3 area   33 rows  0 node
+  L 48 x 145 y 259 w  13 h  3 area   39 rows  0 node
+  L 49 x 188 y 259 w  13 h  3 area   39 rows  0 node
+  L 50 x 415 y 260 w 225 h 94 area 1880 rows  9 SOLID
+  L 51 x  59 y 262 w  21 h  3 area   63 rows  1 node
+  L 54 x 260 y 269 w  14 h  7 area   54 rows  1 node
+  L 55 x 275 y 274 w   4 h  3 area   12 rows  0 node
+  L 57 x   0 y 297 w  99 h 57 area 1640 rows  5 
+  L 58 x 325 y 297 w  21 h 13 area  126 rows  1 node
+  L 59 x 355 y 313 w   4 h  5 area   16 rows  0 node
+  L 60 x 380 y 346 w  16 h  8 area   99 rows  1 node
+== f860 mode pass wheel 80 e_far +0.85 comps 43 solid 1 block 3 nodes 24 chain 12
+  L  1 x 170 y 205 w  11 h  8 area   77 rows  1 
+  L  2 x 213 y 205 w  49 h 17 area  607 rows  2 
+  L  3 x 289 y 205 w 351 h 36 area 6170 rows  4 BLOCK
+  L  6 x  14 y 211 w   5 h  3 area   15 rows  0 node
+  L  8 x 299 y 225 w   5 h  3 area   15 rows  0 node
+  L  9 x 324 y 227 w   6 h  3 area   18 rows  1 node
+  L 11 x 416 y 233 w   8 h  3 area   24 rows  0 node
+  L 12 x 425 y 233 w  18 h  3 area   54 rows  0 node
+  L 18 x 490 y 237 w   6 h  3 area   18 rows  0 node
+  L 19 x 218 y 242 w 107 h 12 area  350 rows  1 BLOCK
+  L 20 x 100 y 244 w  92 h  7 area  283 rows  0 
+  L 21 x 193 y 244 w  18 h  3 area   54 rows  0 node
+  L 22 x  61 y 250 w   7 h  4 area   22 rows  1 node
+  L 23 x  69 y 249 w  26 h  5 area   85 rows  1 node
+  L 24 x  14 y 251 w  29 h  4 area   89 rows  1 node
+  L 25 x  46 y 251 w   5 h  3 area   15 rows  1 node
+  L 26 x  52 y 251 w   5 h  3 area   15 rows  1 node
+  L 27 x 326 y 251 w  12 h  6 area   42 rows  1 node
+  L 28 x   0 y 253 w   6 h  3 area   18 rows  0 node
+  L 32 x 363 y 256 w 277 h 74 area 1938 rows  7 SOLID
+  L 33 x 160 y 271 w  17 h  4 area   51 rows  1 node
+  L 34 x 214 y 272 w  18 h  4 area   55 rows  1 node
+  L 35 x  74 y 274 w  15 h  3 area   45 rows  0 node
+  L 36 x 236 y 274 w   4 h  3 area   12 rows  0 node
+  L 38 x  61 y 275 w  11 h  3 area   33 rows  0 node
+  L 39 x 247 y 275 w   4 h  3 area   12 rows  0 node
+  L 40 x 297 y 289 w  29 h 14 area  169 rows  1 node
+  L 41 x 328 y 300 w   5 h  6 area   20 rows  0 node
+  L 42 x   0 y 325 w  60 h 29 area  915 rows  3 node
+  L 43 x 384 y 336 w  36 h 18 area  317 rows  2 node
+== f865 mode grace wheel 70 e_far +0.73 comps 41 solid 0 block 2 nodes 25 chain 9
+  L  1 x 213 y 205 w  10 h  9 area   87 rows  1 
+  L  2 x 255 y 205 w  12 h  8 area   87 rows  1 
+  L  3 x 260 y 205 w  44 h 20 area  592 rows  2 
+  L  4 x 330 y 205 w 310 h 43 area 6254 rows  4 BLOCK
+  L  6 x 254 y 216 w   4 h  3 area   12 rows  1 node
+  L 10 x 377 y 232 w   4 h  3 area   12 rows  0 node
+  L 12 x 472 y 239 w  10 h  3 area   30 rows  1 node
+  L 14 x 493 y 240 w  13 h  3 area   39 rows  1 node
+  L 15 x 515 y 241 w   6 h  3 area   18 rows  0 node
+  L 16 x 524 y 241 w   4 h  3 area   12 rows  0 node
+  L 17 x 264 y 248 w 110 h 14 area  380 rows  1 
+  L 18 x 218 y 250 w   5 h  3 area   15 rows  1 node
+  L 19 x 224 y 249 w  38 h  4 area  114 rows  1 node
+  L 20 x 140 y 252 w  36 h  4 area  125 rows  0 node
+  L 21 x 179 y 251 w  26 h  4 area   88 rows  1 node
+  L 22 x 208 y 251 w   8 h  3 area   24 rows  1 node
+  L 23 x 108 y 254 w   8 h  4 area   25 rows  0 node
+  L 24 x 118 y 253 w  20 h  4 area   63 rows  0 node
+  L 25 x  40 y 255 w  46 h  5 area  146 rows  0 node
+  L 26 x  91 y 255 w   5 h  3 area   15 rows  0 node
+  L 29 x 375 y 260 w  28 h  9 area  114 rows  1 node
+  L 30 x 406 y 264 w   5 h  6 area   18 rows  0 node
+  L 31 x 413 y 266 w  10 h  6 area   41 rows  0 node
+  L 32 x 424 y 267 w 216 h 50 area 1600 rows  4 BLOCK
+  L 33 x 108 y 284 w   7 h  3 area   21 rows  1 node
+  L 34 x 188 y 283 w   4 h  3 area   12 rows  1 node
+  L 35 x 194 y 283 w  19 h  4 area   64 rows  1 node
+  L 36 x 255 y 286 w  23 h  5 area   86 rows  0 node
+  L 37 x 280 y 289 w   4 h  3 area   12 rows  0 node
+  L 40 x 356 y 311 w  57 h 33 area  441 rows  3 node
+  L 41 x   0 y 351 w   8 h  3 area   19 rows  1 node
+== f870 mode hold wheel 0 e_far -3.01 comps 51 solid 0 block 2 nodes 21 chain 9
+  L  1 x 238 y 205 w   9 h 10 area   81 rows  1 
+  L  2 x 280 y 205 w  10 h  8 area   76 rows  1 
+  L  3 x 294 y 205 w  34 h 21 area  555 rows  2 
+  L  4 x 354 y 205 w 286 h 46 area 5801 rows  4 BLOCK
+  L  9 x 279 y 217 w   6 h  3 area   18 rows  1 node
+  L 10 x 287 y 218 w   4 h  3 area   12 rows  1 node
+  L 17 x 372 y 230 w   4 h  3 area   12 rows  0 node
+  L 20 x 487 y 241 w   6 h  3 area   18 rows  0 node
+  L 22 x 497 y 241 w   5 h  4 area   17 rows  0 node
+  L 24 x 506 y 241 w  14 h  4 area   49 rows  0 node
+  L 26 x 235 y 252 w 405 h 61 area 2364 rows  5 BLOCK
+  L 28 x 149 y 255 w  44 h  5 area  146 rows  0 node
+  L 31 x 202 y 255 w  19 h  4 area   71 rows  0 node
+  L 34 x  92 y 258 w  14 h  4 area   44 rows  0 node
+  L 36 x 134 y 257 w   5 h  4 area   19 rows  0 node
+  L 37 x 141 y 257 w   7 h  3 area   21 rows  0 node
+  L 38 x   0 y 260 w   4 h  3 area   12 rows  1 node
+  L 39 x   7 y 259 w   6 h  3 area   18 rows  0 node
+  L 40 x  58 y 259 w  21 h  3 area   63 rows  0 node
+  L 43 x   0 y 292 w   8 h  5 area   35 rows  1 node
+  L 44 x 120 y 292 w  11 h  4 area   41 rows  0 node
+  L 46 x 209 y 291 w  30 h  6 area  111 rows  1 node
+  L 47 x 280 y 297 w  22 h  5 area   88 rows  0 node
+  L 48 x 304 y 299 w   7 h  4 area   25 rows  0 node
+  L 49 x 312 y 301 w   5 h  4 area   19 rows  0 node
+  L 51 x 400 y 330 w  49 h 24 area  438 rows  2 node

@@ -1,0 +1,4 @@
+accepted per span [27, 74, 5, 46] total 152 of 419 | {'guard_lat_win': 0.5, 'guard_lat_floor': 0.5, 'guard_lat_q': 0.5, 'guard_lat_anchor': 2, 'guard_lat_step': 0.85, 'guard_lat_far': 0.6}
+accepted per span [26, 74, 2, 46] total 148 of 419 | {'guard_lat_win': 0.5, 'guard_lat_floor': 0.5, 'guard_lat_q': 0.5, 'guard_lat_anchor': 2, 'guard_lat_step': 0.85, 'guard_lat_far': 0.75}
+accepted per span [28, 76, 5, 46] total 155 of 419 | {'guard_lat_win': 0.5, 'guard_lat_floor': 0.5, 'guard_lat_q': 0.5, 'guard_lat_anchor': 2, 'guard_lat_step': 0.8, 'guard_lat_far': 0.6}
+accepted per span [26, 74, 2, 46] total 148 of 419 | {'guard_lat_win': 0.5, 'guard_lat_floor': 0.5, 'guard_lat_q': 0.5, 'guard_lat_anchor': 2, 'guard_lat_step': 0.8, 'guard_lat_far': 0.75}

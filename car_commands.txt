@@ -1,0 +1,80 @@
+פקודות להפעלת המכונית האמיתית (Ex4)
+==============================================
+כל הפקודות רצות ב-PowerShell מתיקיית הפרויקט:
+    cd "C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4"
+
+----------------------------------------------
+1. הדרך הרגילה: התחברות למכונית + שרת ל-5 דקות + חזרה לרשת
+----------------------------------------------
+זו הפקודה שאני מריץ כל פעם. היא מתחברת ל-WiFi של המכונית, מעלה את השרת ל-300 שניות,
+מצפצפת אחרי 2 דקות (פעם אחת), אחרי 4 (פעמיים) ואחרי 4:30 (שלוש), סוגרת את ההקלטה,
+מכבה את השרת ומחזירה את המחשב לרשת שהייתה מחוברת לפני כן.
+
+    .\app\tools\car_probe\car_hop.ps1 -Module app.web.server -ServeS 300 -Beeps '120:1,240:2,270:3' -ProbeArgs '--source real --config app/control/config/tuned_real_comp_crawl_s14q5.yaml'
+
+אם אתה לא בבית (למשל באוניברסיטה), צריך להגיד לו לאיזו רשת לחזור:
+
+    .\app\tools\car_probe\car_hop.ps1 -HomeNet 'Ariel-University' -Module app.web.server -ServeS 300 -Beeps '120:1,240:2,270:3' -ProbeArgs '--source real --config app/control/config/tuned_real_comp_crawl_s14q5.yaml'
+
+אחרי שמריצים:
+  - לחכות כ-30 שניות, ואז לפתוח בדפדפן:  http://localhost:8000
+  - בדף: הגבלת מהירות 30%, קודם Record ואחר כך Race.
+  - אם המכונית יוצאת מהמסלול: להחזיר אותה לנתיב וללחוץ שוב Race. ההקלטה נחתכת כל כ-62 שניות;
+    לעוד הקלטה ללחוץ שוב Record.
+  - הטיימר של 300 השניות מתחיל כשהשרת עולה, לא כשלוחצים Race.
+  - להשאיר את המחשב ער (לא לסגור מכסה). אם המחשב נכנס לשינה, הטיימר מתארך.
+  - בזמן הבלוק אין אינטרנט (המחשב מחובר ל-WiFi של המכונית).
+  - הקלטות נשמרות ב- races\web_race_<תאריך_שעה>\ (original.mp4, overlay.mp4, debug.csv, telemetry.csv)
+  - לוג ההתחברות:  data\raw\s13a\car_hop.log
+
+לבלוק ארוך או קצר יותר: לשנות את -ServeS (בשניות) ואת זמני הצפצופים ב--Beeps.
+כלל: עד 6 דקות לבלוק, וטעינה מלאה בין בלוקים (המכונית לא משדרת וידאו בזמן טעינה).
+
+----------------------------------------------
+2. ידנית: להתחבר לבד ולהריץ שרת בלי טיימר
+----------------------------------------------
+א. להתחבר ל-WiFi של המכונית:
+    netsh wlan connect name="WL_FPV_CAR_64933830" ssid="WL_FPV_CAR_64933830" interface="Wi-Fi"
+   (אם לא תפס בפעם הראשונה, להריץ שוב. לבדוק שקיבלת כתובת 172.16.11.x:  ipconfig)
+
+ב. להעלות את השרת:
+    .\.venv\Scripts\python.exe -m app.web.server --source real --config app/control/config/tuned_real_comp_crawl_s14q5.yaml
+   ולפתוח:  http://localhost:8000
+   לעצירה: בחלון של השרת ללחוץ k או רווח או Enter (או Ctrl+C).
+   חשוב: ללחוץ Stop Record בדף לפני שמכבים, אחרת קובץ ה-mp4 לא נסגר כמו שצריך.
+
+ג. לחזור לרשת הבית:
+    netsh wlan connect name="AcRc" ssid="AcRc" interface="Wi-Fi"
+
+----------------------------------------------
+2ב. העלאת שרת ידנית בלבד (אחרי שכבר התחברת ל-WiFi של המכונית)
+----------------------------------------------
+אותה פקודה כמו 2ב למעלה, לבד, להעתקה מהירה. השרת רץ עד שעוצרים אותו (אין טיימר):
+
+    .\.venv\Scripts\python.exe -m app.web.server --source real --config app/control/config/tuned_real_comp_crawl_s14q5.yaml
+
+  - דף שליטה:  http://localhost:8000  (Record, Race, Stop, הגבלת מהירות, וגם נהיגה ידנית מהדף)
+  - עצירה: בחלון השרת ללחוץ k / רווח / Enter (או Ctrl+C). קודם Stop Record בדף.
+  - פורט אחר:  להוסיף  --port 8001
+
+בלי מכונית (לבדיקה במחשב בלבד):
+  סימולטור:            .\.venv\Scripts\python.exe -m app.web.server --source sim --config app/control/config/tuned_real_comp_crawl_s14q5.yaml
+  סרטון מוקלט במקום מצלמה: .\.venv\Scripts\python.exe -m app.web.server --source video --video races\web_race_<תאריך_שעה>\original.mp4 --config app/control/config/tuned_real_comp_crawl_s14q5.yaml
+
+----------------------------------------------
+3. קונפיגים לנסיעה (app\control\config\)
+----------------------------------------------
+  tuned_real_comp_crawl_s14q5.yaml   האחרון: הגברת היגוי 2.0, בלי משיכה החוצה מבפנים, v_min 16, החזקה 2 שניות
+  tuned_real_comp_crawl_s14q4.yaml   שעבר 3 מתוך 4 (הגברה 1.6, v_min 16, החזקה 2 שניות)
+  tuned_real_comp_crawl_s14q3.yaml   החזקה בלבד ב-S, החזקה 2.5 שניות, רצפת מהירות 28 בנעילה
+להחלפת קונפיג: לשנות את שם הקובץ אחרי --config בפקודה.
+מיפוי ההגה וההנעה (לכל הקונפיגים):  app\real\config\real_car.yaml
+
+----------------------------------------------
+4. ניתוח אחרי נסיעה (אופציונלי)
+----------------------------------------------
+replay של נסיעה דרך הזיהוי והבקר (בודק שה-replay תואם לנסיעה):
+    .\.venv\Scripts\python.exe -m app.tools.replay_race races\web_race_<תאריך_שעה> --check --config app/control/config/tuned_real_comp_crawl_s14q5.yaml
+
+סרטון טלפון מסונכרן (OFFSET = שעת הטלפון פחות שעת ההקלטה, בשניות, לפי שמות הקבצים):
+    .\.venv\Scripts\python.exe races\s14q\strip.py out.jpg races\web_race_<תאריך_שעה> <OFFSET> <T0> <T1> 0.5 races\<phone>.mp4

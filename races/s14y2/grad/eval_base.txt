@@ -1,0 +1,20 @@
+polarity=auto  k_width=2.47
+single frame (no prior):
+  calibration  n= 33 median   0.8%  p95   20.7%  max   58.9%
+  holdout      n= 20 median   1.1%  p95    5.0%  max   10.2%
+  all          n= 53 median   1.1%  p95   11.3%  max   58.9%
+  worst: 213331_0400@335 59%, 203512_1125@245 32%, 213331_0400@290 13%, 204940_1750@335 10%, 213331_0000@245 6%, 204940_1750@245 5%, 204940_0250@290 5%, 203512_0500@335 4%
+clips (detector + filter, whole clip):
+  203512 (original.m4v): n=3284 held 11.3%  tier0 82.6%  tiers {-1: 0, 0: 2713, 1: 191, 2: 9, 3: 371}  auto -> dark_on_light  ms med 15.6
+  204940 (original.mp4): n=2569 held 20.8%  tier0 75.3%  tiers {-1: 0, 0: 1934, 1: 101, 2: 0, 3: 534}  auto -> dark_on_light  ms med 15.8
+    false locks: 3 of 17 off-board frames = 2.9% of 103 sampled (every 25th)
+    objects in band: wrong locks 1 of 13 no-road frames, held 0 of 6 road frames
+  213331 (original.mp4): n=4764 held 20.3%  tier0 73.1%  tiers {-1: 0, 0: 3481, 1: 303, 2: 13, 3: 967}  auto -> dark_on_light  ms med 15.6
+    objects in band: wrong locks 19 of 39 no-road frames, held 3 of 18 road frames
+filtered at labelled frames:
+  calibration  n= 33 median   1.1%  p95    5.4%  max   30.3%
+  holdout      n= 20 median   0.9%  p95    6.1%  max    7.4%
+  all          n= 53 median   0.9%  p95    5.8%  max   30.3%
+  worst: 203512_1125@245 30%, 204940_0625@335 7%, 204940_0125@245 6%, 213331_0000@245 6%, 213331_0400@290 5%, 203512_0750@245 5%, 204940_1750@335 4%, 204940_1750@290 4%
+[mpeg4 @ 000001fd1b510b00] ac-tex damaged at 76 37
+[mpeg4 @ 000001fd1b510b00] Error at MB: 3073

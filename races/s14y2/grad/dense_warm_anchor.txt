@@ -1,0 +1,3 @@
+accepted per span [41, 74, 2, 47] total 164 of 419 | {'guard_lat_win': 0.5, 'guard_lat_floor': 0.5, 'guard_lat_q': 0.5, 'guard_lat_anchor': 2}
+accepted per span [42, 85, 2, 58] total 187 of 419 | {'guard_lat_win': 0.5, 'guard_lat_floor': 0.5, 'guard_lat_q': 0.5, 'guard_lat_anchor': 1}
+accepted per span [27, 76, 2, 47] total 152 of 419 | {'guard_lat_win': 0.5, 'guard_lat_floor': 0.5, 'guard_lat_q': 0.5, 'guard_lat_anchor': 3}

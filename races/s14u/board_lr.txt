@@ -1,0 +1,36 @@
+== tuned_real_comp_crawl_s14x.yaml: resets 1
+   spot                   passes    p25  median    p75  (max outward offset, cm)   in med  (max inward, cm)   s med  s p75
+   bottom-left corner         28   -0.1     0.3    0.5      2.7                     1.88   1.98
+   bottom-right corner        27   -0.6    -0.4   -0.3      3.0                     1.26   1.30
+   S entry                    25   -0.4     0.0    0.3      2.1                     1.92   2.00
+   S right U                  23    0.7     1.3    1.6      3.4                     2.50   2.72
+   S exit                     23   -1.6    -1.2   -0.8      3.0                     1.28   1.35
+   corner after S             21    6.1     7.1    7.9      2.5                     3.27   3.46
+   top-left corner            21    0.8     1.3    1.8      3.5                     2.16   2.31
+== cand_lr235.yaml: resets 1
+   spot                   passes    p25  median    p75  (max outward offset, cm)   in med  (max inward, cm)   s med  s p75
+   bottom-left corner         27   -0.4    -0.0    0.1      3.0                     1.85   1.99
+   bottom-right corner        27   -0.9    -0.7   -0.5      3.4                     1.21   1.29
+   S entry                    26   -0.7    -0.3    0.2      2.7                     1.85   1.95
+   S right U                  24    0.6     0.8    1.2      3.7                     2.39   2.57
+   S exit                     22   -1.5    -1.0   -0.5      3.1                     1.28   1.34
+   corner after S             21    5.8     6.7    7.9      2.7                     3.11   3.39
+   top-left corner            19    0.9     1.2    2.0      3.5                     2.18   2.41
+== cand_lr235k.yaml: resets 2
+   spot                   passes    p25  median    p75  (max outward offset, cm)   in med  (max inward, cm)   s med  s p75
+   bottom-left corner         27    0.2     0.4    0.6      2.8                     1.92   2.08
+   bottom-right corner        26   -0.5    -0.4   -0.2      2.9                     1.27   1.35
+   S entry                    24   -0.2     0.3    0.6      1.9                     1.93   2.11
+   S right U                  23    0.8     1.4    1.8      3.5                     2.48   2.73
+   S exit                     21   -1.9    -1.7   -1.2      3.4                     1.26   1.39
+   corner after S             19    7.1     7.7    8.3      2.2                     3.20   3.55
+   top-left corner            18    1.1     1.8    2.3      3.0                     2.21   2.37
+== cand_lr225k.yaml: resets 8
+   spot                   passes    p25  median    p75  (max outward offset, cm)   in med  (max inward, cm)   s med  s p75
+   bottom-left corner         29    0.5     0.8    1.1      2.6                     1.94   2.01
+   bottom-right corner        28   -0.4    -0.2   -0.1      2.9                     1.29   1.39
+   S entry                    28    0.2     0.9    1.1      1.6                     1.97   2.12
+   S right U                  18    1.5     2.4    2.7      3.9                     2.57   2.82
+   S exit                     17   -2.6    -1.8   -1.6      3.9                     1.25   1.28
+   corner after S             15    7.6     8.6    9.7      2.4                     3.38   3.94
+   top-left corner            14    1.0     1.8    2.0      2.9                     2.20   2.51

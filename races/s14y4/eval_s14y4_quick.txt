@@ -1,0 +1,81 @@
+S14y4 eval, start-up 11 frames, configs: ['race_default', 's14y4']
+
+== 1. off-board: share of frames with no lane (1.00 = floor rejected), edge 0.3 / 0.8 ==
+paper | floor | race_default | s14y4 | learnt hue
+white | grey tile cool (0.71x) | 1.00 / 1.00 | 1.00 / 1.00 | -
+white | grey tile warm (0.82x) | 0.00 / 0.00 | 0.00 / 0.00 | -
+white | light grey neutral (0.85x) | 0.00 / 0.00 | 0.00 / 0.00 | -
+white | wood (ref) | 1.00 / 1.00 | 1.00 / 1.00 | -
+pink cool S80 | grey tile cool (0.71x) | 0.00 / 0.00 | 1.00 / 1.00 | 176.0
+pink cool S80 | grey tile warm (0.82x) | 0.00 / 0.00 | 1.00 / 1.00 | 176.0
+pink cool S80 | light grey neutral (0.85x) | 0.00 / 0.00 | 1.00 / 1.00 | 176.0
+pink cool S80 | wood (ref) | 1.00 / 1.00 | 1.00 / 1.00 | 176.0
+pink warm S110 | grey tile cool (0.71x) | 0.00 / 0.00 | 1.00 / 1.00 | 0.9
+pink warm S110 | grey tile warm (0.82x) | 0.00 / 0.00 | 1.00 / 1.00 | 0.9
+pink warm S110 | light grey neutral (0.85x) | 0.00 / 0.00 | 1.00 / 1.00 | 0.9
+pink warm S110 | wood (ref) | 1.00 / 1.00 | 1.00 / 1.00 | 0.9
+pink AWB S40 | grey tile cool (0.71x) | 0.00 / 0.00 | 1.00 / 1.00 | 176.0
+pink AWB S40 | grey tile warm (0.82x) | 0.00 / 0.00 | 1.00 / 1.00 | 176.0
+pink AWB S40 | light grey neutral (0.85x) | 0.00 / 0.00 | 1.00 / 1.00 | 176.0
+pink AWB S40 | wood (ref) | 1.00 / 1.00 | 1.00 / 1.00 | 176.0
+salmon H8 S90 | grey tile cool (0.71x) | 0.00 / 0.00 | 0.00 / 0.00 | 7.9
+salmon H8 S90 | grey tile warm (0.82x) | 0.00 / 0.00 | 0.00 / 0.00 | 7.9
+salmon H8 S90 | light grey neutral (0.85x) | 0.00 / 0.00 | 0.00 / 0.00 | 7.9
+salmon H8 S90 | wood (ref) | 1.00 / 1.00 | 1.00 / 1.00 | 7.9
+salmon H14 S90 | grey tile cool (0.71x) | 0.00 / 0.00 | 0.00 / 0.00 | 14.1
+salmon H14 S90 | grey tile warm (0.82x) | 0.00 / 0.00 | 0.00 / 0.00 | 14.1
+salmon H14 S90 | light grey neutral (0.85x) | 0.00 / 0.00 | 0.00 / 0.00 | 14.1
+salmon H14 S90 | wood (ref) | 1.00 / 1.00 | 1.00 / 1.00 | 14.1
+
+== 3. lamp ahead (board hue -> H x except the nearest ~3 scan rows): lock / t0 / err ==
+board H176 S80 lamp H4 black    | 1.00 / 1.00 / 0.037 | 1.00 / 1.00 / 0.037
+board H176 S80 lamp H4 blue150  | 1.00 / 1.00 / 0.037 | 1.00 / 1.00 / 0.037
+board H176 S80 lamp H8 black    | 1.00 / 1.00 / 0.037 | 1.00 / 1.00 / 0.037
+board H176 S80 lamp H8 blue150  | 1.00 / 1.00 / 0.037 | 1.00 / 1.00 / 0.037
+board H176 S80 lamp H10 black    | 1.00 / 1.00 / 0.037 | 1.00 / 1.00 / 0.037
+board H176 S80 lamp H10 blue150  | 1.00 / 1.00 / 0.037 | 1.00 / 1.00 / 0.037
+board H176 S80 lamp H12 black    | 1.00 / 1.00 / 0.037 | 1.00 / 1.00 / 0.037
+board H176 S80 lamp H12 blue150  | 1.00 / 1.00 / 15.524 | 1.00 / 1.00 / 6.194
+board H176 S80 lamp H14 black    | 1.00 / 1.00 / 0.037 | 1.00 / 1.00 / 0.037
+board H176 S80 lamp H14 blue150  | 1.00 / 1.00 / 6.194 | 1.00 / 1.00 / 6.194
+board H1 S110 lamp H4 black    | 1.00 / 1.00 / 0.037 | 1.00 / 1.00 / 0.037
+board H1 S110 lamp H4 blue150  | 1.00 / 1.00 / 0.037 | 1.00 / 1.00 / 0.037
+board H1 S110 lamp H8 black    | 1.00 / 1.00 / 0.037 | 1.00 / 1.00 / 0.037
+board H1 S110 lamp H8 blue150  | 1.00 / 1.00 / 0.037 | 1.00 / 1.00 / 0.037
+board H1 S110 lamp H10 black    | 1.00 / 1.00 / 0.037 | 1.00 / 1.00 / 0.037
+board H1 S110 lamp H10 blue150  | 1.00 / 1.00 / 0.037 | 1.00 / 1.00 / 0.037
+board H1 S110 lamp H12 black    | 1.00 / 1.00 / 0.037 | 1.00 / 1.00 / 0.037
+board H1 S110 lamp H12 blue150  | 1.00 / 1.00 / 6.194 | 1.00 / 1.00 / 0.037
+board H1 S110 lamp H14 black    | 1.00 / 1.00 / 0.037 | 1.00 / 1.00 / 0.037
+board H1 S110 lamp H14 blue150  | 1.00 / 1.00 / 6.194 | 1.00 / 1.00 / 0.037
+board H176 S40 lamp H4 black    | 1.00 / 1.00 / 0.037 | 1.00 / 1.00 / 0.037
+board H176 S40 lamp H4 blue150  | 1.00 / 1.00 / 0.037 | 1.00 / 1.00 / 0.037
+board H176 S40 lamp H8 black    | 1.00 / 1.00 / 0.037 | 1.00 / 1.00 / 0.037
+board H176 S40 lamp H8 blue150  | 1.00 / 1.00 / 0.037 | 1.00 / 1.00 / 0.037
+board H176 S40 lamp H10 black    | 1.00 / 1.00 / 0.037 | 1.00 / 1.00 / 0.037
+board H176 S40 lamp H10 blue150  | 1.00 / 1.00 / 0.037 | 1.00 / 1.00 / 0.037
+board H176 S40 lamp H12 black    | 1.00 / 1.00 / 0.037 | 1.00 / 1.00 / 0.037
+board H176 S40 lamp H12 blue150  | 1.00 / 1.00 / 0.037 | 1.00 / 1.00 / 0.037
+board H176 S40 lamp H14 black    | 1.00 / 1.00 / 0.037 | 1.00 / 1.00 / 0.037
+board H176 S40 lamp H14 blue150  | 1.00 / 1.00 / 0.037 | 1.00 / 1.00 / 0.037
+
+== 4. white boards: board hue learnt? centre identical to race_default? ==
+white black    plain  learnt hue None identical True
+white black    warm   learnt hue None identical True
+white black    cold   learnt hue None identical True
+white black    dim    learnt hue None identical True
+white blue150  plain  learnt hue None identical True
+white blue150  warm   learnt hue None identical True
+white blue150  cold   learnt hue None identical True
+white blue150  dim    learnt hue None identical True
+white blue122  plain  learnt hue None identical True
+white blue122  warm   learnt hue None identical True
+white blue122  cold   learnt hue None identical True
+white blue122  dim    learnt hue None identical True
+
+== 2. S14y3 grid (eval_pink.scenes): failing scenes (tier 0 < 1 or error > 0.25) ==
+race_default: 5 / 103 failing, false lanes on blank boards 19
+s14y4: 5 / 103 failing, false lanes on blank boards 19
+new failures (s14y4 only): 0 []
+fixed (race_default only): 0 []
+more false lanes on a blank board: 0 []

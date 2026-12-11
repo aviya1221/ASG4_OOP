@@ -1,0 +1,740 @@
+2164 off 6 on 5 pieces 4 dropped 1 | et pass turn +0
+   piece 32 y219 x289 px15 Z2.24 X-0.38 pos4/6 <- 1 hops root 35 solid True box y221-354 x32-270 bot (38,353) cam_x 320 px1277
+2213 off 5 on 5 pieces 8 dropped 1 | et pass turn -1
+   piece 42 y254 x8 px106 Z0.71 X-1.20 pos2/5 <- 6 hops root 64 solid True box y260-354 x324-595 bot (587,353) cam_x 320 px1744
+2214 off 6 on 4 pieces 8 dropped 3 | et hold turn -1
+   piece 66 y289 x166 px389 Z0.48 X-0.40 pos1/6 <- 5 hops root 64 solid True box y263-354 x326-611 bot (603,353) cam_x 320 px1826
+   piece 65 y273 x81 px266 Z0.57 X-0.73 pos2/6 <- 6 hops root 64 solid True box y263-354 x326-611 bot (603,353) cam_x 320 px1826
+   piece 45 y254 x11 px139 Z0.71 X-1.18 pos3/6 <- 7 hops root 64 solid True box y263-354 x326-611 bot (603,353) cam_x 320 px1826
+2215 off 9 on 5 pieces 12 dropped 4 | et hold turn -1
+   piece 77 y308 x255 px358 Z0.53 X-0.19 pos1/9 <- 7 hops root 70 solid True box y266-354 x351-633 bot (624,353) cam_x 320 px1882
+   piece 73 y293 x176 px449 Z0.60 X-0.47 pos2/9 <- 6 hops root 70 solid True box y266-354 x351-633 bot (624,353) cam_x 320 px1882
+   piece 71 y275 x88 px294 Z0.72 X-0.90 pos3/9 <- 7 hops root 70 solid True box y266-354 x351-633 bot (624,353) cam_x 320 px1882
+   piece 2 y206 x57 px56 Z2.60 X-3.69 pos8/9 <- 1 hops root 4 solid False box y205-211 x81-162 bot (155,210) cam_x 320 px258
+2216 off 8 on 6 pieces 26 dropped 2 | et hold turn -1
+   piece 49 y242 x102 px12 Z1.01 X-1.20 pos4/8 <- 23 hops root 88 solid True box y268-351 x386-640 bot (638,350) cam_x 320 px1805
+   piece 27 y224 x50 px12 Z1.42 X-2.08 pos7/8 <- 25 hops root 88 solid True box y268-351 x386-640 bot (638,350) cam_x 320 px1805
+2217 off 9 on 8 pieces 26 dropped 3 | et hold turn -1
+   piece 50 y243 x120 px12 Z0.83 X-0.90 pos4/9 <- 21 hops root 85 solid True box y269-340 x348-640 bot (638,339) cam_x 320 px1844
+   piece 45 y240 x100 px27 Z0.87 X-1.04 pos5/9 <- 24 hops root 85 solid True box y269-340 x348-640 bot (638,339) cam_x 320 px1844
+   piece 40 y236 x79 px27 Z0.93 X-1.22 pos6/9 <- 26 hops root 85 solid True box y269-340 x348-640 bot (638,339) cam_x 320 px1844
+2227 off 6 on 5 pieces 5 dropped 1 | et pass turn -1
+   piece 18 y216 x107 px15 Z2.93 X-3.38 pos4/6 <- 2 hops root 25 solid True box y229-354 x137-537 bot (524,353) cam_x 320 px1534
+2280 off 4 on 3 pieces 10 dropped 1 | et pass turn -1
+   piece 13 y232 x326 px15 Z3.61 X+0.11 pos3/4 <- 4 hops root 22 solid True box y237-354 x369-526 bot (521,353) cam_x 320 px896
+2281 off 4 on 3 pieces 10 dropped 1 | et pass turn -1
+   piece 12 y233 x330 px15 Z3.36 X+0.18 pos3/4 <- 4 hops root 22 solid True box y237-354 x366-527 bot (522,353) cam_x 320 px907
+2282 off 4 on 3 pieces 8 dropped 1 | et pass turn -1
+   piece 12 y233 x326 px18 Z3.11 X+0.09 pos3/4 <- 4 hops root 21 solid True box y237-354 x365-531 bot (526,353) cam_x 320 px934
+2283 off 4 on 2 pieces 10 dropped 1 | et pass turn -1
+   piece 19 y234 x320 px24 Z2.75 X-0.01 pos2/4 <- 6 hops root 31 solid True box y239-354 x368-531 bot (526,353) cam_x 320 px938
+2284 off 4 on 2 pieces 11 dropped 1 | et pass turn -1
+   piece 20 y236 x323 px21 Z2.60 X+0.04 pos2/4 <- 4 hops root 26 solid True box y240-354 x364-530 bot (524,353) cam_x 320 px938
+2285 off 3 on 2 pieces 13 dropped 1 | et pass turn -1
+   piece 20 y238 x328 px21 Z2.87 X+0.12 pos2/3 <- 4 hops root 27 solid True box y242-354 x366-529 bot (524,353) cam_x 320 px926
+2286 off 3 on 2 pieces 13 dropped 1 | et pass turn -1
+   piece 21 y239 x329 px15 Z2.60 X+0.13 pos2/3 <- 4 hops root 28 solid True box y242-354 x361-529 bot (524,353) cam_x 320 px948
+2287 off 4 on 3 pieces 7 dropped 1 | et pass turn -1
+   piece 27 y240 x324 px24 Z2.37 X+0.04 pos2/4 <- 5 hops root 35 solid True box y248-354 x383-533 bot (528,353) cam_x 320 px931
+2288 off 4 on 2 pieces 12 dropped 1 | et pass turn -1
+   piece 26 y242 x331 px21 Z2.36 X+0.14 pos2/4 <- 4 hops root 32 solid True box y248-354 x377-534 bot (528,353) cam_x 320 px966
+2289 off 4 on 3 pieces 11 dropped 1 | et pass turn -1
+   piece 35 y244 x329 px21 Z2.37 X+0.11 pos2/4 <- 3 hops root 39 solid True box y246-354 x352-533 bot (528,353) cam_x 320 px1034
+2290 off 4 on 2 pieces 15 dropped 1 | et pass turn -1
+   piece 25 y244 x308 px21 Z2.17 X-0.14 pos2/4 <- 6 hops root 34 solid True box y250-354 x366-532 bot (527,353) cam_x 320 px1000
+2291 off 3 on 0 pieces 23 dropped 1 | et pass turn -1
+   piece 40 y247 x328 px24 Z2.10 X+0.09 pos1/3 <- 4 hops root 50 solid True box y251-354 x364-534 bot (528,353) cam_x 320 px1033
+2292 off 2 on 0 pieces 17 dropped 1 | et pass turn -1
+   piece 30 y249 x316 px24 Z1.99 X-0.04 pos1/2 <- 3 hops root 36 solid True box y252-354 x349-537 bot (532,353) cam_x 320 px1146
+2294 off 2 on 2 pieces 16 dropped 1 | et grace turn -1
+   piece 37 y249 x232 px35 Z1.87 X-0.90 pos1/2 <- 1 hops root 38 solid True box y248-354 x245-538 bot (532,353) cam_x 320 px1552
+2295 off 3 on 2 pieces 15 dropped 1 | et grace turn -1
+   piece 18 y245 x152 px12 Z1.98 X-1.80 pos2/3 <- 5 hops root 38 solid True box y249-354 x242-538 bot (532,353) cam_x 320 px1619
+2296 off 2 on 2 pieces 14 dropped 1 | et pass turn -1
+   piece 38 y252 x216 px88 Z1.58 X-0.92 pos1/2 <- 1 hops root 39 solid True box y251-354 x239-539 bot (534,353) cam_x 320 px1693
+2297 off 5 on 4 pieces 14 dropped 1 | et pass turn -1
+   piece 9 y243 x48 px30 Z1.04 X-1.52 pos4/5 <- 11 hops root 36 solid True box y256-354 x233-540 bot (534,353) cam_x 320 px1907
+2298 off 5 on 4 pieces 15 dropped 1 | et pass turn -1
+   piece 12 y246 x58 px24 Z0.68 X-1.03 pos4/5 <- 10 hops root 46 solid True box y259-354 x230-541 bot (536,353) cam_x 320 px2046
+2299 off 4 on 3 pieces 14 dropped 1 | et pass turn -1
+   piece 11 y248 x68 px27 Z0.72 X-1.02 pos3/4 <- 9 hops root 39 solid True box y261-354 x235-553 bot (547,353) cam_x 320 px2206
+2300 off 4 on 3 pieces 10 dropped 1 | et pass turn -1
+   piece 15 y250 x83 px21 Z1.68 X-2.16 pos3/4 <- 5 hops root 44 solid True box y264-354 x246-572 bot (566,353) cam_x 320 px2400
+2301 off 5 on 4 pieces 11 dropped 1 | et pass turn -1
+   piece 9 y247 x54 px18 Z0.89 X-1.27 pos4/5 <- 8 hops root 33 solid True box y267-354 x259-593 bot (580,353) cam_x 320 px2594
+2302 off 5 on 4 pieces 10 dropped 1 | et pass turn -1
+   piece 10 y246 x46 px12 Z0.89 X-1.32 pos4/5 <- 7 hops root 44 solid True box y274-354 x286-640 bot (616,353) cam_x 320 px2382
+2303 off 4 on 3 pieces 24 dropped 1 | et pass turn -1
+   piece 13 y247 x50 px15 Z0.94 X-1.38 pos3/4 <- 8 hops root 38 solid True box y277-354 x298-640 bot (628,353) cam_x 320 px2132
+2304 off 4 on 3 pieces 14 dropped 1 | et pass turn -1
+   piece 16 y246 x40 px18 Z0.70 X-1.16 pos3/4 <- 10 hops root 37 solid True box y280-353 x311-640 bot (638,352) cam_x 320 px2009
+2305 off 5 on 3 pieces 13 dropped 1 | et pass turn -1
+   piece 15 y247 x51 px21 Z0.76 X-1.17 pos3/5 <- 9 hops root 35 solid True box y283-349 x324-640 bot (638,348) cam_x 320 px1939
+2306 off 4 on 3 pieces 14 dropped 1 | et pass turn -1
+   piece 13 y247 x56 px24 Z1.25 X-1.79 pos3/4 <- 8 hops root 21 solid False box y254-295 x118-326 bot (322,294) cam_x 320 px785
+2309 off 4 on 3 pieces 12 dropped 1 | et pass turn -1
+   piece 7 y242 x34 px211 Z1.12 X-1.73 pos2/4 <- 12 hops root 1 solid False box y205-213 x297-410 bot (383,212) cam_x 320 px766
+2310 off 5 on 3 pieces 10 dropped 1 | et pass turn -1
+   piece 8 y240 x4 px27 Z0.82 X-1.40 pos3/5 <- 4 hops root 14 solid True box y250-322 x92-396 bot (392,321) cam_x 320 px1302
+2311 off 7 on 3 pieces 4 dropped 1 | et pass turn -1
+   piece 11 y241 x3 px21 Z1.41 X-2.41 pos3/7 <- 3 hops root 17 solid True box y252-328 x101-412 bot (408,327) cam_x 320 px1395
+2312 off 5 on 3 pieces 4 dropped 1 | et pass turn -1
+   piece 9 y242 x24 px36 Z1.32 X-2.16 pos3/5 <- 1 hops root 10 solid True box y242-341 x33-445 bot (442,340) cam_x 320 px1880
+2313 off 6 on 3 pieces 6 dropped 1 | et pass turn -1
+   piece 13 y243 x31 px75 Z1.45 X-2.26 pos3/6 <- 1 hops root 14 solid True box y243-348 x45-465 bot (460,347) cam_x 320 px2027
+2314 off 5 on 3 pieces 2 dropped 1 | et pass turn -1
+   piece 14 y242 x36 px73 Z1.38 X-2.13 pos3/5 <- 1 hops root 15 solid True box y242-354 x50-485 bot (478,353) cam_x 320 px2175
+2315 off 5 on 3 pieces 4 dropped 1 | et pass turn -1
+   piece 11 y240 x24 px21 Z1.64 X-2.58 pos3/5 <- 1 hops root 13 solid True box y241-354 x42-498 bot (488,353) cam_x 320 px2263
+2316 off 6 on 3 pieces 4 dropped 1 | et pass turn -1
+   piece 11 y243 x62 px43 Z1.63 X-2.23 pos3/6 <- 1 hops root 12 solid True box y243-354 x71-495 bot (484,353) cam_x 320 px2145
+2317 off 5 on 3 pieces 5 dropped 1 | et pass turn -1
+   piece 8 y241 x44 px27 Z1.40 X-2.13 pos3/5 <- 3 hops root 15 solid True box y246-354 x96-483 bot (472,353) cam_x 320 px2060
+2318 off 4 on 3 pieces 6 dropped 1 | et pass turn -1
+   piece 5 y241 x30 px60 Z1.47 X-2.34 pos3/4 <- 5 hops root 12 solid True box y249-354 x115-474 bot (462,353) cam_x 320 px1928
+2319 off 4 on 3 pieces 5 dropped 1 | et pass turn -1
+   piece 6 y240 x6 px36 Z1.45 X-2.52 pos3/4 <- 5 hops root 13 solid True box y250-354 x123-466 bot (454,353) cam_x 320 px1874
+2320 off 4 on 3 pieces 3 dropped 1 | et pass turn -1
+   piece 6 y240 x10 px66 Z1.52 X-2.58 pos3/4 <- 3 hops root 13 solid True box y250-354 x131-457 bot (446,353) cam_x 320 px1801
+2321 off 4 on 3 pieces 6 dropped 1 | et pass turn -1
+   piece 6 y241 x21 px129 Z1.26 X-2.04 pos3/4 <- 4 hops root 15 solid True box y252-354 x146-451 bot (440,353) cam_x 320 px1721
+2322 off 4 on 3 pieces 4 dropped 1 | et pass turn -1
+   piece 10 y240 x11 px77 Z1.59 X-2.66 pos3/4 <- 4 hops root 16 solid True box y254-354 x168-446 bot (436,353) cam_x 320 px1633
+2324 off 4 on 3 pieces 2 dropped 1 | et pass turn -1
+   piece 8 y241 x22 px136 Z1.63 X-2.63 pos3/4 <- 1 hops root 9 solid False box y241-254 x45-160 bot (156,253) cam_x 320 px381
+2396 off 5 on 4 pieces 14 dropped 1 | et pass turn +1
+   piece 43 y246 x215 px33 Z1.11 X-0.67 pos3/5 <- 3 hops root 47 solid False box y250-266 x0-156 bot (1,265) cam_x 320 px583
+2397 off 4 on 3 pieces 13 dropped 1 | et pass turn +1
+   piece 27 y239 x404 px30 Z1.38 X+0.63 pos2/4 <- 13 hops root 46 solid False box y252-266 x0-159 bot (5,265) cam_x 320 px615
+2398 off 4 on 4 pieces 6 dropped 1 | et pass turn +1
+   piece 30 y244 x302 px42 Z1.05 X-0.11 pos2/4 <- 3 hops root 33 solid False box y247-270 x0-256 bot (2,269) cam_x 320 px922
+2399 off 4 on 4 pieces 7 dropped 1 | et hold turn +1
+   piece 40 y246 x308 px30 Z0.86 X-0.06 pos2/4 <- 4 hops root 45 solid False box y249-274 x0-263 bot (3,273) cam_x 320 px936
+2400 off 4 on 2 pieces 12 dropped 1 | et hold turn +1
+   piece 31 y249 x298 px33 Z0.95 X-0.12 pos2/4 <- 3 hops root 38 solid False box y251-277 x0-267 bot (2,276) cam_x 320 px940
+2401 off 4 on 2 pieces 17 dropped 1 | et hold turn +1
+   piece 20 y241 x550 px21 Z1.22 X+1.56 pos2/4 <- 15 hops root 38 solid False box y253-277 x0-262 bot (7,276) cam_x 320 px926
+2402 off 4 on 3 pieces 16 dropped 1 | et pass turn +1
+   piece 35 y249 x442 px54 Z1.35 X+0.88 pos3/4 <- 9 hops root 48 solid False box y257-280 x0-253 bot (10,279) cam_x 320 px894
+2403 off 4 on 3 pieces 19 dropped 1 | et pass turn +1
+   piece 34 y246 x482 px57 Z1.50 X+1.29 pos3/4 <- 13 hops root 48 solid False box y259-283 x0-231 bot (2,282) cam_x 320 px827
+2404 off 4 on 3 pieces 21 dropped 1 | et pass turn +1
+   piece 37 y243 x480 px33 Z1.47 X+1.26 pos3/4 <- 14 hops root 55 solid False box y259-286 x0-230 bot (6,285) cam_x 320 px836
+2406 off 5 on 4 pieces 19 dropped 1 | et pass turn +1
+   piece 35 y237 x527 px27 Z2.06 X+2.26 pos4/5 <- 17 hops root 58 solid False box y257-290 x0-258 bot (2,289) cam_x 320 px938
+2407 off 5 on 3 pieces 17 dropped 1 | et pass turn +1
+   piece 23 y237 x536 px21 Z1.61 X+1.89 pos3/5 <- 16 hops root 48 solid False box y261-293 x0-236 bot (0,292) cam_x 320 px885
+2408 off 4 on 3 pieces 10 dropped 1 | et pass turn +1
+   piece 32 y237 x526 px24 Z1.43 X+1.64 pos3/4 <- 8 hops root 53 solid False box y259-293 x0-270 bot (2,292) cam_x 320 px990
+2409 off 5 on 3 pieces 8 dropped 1 | et pass turn +1
+   piece 23 y236 x522 px12 Z1.46 X+1.65 pos3/5 <- 6 hops root 37 solid False box y242-295 x0-450 bot (0,294) cam_x 320 px1570
+2410 off 5 on 3 pieces 8 dropped 1 | et pass turn +1
+   piece 22 y235 x520 px12 Z1.85 X+2.00 pos3/5 <- 7 hops root 45 solid False box y243-295 x0-440 bot (4,294) cam_x 320 px1560
+2411 off 5 on 3 pieces 8 dropped 1 | et pass turn +1
+   piece 22 y236 x499 px15 Z1.71 X+1.67 pos3/5 <- 6 hops root 40 solid False box y243-295 x0-432 bot (3,294) cam_x 320 px1558
+2412 off 4 on 3 pieces 5 dropped 1 | et pass turn +1
+   piece 22 y238 x475 px21 Z1.75 X+1.47 pos2/4 <- 4 hops root 31 solid False box y243-297 x0-425 bot (4,296) cam_x 320 px1610
+2422 off 4 on 3 pieces 12 dropped 1 | et hold turn +1
+   piece 37 y241 x594 px277 Z0.91 X+1.35 pos3/4 <- 12 hops root 52 solid True box y248-323 x0-333 bot (2,322) cam_x 320 px1783
+2423 off 4 on 3 pieces 10 dropped 1 | et hold turn +1
+   piece 35 y242 x588 px317 Z0.89 X+1.30 pos3/4 <- 10 hops root 50 solid True box y248-326 x0-330 bot (0,325) cam_x 320 px1796
+2424 off 4 on 3 pieces 12 dropped 1 | et hold turn +1
+   piece 40 y241 x584 px340 Z0.90 X+1.29 pos3/4 <- 12 hops root 58 solid True box y250-329 x0-318 bot (0,328) cam_x 320 px1777
+2444 off 6 on 5 pieces 4 dropped 1 | et hold turn +1
+   piece 22 y224 x530 px12 Z3.10 X+3.48 pos5/6 <- 1 hops root 17 solid False box y221-244 x538-640 bot (638,243) cam_x 320 px385
+2446 off 6 on 5 pieces 5 dropped 1 | et pass turn +1
+   piece 21 y225 x498 px21 Z3.72 X+3.53 pos5/6 <- 1 hops root 28 solid False box y225-253 x508-640 bot (638,252) cam_x 320 px477
+2447 off 5 on 4 pieces 7 dropped 1 | et pass turn +1
+   piece 28 y227 x485 px15 Z3.10 X+2.74 pos4/5 <- 3 hops root 48 solid True box y233-354 x538-640 bot (633,353) cam_x 320 px1860
+2448 off 5 on 4 pieces 8 dropped 1 | et pass turn +1
+   piece 27 y227 x482 px18 Z3.18 X+2.76 pos4/5 <- 3 hops root 46 solid True box y233-354 x534-640 bot (633,353) cam_x 320 px1845
+2449 off 5 on 4 pieces 9 dropped 1 | et pass turn +1
+   piece 24 y226 x470 px18 Z3.04 X+2.47 pos4/5 <- 3 hops root 39 solid True box y232-354 x523-640 bot (632,353) cam_x 320 px1901
+2450 off 7 on 5 pieces 11 dropped 1 | et pass turn +1
+   piece 26 y227 x470 px21 Z3.20 X+2.57 pos5/7 <- 4 hops root 42 solid True box y232-354 x514-640 bot (631,353) cam_x 320 px1937
+2451 off 6 on 5 pieces 10 dropped 1 | et pass turn +1
+   piece 26 y227 x454 px21 Z3.19 X+2.29 pos5/6 <- 4 hops root 45 solid True box y232-354 x497-640 bot (628,353) cam_x 320 px1992
+2452 off 5 on 4 pieces 9 dropped 1 | et pass turn +1
+   piece 25 y230 x442 px63 Z2.65 X+1.75 pos4/5 <- 3 hops root 42 solid True box y233-354 x471-632 bot (621,353) cam_x 320 px1961
+2453 off 6 on 5 pieces 30 dropped 1 | et pass turn +1
+   piece 38 y230 x434 px42 Z2.68 X+1.66 pos5/6 <- 3 hops root 51 solid True box y233-354 x458-631 bot (620,353) cam_x 320 px1961
+2455 off 5 on 4 pieces 26 dropped 1 | et pass turn +1
+   piece 36 y230 x424 px42 Z2.45 X+1.40 pos4/5 <- 4 hops root 49 solid True box y234-354 x454-632 bot (621,353) cam_x 320 px1994
+2456 off 6 on 6 pieces 27 dropped 1 | et pass turn +1
+   piece 36 y230 x418 px36 Z2.47 X+1.32 pos5/6 <- 3 hops root 47 solid True box y234-354 x448-635 bot (624,353) cam_x 320 px2027
+2457 off 5 on 4 pieces 23 dropped 1 | et pass turn +1
+   piece 19 y227 x356 px12 Z3.37 X+0.64 pos4/5 <- 9 hops root 52 solid True box y235-354 x428-635 bot (624,353) cam_x 320 px2023
+2459 off 5 on 4 pieces 22 dropped 1 | et pass turn +1
+   piece 41 y234 x312 px27 Z2.29 X-0.10 pos4/5 <- 10 hops root 46 solid True box y236-354 x411-632 bot (620,353) cam_x 320 px2023
+2467 off 7 on 5 pieces 16 dropped 2 | et pass turn -1
+   piece 13 y225 x214 px15 Z2.18 X-1.30 pos5/7 <- 10 hops root 45 solid True box y237-315 x340-640 bot (638,314) cam_x 320 px1617
+   piece 8 y221 x210 px12 Z2.33 X-1.44 pos6/7 <- 12 hops root 45 solid True box y237-315 x340-640 bot (638,314) cam_x 320 px1617
+2468 off 7 on 5 pieces 17 dropped 2 | et pass turn -1
+   piece 14 y227 x210 px18 Z2.52 X-1.51 pos5/7 <- 11 hops root 47 solid True box y238-315 x329-640 bot (639,314) cam_x 320 px1679
+   piece 9 y222 x210 px18 Z2.82 X-1.67 pos6/7 <- 13 hops root 47 solid True box y238-315 x329-640 bot (639,314) cam_x 320 px1679
+2469 off 7 on 5 pieces 17 dropped 2 | et pass turn -1
+   piece 19 y230 x216 px18 Z2.27 X-1.28 pos5/7 <- 10 hops root 53 solid True box y240-314 x324-640 bot (638,313) cam_x 320 px1705
+   piece 10 y226 x197 px37 Z2.48 X-1.66 pos6/7 <- 11 hops root 53 solid True box y240-314 x324-640 bot (638,313) cam_x 320 px1705
+2470 off 7 on 5 pieces 13 dropped 2 | et pass turn -1
+   piece 19 y230 x206 px18 Z2.19 X-1.36 pos5/7 <- 10 hops root 51 solid True box y241-315 x322-640 bot (638,314) cam_x 320 px1752
+   piece 12 y224 x206 px15 Z2.46 X-1.53 pos6/7 <- 12 hops root 51 solid True box y241-315 x322-640 bot (638,314) cam_x 320 px1752
+2471 off 6 on 4 pieces 16 dropped 1 | et pass turn -1
+   piece 16 y231 x208 px24 Z1.96 X-1.22 pos4/6 <- 11 hops root 49 solid True box y242-314 x319-640 bot (638,313) cam_x 320 px1799
+2472 off 6 on 5 pieces 19 dropped 1 | et pass turn -1
+   piece 23 y232 x202 px15 Z1.76 X-1.17 pos4/6 <- 11 hops root 48 solid True box y245-320 x318-640 bot (637,319) cam_x 320 px1876
+2473 off 6 on 4 pieces 20 dropped 1 | et pass turn -1
+   piece 20 y232 x197 px15 Z1.76 X-1.22 pos4/6 <- 11 hops root 43 solid True box y245-322 x318-640 bot (638,321) cam_x 320 px1908
+2474 off 6 on 5 pieces 19 dropped 1 | et pass turn -1
+   piece 15 y229 x158 px21 Z2.08 X-1.85 pos5/6 <- 12 hops root 35 solid True box y241-322 x278-640 bot (639,321) cam_x 320 px2062
+2475 off 6 on 5 pieces 17 dropped 1 | et pass turn -1
+   piece 17 y230 x152 px18 Z1.63 X-1.57 pos5/6 <- 9 hops root 30 solid True box y238-320 x250-640 bot (638,319) cam_x 320 px2170
+2476 off 6 on 5 pieces 16 dropped 1 | et pass turn -1
+   piece 17 y231 x160 px24 Z1.95 X-1.71 pos5/6 <- 7 hops root 27 solid True box y237-320 x238-640 bot (638,319) cam_x 320 px2225
+2477 off 5 on 4 pieces 14 dropped 1 | et pass turn -1
+   piece 15 y232 x158 px21 Z1.69 X-1.53 pos4/5 <- 7 hops root 24 solid True box y238-324 x229-640 bot (638,323) cam_x 320 px2335
+2478 off 5 on 4 pieces 17 dropped 1 | et pass turn -1
+   piece 12 y232 x152 px18 Z1.68 X-1.57 pos4/5 <- 7 hops root 22 solid True box y239-326 x230-640 bot (638,325) cam_x 320 px2356
+2479 off 5 on 4 pieces 16 dropped 1 | et pass turn -1
+   piece 15 y233 x152 px24 Z1.75 X-1.61 pos4/5 <- 6 hops root 22 solid True box y238-326 x215-640 bot (638,325) cam_x 320 px2453
+2481 off 5 on 4 pieces 12 dropped 1 | et pass turn -1
+   piece 19 y235 x155 px21 Z1.67 X-1.51 pos4/5 <- 4 hops root 23 solid True box y239-326 x207-640 bot (638,325) cam_x 320 px2527
+2482 off 4 on 3 pieces 10 dropped 1 | et pass turn -1
+   piece 16 y237 x166 px24 Z1.58 X-1.34 pos3/4 <- 4 hops root 21 solid True box y242-330 x222-640 bot (638,329) cam_x 320 px2491
+2483 off 5 on 4 pieces 12 dropped 1 | et pass turn -1
+   piece 10 y228 x56 px60 Z1.66 X-2.45 pos4/5 <- 7 hops root 18 solid True box y242-330 x222-640 bot (638,329) cam_x 320 px2489
+2484 off 4 on 3 pieces 7 dropped 1 | et pass turn -1
+   piece 14 y238 x175 px21 Z1.42 X-1.16 pos3/4 <- 3 hops root 18 solid True box y241-329 x206-640 bot (638,328) cam_x 320 px2507
+2485 off 5 on 4 pieces 8 dropped 1 | et pass turn -1
+   piece 10 y230 x63 px75 Z1.58 X-2.27 pos4/5 <- 6 hops root 18 solid True box y242-328 x217-640 bot (638,327) cam_x 320 px2459
+2486 off 5 on 4 pieces 10 dropped 1 | et pass turn -1
+   piece 10 y231 x74 px75 Z1.58 X-2.17 pos4/5 <- 6 hops root 20 solid True box y247-328 x257-640 bot (638,327) cam_x 320 px2339
+2488 off 4 on 3 pieces 7 dropped 1 | et pass turn -1
+   piece 12 y235 x54 px36 Z1.28 X-1.98 pos3/4 <- 7 hops root 19 solid True box y250-332 x258-640 bot (638,331) cam_x 320 px2366
+2489 off 5 on 4 pieces 5 dropped 1 | et pass turn -1
+   piece 13 y237 x44 px12 Z1.23 X-2.00 pos4/5 <- 5 hops root 17 solid True box y247-331 x237-640 bot (638,330) cam_x 320 px2436
+2490 off 5 on 4 pieces 7 dropped 1 | et pass turn -1
+   piece 14 y239 x24 px24 Z1.29 X-2.21 pos4/5 <- 7 hops root 18 solid True box y249-331 x251-640 bot (638,330) cam_x 320 px2395
+2491 off 5 on 4 pieces 4 dropped 1 | et pass turn -1
+   piece 12 y239 x67 px39 Z1.66 X-2.28 pos4/5 <- 3 hops root 14 solid False box y237-253 x137-255 bot (254,252) cam_x 320 px445
+2493 off 4 on 3 pieces 4 dropped 1 | et pass turn -1
+   piece 12 y243 x75 px33 Z1.49 X-1.98 pos3/4 <- 3 hops root 11 solid True box y239-339 x136-640 bot (638,338) cam_x 320 px2872
+2494 off 4 on 3 pieces 6 dropped 1 | et pass turn -1
+   piece 17 y245 x31 px189 Z1.02 X-1.79 pos3/4 <- 4 hops root 14 solid True box y240-338 x146-640 bot (638,337) cam_x 320 px2794
+2495 off 4 on 3 pieces 4 dropped 1 | et pass turn -1
+   piece 11 y246 x62 px111 Z1.37 X-1.91 pos3/4 <- 3 hops root 7 solid True box y241-338 x147-640 bot (638,337) cam_x 320 px2823
+2496 off 4 on 3 pieces 4 dropped 1 | et pass turn -1
+   piece 8 y247 x50 px255 Z1.12 X-1.64 pos3/4 <- 3 hops root 5 solid True box y242-339 x164-640 bot (638,338) cam_x 320 px2794
+2497 off 3 on 2 pieces 5 dropped 1 | et pass turn -1
+   piece 12 y251 x75 px69 Z1.02 X-1.44 pos2/3 <- 4 hops root 7 solid True box y245-337 x189-640 bot (638,336) cam_x 320 px2799
+2498 off 3 on 2 pieces 6 dropped 1 | et pass turn -1
+   piece 14 y250 x162 px33 Z1.82 X-1.56 pos2/3 <- 2 hops root 9 solid True box y246-336 x201-640 bot (638,335) cam_x 320 px2791
+2499 off 3 on 2 pieces 4 dropped 1 | et pass turn -1
+   piece 8 y253 x96 px264 Z0.87 X-1.06 pos2/3 <- 2 hops root 6 solid True box y248-337 x191-640 bot (637,336) cam_x 320 px2858
+2501 off 3 on 2 pieces 3 dropped 1 | et pass turn -1
+   piece 15 y257 x132 px255 Z1.18 X-1.20 pos2/3 <- 1 hops root 14 solid True box y253-341 x188-640 bot (638,340) cam_x 320 px3011
+2502 off 4 on 2 pieces 3 dropped 1 | et hold turn -1
+   piece 14 y259 x57 px85 Z1.12 X-1.60 pos2/4 <- 1 hops root 15 solid True box y259-346 x73-640 bot (638,345) cam_x 320 px3552
+2503 off 4 on 2 pieces 4 dropped 1 | et hold turn -1
+   piece 21 y261 x66 px77 Z1.07 X-1.47 pos2/4 <- 1 hops root 22 solid True box y262-347 x82-640 bot (638,346) cam_x 320 px3579
+2504 off 4 on 3 pieces 3 dropped 1 | et hold turn -1
+   piece 20 y262 x62 px124 Z1.05 X-1.47 pos2/4 <- 1 hops root 22 solid True box y263-347 x84-640 bot (638,346) cam_x 320 px3534
+2505 off 4 on 2 pieces 1 dropped 1 | et hold turn -1
+   piece 11 y260 x39 px252 Z0.92 X-1.40 pos2/4 <- 1 hops root 18 solid True box y264-348 x81-640 bot (639,347) cam_x 320 px3614
+2580 off 4 on 3 pieces 14 dropped 1 | et pass turn -1
+   piece 18 y231 x344 px15 Z2.66 X+0.34 pos3/4 <- 3 hops root 32 solid True box y236-354 x383-493 bot (488,353) cam_x 320 px895
+2582 off 3 on 2 pieces 14 dropped 1 | et pass turn -1
+   piece 24 y234 x338 px12 Z2.33 X+0.23 pos2/3 <- 2 hops root 37 solid True box y239-354 x379-501 bot (496,353) cam_x 320 px924
+2583 off 3 on 2 pieces 12 dropped 1 | et pass turn -1
+   piece 26 y235 x340 px18 Z2.34 X+0.26 pos2/3 <- 4 hops root 35 solid True box y240-354 x381-502 bot (496,353) cam_x 320 px945
+2588 off 5 on 3 pieces 12 dropped 1 | et pass turn -1
+   piece 19 y236 x192 px12 Z1.73 X-1.20 pos3/5 <- 9 hops root 35 solid True box y251-354 x378-521 bot (515,353) cam_x 320 px1064
+2592 off 6 on 5 pieces 24 dropped 1 | et pass turn -1
+   piece 24 y234 x98 px12 Z2.08 X-2.48 pos4/6 <- 21 hops root 57 solid True box y267-354 x410-567 bot (560,353) cam_x 320 px1198
+2593 off 5 on 4 pieces 24 dropped 1 | et pass turn -1
+   piece 29 y242 x25 px90 Z1.11 X-2.01 pos4/5 <- 24 hops root 54 solid True box y261-354 x369-581 bot (574,353) cam_x 320 px1430
+2691 off 4 on 3 pieces 3 dropped 1 | et pass turn -1
+   piece 27 y247 x254 px36 Z2.07 X-0.72 pos2/4 <- 2 hops root 30 solid True box y248-354 x324-570 bot (563,353) cam_x 320 px1465
+2697 off 7 on 6 pieces 23 dropped 1 | et pass turn -1
+   piece 47 y245 x128 px12 Z1.23 X-1.27 pos4/7 <- 20 hops root 80 solid True box y268-345 x356-640 bot (639,344) cam_x 320 px1844
+2698 off 8 on 6 pieces 26 dropped 4 | et pass turn -1
+   piece 55 y245 x138 px12 Z1.23 X-1.22 pos4/8 <- 21 hops root 93 solid True box y270-338 x351-640 bot (638,337) cam_x 320 px1705
+   piece 52 y242 x120 px12 Z1.29 X-1.40 pos5/8 <- 23 hops root 93 solid True box y270-338 x351-640 bot (638,337) cam_x 320 px1705
+   piece 46 y238 x99 px15 Z1.38 X-1.65 pos6/8 <- 25 hops root 93 solid True box y270-338 x351-640 bot (638,337) cam_x 320 px1705
+   piece 38 y235 x84 px12 Z1.45 X-1.86 pos7/8 <- 26 hops root 93 solid True box y270-338 x351-640 bot (638,337) cam_x 320 px1705
+2699 off 11 on 8 pieces 28 dropped 6 | et pass turn -1
+   piece 61 y252 x174 px15 Z1.11 X-0.88 pos2/11 <- 17 hops root 93 solid False box y273-328 x342-640 bot (638,327) cam_x 320 px1691
+   piece 58 y249 x158 px12 Z1.16 X-1.02 pos3/11 <- 20 hops root 93 solid False box y273-328 x342-640 bot (638,327) cam_x 320 px1691
+   piece 55 y246 x140 px12 Z1.21 X-1.18 pos4/11 <- 22 hops root 93 solid False box y273-328 x342-640 bot (638,327) cam_x 320 px1691
+   piece 53 y244 x130 px12 Z1.25 X-1.29 pos5/11 <- 24 hops root 93 solid False box y273-328 x342-640 bot (638,327) cam_x 320 px1691
+   piece 47 y241 x114 px12 Z1.31 X-1.45 pos6/11 <- 26 hops root 93 solid False box y273-328 x342-640 bot (638,327) cam_x 320 px1691
+   piece 44 y238 x100 px12 Z1.37 X-1.64 pos7/11 <- 28 hops root 93 solid False box y273-328 x342-640 bot (638,327) cam_x 320 px1691
+2700 off 10 on 7 pieces 23 dropped 4 | et pass turn -1
+   piece 58 y258 x199 px15 Z1.02 X-0.67 pos2/10 <- 14 hops root 87 solid False box y275-327 x317-640 bot (638,326) cam_x 320 px1752
+   piece 54 y255 x182 px15 Z1.06 X-0.80 pos3/10 <- 17 hops root 87 solid False box y275-327 x317-640 bot (638,326) cam_x 320 px1752
+   piece 52 y252 x166 px12 Z1.11 X-0.93 pos4/10 <- 19 hops root 87 solid False box y275-327 x317-640 bot (638,326) cam_x 320 px1752
+   piece 50 y250 x156 px12 Z1.14 X-1.02 pos5/10 <- 21 hops root 87 solid False box y275-327 x317-640 bot (638,326) cam_x 320 px1752
+2701 off 12 on 7 pieces 28 dropped 8 | et pass turn -1
+   piece 70 y259 x208 px12 Z1.01 X-0.62 pos1/12 <- 15 hops root 96 solid False box y278-326 x320-640 bot (639,325) cam_x 320 px1649
+   piece 67 y256 x192 px12 Z1.05 X-0.73 pos2/12 <- 17 hops root 96 solid False box y278-326 x320-640 bot (639,325) cam_x 320 px1649
+   piece 65 y253 x176 px12 Z1.09 X-0.85 pos3/12 <- 19 hops root 96 solid False box y278-326 x320-640 bot (639,325) cam_x 320 px1649
+   piece 62 y250 x162 px12 Z1.14 X-0.97 pos4/12 <- 21 hops root 96 solid False box y278-326 x320-640 bot (639,325) cam_x 320 px1649
+   piece 59 y247 x148 px12 Z1.19 X-1.11 pos5/12 <- 23 hops root 96 solid False box y278-326 x320-640 bot (639,325) cam_x 320 px1649
+   piece 56 y244 x134 px12 Z1.25 X-1.25 pos6/12 <- 25 hops root 96 solid False box y278-326 x320-640 bot (639,325) cam_x 320 px1649
+   piece 50 y241 x120 px21 Z1.32 X-1.43 pos7/12 <- 26 hops root 96 solid False box y278-326 x320-640 bot (639,325) cam_x 320 px1649
+   piece 42 y235 x96 px21 Z1.46 X-1.77 pos8/12 <- 27 hops root 96 solid False box y278-326 x320-640 bot (639,325) cam_x 320 px1649
+2704 off 7 on 6 pieces 8 dropped 3 | et pass turn -1
+   piece 62 y256 x170 px18 Z1.05 X-0.85 pos1/7 <- 1 hops root 64 solid False box y256-328 x175-640 bot (638,327) cam_x 320 px1800
+   piece 51 y248 x144 px48 Z1.17 X-1.11 pos2/7 <- 3 hops root 64 solid False box y256-328 x175-640 bot (638,327) cam_x 320 px1800
+   piece 45 y242 x126 px18 Z1.27 X-1.33 pos3/7 <- 4 hops root 64 solid False box y256-328 x175-640 bot (638,327) cam_x 320 px1800
+2712 off 6 on 5 pieces 1 dropped 1 | et pass turn -1
+   piece 11 y212 x117 px27 Z3.24 X-3.57 pos5/6 <- 1 hops root 16 solid True box y216-354 x128-472 bot (466,353) cam_x 320 px1399
+2763 off 4 on 3 pieces 15 dropped 1 | et pass turn -1
+   piece 18 y232 x317 px15 Z3.42 X-0.05 pos3/4 <- 5 hops root 29 solid True box y237-354 x363-517 bot (512,353) cam_x 320 px895
+2764 off 5 on 3 pieces 12 dropped 1 | et pass turn -1
+   piece 21 y233 x329 px15 Z3.39 X+0.16 pos3/5 <- 5 hops root 33 solid True box y237-354 x363-520 bot (514,353) cam_x 320 px912
+2765 off 4 on 3 pieces 9 dropped 1 | et pass turn -1
+   piece 12 y233 x320 px21 Z3.03 X+0.00 pos3/4 <- 6 hops root 23 solid True box y238-354 x367-524 bot (518,353) cam_x 320 px914
+2766 off 4 on 4 pieces 8 dropped 1 | et pass turn -1
+   piece 26 y233 x312 px18 Z2.88 X-0.12 pos3/4 <- 5 hops root 39 solid True box y237-354 x358-525 bot (520,353) cam_x 320 px945
+2767 off 4 on 2 pieces 14 dropped 1 | et pass turn -1
+   piece 14 y237 x326 px24 Z3.08 X+0.09 pos2/4 <- 3 hops root 20 solid True box y239-354 x349-521 bot (516,353) cam_x 320 px967
+2768 off 4 on 2 pieces 16 dropped 1 | et pass turn -1
+   piece 22 y238 x323 px21 Z2.86 X+0.05 pos2/4 <- 4 hops root 29 solid True box y241-354 x356-521 bot (516,353) cam_x 320 px953
+2769 off 4 on 2 pieces 20 dropped 1 | et pass turn -1
+   piece 21 y239 x326 px21 Z2.54 X+0.08 pos2/4 <- 5 hops root 30 solid True box y244-354 x368-523 bot (518,353) cam_x 320 px943
+2770 off 4 on 2 pieces 19 dropped 1 | et pass turn -1
+   piece 21 y240 x322 px21 Z2.46 X+0.03 pos2/4 <- 6 hops root 30 solid True box y246-354 x371-524 bot (519,353) cam_x 320 px930
+2771 off 4 on 2 pieces 20 dropped 1 | et pass turn -1
+   piece 25 y241 x320 px21 Z2.41 X+0.00 pos2/4 <- 6 hops root 35 solid True box y247-354 x370-525 bot (520,353) cam_x 320 px949
+2772 off 4 on 3 pieces 12 dropped 1 | et pass turn -1
+   piece 25 y243 x303 px21 Z2.19 X-0.20 pos2/4 <- 6 hops root 36 solid True box y250-354 x367-524 bot (519,353) cam_x 320 px988
+2773 off 3 on 0 pieces 20 dropped 1 | et pass turn -1
+   piece 33 y246 x322 px18 Z2.10 X+0.03 pos1/3 <- 5 hops root 40 solid True box y250-354 x360-526 bot (520,353) cam_x 320 px1023
+2774 off 3 on 0 pieces 21 dropped 1 | et grace turn -1
+   piece 41 y248 x322 px21 Z1.65 X+0.02 pos1/3 <- 3 hops root 46 solid True box y250-354 x345-526 bot (521,353) cam_x 320 px1098
+2775 off 3 on 0 pieces 25 dropped 1 | et pass turn -1
+   piece 42 y250 x320 px27 Z1.95 X+0.00 pos1/3 <- 3 hops root 46 solid True box y252-354 x343-526 bot (521,353) cam_x 320 px1131
+2776 off 2 on 0 pieces 16 dropped 1 | et pass turn -1
+   piece 38 y249 x289 px31 Z1.94 X-0.32 pos1/2 <- 1 hops root 40 solid True box y249-354 x296-526 bot (521,353) cam_x 320 px1302
+2777 off 3 on 2 pieces 20 dropped 1 | et grace turn -1
+   piece 15 y245 x138 px24 Z1.98 X-1.96 pos2/3 <- 6 hops root 38 solid True box y250-354 x235-529 bot (524,353) cam_x 320 px1629
+2778 off 3 on 2 pieces 18 dropped 1 | et grace turn -1
+   piece 13 y247 x136 px27 Z1.92 X-1.91 pos2/3 <- 6 hops root 32 solid True box y252-354 x232-529 bot (524,353) cam_x 320 px1708
+2779 off 2 on 4 pieces 14 dropped 1 | et pass turn -1
+   piece 30 y255 x201 px127 Z1.40 X-0.95 pos1/2 <- 1 hops root 40 solid True box y255-354 x229-529 bot (524,353) cam_x 320 px1829
+2781 off 5 on 4 pieces 13 dropped 1 | et hold turn -1
+   piece 9 y247 x56 px30 Z0.71 X-1.07 pos4/5 <- 9 hops root 32 solid True box y260-354 x223-532 bot (527,353) cam_x 320 px2114
+2782 off 3 on 2 pieces 12 dropped 1 | et hold turn -1
+   piece 16 y250 x63 px27 Z1.27 X-1.76 pos2/3 <- 4 hops root 39 solid True box y266-354 x235-557 bot (552,353) cam_x 320 px2556
+2783 off 3 on 2 pieces 7 dropped 1 | et hold turn -1
+   piece 12 y251 x74 px27 Z1.19 X-1.58 pos2/3 <- 2 hops root 36 solid True box y269-354 x246-580 bot (562,353) cam_x 320 px2605
+2784 off 4 on 3 pieces 7 dropped 1 | et hold turn -1
+   piece 12 y250 x64 px21 Z0.94 X-1.30 pos3/4 <- 2 hops root 32 solid True box y273-354 x260-609 bot (583,353) cam_x 320 px2411
+2785 off 5 on 4 pieces 7 dropped 1 | et hold turn -1
+   piece 12 y247 x38 px15 Z0.64 X-1.13 pos3/5 <- 5 hops root 32 solid True box y276-354 x273-626 bot (602,353) cam_x 320 px2267
+2786 off 4 on 3 pieces 10 dropped 1 | et pass turn -1
+   piece 9 y247 x30 px21 Z0.63 X-1.14 pos3/4 <- 7 hops root 39 solid True box y279-354 x286-640 bot (624,353) cam_x 320 px2194
+2787 off 4 on 3 pieces 15 dropped 1 | et pass turn -1
+   piece 10 y249 x56 px18 Z0.94 X-1.35 pos3/4 <- 7 hops root 33 solid True box y287-354 x312-640 bot (630,353) cam_x 320 px2095
+2788 off 4 on 3 pieces 14 dropped 1 | et pass turn -1
+   piece 11 y251 x77 px15 Z1.25 X-1.58 pos3/4 <- 4 hops root 37 solid True box y292-354 x326-640 bot (631,353) cam_x 320 px2074
+2791 off 3 on 2 pieces 4 dropped 1 | et pass turn -1
+   piece 8 y251 x74 px38 Z1.19 X-1.61 pos2/3 <- 1 hops root 9 solid True box y251-335 x81-397 bot (394,334) cam_x 320 px1501
+2792 off 4 on 3 pieces 3 dropped 1 | et pass turn -1
+   piece 9 y243 x23 px21 Z1.34 X-2.18 pos3/4 <- 1 hops root 10 solid True box y243-345 x29-419 bot (416,344) cam_x 320 px1869
+2793 off 4 on 3 pieces 3 dropped 1 | et pass turn -1
+   piece 8 y244 x40 px12 Z1.47 X-2.21 pos3/4 <- 1 hops root 9 solid True box y244-354 x45-443 bot (437,353) cam_x 320 px2057
+2794 off 5 on 3 pieces 5 dropped 1 | et pass turn -1
+   piece 9 y240 x6 px36 Z1.55 X-2.62 pos3/5 <- 2 hops root 11 solid True box y244-354 x53-461 bot (451,353) cam_x 320 px2128
+2795 off 5 on 4 pieces 3 dropped 1 | et pass turn -1
+   piece 9 y244 x52 px57 Z1.59 X-2.27 pos4/5 <- 1 hops root 11 solid True box y245-354 x69-458 bot (446,353) cam_x 320 px2045
+2796 off 4 on 2 pieces 5 dropped 1 | et pass turn -1
+   piece 8 y243 x55 px27 Z1.51 X-2.17 pos2/4 <- 2 hops root 10 solid True box y247-354 x92-441 bot (430,353) cam_x 320 px1914
+2797 off 3 on 2 pieces 4 dropped 1 | et pass turn -1
+   piece 6 y244 x62 px72 Z1.35 X-1.95 pos2/3 <- 2 hops root 9 solid True box y249-354 x104-430 bot (420,353) cam_x 320 px1809
+2798 off 3 on 2 pieces 3 dropped 1 | et pass turn -1
+   piece 3 y241 x28 px171 Z1.44 X-2.34 pos2/3 <- 3 hops root 9 solid True box y251-354 x120-421 bot (410,353) cam_x 320 px1708
+2799 off 4 on 3 pieces 6 dropped 1 | et pass turn -1
+   piece 5 y240 x21 px129 Z1.50 X-2.47 pos3/4 <- 5 hops root 15 solid True box y253-354 x133-417 bot (406,353) cam_x 320 px1650
+2801 off 4 on 3 pieces 3 dropped 1 | et pass turn -1
+   piece 6 y240 x21 px130 Z1.64 X-2.67 pos3/4 <- 3 hops root 10 solid True box y257-354 x171-405 bot (396,353) cam_x 320 px1502
+2802 off 4 on 3 pieces 3 dropped 1 | et pass turn -1
+   piece 9 y239 x25 px165 Z1.68 X-2.69 pos3/4 <- 3 hops root 14 solid True box y259-354 x183-403 bot (394,353) cam_x 320 px1427
+2803 off 4 on 3 pieces 5 dropped 1 | et pass turn -1
+   piece 11 y241 x38 px174 Z1.67 X-2.55 pos3/4 <- 4 hops root 16 solid True box y263-354 x200-401 bot (392,353) cam_x 320 px1348
+2804 off 3 on 2 pieces 1 dropped 1 | et pass turn -1
+   piece 7 y241 x16 px57 Z1.67 X-2.75 pos2/3 <- 1 hops root 8 solid False box y241-258 x28-174 bot (170,257) cam_x 320 px499
+2807 off 2 on 0 pieces 2 dropped 1 | et hold turn -1
+   piece 8 y242 x19 px122 Z1.15 X-2.10 pos1/2 <- 1 hops root 9 solid False box y242-269 x42-230 bot (224,268) cam_x 320 px746
+2867 off 5 on 4 pieces 14 dropped 1 | et pass turn +1
+   piece 37 y243 x240 px24 Z1.17 X-0.54 pos3/5 <- 6 hops root 45 solid False box y248-268 x0-172 bot (0,267) cam_x 320 px649
+2868 off 4 on 4 pieces 16 dropped 1 | et pass turn +1
+   piece 21 y235 x415 px147 Z1.37 X+0.74 pos3/4 <- 16 hops root 43 solid False box y250-268 x0-162 bot (1,267) cam_x 320 px631
+2869 off 5 on 5 pieces 14 dropped 1 | et pass turn +1
+   piece 38 y246 x224 px30 Z1.08 X-0.60 pos3/5 <- 4 hops root 43 solid False box y250-268 x0-168 bot (0,267) cam_x 320 px648
+2871 off 5 on 5 pieces 12 dropped 1 | et hold turn +1
+   piece 31 y244 x310 px36 Z0.87 X-0.06 pos3/5 <- 8 hops root 40 solid False box y251-272 x0-221 bot (0,271) cam_x 320 px829
+2872 off 5 on 3 pieces 17 dropped 1 | et hold turn +1
+   piece 37 y248 x301 px27 Z1.03 X-0.11 pos3/5 <- 6 hops root 43 solid False box y254-276 x0-228 bot (4,275) cam_x 320 px857
+2873 off 5 on 3 pieces 17 dropped 1 | et hold turn +1
+   piece 39 y250 x300 px27 Z0.99 X-0.12 pos3/5 <- 4 hops root 43 solid False box y255-278 x0-239 bot (6,277) cam_x 320 px886
+2874 off 5 on 5 pieces 10 dropped 1 | et pass turn +1
+   piece 29 y245 x504 px114 Z1.14 X+1.18 pos3/5 <- 7 hops root 37 solid False box y253-280 x0-279 bot (2,279) cam_x 320 px1004
+2875 off 4 on 3 pieces 13 dropped 1 | et pass turn +1
+   piece 32 y247 x462 px78 Z1.43 X+1.09 pos3/4 <- 7 hops root 41 solid False box y254-282 x0-286 bot (3,281) cam_x 320 px1012
+2876 off 4 on 3 pieces 21 dropped 1 | et pass turn +1
+   piece 44 y245 x496 px42 Z1.58 X+1.48 pos3/4 <- 13 hops root 60 solid False box y260-288 x0-248 bot (6,287) cam_x 320 px915
+2877 off 5 on 4 pieces 19 dropped 1 | et pass turn +1
+   piece 37 y238 x572 px24 Z1.78 X+2.39 pos4/5 <- 17 hops root 55 solid False box y257-292 x0-280 bot (2,291) cam_x 320 px1026
+2878 off 5 on 4 pieces 16 dropped 1 | et pass turn +1
+   piece 39 y239 x566 px24 Z2.13 X+2.75 pos4/5 <- 15 hops root 58 solid False box y258-293 x0-286 bot (6,292) cam_x 320 px1053
+2879 off 5 on 4 pieces 14 dropped 1 | et pass turn +1
+   piece 40 y240 x553 px27 Z1.97 X+2.42 pos4/5 <- 11 hops root 50 solid False box y260-295 x0-277 bot (4,294) cam_x 320 px1049
+2881 off 5 on 3 pieces 8 dropped 1 | et hold turn +1
+   piece 26 y236 x555 px21 Z1.84 X+2.34 pos3/5 <- 6 hops root 45 solid False box y259-303 x0-326 bot (0,302) cam_x 320 px1228
+2882 off 5 on 3 pieces 9 dropped 1 | et hold turn +1
+   piece 20 y235 x568 px21 Z1.92 X+2.57 pos3/5 <- 5 hops root 34 solid True box y240-302 x0-505 bot (3,301) cam_x 320 px1836
+2883 off 4 on 3 pieces 6 dropped 1 | et pass turn +1
+   piece 22 y239 x516 px57 Z2.32 X+2.40 pos3/4 <- 3 hops root 30 solid False box y242-303 x0-484 bot (4,302) cam_x 320 px1798
+2884 off 4 on 3 pieces 12 dropped 1 | et pass turn +1
+   piece 23 y240 x505 px74 Z2.30 X+2.25 pos3/4 <- 2 hops root 29 solid False box y242-304 x0-482 bot (2,303) cam_x 320 px1833
+2890 off 4 on 4 pieces 7 dropped 1 | et pass turn +1
+   piece 15 y236 x505 px39 Z0.93 X+0.94 pos3/4 <- 5 hops root 28 solid True box y241-315 x0-435 bot (2,314) cam_x 320 px1981
+2895 off 4 on 3 pieces 13 dropped 1 | et pass turn +1
+   piece 29 y239 x510 px12 Z1.35 X+1.41 pos3/4 <- 11 hops root 51 solid True box y247-335 x0-363 bot (2,334) cam_x 320 px2136
+2896 off 4 on 3 pieces 9 dropped 1 | et pass turn +1
+   piece 39 y241 x625 px92 Z1.50 X+2.46 pos3/4 <- 1 hops root 36 solid False box y239-242 x462-601 bot (531,241) cam_x 320 px417
+2897 off 5 on 4 pieces 15 dropped 1 | et pass turn +1
+   piece 42 y241 x611 px172 Z1.39 X+2.20 pos4/5 <- 15 hops root 66 solid True box y251-345 x0-337 bot (2,344) cam_x 320 px2141
+2899 off 5 on 4 pieces 12 dropped 1 | et pass turn +1
+   piece 38 y242 x631 px58 Z1.30 X+2.23 pos4/5 <- 12 hops root 55 solid True box y252-346 x0-317 bot (2,345) cam_x 320 px2049
+2900 off 4 on 3 pieces 6 dropped 1 | et pass turn +1
+   piece 29 y243 x622 px102 Z1.34 X+2.20 pos3/4 <- 1 hops root 28 solid False box y241-245 x424-605 bot (599,244) cam_x 320 px551
+2915 off 7 on 6 pieces 6 dropped 1 | et hold turn +1
+   piece 24 y224 x539 px15 Z3.22 X+3.76 pos6/7 <- 1 hops root 9 solid False box y219-243 x545-640 bot (638,242) cam_x 320 px332
+2917 off 7 on 6 pieces 7 dropped 1 | et hold turn +1
+   piece 14 y225 x494 px12 Z3.17 X+2.94 pos6/7 <- 2 hops root 31 solid True box y230-354 x543-636 bot (623,353) cam_x 320 px2023
+2918 off 7 on 6 pieces 9 dropped 1 | et pass turn +1
+   piece 18 y224 x482 px21 Z3.10 X+2.69 pos6/7 <- 4 hops root 39 solid True box y231-354 x543-628 bot (617,353) cam_x 320 px2015
+2919 off 6 on 5 pieces 10 dropped 1 | et hold turn +1
+   piece 22 y224 x481 px51 Z3.16 X+2.73 pos5/6 <- 3 hops root 41 solid True box y229-354 x523-622 bot (610,353) cam_x 320 px2062
+2920 off 6 on 5 pieces 8 dropped 1 | et hold turn +1
+   piece 23 y224 x456 px18 Z3.83 X+2.78 pos5/6 <- 3 hops root 34 solid True box y227-354 x489-616 bot (604,353) cam_x 320 px2092
+2922 off 5 on 4 pieces 9 dropped 1 | et pass turn +1
+   piece 26 y226 x424 px12 Z3.41 X+1.91 pos4/5 <- 5 hops root 46 solid True box y232-354 x477-598 bot (587,353) cam_x 320 px1923
+2923 off 6 on 4 pieces 12 dropped 1 | et pass turn +1
+   piece 32 y228 x436 px21 Z2.93 X+1.83 pos4/6 <- 6 hops root 51 solid True box y233-354 x477-596 bot (584,353) cam_x 320 px1904
+2936 off 6 on 4 pieces 13 dropped 1 | et pass turn +1
+   piece 36 y235 x286 px49 Z1.89 X-0.37 pos4/6 <- 9 hops root 37 solid True box y233-354 x376-640 bot (630,353) cam_x 320 px2210
+2941 off 7 on 6 pieces 17 dropped 2 | et pass turn +1
+   piece 12 y225 x221 px15 Z2.51 X-1.37 pos5/7 <- 10 hops root 42 solid True box y235-319 x324-640 bot (639,318) cam_x 320 px1720
+   piece 8 y221 x210 px15 Z2.72 X-1.64 pos6/7 <- 11 hops root 42 solid True box y235-319 x324-640 bot (639,318) cam_x 320 px1720
+2942 off 7 on 5 pieces 16 dropped 2 | et pass turn -1
+   piece 13 y227 x214 px12 Z2.12 X-1.27 pos5/7 <- 9 hops root 39 solid True box y238-317 x328-640 bot (638,316) cam_x 320 px1714
+   piece 9 y222 x216 px12 Z2.29 X-1.34 pos6/7 <- 11 hops root 39 solid True box y238-317 x328-640 bot (638,316) cam_x 320 px1714
+2943 off 7 on 5 pieces 21 dropped 2 | et pass turn -1
+   piece 12 y229 x222 px12 Z2.28 X-1.22 pos5/7 <- 11 hops root 38 solid True box y239-317 x318-640 bot (638,316) cam_x 320 px1767
+   piece 8 y222 x218 px12 Z2.62 X-1.45 pos6/7 <- 13 hops root 38 solid True box y239-317 x318-640 bot (638,316) cam_x 320 px1767
+2944 off 6 on 6 pieces 12 dropped 1 | et pass turn -1
+   piece 13 y230 x213 px15 Z2.22 X-1.29 pos5/6 <- 10 hops root 29 solid True box y241-317 x319-640 bot (638,316) cam_x 320 px1801
+2945 off 6 on 5 pieces 22 dropped 1 | et pass turn -1
+   piece 18 y230 x210 px18 Z2.14 X-1.29 pos4/6 <- 11 hops root 37 solid True box y242-318 x319-640 bot (634,317) cam_x 320 px1863
+2948 off 6 on 5 pieces 15 dropped 1 | et pass turn -1
+   piece 17 y230 x167 px15 Z1.83 X-1.56 pos5/6 <- 10 hops root 36 solid True box y242-323 x284-640 bot (638,322) cam_x 320 px2045
+2949 off 6 on 5 pieces 16 dropped 1 | et pass turn -1
+   piece 18 y230 x164 px21 Z1.92 X-1.66 pos5/6 <- 9 hops root 35 solid True box y242-324 x279-640 bot (638,323) cam_x 320 px2096
+2950 off 5 on 4 pieces 14 dropped 1 | et pass turn -1
+   piece 20 y230 x160 px24 Z1.59 X-1.46 pos4/5 <- 8 hops root 34 solid True box y237-322 x245-640 bot (638,321) cam_x 320 px2216
+2951 off 5 on 4 pieces 11 dropped 1 | et pass turn -1
+   piece 18 y231 x160 px18 Z1.40 X-1.33 pos4/5 <- 7 hops root 32 solid True box y237-321 x235-640 bot (638,320) cam_x 320 px2265
+2952 off 5 on 4 pieces 16 dropped 1 | et pass turn -1
+   piece 17 y233 x175 px21 Z1.66 X-1.34 pos4/5 <- 6 hops root 25 solid True box y238-322 x235-640 bot (638,321) cam_x 320 px2278
+2953 off 5 on 4 pieces 11 dropped 1 | et pass turn -1
+   piece 18 y233 x173 px21 Z1.68 X-1.39 pos4/5 <- 6 hops root 27 solid True box y239-323 x240-640 bot (638,322) cam_x 320 px2257
+2954 off 5 on 4 pieces 12 dropped 1 | et pass turn -1
+   piece 14 y234 x176 px21 Z1.78 X-1.41 pos4/5 <- 7 hops root 23 solid True box y240-323 x243-640 bot (638,322) cam_x 320 px2256
+2955 off 5 on 4 pieces 15 dropped 1 | et pass turn -1
+   piece 16 y235 x180 px24 Z1.61 X-1.26 pos4/5 <- 4 hops root 22 solid True box y239-323 x229-640 bot (638,322) cam_x 320 px2318
+2956 off 4 on 3 pieces 15 dropped 1 | et pass turn -1
+   piece 18 y237 x182 px24 Z1.50 X-1.15 pos3/4 <- 4 hops root 26 solid True box y241-325 x231-640 bot (638,324) cam_x 320 px2378
+2957 off 4 on 3 pieces 11 dropped 1 | et pass turn -1
+   piece 15 y237 x168 px15 Z1.39 X-1.20 pos3/4 <- 6 hops root 23 solid True box y244-326 x241-640 bot (637,325) cam_x 320 px2378
+2962 off 4 on 3 pieces 8 dropped 1 | et pass turn -1
+   piece 13 y233 x90 px24 Z1.55 X-1.98 pos3/4 <- 5 hops root 21 solid True box y248-331 x250-640 bot (638,330) cam_x 320 px2386
+2963 off 5 on 4 pieces 9 dropped 1 | et pass turn -1
+   piece 12 y238 x10 px12 Z1.18 X-2.18 pos4/5 <- 9 hops root 17 solid True box y250-330 x262-640 bot (636,329) cam_x 320 px2341
+2964 off 5 on 4 pieces 4 dropped 1 | et pass turn -1
+   piece 15 y238 x54 px33 Z1.26 X-1.95 pos4/5 <- 2 hops root 14 solid False box y235-249 x94-239 bot (236,248) cam_x 320 px512
+2965 off 5 on 4 pieces 6 dropped 1 | et pass turn -1
+   piece 14 y239 x66 px33 Z1.73 X-2.37 pos4/5 <- 2 hops root 13 solid False box y236-250 x105-238 bot (231,249) cam_x 320 px491
+2966 off 4 on 3 pieces 3 dropped 1 | et pass turn -1
+   piece 14 y240 x96 px36 Z1.63 X-1.97 pos3/4 <- 3 hops root 10 solid True box y236-333 x147-640 bot (638,332) cam_x 320 px2863
+2967 off 4 on 3 pieces 5 dropped 1 | et pass turn -1
+   piece 18 y242 x74 px36 Z1.55 X-2.07 pos3/4 <- 3 hops root 13 solid True box y237-339 x139-640 bot (639,338) cam_x 320 px2887
+2968 off 4 on 3 pieces 4 dropped 1 | et pass turn -1
+   piece 18 y244 x32 px192 Z0.99 X-1.77 pos3/4 <- 3 hops root 14 solid True box y238-339 x132-640 bot (638,338) cam_x 320 px2802
+2969 off 4 on 4 pieces 5 dropped 1 | et pass turn -1
+   piece 15 y245 x59 px21 Z1.07 X-1.63 pos3/4 <- 4 hops root 12 solid True box y240-338 x143-640 bot (639,337) cam_x 320 px2803
+2970 off 4 on 3 pieces 5 dropped 1 | et pass turn -1
+   piece 17 y246 x94 px39 Z1.54 X-1.89 pos3/4 <- 3 hops root 13 solid True box y241-335 x159-640 bot (638,334) cam_x 320 px2766
+2971 off 4 on 3 pieces 5 dropped 1 | et pass turn -1
+   piece 16 y248 x118 px42 Z1.30 X-1.42 pos3/4 <- 3 hops root 9 solid True box y243-336 x169-640 bot (639,335) cam_x 320 px2796
+2972 off 3 on 2 pieces 5 dropped 1 | et pass turn -1
+   piece 14 y250 x112 px84 Z1.12 X-1.32 pos2/3 <- 3 hops root 9 solid True box y245-337 x195-640 bot (638,336) cam_x 320 px2741
+2973 off 5 on 2 pieces 5 dropped 1 | et pass turn -1
+   piece 15 y252 x92 px237 Z0.96 X-1.29 pos2/5 <- 3 hops root 11 solid True box y247-337 x204-640 bot (636,336) cam_x 320 px2739
+2974 off 4 on 2 pieces 5 dropped 1 | et pass turn -1
+   piece 14 y254 x104 px156 Z0.79 X-0.92 pos2/4 <- 2 hops root 11 solid True box y249-337 x175-640 bot (638,336) cam_x 320 px2890
+2976 off 3 on 2 pieces 8 dropped 1 | et hold turn -1
+   piece 21 y260 x113 px111 Z1.22 X-1.34 pos2/3 <- 2 hops root 16 solid True box y256-338 x196-640 bot (613,337) cam_x 320 px3101
+2977 off 4 on 2 pieces 7 dropped 1 | et hold turn -1
+   piece 22 y262 x108 px174 Z1.05 X-1.21 pos2/4 <- 1 hops root 23 solid True box y259-347 x138-640 bot (638,346) cam_x 320 px3401
+2978 off 4 on 2 pieces 5 dropped 1 | et hold turn -1
+   piece 27 y262 x68 px33 Z1.05 X-1.43 pos2/4 <- 1 hops root 28 solid True box y262-348 x76-640 bot (639,347) cam_x 320 px3568
+2979 off 3 on 2 pieces 3 dropped 1 | et hold turn -1
+   piece 19 y262 x53 px155 Z0.86 X-1.24 pos2/3 <- 1 hops root 20 solid True box y264-346 x80-640 bot (638,345) cam_x 320 px3596
+3051 off 4 on 3 pieces 13 dropped 1 | et pass turn -1
+   piece 13 y228 x313 px15 Z2.50 X-0.10 pos3/4 <- 3 hops root 30 solid True box y235-354 x373-480 bot (474,353) cam_x 320 px897
+3055 off 3 on 2 pieces 7 dropped 1 | et pass turn -1
+   piece 16 y233 x318 px12 Z2.35 X-0.03 pos2/3 <- 2 hops root 27 solid True box y240-354 x373-487 bot (481,353) cam_x 320 px932
+3056 off 3 on 2 pieces 6 dropped 1 | et pass turn -1
+   piece 16 y236 x314 px22 Z2.00 X-0.07 pos2/3 <- 3 hops root 22 solid True box y244-354 x375-499 bot (494,353) cam_x 320 px963
+3057 off 2 on 0 pieces 4 dropped 1 | et grace turn -1
+   piece 16 y240 x342 px18 Z1.29 X+0.15 pos1/2 <- 3 hops root 21 solid True box y245-354 x380-509 bot (504,353) cam_x 320 px982
+3063 off 6 on 4 pieces 24 dropped 1 | et pass turn -1
+   piece 22 y232 x90 px12 Z1.66 X-2.14 pos4/6 <- 21 hops root 60 solid True box y265-354 x402-557 bot (551,353) cam_x 320 px1140
+3064 off 6 on 5 pieces 25 dropped 1 | et pass turn -1
+   piece 20 y235 x100 px12 Z1.96 X-2.34 pos4/6 <- 21 hops root 55 solid True box y260-354 x365-569 bot (562,353) cam_x 320 px1380
+3065 off 6 on 4 pieces 28 dropped 1 | et pass turn -1
+   piece 20 y236 x98 px12 Z0.89 X-1.07 pos4/6 <- 23 hops root 59 solid True box y263-354 x377-586 bot (580,353) cam_x 320 px1440
+3066 off 6 on 3 pieces 23 dropped 3 | et pass turn -1
+   piece 43 y259 x81 px187 Z0.78 X-1.01 pos3/6 <- 22 hops root 53 solid True box y270-354 x405-631 bot (623,353) cam_x 320 px1489
+   piece 27 y245 x38 px98 Z0.95 X-1.45 pos4/6 <- 21 hops root 53 solid True box y270-354 x405-631 bot (623,353) cam_x 320 px1489
+   piece 10 y235 x7 px61 Z1.12 X-1.89 pos5/6 <- 22 hops root 53 solid True box y270-354 x405-631 bot (623,353) cam_x 320 px1489
+3158 off 4 on 3 pieces 7 dropped 1 | et pass turn -1
+   piece 31 y241 x258 px27 Z1.84 X-0.61 pos2/4 <- 3 hops root 39 solid True box y248-354 x333-560 bot (553,353) cam_x 320 px1380
+3159 off 5 on 3 pieces 6 dropped 1 | et pass turn -1
+   piece 39 y248 x260 px24 Z1.85 X-0.59 pos2/5 <- 3 hops root 42 solid True box y250-354 x339-567 bot (560,353) cam_x 320 px1411
+3161 off 6 on 5 pieces 10 dropped 1 | et pass turn -1
+   piece 71 y278 x191 px281 Z0.58 X-0.50 pos1/6 <- 6 hops root 69 solid True box y258-354 x365-603 bot (596,353) cam_x 320 px1538
+3162 off 5 on 4 pieces 11 dropped 1 | et hold turn -1
+   piece 60 y282 x200 px320 Z0.98 X-0.67 pos1/5 <- 6 hops root 58 solid True box y260-354 x368-622 bot (614,353) cam_x 320 px1615
+3166 off 8 on 7 pieces 30 dropped 4 | et hold turn -1
+   piece 60 y244 x172 px12 Z1.48 X-1.18 pos2/8 <- 24 hops root 97 solid False box y272-315 x402-640 bot (638,314) cam_x 320 px1296
+   piece 57 y241 x156 px12 Z1.55 X-1.39 pos3/8 <- 26 hops root 97 solid False box y272-315 x402-640 bot (638,314) cam_x 320 px1296
+   piece 53 y238 x137 px27 Z1.65 X-1.63 pos4/8 <- 28 hops root 97 solid False box y272-315 x402-640 bot (638,314) cam_x 320 px1296
+   piece 48 y234 x120 px12 Z1.75 X-1.90 pos5/8 <- 30 hops root 97 solid False box y272-315 x402-640 bot (638,314) cam_x 320 px1296
+3170 off 9 on 7 pieces 35 dropped 5 | et hold turn -1
+   piece 78 y249 x202 px12 Z1.36 X-0.87 pos1/9 <- 26 hops root 119 solid False box y282-311 x395-640 bot (638,310) cam_x 320 px1146
+   piece 75 y246 x188 px12 Z1.42 X-1.02 pos2/9 <- 28 hops root 119 solid False box y282-311 x395-640 bot (638,310) cam_x 320 px1146
+   piece 69 y242 x170 px12 Z1.51 X-1.23 pos3/9 <- 29 hops root 119 solid False box y282-311 x395-640 bot (638,310) cam_x 320 px1146
+   piece 14 y217 x99 px35 Z2.51 X-3.01 pos7/9 <- 3 hops root 1 solid False box y205-212 x8-68 bot (66,211) cam_x 320 px198
+   piece 12 y212 x76 px12 Z2.90 X-3.82 pos8/9 <- 1 hops root 1 solid False box y205-212 x8-68 bot (66,211) cam_x 320 px198
+3181 off 5 on 4 pieces 10 dropped 2 | et pass turn -1
+   piece 38 y228 x203 px21 Z3.25 X-2.02 pos3/5 <- 5 hops root 48 solid True box y250-353 x264-640 bot (636,352) cam_x 320 px1431
+   piece 28 y222 x188 px12 Z3.94 X-2.76 pos4/5 <- 7 hops root 48 solid True box y250-353 x264-640 bot (636,352) cam_x 320 px1431
+3182 off 6 on 5 pieces 10 dropped 2 | et pass turn -1
+   piece 29 y226 x200 px12 Z2.96 X-1.90 pos3/6 <- 5 hops root 41 solid True box y251-354 x270-640 bot (630,353) cam_x 320 px1417
+   piece 19 y218 x182 px15 Z3.62 X-2.69 pos4/6 <- 8 hops root 41 solid True box y251-354 x270-640 bot (630,353) cam_x 320 px1417
+3235 off 4 on 4 pieces 7 dropped 1 | et pass turn -1
+   piece 14 y230 x320 px18 Z3.28 X+0.01 pos3/4 <- 4 hops root 25 solid True box y234-354 x358-541 bot (536,353) cam_x 320 px987
+3236 off 4 on 3 pieces 11 dropped 1 | et pass turn -1
+   piece 17 y232 x319 px15 Z3.30 X-0.02 pos3/4 <- 4 hops root 25 solid True box y236-354 x357-537 bot (532,353) cam_x 320 px971
+3237 off 4 on 3 pieces 11 dropped 1 | et pass turn -1
+   piece 25 y232 x313 px21 Z3.34 X-0.12 pos3/4 <- 6 hops root 36 solid True box y237-354 x361-538 bot (532,353) cam_x 320 px972
+3238 off 4 on 3 pieces 9 dropped 1 | et pass turn -1
+   piece 14 y233 x316 px21 Z2.98 X-0.06 pos3/4 <- 5 hops root 27 solid True box y237-354 x357-539 bot (534,353) cam_x 320 px1004
+3239 off 3 on 3 pieces 6 dropped 1 | et pass turn -1
+   piece 18 y234 x309 px21 Z2.69 X-0.16 pos2/3 <- 5 hops root 29 solid True box y238-354 x356-539 bot (534,353) cam_x 320 px1006
+3240 off 4 on 2 pieces 13 dropped 1 | et pass turn -1
+   piece 19 y236 x316 px21 Z3.18 X-0.07 pos2/4 <- 5 hops root 28 solid True box y240-354 x358-538 bot (532,353) cam_x 320 px991
+3241 off 4 on 3 pieces 8 dropped 1 | et pass turn -1
+   piece 17 y238 x318 px15 Z2.65 X-0.03 pos2/4 <- 6 hops root 26 solid True box y244-354 x369-538 bot (533,353) cam_x 320 px966
+3242 off 4 on 2 pieces 13 dropped 1 | et pass turn -1
+   piece 17 y237 x299 px21 Z2.67 X-0.30 pos2/4 <- 8 hops root 32 solid True box y245-354 x373-539 bot (534,353) cam_x 320 px962
+3244 off 4 on 2 pieces 9 dropped 1 | et pass turn -1
+   piece 29 y242 x320 px24 Z2.33 X-0.01 pos2/4 <- 2 hops root 33 solid True box y243-354 x336-536 bot (531,353) cam_x 320 px1087
+3245 off 4 on 2 pieces 15 dropped 1 | et pass turn -1
+   piece 31 y244 x316 px27 Z2.31 X-0.05 pos2/4 <- 3 hops root 38 solid True box y247-354 x348-534 bot (528,353) cam_x 320 px1056
+3246 off 3 on 0 pieces 14 dropped 1 | et pass turn -1
+   piece 36 y246 x310 px24 Z1.96 X-0.10 pos1/3 <- 4 hops root 43 solid True box y250-354 x353-534 bot (528,353) cam_x 320 px1082
+3247 off 3 on 0 pieces 23 dropped 1 | et pass turn -1
+   piece 44 y248 x314 px24 Z2.01 X-0.06 pos1/3 <- 4 hops root 52 solid True box y252-354 x353-534 bot (528,353) cam_x 320 px1116
+3248 off 3 on 0 pieces 22 dropped 1 | et pass turn -1
+   piece 35 y251 x322 px21 Z1.92 X+0.02 pos1/3 <- 2 hops root 39 solid True box y252-354 x337-533 bot (528,353) cam_x 320 px1183
+3249 off 3 on 2 pieces 18 dropped 1 | et pass turn -1
+   piece 37 y253 x312 px24 Z1.82 X-0.08 pos1/3 <- 1 hops root 39 solid True box y253-354 x318-534 bot (528,353) cam_x 320 px1285
+3250 off 3 on 2 pieces 20 dropped 1 | et grace turn -1
+   piece 49 y256 x318 px24 Z1.59 X-0.01 pos1/3 <- 1 hops root 50 solid True box y256-354 x324-535 bot (530,353) cam_x 320 px1317
+3251 off 2 on 4 pieces 17 dropped 1 | et grace turn -1
+   piece 39 y256 x215 px47 Z1.62 X-0.92 pos1/2 <- 1 hops root 40 solid True box y254-354 x232-541 bot (536,353) cam_x 320 px1801
+3252 off 5 on 4 pieces 16 dropped 1 | et pass turn -1
+   piece 9 y245 x66 px30 Z1.75 X-2.44 pos4/5 <- 10 hops root 40 solid True box y256-354 x227-539 bot (534,353) cam_x 320 px1909
+3253 off 5 on 4 pieces 14 dropped 1 | et pass turn -1
+   piece 13 y249 x76 px60 Z1.09 X-1.40 pos4/5 <- 7 hops root 43 solid True box y259-354 x222-538 bot (532,353) cam_x 320 px2057
+3254 off 4 on 3 pieces 13 dropped 1 | et pass turn -1
+   piece 14 y250 x57 px33 Z0.92 X-1.32 pos3/4 <- 6 hops root 45 solid True box y263-354 x216-539 bot (534,353) cam_x 320 px2261
+3255 off 4 on 3 pieces 5 dropped 1 | et pass turn -1
+   piece 8 y250 x32 px115 Z1.24 X-1.93 pos3/4 <- 2 hops root 28 solid True box y266-354 x207-538 bot (532,353) cam_x 320 px2437
+3256 off 2 on 0 pieces 5 dropped 1 | et hold turn -1
+   piece 12 y256 x14 px90 Z0.80 X-1.34 pos1/2 <- 2 hops root 29 solid True box y274-354 x187-539 bot (512,353) cam_x 320 px2617
+3270 off 3 on 2 pieces 1 dropped 1 | et hold turn -1
+   piece 6 y260 x25 px25 Z0.70 X-1.16 pos2/3 <- 1 hops root 9 solid True box y266-354 x48-213 bot (204,353) cam_x 320 px1214
+3401 off 2 on 6 pieces 4 dropped 1 | et grace turn -1
+   piece 24 y286 x518 px108 Z0.69 X+0.74 pos0/2 <- 2 hops root 16 solid False box y235-278 x176-490 bot (484,277) cam_x 320 px1154
+3411 off 7 on 6 pieces 3 dropped 1 | et pass turn -1
+   piece 4 y208 x155 px30 Z1.98 X-1.76 pos6/7 <- 1 hops root 1 solid False box y205-217 x0-128 bot (2,216) cam_x 320 px741
+3412 off 7 on 6 pieces 4 dropped 1 | et pass turn -1
+   piece 5 y209 x167 px34 Z1.98 X-1.64 pos6/7 <- 2 hops root 1 solid False box y205-217 x0-140 bot (8,216) cam_x 320 px998
+3414 off 6 on 5 pieces 4 dropped 1 | et pass turn -1
+   piece 4 y209 x190 px27 Z2.00 X-1.41 pos5/6 <- 2 hops root 1 solid False box y205-219 x0-162 bot (1,218) cam_x 320 px1122
+3416 off 6 on 5 pieces 7 dropped 1 | et pass turn -1
+   piece 6 y208 x218 px12 Z1.76 X-0.97 pos5/6 <- 2 hops root 1 solid False box y205-221 x0-190 bot (13,220) cam_x 320 px1285
+3420 off 5 on 5 pieces 6 dropped 1 | et pass turn -1
+   piece 3 y207 x242 px15 Z1.70 X-0.72 pos4/5 <- 1 hops root 2 solid False box y205-213 x80-216 bot (131,212) cam_x 320 px814
+3425 off 6 on 5 pieces 9 dropped 1 | et pass turn -1
+   piece 6 y210 x50 px15 Z1.54 X-2.26 pos5/6 <- 1 hops root 2 solid False box y205-214 x68-256 bot (171,213) cam_x 320 px1297
+3450 off 5 on 3 pieces 24 dropped 1 | et pass turn +1
+   piece 49 y238 x336 px21 Z1.10 X+0.11 pos3/5 <- 13 hops root 65 solid False box y252-284 x0-212 bot (0,283) cam_x 320 px883
+3451 off 4 on 3 pieces 18 dropped 1 | et pass turn +1
+   piece 26 y237 x442 px36 Z1.49 X+1.01 pos3/4 <- 13 hops root 43 solid False box y249-288 x0-270 bot (3,287) cam_x 320 px1041
+3452 off 6 on 4 pieces 21 dropped 1 | et pass turn +1
+   piece 29 y236 x509 px21 Z1.39 X+1.50 pos4/6 <- 16 hops root 49 solid False box y253-290 x0-260 bot (4,289) cam_x 320 px1019
+3453 off 6 on 4 pieces 20 dropped 1 | et pass turn +1
+   piece 24 y235 x542 px24 Z1.66 X+2.02 pos4/6 <- 18 hops root 47 solid False box y253-292 x0-276 bot (4,291) cam_x 320 px1061
+3454 off 6 on 4 pieces 19 dropped 1 | et pass turn +1
+   piece 27 y236 x548 px12 Z1.63 X+2.04 pos4/6 <- 18 hops root 45 solid False box y254-294 x0-284 bot (4,293) cam_x 320 px1088
+3455 off 5 on 3 pieces 19 dropped 1 | et pass turn +1
+   piece 24 y235 x562 px24 Z1.71 X+2.27 pos3/5 <- 19 hops root 47 solid False box y253-296 x0-304 bot (3,295) cam_x 320 px1140
+3456 off 6 on 4 pieces 24 dropped 1 | et pass turn +1
+   piece 25 y235 x570 px30 Z1.52 X+2.14 pos4/6 <- 23 hops root 55 solid False box y259-301 x0-272 bot (1,300) cam_x 320 px1058
+3457 off 5 on 4 pieces 25 dropped 1 | et pass turn +1
+   piece 27 y236 x557 px15 Z2.06 X+2.61 pos4/5 <- 24 hops root 57 solid False box y259-302 x0-277 bot (5,301) cam_x 320 px1094
+3458 off 5 on 4 pieces 17 dropped 1 | et pass turn +1
+   piece 26 y236 x554 px36 Z1.80 X+2.29 pos4/5 <- 17 hops root 53 solid False box y258-302 x0-280 bot (4,301) cam_x 320 px1108
+3459 off 6 on 4 pieces 17 dropped 1 | et pass turn +1
+   piece 16 y234 x565 px21 Z1.89 X+2.51 pos4/6 <- 17 hops root 46 solid False box y256-304 x0-301 bot (2,303) cam_x 320 px1180
+3460 off 5 on 4 pieces 14 dropped 1 | et pass turn +1
+   piece 15 y232 x556 px18 Z1.48 X+2.02 pos3/5 <- 13 hops root 46 solid False box y258-306 x0-282 bot (0,305) cam_x 320 px1129
+3461 off 5 on 3 pieces 9 dropped 1 | et pass turn +1
+   piece 23 y234 x514 px24 Z1.90 X+2.01 pos3/5 <- 7 hops root 35 solid False box y242-259 x304-437 bot (308,258) cam_x 320 px412
+3462 off 4 on 0 pieces 14 dropped 3 | et pass turn +1
+   piece 43 y285 x419 px251 Z0.96 X+0.54 pos1/4 <- 14 hops root 39 solid False box y260-306 x0-277 bot (2,305) cam_x 320 px1105
+   piece 38 y256 x510 px154 Z1.28 X+1.36 pos2/4 <- 12 hops root 39 solid False box y260-306 x0-277 bot (2,305) cam_x 320 px1105
+   piece 18 y234 x508 px18 Z1.72 X+1.79 pos3/4 <- 10 hops root 39 solid False box y260-306 x0-277 bot (2,305) cam_x 320 px1105
+3463 off 4 on 3 pieces 7 dropped 1 | et pass turn +1
+   piece 17 y235 x496 px15 Z1.82 X+1.76 pos3/4 <- 7 hops root 40 solid False box y251-306 x0-363 bot (1,305) cam_x 320 px1397
+3464 off 4 on 3 pieces 6 dropped 1 | et pass turn +1
+   piece 12 y235 x485 px21 Z1.71 X+1.56 pos3/4 <- 6 hops root 30 solid False box y251-303 x0-353 bot (1,302) cam_x 320 px1378
+3465 off 5 on 4 pieces 7 dropped 1 | et pass turn +1
+   piece 14 y235 x474 px18 Z2.04 X+1.70 pos3/5 <- 7 hops root 39 solid False box y253-306 x0-341 bot (1,305) cam_x 320 px1351
+3474 off 5 on 0 pieces 13 dropped 3 | et pass turn +1
+   piece 66 y289 x382 px437 Z0.73 X+0.27 pos1/5 <- 11 hops root 45 solid True box y243-320 x0-359 bot (0,319) cam_x 320 px1868
+   piece 60 y259 x498 px133 Z0.97 X+1.00 pos2/5 <- 9 hops root 45 solid True box y243-320 x0-359 bot (0,319) cam_x 320 px1868
+   piece 32 y239 x389 px15 Z1.21 X+0.48 pos3/5 <- 5 hops root 45 solid True box y243-320 x0-359 bot (0,319) cam_x 320 px1868
+3478 off 4 on 3 pieces 15 dropped 1 | et pass turn +1
+   piece 24 y237 x513 px33 Z1.57 X+1.64 pos3/4 <- 13 hops root 59 solid True box y250-329 x0-297 bot (2,328) cam_x 320 px1694
+3479 off 5 on 3 pieces 14 dropped 1 | et pass turn +1
+   piece 44 y246 x314 px15 Z1.04 X-0.04 pos3/5 <- 4 hops root 51 solid True box y249-330 x0-294 bot (0,329) cam_x 320 px1679
+3480 off 5 on 5 pieces 12 dropped 1 | et pass turn +1
+   piece 30 y241 x550 px156 Z0.96 X+1.36 pos4/5 <- 11 hops root 55 solid True box y251-328 x0-278 bot (2,327) cam_x 320 px1591
+3487 off 5 on 4 pieces 8 dropped 1 | et pass turn +1
+   piece 40 y249 x248 px42 Z0.94 X-0.39 pos3/5 <- 4 hops root 8 solid False box y216-247 x305-621 bot (314,246) cam_x 320 px1276
+3501 off 6 on 5 pieces 7 dropped 1 | et pass turn +1
+   piece 30 y226 x490 px18 Z2.74 X+2.51 pos5/6 <- 2 hops root 40 solid True box y231-354 x532-619 bot (570,353) cam_x 320 px2062
+3508 off 6 on 5 pieces 21 dropped 1 | et pass turn +1
+   piece 29 y227 x411 px21 Z2.73 X+1.35 pos5/6 <- 2 hops root 44 solid True box y231-354 x444-564 bot (544,353) cam_x 320 px1913
+3509 off 6 on 5 pieces 7 dropped 1 | et pass turn +1
+   piece 22 y227 x402 px18 Z2.94 X+1.29 pos4/6 <- 4 hops root 45 solid True box y232-354 x442-563 bot (549,353) cam_x 320 px1908
+3522 off 6 on 5 pieces 14 dropped 1 | et pass turn +1
+   piece 8 y222 x210 px54 Z2.80 X-1.68 pos5/6 <- 10 hops root 38 solid True box y235-333 x326-640 bot (638,332) cam_x 320 px1889
+3523 off 7 on 6 pieces 15 dropped 2 | et pass turn -1
+   piece 17 y227 x226 px12 Z2.42 X-1.25 pos5/7 <- 9 hops root 40 solid True box y238-330 x327-640 bot (638,329) cam_x 320 px1869
+   piece 8 y223 x212 px24 Z2.60 X-1.55 pos6/7 <- 10 hops root 40 solid True box y238-330 x327-640 bot (638,329) cam_x 320 px1869
+3524 off 6 on 6 pieces 14 dropped 1 | et pass turn -1
+   piece 10 y226 x187 px15 Z2.24 X-1.66 pos5/6 <- 12 hops root 40 solid True box y239-328 x318-640 bot (639,327) cam_x 320 px1897
+3525 off 7 on 6 pieces 16 dropped 2 | et pass turn -1
+   piece 17 y229 x220 px12 Z2.16 X-1.20 pos5/7 <- 11 hops root 40 solid True box y240-325 x320-640 bot (638,324) cam_x 320 px1925
+   piece 11 y225 x206 px42 Z2.33 X-1.46 pos6/7 <- 12 hops root 40 solid True box y240-325 x320-640 bot (638,324) cam_x 320 px1925
+3526 off 6 on 5 pieces 17 dropped 2 | et pass turn -1
+   piece 22 y231 x216 px12 Z2.14 X-1.22 pos4/6 <- 9 hops root 48 solid True box y243-329 x318-640 bot (638,328) cam_x 320 px2017
+   piece 11 y225 x207 px15 Z2.39 X-1.48 pos5/6 <- 12 hops root 48 solid True box y243-329 x318-640 bot (638,328) cam_x 320 px2017
+3527 off 6 on 6 pieces 12 dropped 1 | et pass turn -1
+   piece 13 y228 x170 px12 Z2.10 X-1.75 pos5/6 <- 12 hops root 33 solid True box y240-331 x284-640 bot (638,330) cam_x 320 px2170
+3528 off 6 on 5 pieces 9 dropped 1 | et pass turn -1
+   piece 28 y241 x169 px91 Z1.63 X-1.39 pos4/6 <- 9 hops root 32 solid True box y240-331 x281-640 bot (638,330) cam_x 320 px2206
+3529 off 6 on 5 pieces 13 dropped 1 | et pass turn -1
+   piece 13 y229 x170 px18 Z2.01 X-1.66 pos5/6 <- 7 hops root 26 solid True box y236-329 x252-640 bot (638,328) cam_x 320 px2304
+3531 off 5 on 4 pieces 16 dropped 1 | et pass turn -1
+   piece 16 y230 x159 px21 Z1.93 X-1.71 pos4/5 <- 8 hops root 29 solid True box y238-331 x246-640 bot (638,330) cam_x 320 px2410
+3532 off 5 on 4 pieces 14 dropped 1 | et pass turn -1
+   piece 16 y231 x162 px21 Z1.73 X-1.54 pos4/5 <- 7 hops root 27 solid True box y237-332 x231-640 bot (638,331) cam_x 320 px2497
+3533 off 5 on 4 pieces 12 dropped 1 | et pass turn -1
+   piece 18 y232 x162 px18 Z1.74 X-1.53 pos4/5 <- 6 hops root 27 solid True box y238-332 x230-640 bot (638,331) cam_x 320 px2504
+3534 off 5 on 4 pieces 13 dropped 1 | et pass turn -1
+   piece 17 y233 x164 px21 Z1.76 X-1.51 pos4/5 <- 5 hops root 25 solid True box y238-334 x221-640 bot (639,333) cam_x 320 px2575
+3535 off 5 on 4 pieces 14 dropped 1 | et pass turn -1
+   piece 13 y234 x164 px24 Z1.67 X-1.45 pos4/5 <- 6 hops root 23 solid True box y240-335 x227-640 bot (638,334) cam_x 320 px2603
+3536 off 4 on 3 pieces 16 dropped 1 | et pass turn -1
+   piece 18 y236 x177 px27 Z1.71 X-1.34 pos3/4 <- 6 hops root 26 solid True box y241-334 x231-640 bot (638,333) cam_x 320 px2597
+3538 off 5 on 4 pieces 9 dropped 1 | et pass turn -1
+   piece 11 y229 x91 px45 Z1.75 X-2.24 pos4/5 <- 7 hops root 23 solid True box y243-334 x243-640 bot (639,333) cam_x 320 px2499
+3540 off 5 on 4 pieces 10 dropped 1 | et pass turn -1
+   piece 3 y230 x84 px12 Z1.62 X-2.15 pos4/5 <- 6 hops root 15 solid True box y247-334 x271-640 bot (638,333) cam_x 320 px2358
+3541 off 5 on 5 pieces 9 dropped 1 | et pass turn -1
+   piece 10 y232 x116 px150 Z1.57 X-1.80 pos4/5 <- 8 hops root 22 solid True box y247-331 x265-640 bot (639,330) cam_x 320 px2335
+3542 off 5 on 4 pieces 6 dropped 1 | et pass turn -1
+   piece 12 y235 x55 px27 Z1.44 X-2.17 pos4/5 <- 2 hops root 10 solid False box y232-244 x94-225 bot (216,243) cam_x 320 px446
+3543 off 5 on 4 pieces 7 dropped 1 | et pass turn -1
+   piece 14 y236 x62 px30 Z1.79 X-2.61 pos4/5 <- 3 hops root 12 solid False box y234-246 x138-232 bot (224,245) cam_x 320 px339
+3544 off 5 on 4 pieces 5 dropped 1 | et pass turn -1
+   piece 10 y237 x72 px30 Z1.82 X-2.44 pos4/5 <- 3 hops root 12 solid False box y235-248 x142-244 bot (236,247) cam_x 320 px377
+3545 off 5 on 4 pieces 3 dropped 1 | et pass turn -1
+   piece 9 y239 x84 px30 Z1.23 X-1.72 pos4/5 <- 2 hops root 8 solid False box y236-251 x120-254 bot (246,250) cam_x 320 px489
+3547 off 4 on 3 pieces 5 dropped 1 | et pass turn -1
+   piece 13 y242 x96 px15 Z1.57 X-1.91 pos3/4 <- 3 hops root 8 solid True box y237-339 x155-640 bot (639,338) cam_x 320 px2723
+3549 off 4 on 3 pieces 5 dropped 1 | et pass turn -1
+   piece 12 y245 x102 px48 Z1.60 X-1.88 pos3/4 <- 3 hops root 10 solid True box y241-337 x176-640 bot (638,336) cam_x 320 px2692
+3550 off 4 on 3 pieces 5 dropped 1 | et pass turn -1
+   piece 16 y248 x62 px273 Z1.13 X-1.65 pos3/4 <- 4 hops root 10 solid True box y242-335 x176-640 bot (638,334) cam_x 320 px2701
+3551 off 3 on 2 pieces 7 dropped 1 | et pass turn -1
+   piece 16 y250 x98 px270 Z1.33 X-1.58 pos2/3 <- 3 hops root 11 solid True box y245-335 x216-640 bot (638,334) cam_x 320 px2592
+3552 off 3 on 2 pieces 8 dropped 1 | et pass turn -1
+   piece 15 y252 x120 px159 Z1.19 X-1.30 pos2/3 <- 3 hops root 9 solid True box y248-335 x223-640 bot (637,334) cam_x 320 px2598
+3553 off 3 on 2 pieces 7 dropped 1 | et pass turn -1
+   piece 12 y253 x134 px162 Z1.17 X-1.20 pos2/3 <- 3 hops root 10 solid True box y249-335 x241-640 bot (639,334) cam_x 320 px2572
+3554 off 4 on 3 pieces 8 dropped 1 | et pass turn -1
+   piece 17 y255 x144 px225 Z1.12 X-1.08 pos2/4 <- 2 hops root 15 solid True box y251-333 x229-640 bot (638,332) cam_x 320 px2669
+3555 off 4 on 3 pieces 6 dropped 1 | et hold turn -1
+   piece 14 y257 x94 px153 Z1.26 X-1.54 pos3/4 <- 2 hops root 15 solid True box y255-334 x203-640 bot (616,333) cam_x 320 px2885
+3556 off 3 on 2 pieces 6 dropped 1 | et hold turn -1
+   piece 19 y258 x64 px30 Z1.16 X-1.61 pos2/3 <- 1 hops root 20 solid False box y258-266 x72-227 bot (195,265) cam_x 320 px478
+3557 off 3 on 2 pieces 3 dropped 1 | et hold turn -1
+   piece 21 y261 x81 px103 Z0.84 X-1.09 pos2/3 <- 1 hops root 22 solid True box y262-339 x99-640 bot (638,338) cam_x 320 px3284
+3558 off 4 on 2 pieces 2 dropped 1 | et pass turn -1
+   piece 23 y263 x82 px124 Z1.00 X-1.29 pos2/4 <- 1 hops root 25 solid True box y264-338 x104-640 bot (638,337) cam_x 320 px3313
+3634 off 3 on 2 pieces 6 dropped 1 | et pass turn -1
+   piece 18 y232 x314 px28 Z2.48 X-0.08 pos2/3 <- 3 hops root 29 solid True box y239-354 x375-498 bot (492,353) cam_x 320 px930
+3635 off 3 on 2 pieces 5 dropped 1 | et pass turn -1
+   piece 16 y233 x314 px31 Z2.26 X-0.07 pos2/3 <- 4 hops root 27 solid True box y240-354 x375-502 bot (496,353) cam_x 320 px976
+3636 off 2 on 2 pieces 7 dropped 1 | et pass turn -1
+   piece 12 y234 x271 px15 Z1.97 X-0.53 pos1/2 <- 5 hops root 22 solid True box y244-354 x380-514 bot (508,353) cam_x 320 px963
+3637 off 2 on 0 pieces 6 dropped 1 | et pass turn -1
+   piece 18 y240 x336 px12 Z2.02 X+0.17 pos1/2 <- 2 hops root 22 solid True box y245-354 x374-517 bot (512,353) cam_x 320 px1007
+3638 off 4 on 3 pieces 11 dropped 1 | et grace turn -1
+   piece 23 y234 x197 px15 Z2.09 X-1.40 pos3/4 <- 8 hops root 38 solid True box y247-354 x374-522 bot (516,353) cam_x 320 px1059
+3639 off 6 on 4 pieces 11 dropped 2 | et grace turn -1
+   piece 21 y235 x184 px12 Z1.80 X-1.37 pos3/6 <- 8 hops root 38 solid True box y251-354 x383-526 bot (520,353) cam_x 320 px1059
+   piece 4 y206 x158 px19 Z3.06 X-2.74 pos5/6 <- 2 hops root 2 solid False box y205-221 x41-138 bot (70,220) cam_x 320 px731
+3640 off 5 on 3 pieces 16 dropped 1 | et pass turn -1
+   piece 39 y238 x203 px21 Z1.35 X-0.85 pos3/5 <- 8 hops root 52 solid True box y254-354 x384-529 bot (524,353) cam_x 320 px1070
+3641 off 5 on 3 pieces 13 dropped 1 | et pass turn -1
+   piece 40 y242 x200 px18 Z1.91 X-1.22 pos3/5 <- 6 hops root 50 solid True box y251-354 x343-543 bot (537,353) cam_x 320 px1349
+3642 off 6 on 5 pieces 22 dropped 1 | et pass turn -1
+   piece 18 y233 x94 px12 Z2.00 X-2.45 pos4/6 <- 19 hops root 48 solid True box y263-354 x397-551 bot (542,353) cam_x 320 px1174
+3643 off 6 on 5 pieces 20 dropped 1 | et pass turn -1
+   piece 22 y234 x96 px12 Z1.98 X-2.40 pos4/6 <- 20 hops root 62 solid True box y258-354 x359-564 bot (558,353) cam_x 320 px1367
+3644 off 6 on 5 pieces 25 dropped 1 | et pass turn -1
+   piece 21 y235 x96 px12 Z1.92 X-2.32 pos4/6 <- 22 hops root 61 solid True box y261-354 x368-580 bot (574,353) cam_x 320 px1438
+3645 off 6 on 5 pieces 25 dropped 1 | et pass turn -1
+   piece 21 y236 x98 px12 Z2.01 X-2.42 pos4/6 <- 23 hops root 60 solid True box y264-354 x382-601 bot (594,353) cam_x 320 px1508

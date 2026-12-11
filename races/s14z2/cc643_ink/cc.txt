@@ -1,0 +1,51 @@
+== f610 mode pass wheel 3 e_far -1.46 comps 33 solid 2 block 4 nodes 19 chain 24
+  L  1 x   0 y 205 w 222 h  7 area 1234 rows  1 BLOCK
+  L  2 x 340 y 205 w  64 h  3 area  154 rows  1 BLOCK
+  L  9 x 402 y 213 w   6 h  4 area   21 rows  0 node
+  L 10 x 464 y 214 w   6 h  6 area   23 rows  1 node
+  L 11 x  55 y 218 w  10 h  3 area   30 rows  1 node
+  L 12 x  75 y 217 w   8 h  3 area   24 rows  1 node
+  L 14 x   0 y 220 w 191 h134 area 1843 rows 12 SOLID
+  L 15 x  41 y 219 w  10 h  3 area   30 rows  0 node
+  L 18 x 452 y 219 w   5 h  3 area   15 rows  0 node
+  L 19 x  93 y 221 w   6 h  3 area   18 rows  0 node
+  L 20 x 132 y 222 w  49 h 18 area  287 rows  1 
+  L 21 x 164 y 221 w   5 h  3 area   15 rows  0 node
+  L 22 x  69 y 225 w   6 h  3 area   18 rows  0 node
+  L 23 x 481 y 230 w  32 h 12 area  250 rows  1 node
+  L 24 x  64 y 231 w  14 h  5 area   50 rows  0 node
+  L 25 x 183 y 238 w  14 h  3 area   42 rows  1 node
+  L 26 x  91 y 240 w  20 h  5 area   70 rows  1 node
+  L 27 x 198 y 239 w 442 h 81 area 2222 rows  8 SOLID
+  L 28 x 514 y 239 w  16 h  4 area   48 rows  1 node
+  L 29 x 140 y 250 w  25 h  6 area  106 rows  1 node
+  L 30 x 635 y 251 w   5 h 11 area   39 rows  1 node
+  L 31 x 189 y 263 w  35 h  8 area  163 rows  0 node
+  L 32 x 258 y 281 w  47 h 11 area  288 rows  1 node
+  L 33 x 349 y 304 w  62 h 24 area  552 rows  2 node
+== f1308 mode pass wheel 41 e_far -1.24 comps 29 solid 2 block 4 nodes 19 chain 12
+  L  1 x   0 y 205 w 111 h  5 area  373 rows  1 BLOCK
+  L  4 x 147 y 207 w   5 h  3 area   15 rows  1 node
+  L  6 x 319 y 209 w   5 h  4 area   19 rows  0 node
+  L  7 x 374 y 211 w   5 h  4 area   15 rows  0 node
+  L  9 x  91 y 218 w   5 h  3 area   15 rows  1 node
+  L 10 x  63 y 219 w  49 h 15 area  254 rows  1 
+  L 11 x   1 y 222 w   5 h  3 area   15 rows  0 node
+  L 12 x 386 y 223 w  25 h  9 area  118 rows  1 node
+  L 13 x   0 y 228 w  12 h  4 area   40 rows  1 node
+  L 14 x 381 y 227 w   7 h  5 area   26 rows  1 node
+  L 15 x 115 y 232 w  18 h  3 area   54 rows  0 node
+  L 16 x 138 y 233 w  22 h  3 area   66 rows  0 node
+  L 17 x 164 y 234 w  19 h  3 area   57 rows  0 node
+  L 18 x 190 y 234 w 450 h 96 area 2408 rows  9 SOLID
+  L 19 x  30 y 235 w  17 h  4 area   57 rows  0 node
+  L 20 x 516 y 235 w 124 h 18 area  510 rows  2 BLOCK
+  L 21 x  80 y 242 w  21 h  5 area   78 rows  0 node
+  L 22 x 129 y 250 w  29 h  5 area  109 rows  1 node
+  L 23 x   0 y 252 w 216 h102 area 1770 rows  9 SOLID
+  L 24 x 623 y 251 w  17 h 32 area  386 rows  3 
+  L 25 x 189 y 260 w  36 h  7 area  162 rows  1 node
+  L 26 x 608 y 270 w  14 h  9 area   73 rows  1 node
+  L 27 x 258 y 271 w  42 h 12 area  223 rows  1 node
+  L 28 x 325 y 297 w  54 h 19 area  449 rows  1 node
+  L 29 x 416 y 345 w  42 h  9 area  214 rows  1 node

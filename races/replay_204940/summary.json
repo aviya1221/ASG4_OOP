@@ -1,0 +1,19 @@
+{
+  "frames": 2569,
+  "duration_s": 102.72,
+  "fps": 25.01,
+  "proc_ms_p50": 10.21,
+  "proc_ms_p95": 15.34,
+  "tier_counts": {
+    "centre": 1955,
+    "edges": 85,
+    "one_row": 21,
+    "held": 508,
+    "none": 0
+  },
+  "mode": "video",
+  "source": "original.mp4",
+  "controller": "pd_image",
+  "source_fps_nominal": 25.0,
+  "wall_s": 52.01
+}

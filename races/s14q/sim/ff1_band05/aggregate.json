@@ -1,0 +1,41 @@
+{
+  "config_hash": "ce2aa00fdc",
+  "sim_mode": "full",
+  "runs": 18,
+  "p10_distance_to_first_exit": 0.316,
+  "total_exits": 70,
+  "holdout_p10": 1.409,
+  "holdout_exits": 14,
+  "p10_all": 0.336,
+  "mean_speed_mps": 0.113,
+  "laps": 16,
+  "realtime_factor_min": 0.3,
+  "proc_ms_p95_max": 91.3316,
+  "per_track": {
+    "m_tight": {
+      "exits": 24,
+      "p10": 0.329
+    },
+    "m_uturn": {
+      "exits": 13,
+      "p10": 0.511
+    },
+    "m_hairpin": {
+      "exits": 7,
+      "p10": 0.703
+    },
+    "m_chicane": {
+      "exits": 17,
+      "p10": 0.308
+    },
+    "m_oval": {
+      "exits": 9,
+      "p10": 0.368
+    },
+    "x_friend": {
+      "exits": 14,
+      "p10": 1.409
+    }
+  },
+  "bypass_vs_full_gap": null
+}

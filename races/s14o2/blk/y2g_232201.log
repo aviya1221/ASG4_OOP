@@ -1,0 +1,3 @@
+1497 frames -> races\s14o2\blk\y2g_232201
+check vs debug.csv: |d lateral_err| median 0.0024 p95 1.2695 max 2.0737 (n 1497)
+  tier agrees 0.9245, hold / not-hold agrees 0.9379 (from frame 172; original.mp4 is lossy mp4v, so ~5-8 % differ from codec noise alone, S14t)

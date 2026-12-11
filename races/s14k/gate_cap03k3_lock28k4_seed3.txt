@@ -1,0 +1,21 @@
+mode   track      seed exits laps  d_first    dist     v  maxcte    xRT   pp%
+full   m_tight       3     0    1      2.9     2.9  0.10   0.045      0     0
+full   m_tight       4     0    1      3.0     3.0  0.10   0.052      0     0
+full   m_tight       5     0    1      2.8     2.8  0.09   0.040      0     0
+full   m_uturn       3     0    1      3.2     3.2  0.11   0.046      0     0
+full   m_uturn       4     1    1      3.2     3.2  0.11   0.044      0     0
+full   m_uturn       5     0    1      3.1     3.1  0.10   0.059      0     0
+full   m_hairpin     3     0    1      2.8     2.8  0.09   0.038      0     0
+full   m_hairpin     4     0    1      2.9     2.9  0.10   0.039      0     0
+full   m_hairpin     5     0    1      2.8     2.8  0.09   0.040      0     0
+full   m_chicane     3     0    0      2.6     2.6  0.09   0.035      0     0
+full   m_chicane     4     0    0      2.7     2.7  0.09   0.034      0     0
+full   m_chicane     5     0    0      2.7     2.7  0.09   0.034      0     0
+full   m_oval        3     0    1      2.7     2.7  0.09   0.033      0     0
+full   m_oval        4     0    1      2.8     2.8  0.09   0.034      0     0
+full   m_oval        5     0    1      2.7     2.7  0.09   0.033      0     0
+full   x_friend      3     0    0      2.9     2.9  0.10   0.044      0     0
+full   x_friend      4     2    0      2.4     2.9  0.10   0.059      0     0
+full   x_friend      5     1    0      2.8     2.9  0.10   0.055      0     0
+{"config_hash": "8d7293053d", "sim_mode": "full", "runs": 18, "p10_distance_to_first_exit": 2.675, "total_exits": 1, "holdout_p10": 2.524, "holdout_exits": 3, "p10_all": 2.656, "mean_speed_mps": 0.096, "laps": 12, "realtime_factor_min": 0.3, "proc_ms_p95_max": 45.0153, "bypass_vs_full_gap": null}
+18 runs, 539 sim s in 249.0 s wall = 2x real time -> data\bench\8d7293053d

@@ -1,0 +1,31 @@
+
+## home   (tier0 / hold / stop / holds>12)
+     rec                m_hold6   best tier0 / hold / stop
+  225643      1390/  73/   0/ 1   1390 (m_hold6) / 73 (m_hold6) / 0 (m_hold6)
+  225805      1233/ 235/   0/ 4   1233 (m_hold6) / 235 (m_hold6) / 0 (m_hold6)
+  175621      1343/ 139/   0/ 1   1343 (m_hold6) / 139 (m_hold6) / 0 (m_hold6)
+  093559      1169/ 285/   0/ 6   1169 (m_hold6) / 285 (m_hold6) / 0 (m_hold6)
+  095802      1172/ 268/   0/ 4   1172 (m_hold6) / 268 (m_hold6) / 0 (m_hold6)
+
+## home_side2   (tier0 / hold / stop / holds>12)
+     rec                m_hold6   best tier0 / hold / stop
+  233935      1170/ 311/   0/ 6   1170 (m_hold6) / 311 (m_hold6) / 0 (m_hold6)
+
+## clutter   (tier0 / hold / stop / holds>12)
+     rec                m_hold6   best tier0 / hold / stop
+  204940      1744/ 769/   0/11   1744 (m_hold6) / 769 (m_hold6) / 0 (m_hold6)
+
+## friend_blue   (tier0 / hold / stop / holds>12)
+     rec                m_hold6   best tier0 / hold / stop
+  094344       868/ 583/   0/ 9   868 (m_hold6) / 583 (m_hold6) / 0 (m_hold6)
+  231738       774/ 585/   0/10   774 (m_hold6) / 585 (m_hold6) / 0 (m_hold6)
+
+## board2   (tier0 / hold / stop / holds>12)
+     rec                m_hold6   best tier0 / hold / stop
+  174552       991/ 470/   0/ 8   991 (m_hold6) / 470 (m_hold6) / 0 (m_hold6)
+  172838      1240/ 246/   0/ 4   1240 (m_hold6) / 246 (m_hold6) / 0 (m_hold6)
+  212528      1067/ 407/   0/ 9   1067 (m_hold6) / 407 (m_hold6) / 0 (m_hold6)
+  235216       947/ 515/   0/10   947 (m_hold6) / 515 (m_hold6) / 0 (m_hold6)
+  113432       863/ 510/   0/ 9   863 (m_hold6) / 510 (m_hold6) / 0 (m_hold6)
+
+m_hold6: pass

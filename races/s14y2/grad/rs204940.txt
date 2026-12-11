@@ -1,0 +1,158 @@
+f450: tier 1 guard_ok True 
+f475: tier 3 guard_ok True 
+  row  0 x 241 bright 1.00 lat 1.00 vmed 154 lev 186 loc 186 S  19 H  18 warm 0.87
+  row  1 x 217 bright 1.00 lat 1.00 vmed 152 lev 186 loc 186 S  13 H  16 warm 0.70
+  row  2 x 194 bright 1.00 lat 1.00 vmed 150 lev 184 loc 184 S   7 H  15 warm 0.62
+  row  3 x 171 bright 0.97 lat 0.97 vmed 146 lev 182 loc 182 S   7 H  20 warm 0.46
+  row  4 x 148 bright 1.00 lat 1.00 vmed 145 lev 181 loc 181 S   7 H 130 warm 0.27
+  row  5 x 124 bright 0.92 lat 0.92 vmed 138 lev 178 loc 178 S   5 H  30 warm 0.21
+  row  6 x 101 bright 0.90 lat 0.90 vmed 136 lev 177 loc 177 S   6 H  30 warm 0.27
+  row  7 x  76 bright 0.85 lat 0.85 vmed 181 lev 172 loc 172 S  32 H 111 warm 0.20
+  row  8 x  52 bright 1.00 lat 1.00 vmed 181 lev 171 loc 171 S  40 H 111 warm 0.00
+  row  9 x  29 bright 0.94 lat 0.94 vmed 171 lev 164 loc 164 S  43 H 111 warm 0.00
+f500: tier 0 guard_ok True 
+  row  0 x 571 bright 0.43 lat 0.92 vmed 150 lev 216 loc 198 S  17 H 113 warm 0.00
+  row  1 x 567 bright 0.67 lat 0.93 vmed 154 lev 217 loc 203 S  13 H 110 warm 0.00
+  row  2 x 563 bright 0.57 lat 0.94 vmed 156 lev 216 loc 201 S  10 H 100 warm 0.00
+  row  3 x 559 bright 0.85 lat 1.00 vmed 155 lev 214 loc 194 S  10 H  94 warm 0.00
+  row  4 x 556 bright 0.69 lat 0.98 vmed 159 lev 217 loc 195 S   8 H  90 warm 0.01
+  row  5 x 553 bright 0.95 lat 1.00 vmed 159 lev 208 loc 195 S   8 H  81 warm 0.26
+  row  6 x 550 bright 1.00 lat 1.00 vmed 159 lev 201 loc 196 S  10 H  55 warm 0.65
+  row  7 x 547 bright 1.00 lat 1.00 vmed 159 lev 197 loc 193 S   9 H  55 warm 0.53
+  row  8 x 545 bright 1.00 lat 1.00 vmed 159 lev 193 loc 193 S  10 H  42 warm 0.77
+  row  9 x 543 bright 0.85 lat 0.86 vmed 151 lev 187 loc 183 S  13 H  41 warm 0.88
+  row 10 x 541 bright 0.89 lat 0.90 vmed 144 lev 186 loc 185 S  22 H  34 warm 0.52
+  row 11 x 539 bright 0.55 lat 0.55 vmed 132 lev 187 loc 187 S  79 H   7 warm 0.45
+  row 12 x 537 bright 0.96 lat 0.99 vmed 169 lev 184 loc 178 S  62 H   8 warm 1.00
+  row 13 x 536 bright 0.88 lat 0.88 vmed 176 lev 174 loc 174 S  52 H   8 warm 1.00
+f525: tier 3 guard_ok False 
+  row  6 x  69 bright 1.00 lat 1.00 vmed 194 lev 171 loc 171 S  43 H 117 warm 0.00
+  row  7 x 121 bright 0.95 lat 0.95 vmed 161 lev 175 loc 175 S  12 H 126 warm 0.00
+  row  8 x 169 bright 0.94 lat 0.94 vmed 158 lev 176 loc 176 S   4 H  11 warm 0.27
+  row  9 x 215 bright 0.97 lat 0.97 vmed 174 lev 174 loc 174 S   9 H  23 warm 0.89
+  row 10 x 262 bright 0.95 lat 0.95 vmed 172 lev 175 loc 175 S  20 H  26 warm 0.98
+  row 11 x 307 bright 0.90 lat 0.90 vmed 125 lev 168 loc 168 S  32 H  24 warm 1.00
+  row 12 x 352 bright 0.00 lat 0.00 vmed 108 lev 178 loc 171 S  41 H  14 warm 1.00
+  row 13 x 396 bright 0.39 lat 0.86 vmed 111 lev 163 loc 124 S 113 H 175 warm 0.00
+f900: tier 3 guard_ok True 
+f975: tier 1 guard_ok True 
+  row 11 x  64 bright 0.00 lat 1.00 vmed 109 lev 158 loc 122 S   9 H  15 warm 1.00
+  row 12 x 125 bright 0.93 lat 1.00 vmed 113 lev 158 loc 134 S  25 H  18 warm 1.00
+  row 13 x 186 bright 1.00 lat 1.00 vmed 132 lev 158 loc 148 S  85 H  11 warm 1.00
+f1000: tier 1 guard_ok True 
+f1025: tier 1 guard_ok True 
+f1050: tier 3 guard_ok False 
+  row  0 x 269 bright 0.48 lat 0.48 vmed 144 lev 216 loc 216 S  43 H 130 warm 0.01
+  row  1 x 260 bright 0.24 lat 0.24 vmed 127 lev 212 loc 212 S  27 H 145 warm 0.00
+  row  2 x 252 bright 0.00 lat 0.00 vmed 134 lev 211 loc 211 S  20 H 152 warm 0.06
+  row  3 x 245 bright 0.04 lat 0.04 vmed 125 lev 219 loc 219 S  38 H 135 warm 0.03
+  row  4 x 239 bright 0.19 lat 0.19 vmed 119 lev 227 loc 227 S  46 H 146 warm 0.00
+  row  5 x 233 bright 0.31 lat 0.31 vmed 120 lev 233 loc 233 S  74 H 140 warm 0.03
+  row  6 x 228 bright 0.29 lat 0.29 vmed 120 lev 238 loc 238 S  66 H 140 warm 0.00
+  row  7 x 224 bright 0.01 lat 0.01 vmed 120 lev 226 loc 226 S  60 H 141 warm 0.02
+  row  8 x 220 bright 0.22 lat 0.22 vmed 133 lev 220 loc 220 S  78 H 143 warm 0.04
+  row  9 x 218 bright 0.44 lat 0.44 vmed 151 lev 222 loc 222 S  86 H 140 warm 0.04
+  row 10 x 216 bright 0.23 lat 0.23 vmed 140 lev 229 loc 229 S 120 H 142 warm 0.01
+  row 11 x 214 bright 0.16 lat 0.16 vmed 140 lev 229 loc 229 S  85 H 145 warm 0.00
+  row 12 x 214 bright 0.32 lat 0.32 vmed 144 lev 218 loc 218 S 140 H 143 warm 0.00
+  row 13 x 214 bright 0.70 lat 0.70 vmed 154 lev 205 loc 205 S 148 H 144 warm 0.00
+f1075: tier 3 guard_ok True 
+  row 11 x  47 bright 1.00 lat 1.00 vmed 166 lev 192 loc 179 S  77 H 154 warm 0.00
+  row 12 x 110 bright 1.00 lat 1.00 vmed 159 lev 194 loc 185 S 149 H 150 warm 0.00
+  row 13 x 173 bright 0.03 lat 0.80 vmed 120 lev 195 loc 148 S  33 H  12 warm 1.00
+f1925: tier 2 guard_ok True 
+  row  0 x 109 bright 1.00 lat 1.00 vmed 183 lev 205 loc 205 S  47 H 115 warm 0.00
+  row  1 x 124 bright 1.00 lat 1.00 vmed 192 lev 206 loc 206 S  46 H 115 warm 0.00
+  row  2 x 138 bright 0.87 lat 0.87 vmed 182 lev 206 loc 206 S  41 H 115 warm 0.00
+  row  3 x 153 bright 0.92 lat 0.92 vmed 191 lev 202 loc 202 S  31 H 114 warm 0.00
+  row  4 x 167 bright 0.96 lat 0.96 vmed 197 lev 197 loc 197 S  25 H 114 warm 0.00
+  row  5 x 181 bright 0.97 lat 0.97 vmed 194 lev 192 loc 192 S  22 H 114 warm 0.12
+  row  6 x 196 bright 0.99 lat 0.99 vmed 143 lev 177 loc 177 S  19 H  34 warm 0.70
+  row  7 x 212 bright 1.00 lat 1.00 vmed 136 lev 165 loc 165 S  23 H  27 warm 1.00
+  row  8 x 226 bright 1.00 lat 1.00 vmed 139 lev 165 loc 165 S  33 H  24 warm 1.00
+  row  9 x 241 bright 1.00 lat 1.00 vmed 144 lev 165 loc 158 S  36 H  22 warm 1.00
+  row 10 x 255 bright 1.00 lat 1.00 vmed 147 lev 165 loc 158 S  41 H  19 warm 1.00
+  row 11 x 270 bright 0.60 lat 0.71 vmed 119 lev 165 loc 158 S 121 H   9 warm 0.92
+  row 12 x 284 bright 1.00 lat 1.00 vmed 138 lev 165 loc 157 S 108 H  10 warm 1.00
+  row 13 x 298 bright 1.00 lat 1.00 vmed 141 lev 165 loc 148 S  89 H  11 warm 1.00
+f1950: tier 1 guard_ok True 
+  row  5 x 589 bright 0.00 lat 1.00 vmed 128 lev 214 loc 162 S   9 H  90 warm 0.46
+  row  6 x 539 bright 0.18 lat 1.00 vmed 139 lev 206 loc 172 S  15 H  39 warm 1.00
+  row  7 x 485 bright 1.00 lat 1.00 vmed 148 lev 197 loc 173 S  21 H  30 warm 1.00
+  row  8 x 434 bright 1.00 lat 1.00 vmed 157 lev 195 loc 171 S  29 H  30 warm 1.00
+  row  9 x 383 bright 1.00 lat 1.00 vmed 168 lev 195 loc 170 S  32 H  24 warm 1.00
+  row 10 x 331 bright 1.00 lat 1.00 vmed 159 lev 195 loc 187 S  30 H  22 warm 1.00
+  row 11 x 279 bright 1.00 lat 1.00 vmed 146 lev 195 loc 156 S  28 H  30 warm 1.00
+  row 12 x 227 bright 1.00 lat 1.00 vmed 159 lev 195 loc 162 S  28 H  22 warm 1.00
+  row 13 x 174 bright 0.15 lat 0.95 vmed 135 lev 195 loc 147 S  24 H  16 warm 0.88
+f2425: tier 3 guard_ok True 
+  row  4 x 179 bright 0.95 lat 0.95 vmed 171 lev 185 loc 185 S  23 H 112 warm 0.00
+  row  5 x 367 bright 1.00 lat 1.00 vmed 183 lev 184 loc 184 S   8 H 113 warm 0.00
+  row  6 x 507 bright 1.00 lat 1.00 vmed 167 lev 176 loc 172 S  12 H 105 warm 0.01
+  row  7 x 602 bright 0.21 lat 0.21 vmed 102 lev 149 loc 149 S  20 H  27 warm 1.00
+  row 10 x 561 bright 1.00 lat 1.00 vmed 116 lev 149 loc 125 S  35 H  30 warm 1.00
+  row 11 x 448 bright 1.00 lat 1.00 vmed 122 lev 149 loc 125 S  44 H  24 warm 1.00
+  row 12 x 286 bright 0.98 lat 1.00 vmed 116 lev 149 loc 123 S  50 H  25 warm 1.00
+  row 13 x  74 bright 0.47 lat 1.00 vmed 104 lev 149 loc 118 S  87 H   8 warm 1.00
+f2450: tier 1 guard_ok True 
+  row  0 x 490 bright 0.07 lat 0.81 vmed 151 lev 230 loc 171 S  16 H  27 warm 1.00
+  row  1 x 449 bright 0.53 lat 1.00 vmed 164 lev 229 loc 169 S  16 H  27 warm 1.00
+  row  2 x 408 bright 1.00 lat 1.00 vmed 165 lev 212 loc 170 S  16 H  26 warm 1.00
+  row  3 x 367 bright 1.00 lat 1.00 vmed 167 lev 201 loc 170 S  25 H  21 warm 1.00
+  row  4 x 325 bright 1.00 lat 1.00 vmed 165 lev 188 loc 170 S  29 H  22 warm 1.00
+  row  5 x 284 bright 1.00 lat 1.00 vmed 163 lev 184 loc 168 S  29 H  24 warm 1.00
+  row  6 x 243 bright 1.00 lat 1.00 vmed 160 lev 184 loc 166 S  27 H  30 warm 1.00
+  row  7 x 198 bright 1.00 lat 1.00 vmed 158 lev 184 loc 165 S  25 H  28 warm 1.00
+  row  8 x 157 bright 1.00 lat 1.00 vmed 147 lev 184 loc 167 S  20 H  27 warm 1.00
+  row  9 x 116 bright 1.00 lat 1.00 vmed 134 lev 184 loc 167 S  15 H  27 warm 1.00C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4\races\s14y2\grad\rowstats.py:78: RuntimeWarning: Mean of empty slice
+  b1 = (vv >= c.guard_v_rel * lev[r]).mean()
+C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4\.venv\Lib\site-packages\numpy\_core\_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4\races\s14y2\grad\rowstats.py:79: RuntimeWarning: Mean of empty slice
+  b2 = (vv >= c.guard_v_rel * loc[r, lo:hi][None, :].repeat(win.shape[0], 0)[ln]).mean()
+C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4\races\s14y2\grad\rowstats.py:80: RuntimeWarning: Mean of empty slice
+  warm = ((hh >= c.guard_warm[0]) & (hh <= c.guard_warm[1]) & (ss >= c.guard_warm[2])).mean()
+C:\Users\Hod Cohen\Desktop\year2\SW\intro SW asg4\.venv\Lib\site-packages\numpy\_core\fromnumeric.py:3862: RuntimeWarning: Mean of empty slice
+  return _methods._mean(a, axis=axis, dtype=dtype,
+  row 10 x  75 bright 0.57 lat 1.00 vmed 130 lev 184 loc 143 S  13 H  27 warm 0.86
+  row 11 x  34 bright 0.00 lat 1.00 vmed 118 lev 184 loc 137 S  15 H   7 warm 0.45
+f2475: tier 1 guard_ok True 
+  row  4 x 566 bright 0.70 lat 1.00 vmed 165 lev 225 loc 194 S  13 H 115 warm 0.00
+  row  5 x 542 bright 1.00 lat 1.00 vmed 165 lev 216 loc 195 S   6 H 113 warm 0.00
+  row  6 x 517 bright 1.00 lat 1.00 vmed 170 lev 200 loc 197 S   6 H 113 warm 0.00
+  row  7 x 490 bright 1.00 lat 1.00 vmed 177 lev 198 loc 197 S   4 H  50 warm 0.08
+  row  8 x 466 bright 1.00 lat 1.00 vmed 188 lev 200 loc 197 S   7 H  30 warm 0.73
+  row  9 x 441 bright 1.00 lat 1.00 vmed 193 lev 195 loc 195 S  16 H  28 warm 0.99
+  row 10 x 417 bright 1.00 lat 1.00 vmed 192 lev 193 loc 193 S  23 H  30 warm 1.00
+  row 11 x 393 bright 0.99 lat 0.99 vmed 186 lev 189 loc 189 S  26 H  22 warm 1.00
+  row 12 x 368 bright 1.00 lat 1.00 vmed 179 lev 188 loc 188 S  33 H  21 warm 1.00
+  row 13 x 344 bright 1.00 lat 1.00 vmed 181 lev 188 loc 181 S  35 H  22 warm 1.00
+f2500: tier 0 guard_ok True 
+  row  1 x  35 bright 0.68 lat 0.68 vmed 161 lev 211 loc 211 S  67 H 114 warm 0.00
+  row  2 x  54 bright 0.65 lat 0.65 vmed 166 lev 210 loc 210 S  62 H 112 warm 0.00
+  row  3 x  71 bright 0.57 lat 0.57 vmed 162 lev 209 loc 209 S  57 H 111 warm 0.00
+  row  4 x  86 bright 0.45 lat 0.45 vmed 128 lev 206 loc 206 S  46 H 112 warm 0.00
+  row  5 x  98 bright 0.63 lat 0.63 vmed 168 lev 203 loc 203 S  45 H 110 warm 0.00
+  row  6 x 108 bright 0.77 lat 0.77 vmed 161 lev 197 loc 197 S  43 H 108 warm 0.00
+  row  7 x 117 bright 0.73 lat 0.73 vmed 151 lev 189 loc 189 S  30 H 103 warm 0.00
+  row  8 x 123 bright 0.27 lat 0.27 vmed 108 lev 188 loc 188 S  23 H 106 warm 0.04
+  row  9 x 126 bright 0.99 lat 0.99 vmed 170 lev 176 loc 176 S  29 H 107 warm 0.00
+  row 10 x 128 bright 0.98 lat 0.98 vmed 170 lev 169 loc 169 S  28 H 108 warm 0.00
+  row 11 x 127 bright 0.99 lat 0.99 vmed 171 lev 169 loc 169 S  27 H 103 warm 0.00
+  row 12 x 124 bright 0.99 lat 0.99 vmed 172 lev 169 loc 169 S  24 H 101 warm 0.00
+  row 13 x 119 bright 0.97 lat 0.97 vmed 194 lev 169 loc 169 S  26 H 103 warm 0.00
+f2525: tier 3 guard_ok True 
+  row  0 x 151 bright 0.95 lat 0.95 vmed 183 lev 183 loc 183 S  54 H 115 warm 0.00
+  row  1 x 163 bright 0.93 lat 0.93 vmed 186 lev 186 loc 186 S  52 H 115 warm 0.00
+  row  2 x 174 bright 0.95 lat 0.95 vmed 185 lev 186 loc 186 S  48 H 114 warm 0.00
+  row  3 x 185 bright 0.94 lat 0.94 vmed 187 lev 189 loc 189 S  48 H 113 warm 0.00
+  row  4 x 195 bright 0.97 lat 0.97 vmed 190 lev 193 loc 193 S  46 H 112 warm 0.00
+  row  5 x 205 bright 0.94 lat 0.94 vmed 191 lev 192 loc 192 S  44 H 111 warm 0.00
+  row  6 x 215 bright 0.95 lat 0.95 vmed 187 lev 189 loc 189 S  38 H 110 warm 0.00
+  row  7 x 224 bright 0.96 lat 0.96 vmed 185 lev 183 loc 183 S  36 H 110 warm 0.00
+  row  8 x 233 bright 0.97 lat 0.97 vmed 184 lev 180 loc 180 S  35 H 108 warm 0.00
+  row  9 x 240 bright 0.99 lat 0.99 vmed 182 lev 172 loc 172 S  31 H 108 warm 0.00
+  row 10 x 248 bright 0.98 lat 0.98 vmed 180 lev 164 loc 164 S  27 H 108 warm 0.00
+  row 11 x 255 bright 0.90 lat 0.90 vmed 156 lev 158 loc 158 S  27 H 108 warm 0.00
+  row 12 x 261 bright 0.00 lat 0.00 vmed  77 lev 154 loc 154 S  36 H 131 warm 0.00
+  row 13 x 267 bright nan lat nan vmed nan lev 154 loc 154 S nan H nan warm nan

@@ -1,0 +1,21 @@
+{
+  "config_hash": "d44f6f115c",
+  "sim_mode": "full",
+  "runs": 1,
+  "p10_distance_to_first_exit": 0.587,
+  "total_exits": 4,
+  "holdout_p10": null,
+  "holdout_exits": 0,
+  "p10_all": 0.587,
+  "mean_speed_mps": 0.127,
+  "laps": 1,
+  "realtime_factor_min": 0.9,
+  "proc_ms_p95_max": 28.2063,
+  "per_track": {
+    "m_tight": {
+      "exits": 4,
+      "p10": 0.587
+    }
+  },
+  "bypass_vs_full_gap": null
+}

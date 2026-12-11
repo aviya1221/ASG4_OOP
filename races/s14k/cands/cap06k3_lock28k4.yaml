@@ -1,0 +1,31 @@
+pd:
+  k_bend: 2.6154
+  k_curv: 3.1231
+  k_err: 2.0981
+  kd: 0.0777
+  kf: 0.3061
+  kp: 0.2078
+  steer_gain: 2.0
+  inside_hold: 1
+  v_max: 30.0
+  v_min: 16.0
+  lat_comp: 1
+  hold_v_floor: 16.0
+  hold_floor_s: 2.0
+  inside_cap: 0.06
+  k_inside: 3.0
+  lock_v_floor: 28.0
+  lock_knee: 0.4
+selector:
+  relock_frames: 2
+edge_track:
+  enabled: true
+  keep_offset: true
+  prefer_inner: true
+  track_s: 0.0
+  hold_s: 2.0
+  turn_confirm: 3
+detector:
+  dash_solid_guard: true
+  auto_rule: contrast
+  guard_warm_dark: true

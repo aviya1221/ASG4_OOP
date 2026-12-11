@@ -1,0 +1,17 @@
+polarity=auto  k_width=2.47
+single frame (no prior):
+  calibration  n= 33 median   0.8%  p95   20.7%  max   58.9%
+  holdout      n= 20 median   1.1%  p95    5.0%  max   10.2%
+  all          n= 53 median   1.1%  p95   11.3%  max   58.9%
+  worst: 213331_0400@335 59%, 203512_1125@245 32%, 213331_0400@290 13%, 204940_1750@335 10%, 213331_0000@245 6%, 204940_1750@245 5%, 204940_0250@290 5%, 203512_0500@335 4%
+clips (detector + filter, whole clip):
+  204940 (original.mp4): n=2569 held 20.3%  tier0 75.6%  tiers {-1: 0, 0: 1943, 1: 104, 2: 0, 3: 522}  auto -> dark_on_light  ms med 34.6
+    false locks: 4 of 17 off-board frames = 3.9% of 103 sampled (every 25th)
+    objects in band: wrong locks 2 of 13 no-road frames, held 0 of 6 road frames
+  213331 (original.mp4): n=4764 held 19.6%  tier0 73.1%  tiers {-1: 0, 0: 3484, 1: 331, 2: 16, 3: 933}  auto -> dark_on_light  ms med 33.2
+    objects in band: wrong locks 22 of 39 no-road frames, held 2 of 18 road frames
+filtered at labelled frames:
+  calibration  n= 17 median   0.9%  p95    5.3%  max    5.7%
+  holdout      n= 20 median   0.9%  p95    6.1%  max    7.4%
+  all          n= 37 median   0.9%  p95    5.8%  max    7.4%
+  worst: 204940_0625@335 7%, 204940_0125@245 6%, 213331_0000@245 6%, 213331_0400@290 5%, 204940_1750@335 4%, 204940_1750@290 4%, 213331_2000@335 3%, 204940_0250@290 3%
