@@ -26,13 +26,23 @@ light: candidate **supported, not yet race_default**.
 
 # Block 2 (2026-12-13 13:11): full-lock circles, 16 %, 20 s each
 
-Bundle `20261213_131059/`, `circles.py` -> `circles.txt`. From the car's own camera (lap period, no phone video yet):
+Bundle `20261213_131059/`. Car camera: `circles.py` -> `circles.txt`. Phone from above (`races/20261213_131045.mp4`, local):
+`phone_circles.py VIDEO 72.7 OUT.jpg` + `fit_circles.py OUT.jpg.npz 32.5-51 61-80.5` -> `phone_circles.txt`
+(scale = the board, 100 x 70 cm; circle of the car's middle).
 
-| side | lap | mean yaw | S14q paper, 16 % |
-|---|---|---|---|
-| left (wheel 0) | 9.2 s | 39 deg/s | 49-57 (53-61 in the S14y3 report) |
-| right (wheel 100) | 7.4 s | 48 deg/s | no 16 % value (71-76 at 28 %) |
+| side | radius (phone) | fit sd | yaw phone / car camera | speed | paper model (`car_real_board.yaml`) |
+|---|---|---|---|---|---|
+| left (wheel 0) | **12.4 cm** | 0.07 cm | 32 / 33 deg/s | **7.0 cm/s** | R 14.6 cm, 53-61 deg/s, 14 cm/s |
+| right (wheel 100) | **12.1 cm** | 0.10 cm | 41 / 41 deg/s | **8.6 cm/s** | R ~12.5 cm (estimated) |
 
-Yaw swings 27-55 (left) and 38-60 (right) within a lap. No stall: the 7-10 deg/s of the block 1 lap did not come back,
-so that near-stall is not a constant property of the board at full lock; its cause is open. The yaw alone
-cannot separate a larger radius (slip) from a lower speed: R left / right vs 0.146 / 0.125 m needs the phone video.
+- **Q5: the plastic does not widen the turn.** Both laps lie on the same circle, no drift. Radius +10 % not met -> no
+  `car_real_pink.yaml` for grip. (The paper radius was v / yaw with an assumed v, not measured from above.)
+- **The car is slow at full lock: about half the 14 cm/s the paper model has for 16 %.** It slows at the same heading in
+  every lap (left 23-29, right 31-39 deg/s, else 35-50): floor slope or flute direction, not separated. The 7-10 deg/s
+  creep of block 1 (also wheel 100, 16 %) fits the same picture: 16 % is hardly enough to move with the wheels at lock.
+  Battery charge was not measured in either block.
+- **Room on the track:** lanes ~5.9 cm wide (centre line to edge, from the straightened top view); the hairpins' dashed
+  centre has R ~9 cm, tighter than the car's 12.1-12.4 cm: it cannot follow the centre there, it has to run wide.
+  The outer edge is at R ~15 cm, so ~3 cm are left outside the car's middle (the car itself is wider than its middle).
+- `app/training/yaw.py: lap_period` multiplies its lag by the median frame gap (34 ms here, mean 40 ms): laps read 15 %
+  short. Corrected in `circles.py` only; `sysid.py` uses the same function (not touched in this card).

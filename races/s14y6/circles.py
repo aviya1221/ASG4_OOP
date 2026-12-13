@@ -10,7 +10,7 @@ for s in ("left", "right"):
         G.append(Y.gray_small(r[1]))
     t = t[:len(G)]
     ix = np.where((t >= 1.5) & (t < 20.4))[0]
-    per = Y.lap_period(G, t, ix)[0]
+    per = Y.lap_period(G, t, ix)[0] * np.mean(np.diff(t[ix])) / np.median(np.diff(t[ix]))   # its lag is in median gaps
     vx = Y.shift_rates(G, t)[ix]
     w = np.abs(vx) * (360 / per) / np.abs(np.median(vx))          # rough scale only; rescaled to 360 deg per lap below
     dt = np.diff(t[ix], prepend=t[ix[0]] - 0.04)

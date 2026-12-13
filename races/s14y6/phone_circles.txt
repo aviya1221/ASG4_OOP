@@ -1,0 +1,8 @@
+inliers 203 / 276
+32.5-51.0: R 12.4 cm, centre [28.4 37. ], resid sd 0.07 cm, yaw 32.4 deg/s, v 7.0 cm/s, laps 1.66
+    lap 1: R 12.4 centre [28.4 37. ] 11.1 s; lap 2: R 12.3 centre [28.4 37. ] 7.2 s
+    speed cm/s per 45 deg of position (0 = right edge, 90 = bottom) [9.2, 8.5, 7.1, 7.0, 8.0, 6.8, 4.9, 7.1]
+inliers 243 / 291
+61.0-80.5: R 12.1 cm, centre [29.5 51. ], resid sd 0.10 cm, yaw 41.0 deg/s, v 8.6 cm/s, laps 2.15
+    lap 1: R 12.1 centre [29.6 51. ] 8.8 s; lap 2: R 12.1 centre [29.4 50.9] 8.8 s
+    speed cm/s per 45 deg of position (0 = right edge, 90 = bottom) [8.4, 6.6, 8.0, 9.5, 9.1, 8.4, 10.2, 10.1]
