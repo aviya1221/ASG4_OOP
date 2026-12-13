@@ -183,6 +183,26 @@ class DetectorConfig:
     dash_len_w: float = 0.1         #   chain choice: score = dash_len_w * dashes - lane widths from the prior
     dash_flat: float = 10.0         #   a step this close to horizontal (deg) ends the chain: x(y)
                                     #   cannot follow it, and the mat's far side lies flat on the horizon
+    dash_side_half: float = 0.0     # S14y7: > 0: a component that touches the left / right image border and is shorter
+                                    #   than 2 x this on the ground (lane widths) is not a dash: dark specks at the
+                                    #   border (half 0.01-0.04) made 2-dash chains out of the view (pink clip f143,
+                                    #   f156, f793). The same limit on EVERY component was rejected: it cut tier 0
+                                    #   by a quarter on the friend's blue board (094344). 0 = off
+    dash_next: float = 0.0          # S14y7: > 0: a dash links only to its nearest continuation: a link longer than this
+                                    #   x the distance to the nearest aligned dash ahead is cut. That nearest dash
+                                    #   counts even when its own link is too flat for x(y) (dash_flat): the chain
+                                    #   then ends there instead of jumping to the far outer line (f403). 0 = off
+    chain_fit_tol: float = 0.0      # S14y7: > 0: the fitted centre must pass within this (lane widths, on the ground)
+                                    #   of every chain dash point it was fitted to. On an elbow no x(y) parabola does
+                                    #   and the robust fit dropped the NEAREST dash (f39: a loop, 1.2 lane widths off
+                                    #   at the near row): far dashes are then left out one by one until it holds.
+                                    #   0 = off
+    blur_min_edge: float = 0.0      # S14y7: > 0 (dark_on_light): motion blur. A frame whose sharpest brightness step
+                                    #   over 4 px (share of the row's paper level, median of the 5 best of the 9
+                                    #   nearest scan rows) is below this and that has no dash chain gives no
+                                    #   detection: smeared dashes fade below the ink threshold and the smeared
+                                    #   solid line is then taken for the centre (f793: 0.17; sharp frames 0.4-1.0)
+                                    #   0 = off
     dash_solid_guard: bool = False  # S14v: a chain link whose image segment crosses a solid line component
                                     #   is cut (the car at the outer line: marks beyond it on the paper
                                     #   border / floor bent a false trusted lane outward). Off = S14t bit for bit
@@ -668,6 +688,7 @@ class LaneDetector:
                 hsv_s = hsv
         white, asph = self._paint_masks(hsv, hsv_s)
         self._guard_cum = None
+        self._edge_step = self._sharpness(hsv) if c.blur_min_edge > 0 and self._last_polarity == "dark_on_light" else None
         # only on a mat DECIDED to be paper (fixed in the config, or auto after its vote), never
         # on the provisional per-frame guess: a bright start-up frame on the dark mat must neither
         # run the guard nor feed its paper reference
@@ -719,6 +740,15 @@ class LaneDetector:
         else:
             self._mark_solid(out)
         return out
+
+    def _sharpness(self, hsv: np.ndarray) -> float:
+        """S14y7: largest V step over 4 px per scan row / that row's paper level (p90), median of the 5 largest
+        among the 9 nearest rows. A marker line's edge gives 0.4-1 of the paper level, smeared by motion < 0.25."""
+        V = hsv[..., 2].reshape(len(self.rows), -1, self.cfg.proc_w)[:9, self.band_idx.shape[1] // 2].astype(np.int16)
+        k = int(0.9 * (V.shape[1] - 1))
+        lev = np.maximum(np.partition(V, k, axis=1)[:, k], 30)
+        step = np.abs(V[:, 4:] - V[:, :-4]).max(axis=1) / lev
+        return float(np.median(np.sort(step)[-5:]))
 
     def _paper_bands(self, hsv: np.ndarray, line: np.ndarray) -> None:
         """S13d-b: paper mask of the scan bands, judged against each band's LOCAL paper level
@@ -1495,6 +1525,9 @@ class LaneDetector:
         half = 2.0 * np.sqrt(np.maximum(ev1, 0.0))              # ~ end of a uniform bar (sqrt 3 sd)
         aspect = np.sqrt(np.maximum(ev1, 1e-9) / np.maximum(ev0, 1e-9))
         good = ok & (cnt >= 3) & np.isfinite(mx) & np.isfinite(mz) & (2.0 * half <= c.dash_max_len)
+        if c.dash_side_half > 0:                        # S14y7: specks at the image's side are not dashes
+            side = (stats[:, 0] <= 1) | (stats[:, 0] + stats[:, 2] >= lab.shape[1] - 1)
+            good &= ~side | (half >= c.dash_side_half)
         return [(float(cents[i, 1] + y0), float(cents[i, 0]), float(mx[i]), float(mz[i]),
                  float(np.cos(th[i])), float(np.sin(th[i])), float(half[i]), float(aspect[i]))
                 for i in np.nonzero(good)[0]]
@@ -1529,9 +1562,12 @@ class LaneDetector:
         along_i = (asp[:, None] < c.dash_aspect) | (np.abs(u[:, None] * dX + v[:, None] * dZ) / sd >= cosmax)
         along_j = (asp[None, :] < c.dash_aspect) | (np.abs(u[None, :] * dX + v[None, :] * dZ) / sd >= cosmax)
         link = (np.triu(np.ones((n, n), bool), 1) & (d >= 1e-6) & (d <= c.dash_link) & (dZ >= -0.1)
-                & (-dy >= np.sin(np.radians(c.dash_flat)) * np.hypot(dx, dy))
                 & (d - h[:, None] - h[None, :] >= c.dash_gap * (h[:, None] + h[None, :]))
                 & along_i & along_j)
+        steep = -dy >= np.sin(np.radians(c.dash_flat)) * np.hypot(dx, dy)
+        if c.dash_next > 0:                      # S14y7: the nearest continuation, too flat or not
+            link &= d <= c.dash_next * np.where(link, d, np.inf).min(axis=1)[:, None]
+        link &= steep
         start_ok = self._cut_solid_links(link, y, x, model) if c.dash_solid_guard else None
         length = np.ones(n)                      # longest path, index order = near to far
         follow = [-1] * n
@@ -1560,7 +1596,31 @@ class LaneDetector:
         ex, ey = self.cam0.with_width_model(*model).to_image(
             np.concatenate([X[idx] + hu, X[idx] - hu]), np.concatenate([Z[idx] + hv, Z[idx] - hv]))
         ok = np.isfinite(ex) & np.isfinite(ey)
+        self._chain_n, self._chain_owner = len(idx), np.tile(np.arange(len(idx)), 2)[ok]   # for _fit_chain
         return list(zip(y[idx].tolist(), x[idx].tolist())) + list(zip(ey[ok].tolist(), ex[ok].tolist()))
+
+    def _fit_chain(self, chain: list[tuple[float, float]], w_at, model) -> tuple[np.ndarray, np.ndarray]:
+        """S14y7: (centre points, polynomial) of a dash chain with every used point within `chain_fit_tol` of the
+        curve on the ground. `chain` is `_dash_chain`'s list: n centroids near to far, then their ends
+        (`_chain_owner` = the dash of each end; ends off the image plane are missing). Far dashes are dropped one
+        by one; the nearest dash alone always stands."""
+        c = self.cfg
+        pts = np.array([(y, x, W_CENTRE) for y, x in chain], float).reshape(-1, 3)
+        n = self._chain_n
+        owner = np.concatenate([np.arange(n), self._chain_owner]).astype(int)
+        cam = self.cam0.with_width_model(*model)
+        vp = (c.vp_x, c.vp_y)
+        for k in range(n, 0, -1):
+            use = pts[owner < k]
+            p = _fit(use, w_at, vp)
+            if k == 1:
+                break
+            ys = np.linspace(use[:, 0].min(), use[:, 0].max(), 60)
+            X, Z = cam.to_ground(np.polyval(p, ys), ys)
+            Xp, Zp = cam.to_ground(use[:, 1], use[:, 0])
+            if np.hypot(Xp[:, None] - X, Zp[:, None] - Z).min(axis=1).max() <= c.chain_fit_tol:
+                break
+        return use, p
 
     def _line_pieces(self, model) -> np.ndarray:
         """S14z2: components that are pieces of a broken line, per label. Grown from the line components
@@ -1789,6 +1849,8 @@ class LaneDetector:
         det.line_pts = tuple(np.array(p, float).reshape(-1, 2) for p in lines)
         chain = self._dash_chain(det.width_model) if (self._last_polarity == "dark_on_light"
                                                       and c.dash_chain) else []
+        if not chain and self._edge_step is not None and self._edge_step < c.blur_min_edge:
+            return                                       # S14y7: blurred and no dash seen: no centre to trust
         if chain:
             # S9d: the dashes ARE the road centre. Edge-derived points are left out: on a hairpin
             # they land off the road, and the fit extrapolates the chain better (eval_paper).
@@ -1807,7 +1869,10 @@ class LaneDetector:
             # the dashed line by several % of w; with >= 3 dash points they only fill gaps
             fit_pts = fit_pts.copy()
             fit_pts[fit_pts[:, 2] != W_CENTRE, 2] *= c.indirect_w
-        cpoly = _fit(fit_pts, w_at, vp)
+        if chain and c.chain_fit_tol > 0:
+            det.center_pts, cpoly = self._fit_chain(chain, w_at, det.width_model)
+        else:
+            cpoly = _fit(fit_pts, w_at, vp)
         edge = [_fit(np.column_stack([p, np.ones(len(p))]), w_at, vp) if len(p) >= 3 and o != 1 else None
                 for o, p in enumerate(det.line_pts)]     # edges only: the centre line's own fit was unused
         wts = det.center_pts[:, 2]

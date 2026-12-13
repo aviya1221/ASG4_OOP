@@ -93,6 +93,17 @@ profiles:
       boards identical frame for frame. Replays byte-identical to race_default on all 14 matrix recordings (incl. board #2,
       races/s14y4/matrix_y4.txt). Not race_default
       until the S14y6 car clip on the pink board agrees.
+  s14y7:
+    config: app/control/config/tuned_real_comp_crawl_s14y7.yaml
+    boards: [pink, home, home_side2, clutter, friend_blue, board2]
+    match: {paper: [white, pink], ink: [black, blue, green, purple, red]}
+    chosen: 2026-12-13
+    numbers: >-
+      S14y7 candidate = s14y4 + elbow / blur keys (dash_next, dash_gap 0.2, chain_fit_tol, dash_side_half,
+      blur_min_edge). Pink clip, hand labels (races/s14y7/labels_profiles.txt): wrong centre on the hold-out 18 / 28
+      (race_default) -> 11 / 28, calibration 6 / 13 -> 1 / 13. White boards vs s14y4 (races/s14y7/matrix_y7.txt): tier 0
+      up on 10 of 12 own recordings (095802 1174 -> 1241, 113432 870 -> 932), 225643 -12, 233935 -17; 212528 stop 1 -> 38
+      (off the board, facing floor). Sim gate 7 / 5 / 38 (race_default 7 / 3 / 39). Not driven on the car yet.
   s14o2:
     config: app/control/config/tuned_real_comp_crawl_s14o2.yaml
     boards: [home, home_side2, clutter, friend_blue]
