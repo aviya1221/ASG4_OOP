@@ -1,0 +1,77 @@
+s14y7 laps 19
+seed 0 t   7.6 (1.91 s)  s 1.21-1.35  lat +3.7 -> -4.3 cm  v 14 -> 6  turn +1  then pass  top-right U
+seed 0 t   9.8 (0.20 s)  s 1.36-1.37  lat -5.0 -> -5.9 cm  v 6 -> 7  turn +1  then pass  top-right U
+seed 0 t  11.9 (0.27 s)  s 1.48-1.51  lat -1.0 -> -1.9 cm  v 10 -> 10  turn -1  then pass  left bend 1
+seed 0 t  12.9 (0.17 s)  s 1.63-1.65  lat -5.0 -> -4.2 cm  v 11 -> 11  turn -1  then pass  left bend 1
+seed 0 t  18.0 (1.91 s)  s 2.31-2.46  lat +0.7 -> -4.1 cm  v 15 -> 6  turn +1  then stop  bottom-right U
+seed 0 t  35.0 (1.91 s)  s 1.18-1.34  lat +3.9 -> -3.6 cm  v 14 -> 6  turn +1  then stop  top-right U
+seed 0 t  42.2 (0.24 s)  s 1.49-1.51  lat -1.3 -> -2.0 cm  v 10 -> 10  turn -1  then pass  left bend 1
+seed 0 t  43.1 (0.24 s)  s 1.62-1.66  lat -4.6 -> -3.3 cm  v 12 -> 12  turn -1  then pass  left bend 1
+seed 0 t  47.9 (1.91 s)  s 2.27-2.46  lat +4.0 -> -1.7 cm  v 13 -> 6  turn +1  then stop  bottom-right U
+seed 0 t  56.1 (0.29 s)  s 2.79-2.82  lat +0.1 -> +0.7 cm  v 12 -> 11  turn +1  then pass  straight
+seed 1 t   7.2 (1.77 s)  s 1.18-1.37  lat +3.1 -> -5.2 cm  v 16 -> 7  turn +1  then pass  top-right U
+seed 1 t   9.2 (0.17 s)  s 1.39-1.41  lat -5.7 -> -5.8 cm  v 8 -> 11  turn +1  then pass  top-right U
+seed 1 t  10.4 (0.24 s)  s 1.53-1.57  lat -5.3 -> -5.1 cm  v 12 -> 12  turn -1  then pass  left bend 1
+seed 1 t  12.4 (0.24 s)  s 1.86-1.89  lat +0.5 -> -0.7 cm  v 12 -> 13  turn -1  then pass  straight
+seed 1 t  15.3 (1.14 s)  s 2.35-2.54  lat +3.4 -> -4.6 cm  v 18 -> 13  turn +1  then pass  bottom-right U
+seed 1 t  26.5 (0.90 s)  s 1.19-1.32  lat +2.7 -> -2.1 cm  v 16 -> 10  turn +1  then pass  top-right U
+seed 1 t  27.5 (1.65 s)  s 1.32-1.44  lat -2.7 -> -6.1 cm  v 9 -> 7  turn +1  then pass  top-right U
+seed 1 t  35.5 (0.91 s)  s 2.38-2.53  lat +1.6 -> -5.0 cm  v 19 -> 15  turn +1  then pass  bottom-right U
+seed 1 t  46.7 (1.12 s)  s 1.23-1.33  lat +2.2 -> -5.4 cm  v 15 -> 8  turn +1  then pass  top-right U
+seed 1 t  50.4 (0.17 s)  s 1.52-1.53  lat -2.0 -> -2.5 cm  v 10 -> 9  turn -1  then pass  left bend 1
+seed 1 t  51.2 (0.23 s)  s 1.64-1.67  lat -4.0 -> -2.8 cm  v 11 -> 12  turn -1  then pass  left bend 1
+seed 1 t  53.0 (0.21 s)  s 1.85-1.88  lat -1.1 -> -1.8 cm  v 12 -> 12  turn -1  then pass  straight
+seed 1 t  56.1 (1.51 s)  s 2.34-2.54  lat +3.6 -> -5.0 cm  v 16 -> 9  turn +1  then pass  bottom-right U
+seed 2 t   7.9 (1.95 s)  s 1.21-1.38  lat +3.6 -> -4.2 cm  v 13 -> 6  turn +1  then stop  top-right U
+seed 2 t  15.6 (0.26 s)  s 1.62-1.66  lat -4.7 -> -3.5 cm  v 11 -> 11  turn -1  then pass  left bend 1
+seed 2 t  21.1 (1.25 s)  s 2.34-2.50  lat +3.1 -> -2.3 cm  v 14 -> 7  turn +1  then pass  bottom-right U
+seed 2 t  34.1 (1.53 s)  s 1.21-1.35  lat +3.6 -> -3.2 cm  v 13 -> 6  turn +1  then pass  top-right U
+seed 2 t  40.0 (0.20 s)  s 1.87-1.89  lat -1.2 -> -2.1 cm  v 10 -> 8  turn -1  then pass  left bend 2
+seed 2 t  43.1 (1.58 s)  s 2.30-2.48  lat +4.3 -> -1.1 cm  v 13 -> 6  turn +1  then pass  bottom-right U
+seed 2 t  47.3 (0.33 s)  s 2.79-2.82  lat -0.7 -> +0.3 cm  v 11 -> 9  turn +1  then pass  straight
+seed 2 t  56.7 (1.95 s)  s 1.20-1.36  lat +3.5 -> -4.2 cm  v 12 -> 6  turn +1  then stop  top-right U
+seed 3 t   6.5 (1.24 s)  s 1.19-1.35  lat +3.0 -> -3.7 cm  v 16 -> 9  turn +1  then pass  top-right U
+seed 3 t   9.2 (0.20 s)  s 1.53-1.57  lat -4.4 -> -4.3 cm  v 14 -> 16  turn -1  then pass  left bend 1
+seed 3 t  14.1 (0.77 s)  s 2.39-2.53  lat +2.0 -> -3.0 cm  v 21 -> 16  turn +1  then pass  bottom-right U
+seed 3 t  24.2 (1.26 s)  s 1.21-1.36  lat +2.6 -> -4.3 cm  v 16 -> 8  turn +1  then pass  top-right U
+seed 3 t  25.5 (0.20 s)  s 1.36-1.38  lat -4.5 -> -4.8 cm  v 8 -> 8  turn +1  then pass  top-right U
+seed 3 t  31.7 (0.69 s)  s 2.39-2.51  lat +1.7 -> -3.0 cm  v 21 -> 16  turn +1  then pass  bottom-right U
+seed 3 t  41.5 (1.17 s)  s 1.19-1.35  lat +3.0 -> -3.4 cm  v 17 -> 10  turn +1  then pass  top-right U
+seed 3 t  48.9 (0.63 s)  s 2.39-2.51  lat +2.4 -> -2.8 cm  v 19 -> 17  turn +1  then pass  bottom-right U
+seed 3 t  58.8 (1.21 s)  s 1.22-1.37  lat +2.2 -> -4.2 cm  v 16 -> 9  turn +1  then hold  top-right U
+seed 4 t   6.5 (1.87 s)  s 1.18-1.42  lat +5.0 -> -4.6 cm  v 16 -> 7  turn +1  then pass  top-right U
+seed 4 t  12.9 (0.40 s)  s 2.11-2.17  lat -1.5 -> -1.6 cm  v 14 -> 12  turn -1  then pass  straight
+seed 4 t  14.1 (0.74 s)  s 2.25-2.33  lat -0.8 -> -1.4 cm  v 11 -> 9  turn +1  then pass  bottom-right U
+seed 4 t  15.4 (0.77 s)  s 2.38-2.45  lat -1.6 -> -1.4 cm  v 12 -> 7  turn +1  then pass  bottom-right U
+seed 4 t  18.8 (0.27 s)  s 2.79-2.82  lat +0.2 -> +0.8 cm  v 13 -> 12  turn +1  then pass  straight
+seed 4 t  26.7 (1.76 s)  s 1.23-1.42  lat +4.2 -> -5.3 cm  v 16 -> 7  turn +1  then pass  top-right U
+seed 4 t  34.1 (0.95 s)  s 2.33-2.50  lat +3.4 -> -1.7 cm  v 17 -> 13  turn +1  then pass  bottom-right U
+seed 4 t  37.1 (0.26 s)  s 2.79-2.83  lat +0.2 -> +1.1 cm  v 13 -> 13  turn +1  then pass  straight
+seed 4 t  44.6 (1.77 s)  s 1.19-1.41  lat +4.7 -> -4.6 cm  v 16 -> 7  turn +1  then pass  top-right U
+seed 4 t  52.1 (0.84 s)  s 2.35-2.51  lat +3.6 -> -1.8 cm  v 19 -> 14  turn +1  then pass  bottom-right U
+seed 4 t  54.8 (0.27 s)  s 2.79-2.82  lat +0.2 -> +1.0 cm  v 14 -> 12  turn +1  then pass  straight
+seed 5 t   9.2 (1.90 s)  s 1.18-1.31  lat +2.9 -> -1.2 cm  v 11 -> 5  turn +1  then stop  top-right U
+seed 5 t  16.9 (0.20 s)  s 1.51-1.53  lat -2.4 -> -2.9 cm  v 9 -> 10  turn -1  then pass  left bend 1
+seed 5 t  23.6 (1.94 s)  s 2.31-2.47  lat +4.5 -> -2.2 cm  v 12 -> 5  turn +1  then stop  bottom-right U
+seed 5 t  42.7 (1.95 s)  s 1.21-1.33  lat +2.3 -> -3.1 cm  v 11 -> 5  turn +1  then stop  top-right U
+seed 5 t  50.3 (0.17 s)  s 1.50-1.51  lat -1.9 -> -2.2 cm  v 9 -> 8  turn -1  then pass  left bend 1
+seed 5 t  57.5 (0.17 s)  s 2.34-2.37  lat +3.0 -> +2.3 cm  v 12 -> 13  turn +1  then pass  bottom-right U
+seed 5 t  57.8 (1.91 s)  s 2.39-2.50  lat +1.6 -> -4.6 cm  v 12 -> 5  turn +1  then stop  bottom-right U
+seed 6 t   5.9 (0.66 s)  s 1.23-1.34  lat +0.9 -> -4.0 cm  v 19 -> 17  turn +1  then pass  top-right U
+seed 6 t  12.1 (0.87 s)  s 2.36-2.52  lat +1.0 -> -5.1 cm  v 22 -> 19  turn +1  then pass  bottom-right U
+seed 6 t  21.3 (1.05 s)  s 1.18-1.34  lat +2.2 -> -4.0 cm  v 19 -> 14  turn +1  then pass  top-right U
+seed 6 t  27.8 (0.83 s)  s 2.38-2.53  lat +1.5 -> -5.2 cm  v 21 -> 19  turn +1  then pass  bottom-right U
+seed 6 t  36.9 (1.61 s)  s 1.19-1.42  lat +2.1 -> -5.3 cm  v 18 -> 11  turn +1  then pass  top-right U
+seed 6 t  43.7 (0.98 s)  s 2.37-2.54  lat -0.5 -> -5.1 cm  v 22 -> 18  turn +1  then pass  bottom-right U
+seed 6 t  53.2 (1.02 s)  s 1.21-1.36  lat +2.3 -> -5.0 cm  v 17 -> 14  turn +1  then pass  top-right U
+seed 6 t  59.6 (0.39 s)  s 2.35-2.43  lat +1.0 -> -1.6 cm  v 21 -> 21  turn +1  then hold  bottom-right U
+seed 7 t   6.1 (1.22 s)  s 1.20-1.38  lat +3.8 -> -4.9 cm  v 18 -> 11  turn +1  then pass  top-right U
+seed 7 t  10.2 (0.20 s)  s 1.84-1.87  lat +1.0 -> -0.0 cm  v 14 -> 13  turn -1  then pass  straight
+seed 7 t  13.3 (0.70 s)  s 2.38-2.50  lat +0.7 -> -3.3 cm  v 20 -> 17  turn +1  then pass  bottom-right U
+seed 7 t  22.9 (1.76 s)  s 1.19-1.42  lat +3.8 -> -5.0 cm  v 18 -> 7  turn +1  then pass  top-right U
+seed 7 t  30.4 (0.77 s)  s 2.39-2.51  lat +2.0 -> -3.7 cm  v 18 -> 16  turn +1  then pass  bottom-right U
+seed 7 t  32.9 (0.20 s)  s 2.80-2.83  lat -0.8 -> -0.1 cm  v 15 -> 15  turn +1  then pass  bottom-left corner
+seed 7 t  39.9 (1.08 s)  s 1.18-1.36  lat +3.7 -> -3.5 cm  v 18 -> 12  turn +1  then pass  top-right U
+seed 7 t  46.8 (1.00 s)  s 2.35-2.53  lat +1.2 -> -3.8 cm  v 20 -> 16  turn +1  then pass  bottom-right U
+seed 7 t  49.6 (0.33 s)  s 2.79-2.83  lat +0.1 -> +0.9 cm  v 13 -> 12  turn +1  then pass  straight
+seed 7 t  57.0 (1.19 s)  s 1.19-1.37  lat +3.7 -> -4.5 cm  v 18 -> 11  turn +1  then pass  top-right U

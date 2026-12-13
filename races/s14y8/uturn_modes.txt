@@ -1,0 +1,24 @@
+== 131753 phone covers 13.3 64.3
+hold  t  18.4- 20.3 (1.90 s)  s 2.41-1.35  lat -10.6 -> -4.5 cm  v 184 -> 2  turn 1.0000 bottom-right U
+stop  t  20.3- 23.5 (3.16 s)  s 1.35-2.11  lat -4.5 -> +8.5 cm  v 2 -> nan  turn 1.0000 top-right U
+hold  t  30.7- 31.0 (0.30 s)  s 2.19-2.30  lat +4.1 -> +5.8 cm  v 12 -> 10  turn 1.0000 bottom-right U
+hold  t  31.2- 33.2 (1.97 s)  s 2.34-2.45  lat +5.1 -> -0.4 cm  v 10 -> 239  turn 1.0000 bottom-right U
+stop  t  33.2- 33.5 (0.26 s)  s 2.45-0.60  lat -0.4 -> -6.7 cm  v 239 -> 100  turn 1.0000 bottom-right U
+hold  t  34.0- 35.5 (1.53 s)  s 2.36-2.36  lat -6.8 -> -6.9 cm  v 1 -> 1  turn 1.0000 bottom-right U
+hold  t  39.3- 39.6 (0.33 s)  s 2.84-2.84  lat -0.1 -> +0.2 cm  v 3 -> 3  turn 1.0000 bottom-left corner
+hold  t  48.4- 50.3 (1.90 s)  s 1.22-1.33  lat +1.5 -> -4.4 cm  v 14 -> 3  turn 1.0000 top-right U
+stop  t  50.3- 53.6 (3.33 s)  s 1.33-2.67  lat -4.4 -> +7.2 cm  v 3 -> nan  turn 1.0000 top-right U
+hold  t  60.5- 60.7 (0.23 s)  s 2.16-2.18  lat -0.0 -> -0.1 cm  v 12 -> 11  turn -1.0000 straight
+hold  t  61.4- 63.3 (1.90 s)  s 2.27-2.36  lat +0.8 -> -2.7 cm  v 10 -> 2  turn 1.0000 bottom-right U
+stop  t  63.3- 67.2 (3.87 s)  s 2.36-2.36  lat -2.7 -> -2.8 cm  v 2 -> nan  turn 1.0000 bottom-right U
+== 131926 phone covers 10.9 39.0
+hold  t  17.6- 19.5 (1.93 s)  s 1.23-1.34  lat +2.1 -> -3.5 cm  v 14 -> 2  turn 1.0000 top-right U
+stop  t  19.6- 22.4 (2.87 s)  s 1.35-2.20  lat -3.6 -> +6.0 cm  v 1 -> nan  turn 1.0000 top-right U
+hold  t  29.2- 29.4 (0.27 s)  s 2.17-2.20  lat +1.3 -> +1.9 cm  v 11 -> 15  turn -1.0000 bottom-right U
+hold  t  29.5- 29.9 (0.37 s)  s 2.21-2.29  lat +2.4 -> +2.8 cm  v 14 -> 105  turn 1.0000 bottom-right U
+hold  t  30.2- 32.1 (1.90 s)  s 0.59-2.39  lat -8.5 -> -1.8 cm  v 221 -> 3  turn 1.0000 top-left corner
+stop  t  32.1- 32.5 (0.36 s)  s 2.39-2.24  lat -1.8 -> -13.6 cm  v 3 -> nan  turn 1.0000 bottom-right U
+hold  t  32.6- 34.5 (1.90 s)  s 2.24-2.99  lat -13.7 -> +5.0 cm  v nan -> 52  turn 1.0000 bottom-right U
+stop  t  34.5- 37.6 (3.07 s)  s 2.99-1.42  lat +5.0 -> -12.4 cm  v 52 -> nan  turn -1.0000 bottom-left corner
+hold  t  54.0- 56.0 (1.94 s)  s 1.63-1.63  lat +5.0 -> +5.0 cm  v nan -> nan  turn 1.0000 left bend 1
+stop  t  56.0- 58.1 (2.10 s)  s 1.63-1.63  lat +5.0 -> +5.0 cm  v nan -> nan  turn 1.0000 left bend 1
