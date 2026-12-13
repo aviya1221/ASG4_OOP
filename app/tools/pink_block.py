@@ -9,9 +9,10 @@ Voice + a label window lead the operator, who only places the car:
     `--profile`, speed capped at `--cap` % (`--lap-s 0` = no lap, e.g. a blank board);
  3. floor: turned by hand to face off the board, recorded 10 s;
  4. left / 5. right: the script drives full-lock circles at `--speed` % (S14q: 16 %) for `--drive-s` s.
-Before a drive it waits until the picture is still (hands off); a car that never settles is not driven.
+The screen says in Hebrew what to do; nothing goes on until the operator presses Enter (no running clock), and
+`--stages left,right` runs only some stages. Before a drive the picture must be still (hands off), else it asks again.
 **Space / Esc = stop now, whatever window has the focus**: during the lap it ends only the lap (the block goes on
-to the floor stage), anywhere else it ends the whole block. Enter = skip the rest of a wait. A drive also ends by
+to the floor stage), anywhere else it ends the whole block. A drive also ends by
 itself when the video stops for `VIDEO_LOST_S`. There is no board-edge detection: the operator watches the edge.
 
 Each stage is a bundle (original.mp4, telemetry.csv, debug.csv) in races/s14y6/<time>/<stage>/; the detector runs
@@ -37,6 +38,11 @@ MAX_SPEED = 25.0                       # % : this is a measurement at crawl spee
 MAX_CAP = 30.0                         # % : the lap's highest speed cap (first drives on this board)
 VIDEO_LOST_S = 0.6                     # no new frame for this long while driving -> stop
 STILL_S = 1.5                          # the picture must be still this long before the wheels turn
+STILL_MAX = 1.0                        # motion score that still counts as standing: people behind the board reach
+                                       # ~0.4; a hand-held car reads 3-20, a driving one 1.6+ (block of 2026-12-13)
+WAIT_S = 240.0                         # no Enter for this long -> the stage is skipped
+STAGES = ("board", "lap", "floor", "left", "right")
+FONT = "C:/Windows/Fonts/arialbd.ttf"
 VK_STOP, VK_ENTER = (0x20, 0x1B), 0x0D
 
 
@@ -51,6 +57,36 @@ class BlockUI(UI):
             self._key = ctypes.windll.user32.GetAsyncKeyState
             for vk in (*VK_STOP, VK_ENTER):
                 self._key(vk)                                  # forget presses from before the start
+        self.font = self.cv2.FontFace(FONT) if enabled and Path(FONT).is_file() else None
+
+    def show(self, title: str, sub: str = "", speech: str | None = None, car: bool = False) -> None:
+        """Hebrew title + lines, right-aligned. `car`: the car drives now (red), else the operator's turn (blue)."""
+        print("===", title, "|", sub.replace("\n", " / "), flush=True)
+        if not self.enabled:
+            return
+        if speech and self.voice and self.voice.poll() is None:
+            try:
+                self.voice.stdin.write(speech + "\n")
+                self.voice.stdin.flush()
+            except OSError:
+                pass
+        self.cv2.imshow("sysid", self.draw(title, sub, car))
+        self.cv2.waitKey(1)
+
+    def draw(self, title: str, sub: str, car: bool) -> np.ndarray:
+        cv2, w, h = self.cv2, 1400, 620
+        img = np.full((h, w, 3), (30, 30, 150) if car else (90, 45, 10), np.uint8)
+        rows = [(title, 64, 90, (255, 255, 255))]
+        rows += [(t, 42, 180 + 64 * i, (170, 240, 255)) for i, t in enumerate(x for x in sub.split("\n") if x)]
+        rows.append(("רווח = עצירה מיידית", 34, h - 30, (255, 255, 255)))
+        for text, size, y, col in rows:
+            if self.font is None:
+                cv2.putText(img, text.encode("ascii", "replace").decode(), (20, y), cv2.FONT_HERSHEY_SIMPLEX, 1, col, 2)
+                continue
+            probe = np.zeros((4, 4, 3), np.uint8)               # putText returns the pen's end x: the text width
+            (x_end, _), _ = cv2.putText(probe, text, (0, 0), col, self.font, size)
+            cv2.putText(img, text, (w - 40 - x_end, y), col, self.font, size)
+        return img
 
     def _hit(self, vk: int) -> bool:
         return self._key is not None and bool(self._key(vk) & 0x8001)      # down now, or tapped since last asked
@@ -79,6 +115,8 @@ class Block:
         self.noise = 0.1
         self.stages: list[dict] = []
         self._prev: np.ndarray | None = None
+        self.motion: float | None = None                       # last settle(): the median motion score
+        self.lead = 0.0
 
     def _set(self, wheel: float, speed: float) -> None:
         self.cmd = (wheel, speed)
@@ -154,12 +192,11 @@ class Block:
     def lap(self, dur: float) -> str:
         """The car drives itself from where it stands. Never raises for a stop key or a pipeline error: the car is
         stopped, the bundle closed and the block goes on."""
-        self.ui.show("Lap", "hands off - driving starts", "Hands off. The car drives by itself.")
-        if not self.settle():
-            self.stages.append({"stage": "lap", "result": "skipped_not_still", "frames": 0})
-            self.ui.show("Skipped", "the car never stood still", "The car is not still. Lap skipped.")
-            return "skipped_not_still"
-        self.ui.show("Lap", f"cap {self.cap:.0f} %, {dur:.0f} s - SPACE ends the lap")
+        if not self.ready("lap", "הקפה: הרכב ייסע לבד", "להניח את הרכב בתוך נתיב, בכיוון הנסיעה, ולהתרחק.\n"
+                          "אין מה לעשות בזמן הנסיעה. ירד מהלוח?\nלהחזיר אותו לנתיב, או ללחוץ רווח לסיום ההקפה.",
+                          "Lap. Put the car in its lane.", self.lead):
+            return "skipped"
+        self.ui.show("הרכב נוסע לבד על המסלול", f"במשך {dur:.0f} שניות. לא צריך לעשות כלום.\nרווח = סיום ההקפה.", car=True)
         self.pipe.reset()
         extra = tuple(self.pipe.debug_fields())
         self.rec = RaceRecorder(self.dir / "lap", 25.0, self._size, write_overlay=False, debug_extra=extra)
@@ -183,7 +220,7 @@ class Block:
             rec.close({"stage": "lap", "result": res, "cap": self.cap})
             self.stages.append({"stage": "lap", "result": res, "frames": rec.frames, "cap": self.cap,
                                 "seconds": round(time.perf_counter() - t0, 1)})
-        self.ui.show("Lap over", res[:60], "Lap over.")
+        self.ui.show("ההקפה הסתיימה", "", "Lap over.")
         end = time.perf_counter() + 1.0
         while time.perf_counter() < end:                       # the same key press must not also end the block
             self._set(50.0, 0.0)
@@ -191,48 +228,62 @@ class Block:
             time.sleep(0.05)
         return res
 
-    def wait(self, title: str, what: str, speech: str, lead: float) -> None:
-        """Give the operator `lead` s (Enter = go now) with a countdown in the window."""
+    def wait(self, title: str, what: str, speech: str, lead: float) -> bool:
+        """Tell the operator what to do and wait for Enter. False = no Enter for `WAIT_S`. A dry run without a
+        window cannot press Enter: it goes on after `lead` s."""
         self._set(50.0, 0.0)
-        self.ui.show(title, what, speech)
+        manual = getattr(self.ui, "enabled", True)
+        self.ui.show(title, what + "\nכשמוכן: ללחוץ Enter", speech)
         self.ui.poll_enter()
-        end = time.perf_counter() + lead
-        while (left := end - time.perf_counter()) > 0:
-            self.ui.show(title, f"{what}   {left:.0f} s  (ENTER = now)")
-            self.pump(min(1.0, left))
+        end = time.perf_counter() + (WAIT_S if manual else lead)
+        while time.perf_counter() < end:
+            self.pump(0.1)
             if self.ui.poll_enter():
-                return
+                return True
+        return not manual
 
-    def settle(self, timeout: float = 20.0) -> bool:
-        """True once the median frame difference of the last `STILL_S` is at the still level of stage 1."""
+    def settle(self, timeout: float = 8.0) -> bool:
+        """True once the median frame difference of the last `STILL_S` is at a standing level."""
         win: deque = deque(maxlen=max(5, round(25 * STILL_S)))
-        lim = onset_limit(self.noise)
+        lim = max(onset_limit(self.noise), STILL_MAX)
 
         def still(score):
             win.append(score)
             return len(win) == win.maxlen and float(np.median(win)) < lim
-        return self.pump(timeout, still) == "early"
+        ok = self.pump(timeout, still) == "early"
+        self.motion = round(float(np.median(win)), 2) if win else None
+        return ok
+
+    def ready(self, name: str, title: str, what: str, speech: str, lead: float) -> bool:
+        """Enter, then a still picture; a moving one asks again (3 times). False = stage skipped and logged."""
+        for _ in range(3):
+            if not self.wait(title, what, speech, lead):
+                break
+            self.ui.show("ידיים הצידה, הרכב מתחיל לנסוע", "", "Hands off.", car=True)
+            if self.settle():
+                return True
+            what, speech = "הרכב עוד זז, או שמשהו מסתיר את המצלמה.\nלהניח אותו, להתרחק, ולנסות שוב.", "Try again."
+        self.ui.show("השלב דולג", "", "Skipped.")
+        self.stages.append({"stage": name, "result": "skipped", "frames": 0, "motion": self.motion})
+        return False
 
     def drive(self, name: str, wheel: float, title: str, what: str, speech: str, lead: float) -> None:
-        self.wait(title, what, speech, lead)
-        self.ui.show("Hands off", "waiting for a still picture", "Hands off. Driving starts.")
-        if not self.settle():
-            self.ui.show("Skipped", "the car never stood still", "The car is not still. Drive skipped.")
-            self.stages.append({"stage": name, "result": "skipped_not_still", "frames": 0})
-            self.pump(2.0)
+        if not self.ready(name, title, what, speech, lead):
             return
-        self.ui.show(title, f"{self.speed:.0f} %, {self.drive_s:.0f} s - watch the board edge")
+        self.ui.show("הרכב נוסע במעגל לבד", f"במשך {self.drive_s:.0f} שניות. רק לשמור שלא ייפול מהלוח.", car=True)
         res = self.record(name, self.drive_s, wheel, self.speed)
-        self.ui.show("Stopped", res, "Video lost. Car stopped." if res == "video_lost" else "Stopped.")
+        self.ui.show("הרכב נעצר", "הווידאו נקטע" if res == "video_lost" else "", "Stopped.")
         self.pump(1.5)
 
-    def run(self, still_s: float = 20.0, floor_s: float = 10.0, lead: float = 25.0, lap_s: float = 60.0) -> dict:
+    def run(self, still_s: float = 20.0, floor_s: float = 10.0, lead: float = 25.0, lap_s: float = 60.0,
+            stages: tuple[str, ...] = STAGES) -> dict:
         t0 = time.perf_counter()
+        self.lead = lead
         meta = {"started": time.strftime("%Y-%m-%d %H:%M:%S"), "speed": self.speed, "drive_s": self.drive_s,
                 "cap": self.cap, "lap_s": lap_s if self.pipe is not None else 0.0,
                 "aborted": False, "error": None}
         try:
-            self.ui.show("Starting", "waiting for video", "Starting. Waiting for video.")
+            self.ui.show("מתחבר לרכב", "מחכה לתמונה מהמצלמה", "Starting.")
             end = time.perf_counter() + 12
             f = None
             while f is None and time.perf_counter() < end:
@@ -243,27 +294,35 @@ class Block:
             if f is None:
                 raise RuntimeError("no video from the car within 12 s: nothing was driven")
             self._size = (f[0].shape[1], f[0].shape[0])
-            self.wait("Board", "car on the board, hands off", "Leave the car still in its lane.", min(5.0, lead))
-            scores: list[float] = []
-            self.record("board", still_s, on_frame=lambda s: scores.append(s))
-            self.noise = float(np.median(scores)) if scores else 0.1
-            if self.pipe is not None and lap_s > 0:
+            if "board" in stages and self.wait(
+                    "צילום המסלול בעמידה", "להניח את הרכב בתוך נתיב, בכיוון הנסיעה.\nהוא יעמוד ויצלם. לא לגעת בו.",
+                    "Board. Put the car in its lane.", lead):
+                self.ui.show("מצלם", f"במשך {still_s:.0f} שניות. לא לגעת ברכב.", "Recording.")
+                scores: list[float] = []
+                self.record("board", still_s, on_frame=lambda s: scores.append(s))
+                self.noise = float(np.median(scores)) if scores else 0.1
+            if "lap" in stages and self.pipe is not None and lap_s > 0:
                 self.lap(lap_s)
-            self.wait("Floor", "turn the car to face the floor", "Turn the car to face the floor, then let go.",
-                      0.6 * lead)
-            self.ui.show("Floor", "recording, keep it still", "Recording.")
-            self.record("floor", floor_s)
-            self.drive("left", 0.0, "Left circles", "car right of the middle, start the phone video",
-                       "Left circles next. Put the car right of the middle, and start the phone video.", lead)
-            self.drive("right", 100.0, "Right circles", "car left of the middle",
-                       "Right circles next. Put the car left of the middle.", lead)
-            self.ui.show("Done", "switch the car off", "Done. Switch the car off.")
+            if "floor" in stages and self.wait(
+                    "צילום הרצפה בעמידה", "להניח את הרכב על קצה הלוח, והמצלמה פונה החוצה לרצפה.\n"
+                    "הוא לא ייסע, רק יצלם. לא לגעת בו.", "Floor. Face the car to the floor.", lead):
+                self.ui.show("מצלם", f"במשך {floor_s:.0f} שניות. לא לגעת ברכב.", "Recording.")
+                self.record("floor", floor_s)
+            film = "פונה לאורך הלוח. הקווים לא חשובים.\nהטלפון מצלם וידאו מלמעלה, כל הלוח בתמונה."
+            if "left" in stages:
+                self.drive("left", 0.0, "מעגלים שמאלה", "להניח את הרכב 15 ס\"מ מימין לאמצע הלוח,\n" + film,
+                           "Left circles.", lead)
+            if "right" in stages:
+                self.drive("right", 100.0, "מעגלים ימינה", "להניח את הרכב 15 ס\"מ משמאל לאמצע הלוח,\n" + film,
+                           "Right circles.", lead)
+            self.ui.show("סיימנו. תודה!", "אפשר לכבות את הרכב.", "Done.")
+            self.pump(2.0)
         except Abort:
             meta["aborted"] = True
-            self.ui.show("STOPPED", "stopped by key", "Stopped.")
+            self.ui.show("נעצר", "נלחץ מקש העצירה", "Stopped.")
         except RuntimeError as e:
             meta["error"] = str(e)
-            self.ui.show("FAILED", str(e)[:60], "Failed. No video.")
+            self.ui.show("אין תמונה מהרכב", "לא הייתה נסיעה. לבדוק שהרכב דלוק.", "Failed. No video.")
         finally:
             self.car.set_control(50.0, 0.0)
         meta.update(seconds=round(time.perf_counter() - t0, 1), noise=round(self.noise, 3), stages=self.stages)
@@ -329,10 +388,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--lap-s", type=float, default=60.0, help="seconds of self-driving on the track; 0 = none")
     ap.add_argument("--cap", type=float, default=20.0, help="speed cap of the lap, %%")
     ap.add_argument("--profile", help="config profile of the lap (default: race_default)")
+    ap.add_argument("--stages", default=",".join(STAGES), help="comma list of stages to run, e.g. left,right")
     ap.add_argument("--check", action="store_true", help="only build the pipeline and exit (before the WiFi hop)")
-    ap.add_argument("--lead", type=float, default=25.0, help="seconds to place the car before a drive")
+    ap.add_argument("--lead", type=float, default=25.0, help="--no-ui only: seconds to wait instead of Enter")
     ap.add_argument("--no-ui", action="store_true", help="no window and no voice (dry run only)")
     a = ap.parse_args(argv)
+    stages = tuple(x.strip() for x in a.stages.split(",") if x.strip())
+    if not stages or set(stages) - set(STAGES):
+        ap.error(f"--stages must be from {','.join(STAGES)}")
     if a.check:
         print("profile ok:", make_pipe(a.profile)[1])
         return 0
@@ -344,7 +407,9 @@ def main(argv: list[str] | None = None) -> int:
         ap.error(f"--speed must be in (0, {MAX_SPEED:.0f}]")
     if not 0 < a.cap <= MAX_CAP:
         ap.error(f"--cap must be in (0, {MAX_CAP:.0f}]")
-    pipe, profile = make_pipe(a.profile) if a.lap_s > 0 else (None, None)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")      # Hebrew titles in car_hop's redirected log
+    pipe, profile = make_pipe(a.profile) if a.lap_s > 0 and "lap" in stages else (None, None)
     if a.sim:
         car = SimLive()
     else:
@@ -355,7 +420,10 @@ def main(argv: list[str] | None = None) -> int:
     ui = None
     try:
         ui = BlockUI(not a.no_ui)
-        meta = Block(car, ui, out_dir, a.speed, a.drive_s, pipe, a.cap).run(lead=a.lead, lap_s=a.lap_s)
+        block = Block(car, ui, out_dir, a.speed, a.drive_s, pipe, a.cap)
+        if a.sim:
+            block.noise = 4.0                                  # the sim's frame noise reads ~3.7 standing
+        meta = block.run(lead=a.lead, lap_s=a.lap_s, stages=stages)
         meta["profile"] = profile
         meta["stats"] = car.stats()
     finally:

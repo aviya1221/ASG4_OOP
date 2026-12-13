@@ -43,7 +43,7 @@ class FakeUI:
     def __init__(self, abort=lambda: False):
         self.abort, self.titles = abort, []
 
-    def show(self, title, sub="", speech=None):
+    def show(self, title, sub="", speech=None, car=False):
         self.titles.append(title)
 
     def poll_abort(self):
@@ -93,7 +93,7 @@ def test_a_car_that_is_still_being_moved_is_never_driven(tmp_path):
     assert not b.settle(timeout=2.5)
     b.settle = lambda: False
     b.drive("left", 0.0, "Left", "", "", 0.1)
-    assert b.stages == [{"stage": "left", "result": "skipped_not_still", "frames": 0}]
+    assert b.stages == [{"stage": "left", "result": "skipped", "frames": 0, "motion": b.motion}]
     assert not any(s > 0 for _, _, s in car.cmds)
 
 
@@ -177,3 +177,32 @@ def test_a_pipeline_fault_stops_the_car_and_keeps_the_recording(tmp_path, pipe):
 def test_cap_is_limited(tmp_path):
     with pytest.raises(ValueError):
         P.Block(Car(), FakeUI(), tmp_path, cap=60.0)
+
+
+def test_people_behind_the_board_do_not_block_a_drive(tmp_path):
+    """Block of 2026-12-13: both circle stages were skipped at the old limit (3x the still level, 0.35)."""
+    b = P.Block(Car(), FakeUI(), tmp_path)
+    b.noise = 0.116
+    for score, ok in ((0.4, True), (0.9, True), (1.6, False), (3.0, False)):
+        b.pump = lambda dur, on_frame=None, v=score: "early" if any([on_frame(v) for _ in range(60)]) else "done"
+        assert b.settle() is ok, score
+
+
+def test_only_the_chosen_stages_run(tmp_path):
+    car = Car()
+    m = P.Block(car, FakeUI(), tmp_path, drive_s=0.4).run(stages=("left", "right"))
+    assert [s["stage"] for s in m["stages"]] == ["left", "right"]
+
+
+def test_no_enter_means_no_drive(tmp_path, monkeypatch):
+    monkeypatch.setattr(P, "WAIT_S", 0.3)
+    car, ui = Car(), FakeUI()
+    ui.poll_enter = lambda: False
+    m = P.Block(car, ui, tmp_path).run(stages=("left", "right"))
+    assert [s["result"] for s in m["stages"]] == ["skipped", "skipped"]
+    assert not any(s > 0 for _, _, s in car.cmds)
+
+
+def test_unknown_stage_is_refused():
+    with pytest.raises(SystemExit):
+        P.main(["--sim", "--no-ui", "--stages", "circles"])
