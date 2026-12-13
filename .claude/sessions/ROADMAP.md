@@ -1371,6 +1371,24 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 - **Done:** Q1 / Q2 / Q3 / Q5 with car numbers; S14y4's candidate confirmed or refuted on the real frames.
 - **Handoff:**
 
+### S14y7: Pink track: label the friend's clip, fix the centre loop and the blur lock ⬜ (from the first pink car clip, 2026-12-13; laptop only, offline; before the race)
+- **Why:** first real pink-track view (`races/pink_friend_20261213/original.mp4`, friend's slightly different car, hand-driven, not the race light). By eye on 48 frames with race_default (`_s14y2g`): mostly right, but (a) the centre fit bends into a loop when few near dashes are seen (f39, f403, f1131); (b) motion blur gives a wrong centre that is trusted (f793: mode pass, u -3.4); (c) lanes on the wood floor when off the board (f143, f169, f195; modes hold / hold / stop).
+- **Goal:** (1) 30-50 hand-checked frames (f39 / f403 / f793 / f1131 and the sharp bends 3 and 7 included; some kept aside as hold-out); error in lane widths, so no board size is needed. (2) Compare the profiles on them. (3) Fix (a) and (b) behind keys, off by default, as a new candidate config.
+- **Rules:** view only: never learn from the steering, speed or path in the clip. Do not tune colour thresholds to this one clip. `race_default` is not changed by this card. Also try the frames warmer / colder / darker / brighter (the race light is unknown).
+- **Verification:** wrong-centre share on the hold-out labels down; regress_matrix within tolerance on all white boards; sim gate not worse; pytest green.
+- **Read:** this card, `races/pink_friend_20261213/NOTES.md`, the S14y4 Handoff, `app/vision/lane_detector.py` (centre fit, `_dash_chain`), `app/tools/label_board.py`, `app/tools/regress_matrix.py`.
+- **Notes:** the clip has no debug.csv, so `replay_race` / `board_check` / `regress_matrix` need frame times (25 fps) made for it. The clip, frames and label images show people: keep them local, commit only numbers.
+- **Remind the user at the start:** board length x width in cm (or the lane width) is still missing; needed for S14y8 only.
+- **Done:** label numbers per profile, candidate + tests, matrix result.
+- **Handoff:**
+
+### S14y8: Pink track in the simulator, direction B ⏸ (needs the board size in cm from the user; laptop only)
+- **Why:** the real shape lets speed be tuned without the car. One way only: direction **B** (user, 2026-12-13) = clockwise, up the long left side, sections 1-8-7-6-5-4-3-2.
+- **Goal:** trace the centre line from the photo -> a sim track + map, run the profiles on it in direction B, 0 exits first, then speed.
+- **Read:** this card, `races/pink_friend_20261213/NOTES.md`, `app/tools/trace_track.py`, `app/tools/build_map.py`, `app/sim/track_gen.py`. Local photos: `races/boards/pink_track_top_1.jpg`, `pink_track_choose_A_or_B.png` (direction). The straightened photo's 1000 x 1400 aspect ratio is a guess: redo it with the real size.
+- **Done:** the track runs in the sim in direction B; laps, exits and times per profile.
+- **Handoff:**
+
 ### S16: Lap memory — stretch, go/no-go ⬜ (needs S15; only if S15 shows time lost to slowdowns)
 - **Goal:** odometry from the speed% curve + κ(s) signature correlation, falling back to the reactive controller when matching fails.
 - **Read:** PLAN §1 row 7, 6f, ADR-7, the κ logs in `debug.csv`, the S15 Handoff.
