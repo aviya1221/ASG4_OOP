@@ -1397,12 +1397,16 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
   - **Rejected:** a minimum length for every dash (`matrix_ablation.txt`, `y7half`): tier 0 -52 on 093559, -66 on 204940, -203 on the blue board.
   - **Open:** lock on the floor off the board (card point c) not fixed (hidden frames 6 of 8 still give a centre in view, all in hold / stop); blurred frames where a solid line still reads as the centre (f59, f729, f770, f853); a far row 0.6-0.8 off on elbows (f486, f598, f962). Next: drive `s14y7` on the pink board, and S14y8.
 
-### S14y8: Pink track in the simulator, direction B ⬜ (board size known; laptop only)
+### S14y8: Pink track in the simulator, direction B 🔄 (track + car model built 2026-12-13; final profile run, full pytest open)
 - **Board size (user, 2026-12-13): 100 x 70 cm.** Lane width ~5.9 cm (S14y6 top view). True-shape top view of the board: made from the phone video by `races/s14y6/phone_circles.py` (`races/boards/pink_top_true_8px_per_cm.png`, local).
 - **Why:** the real shape lets speed be tuned without the car. One way only: direction **B** (user, 2026-12-13) = clockwise, up the long left side, sections 1-8-7-6-5-4-3-2.
 - **Goal:** trace the centre line from the photo -> a sim track + map, run the profiles on it in direction B, 0 exits first, then speed.
 - **Read:** this card, `races/pink_friend_20261213/NOTES.md`, `app/tools/trace_track.py`, `app/tools/build_map.py`, `app/sim/track_gen.py`. Local photos: `races/boards/pink_track_top_1.jpg`, `pink_track_choose_A_or_B.png` (direction). The straightened photo's 1000 x 1400 aspect ratio is a guess: redo it with the real size.
 - **Done:** the track runs in the sim in direction B; laps, exits and times per profile.
+- **Checkpoint (2026-12-13, laptop closed mid-run; not the final Handoff):**
+  - **Built:** sim track `x_pink` (`trace_track --board pink`, 100 x 70 cm, 3.06 m, direction B, edge lines and dashes as drawn, per-side lane widths, pink board + grey floor), map `tracks/x_pink.yaml`, car `real_pink` (`car_real_pink.yaml`, speed fitted on the phone videos 131806 / 131937: 6.5 cm/s at full lock 16 %, `races/s14y8/fit_speed.py`), tool `app/tools/pink_sim.py` (exits, stops per spot, laps), tests `test_s14y8_pink_track.py` (9 passed).
+  - **U-turn stops (early run, 8 seeds x 60 s, `races/s14y8/first_run_before_fixes.txt`):** s14y7 stops in the top-right U at s 1.32-1.40 m (real car 1.33-1.35), not on every pass (the real car did); bottom-right U only 1 stop in 8 runs (the real car more often). That run was before the grey floor colour and the double-count fix of stops: do not quote its counts.
+  - **Open, in this order:** (1) `python -m app.tools.pink_sim race_default s14y7 s14y4 s14o2 s14x s14g5 s14g6 s14g8 --seeds 8 --duration 60 --json races/s14y8/profiles.json > races/s14y8/profiles.txt` (~25 min); (2) full pytest (not run since the sim changes; `test_web.py` edited, not run); (3) bottom-right U: the real car loses the lane earlier (s ~2.18) than the sim; (4) final Handoff, TODO.md, then S14y9.
 - **Handoff:**
 
 ### S14y9: Pink track: finish the tight right U-turns, keep speed at full lock ⬜ (two S14y9 cards merged 2026-12-13: from S14y6 + the S14y7 drives; offline first, after S14y8; then one car block)

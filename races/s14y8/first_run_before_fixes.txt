@@ -1,0 +1,11 @@
+== s14y7: 8 runs, exits 3, stops 10, laps 19, clean laps 13, clean lap time median 18.0 s, best 15.8 s, 66 m
+   exits top-right U            2  s 1.37 m [1.37, 1.37]
+   exits bottom-right U         1  s 2.47 m [2.47, 2.47]
+   stops top-right U            6  s 1.33 m [1.32, 1.37]  outward +3.5 cm
+   stops straight               3  s 1.39 m [1.38, 1.40]  outward +4.7 cm
+   stops bottom-right U         1  s 2.43 m [2.43, 2.43]  outward +4.4 cm
+== race_default: 8 runs, exits 3, stops 18, laps 16, clean laps 10, clean lap time median 18.0 s, best 17.0 s, 61 m
+   exits top-right U            3  s 1.36 m [1.34, 1.37]
+   stops bottom-right U         8  s 2.47 m [2.41, 2.49]  outward +0.6 cm
+   stops top-right U            6  s 1.34 m [1.33, 1.35]  outward +1.8 cm
+   stops straight               4  s 1.39 m [1.38, 1.40]  outward +3.2 cm

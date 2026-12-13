@@ -1,0 +1,3 @@
+{'v16': 0.092, 'v20': 0.187, 'v28': 0.295, 'lock loss': 0.295, 'tau up s': 1.0, 'coast m/s2': 0.06, 'lag s': -0.397} rms cm/s 4.0 n 416
+full lock at 16 %: real / model cm/s [ 3.6  6.8 12.8] [ 5.3  7.7 11. ] 80 | near straight 18.4 15.5 speed % 19.900000000007065 51
+full lock at 16 %: real / model cm/s [ 3.7  5.7 12.4] [ 5.4  8.1 11.3] 26 | near straight 17.2 13.7 speed % 20.598529411763852 20
