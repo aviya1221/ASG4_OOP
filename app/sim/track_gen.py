@@ -44,6 +44,16 @@ class Obstacle:
     kind: str                 # "occluder" | "decoy"
 
 
+@dataclass(frozen=True)
+class Board:
+    """A real board as it lies on the floor (S14y8), in the track's world frame: what the paper render draws
+    instead of white paper around the track's bounding box."""
+    rect: tuple[float, float, float, float]        # x0, y0, x1, y1 (m)
+    palette: dict = field(default_factory=dict)    # overrides of PAPER
+    sign: tuple[float, float, float, float] | None = None     # blue road sign drawn on the board, same rect form
+    line_w: tuple[float, float] | None = None      # drawn line thickness (m), None = the render's default
+
+
 @dataclass
 class Track:
     id: str
@@ -54,6 +64,10 @@ class Track:
     obstacles: tuple[Obstacle, ...] = ()
     holdout: bool = False
     lane_w_s: np.ndarray | None = None        # (N,) lane width along the track (S14e); None = lane_w everywhere
+    side_w_s: np.ndarray | None = None        # (N, 2) left / right lane width where the two differ (S14y8 trace)
+    lines: tuple = ()                         # the two edge lines as drawn, closed (M, 2) polylines (S14y8); () = offsets
+    dashes: tuple = ()                        # the drawn dashes, open (M, 2) polylines (S14y8); () = random ones
+    board: Board | None = None                # S14y8: board outline / colours for the paper render
     s: np.ndarray = field(init=False)
     length: float = field(init=False)
     right: np.ndarray = field(init=False)      # (N, 2) unit vector to the right
@@ -66,8 +80,9 @@ class Track:
         self.length = n * DS
         self.right = np.stack([np.sin(self.psi), -np.cos(self.psi)], axis=1)
         self.w_s = np.full(n, float(self.lane_w)) if self.lane_w_s is None else np.asarray(self.lane_w_s, float)
-        self.left_edge = self.xy - self.w_s[:, None] * self.right
-        self.right_edge = self.xy + self.w_s[:, None] * self.right
+        wl, wr = (self.w_s, self.w_s) if self.side_w_s is None else np.asarray(self.side_w_s, float).T
+        self.left_edge = self.xy - wl[:, None] * self.right
+        self.right_edge = self.xy + wr[:, None] * self.right
         # modulo indices, so tracks shorter than PAD samples (micro tracks, ~2 m) wrap correctly too
         idx = np.arange(-PAD, n + PAD) % n
         wrap = lambda a: a[idx]
@@ -76,6 +91,12 @@ class Track:
     @property
     def n(self) -> int:
         return len(self.xy)
+
+    def width_at(self, j, lat):
+        """Lane width at sample(s) `j` on the side of the lateral offset(s) `lat` (+ = right)."""
+        if self.side_w_s is None:
+            return self.w_s[j]
+        return np.where(np.asarray(lat) >= 0, self.side_w_s[j, 1], self.side_w_s[j, 0])
 
     def pose_at(self, s: float) -> tuple[float, float, float]:
         i = int(round(s / DS)) % self.n
@@ -98,13 +119,13 @@ class Track:
 
     def lateral_many(self, pts: np.ndarray, hint: int, window: int = 40, with_width: bool = False):
         """Lateral offsets (m, + = right) of several points near sample `hint`, in one pass.
-        `with_width`: also the lane width at each point's nearest sample."""
+        `with_width`: also the lane width at each point's nearest sample, on the point's side."""
         w = min(window, PAD)
         d = self.lines_pad[hint + PAD - w: hint + PAD + w + 1, 1][None, :, :] - pts[:, None, :]
         j = (hint - w + np.argmin((d * d).sum(-1), axis=1)) % self.n
         rel = pts - self.xy[j]
         lat = (rel * self.right[j]).sum(-1)
-        return (lat, self.w_s[j]) if with_width else lat
+        return (lat, self.width_at(j, lat)) if with_width else lat
 
     def min_self_clearance(self) -> float:
         """Smallest distance between centre-line samples that are more than 4 lane widths
@@ -279,18 +300,28 @@ def micro_min_radius(seed: int) -> float:
 # so the median lane is 0.05 m. Its tightest bends (P tip, corners, hairpins) have centre-line radii
 # of ~3-6 cm, far below R_min (0.13 m); the top-left corner was outside the photo (bridged).
 TRACKS_DIR = Path(__file__).resolve().parent / "tracks"
-TRACED = ("x_friend", "x_home", "x_board2")
+TRACED = ("x_friend", "x_home", "x_board2", "x_pink")
 # x_home (S14r): the operator's home board (races/s14q4_phone_a.mp4, trace_track --board home), 70 x 100 cm.
 # x_board2 (S15i): board #2 (white, black lines), the points of the S13t map tracks/x_board2.yaml (3.08 m,
 # road 10 cm, tightest R 4.7 cm at s 2.31; scale from the 70 cm board width, ~+-5 %).
+# x_pink (S14y8): the lecturer's pink board (races/boards/pink_track_top_1.jpg, trace_track --board pink), 100 x 70 cm
+# measured, direction B = clockwise only. Its edge lines, per-side lane widths, dashes and board outline are drawn as
+# they are; colours = the car camera's in the drives of 2026-12-13 (board H ~161 S ~135 V ~200, ink ~0.15 x board, the classroom's grey floor S ~15).
 # Their geometry is a measurement, so they keep their own size and lane widths whatever lane the car draws.
-FIXED_SCALE = ("x_home", "x_board2")
+FIXED_SCALE = ("x_home", "x_board2", "x_pink")
+BOARDS = {"x_pink": Board((0.0, 0.0, 0.70, 1.00), {"paper": (161, 94, 200), "ink": (34, 28, 36), "floor": (128, 136, 142)},
+                          sign=(0.561, 0.363, 0.634, 0.431), line_w=(0.003, 0.004))}
 # S15i: the boards we drive on (real size): the web sim runs them with the real car (car_real_board.yaml)
 REAL_BOARDS = TRACED
-# named places, metres along the centre line (start line on the left straight = 0, counter-clockwise)
+# S14y8: ... except the pink board, where the car was measured again (car_real_pink.yaml)
+BOARD_CAR = {"x_pink": "real_pink"}
+# named places, metres along the centre line (start line on the left straight = 0, in driving direction:
+# counter-clockwise, x_pink clockwise)
 SPOTS = {"x_home": (("bottom-left corner", 0.30, 0.65), ("bottom-right corner", 0.80, 1.05), ("S entry", 1.05, 1.40),
                     ("S right U", 1.40, 1.86), ("S exit", 1.86, 2.10), ("corner after S", 2.10, 2.55),
-                    ("top-left corner", 2.55, 2.95))}
+                    ("top-left corner", 2.55, 2.95)),
+         "x_pink": (("top-left corner", 0.50, 0.72), ("top-right U", 1.03, 1.45), ("left bend 1", 1.48, 1.68),
+                    ("left bend 2", 1.86, 2.06), ("bottom-right U", 2.16, 2.60), ("bottom-left corner", 2.80, 3.00))}
 
 
 def spot_name(track_id: str, s: float) -> str:
@@ -309,13 +340,19 @@ def _traced_track(track_id: str, lane_w: float, vary: bool) -> Track:
         lane_w, vary = MICRO_LANE_W, True
     k = lane_w / MICRO_LANE_W
     xy, w = a[:, :2] * k, a[:, 2] * k
+    if a.shape[1] > 3:                          # S14y8: per-side widths, drawn dashes and edge lines
+        e = np.loadtxt(TRACKS_DIR / f"{track_id}_lines.csv", delimiter=",", comments="#", skiprows=2)
+        return from_points(track_id, xy, lane_w, holdout=True, lane_w_s=w, side_w_s=a[:, 3:5],
+                           lines=tuple(e[e[:, 0] == i, 1:] for i in (0, 1)),
+                           dashes=tuple(e[e[:, 0] == i, 1:] for i in range(2, int(e[-1, 0]) + 1)), board=BOARDS.get(track_id))
     return from_points(track_id, xy, lane_w, holdout=True, lane_w_s=w if vary else None)
 
 
 def get_track(track_id: str, lane_w: float = LANE_W, lane_vary: tuple | None = None, vary_seed: int = 0) -> Track:
     """'video', 'oval', 's_bend', 'chicane', 'holdout' or 'rand<seed>' (training);
     micro (S14, real-car scale): 'm_oval', 'm_tight', 'm_uturn', 'm_hairpin', 'm_chicane',
-    'm_holdout' or 'mrand<seed>' (training); traced hold-out drawings (S14e): 'x_friend', 'x_home' (S14r), 'x_board2' (S15i).
+    'm_holdout' or 'mrand<seed>' (training); traced hold-out drawings (S14e): 'x_friend', 'x_home' (S14r), 'x_board2' (S15i),
+    'x_pink' (S14y8).
 
     `lane_vary` = (rel_sd, lo_m, hi_m, wavelength_m): lane width varying along the track
     (S14e, `lane_profile`, seeded by `vary_seed` and the track id); a traced track uses its
@@ -465,14 +502,21 @@ def render_paper(track: Track, px_per_m: float = 2000.0, margin_m: float = 0.12,
     `line_w` (m, smooth along the line), a lateral wobble of s.d. `wobble_m` (wavelength ~15 cm,
     so the lines stay parallel to the road on the scale the detector fits), marker darkness
     varying along the stroke, dash / gap lengths uniform in `dash` / `gap` (m). With `seed`:
-    paper grain and slow shading (a ceiling lamp's falloff), as in the real board frames."""
+    paper grain and slow shading (a ceiling lamp's falloff), as in the real board frames.
+    A track with a `board` (S14y8) gets that board's outline, colours and sign; `lines` / `dashes` are
+    drawn as traced."""
     import cv2
 
     rng = np.random.default_rng(0 if seed is None else seed)
-    col = PAPER
-    allp = np.vstack([track.left_edge, track.right_edge])
-    lo = allp.min(0) - margin_m - 0.15
-    hi = allp.max(0) + margin_m + 0.15
+    bd = track.board
+    col = PAPER if bd is None else {**PAPER, **bd.palette}
+    if bd is not None:
+        line_w = bd.line_w or line_w
+        b0, b1 = np.array(bd.rect[:2]), np.array(bd.rect[2:])
+    else:
+        allp = np.vstack([track.left_edge, track.right_edge])
+        b0, b1 = allp.min(0) - margin_m, allp.max(0) + margin_m
+    lo, hi = b0 - 0.15, b1 + 0.15
     wh = np.ceil((hi - lo) * px_per_m).astype(int)
     img = np.full((wh[1], wh[0], 3), col["floor"], np.uint8)
 
@@ -480,20 +524,24 @@ def render_paper(track: Track, px_per_m: float = 2000.0, margin_m: float = 0.12,
         q = (np.asarray(p) - lo) * px_per_m
         return np.stack([q[..., 0], wh[1] - q[..., 1]], -1)
 
-    p0 = to_px(allp.min(0) - margin_m)
-    p1 = to_px(allp.max(0) + margin_m)
+    p0, p1 = to_px(b0), to_px(b1)
     cv2.rectangle(img, (int(p0[0]), int(p1[1])), (int(p1[0]), int(p0[1])), col["paper"], -1)
+    if bd is not None and bd.sign is not None:
+        q0, q1 = to_px(np.array(bd.sign[:2])), to_px(np.array(bd.sign[2:]))
+        a0, a1 = (int(q0[0]), int(q1[1])), (int(q1[0]), int(q0[1]))
+        cv2.rectangle(img, a0, a1, (130, 25, 40), -1)
+        cv2.rectangle(img, a0, a1, col["ink"], max(int(0.005 * px_per_m), 1))
 
-    n = track.n
     ink = np.zeros(img.shape[:2], np.float32)       # 0..1 ink coverage, composited once at the end
     sh = 16                                          # cv2 sub-pixel shift (4 bits)
 
-    def stroke(line: np.ndarray, keep: np.ndarray) -> None:
+    def stroke(line: np.ndarray, keep: np.ndarray, right: np.ndarray | None = None) -> None:
+        n, right = len(line), track.right if right is None else right
         w = line_w[0] + (line_w[1] - line_w[0]) * (0.5 + 0.5 * np.tanh(_smooth_noise(n, rng, 0.10)))
         dark = np.clip(0.85 + 0.12 * _smooth_noise(n, rng, 0.06), 0.6, 1.0)
-        c = line + (wobble_m * _smooth_noise(n, rng, 0.15))[:, None] * track.right
-        a = to_px(c - (w / 2)[:, None] * track.right) * sh
-        b = to_px(c + (w / 2)[:, None] * track.right) * sh
+        c = line + (wobble_m * _smooth_noise(n, rng, 0.15))[:, None] * right
+        a = to_px(c - (w / 2)[:, None] * right) * sh
+        b = to_px(c + (w / 2)[:, None] * right) * sh
         for lev in np.unique(np.round(dark[keep], 1)):     # one fillPoly per darkness level
             idx = np.nonzero(keep & (np.round(dark, 1) == lev))[0]
             j = (idx + 1) % n
@@ -502,12 +550,22 @@ def render_paper(track: Track, px_per_m: float = 2000.0, margin_m: float = 0.12,
             quads = np.stack([a[idx], a[j], b[j], b[idx]], 1).round().astype(np.int32)
             cv2.fillPoly(ink, list(quads), float(lev), shift=4)
 
-    solid = np.ones(n, bool)
-    stroke(track.left_edge, solid)
-    stroke(track.right_edge, solid)
+    n = track.n
+    if track.lines:                                  # as drawn: no extra wobble
+        wobble_m = 0.0
+        for line in track.lines:
+            d = np.roll(line, -1, 0) - np.roll(line, 1, 0)
+            stroke(line, np.ones(len(line), bool), np.c_[d[:, 1], -d[:, 0]] / np.hypot(*d.T)[:, None])
+    else:
+        solid = np.ones(n, bool)
+        stroke(track.left_edge, solid)
+        stroke(track.right_edge, solid)
+    for d in track.dashes:
+        cv2.polylines(ink, [(to_px(d) * sh).round().astype(np.int32)], False, float(rng.uniform(0.8, 1.0)),
+                      max(int(rng.uniform(*line_w) * px_per_m), 1), shift=4)
     on = np.zeros(n, bool)
     s, drawing = 0.0, bool(rng.integers(2))
-    while s < track.length:                          # irregular dashes
+    while not track.dashes and s < track.length:     # irregular dashes
         L = rng.uniform(*(dash if drawing else gap))
         i0, i1 = int(s / DS), min(int((s + L) / DS), n)
         on[i0:i1] = drawing

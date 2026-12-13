@@ -624,8 +624,9 @@ def _build(source: str, *, track: str, video: Path | None, controller: str, seed
 
         def track_car(name: str):
             """S15i: the real boards (x_home, x_board2, x_friend) run the real micro car as it drove the home board
-            (car_real_board.yaml + noise_real.yaml, its own latency); every other track the big default car."""
-            prof = "real_board" if name in track_gen.REAL_BOARDS else "default"
+            (car_real_board.yaml + noise_real.yaml, its own latency), x_pink as it drove the pink board
+            (car_real_pink.yaml); every other track the big default car."""
+            prof = track_gen.BOARD_CAR.get(name, "real_board") if name in track_gen.REAL_BOARDS else "default"
             car_p = CarParams.from_yaml(car_yaml_path(prof))
             if prof == "default":
                 car_p = replace(car_p, latency_s=0.1)

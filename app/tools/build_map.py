@@ -21,6 +21,8 @@ from app.sim import track_gen
 
 DRIVEN = {"x_home": "home board 70 x 100 cm (S14r trace of races/s14q4_phone_a.mp4, the board the S13b / S13r "
                     "recordings were driven on); start line on the left straight, counter-clockwise",
+          "x_pink": "lecturer's pink board 70 x 100 cm (S14y8 trace of races/boards/pink_track_top_1.jpg, dashes and "
+                    "edge lines as drawn); start line on the left straight, direction B = clockwise",
           "x_friend": "friend's track (S14e trace of the photo races/1000398482.jpg, coloured lines; lane "
                       "scaled to 0.05 m, top-left corner bridged)"}
 SIM = ("video", "oval", "s_bend", "chicane", "m_oval", "m_tight", "m_uturn", "m_hairpin", "m_chicane")

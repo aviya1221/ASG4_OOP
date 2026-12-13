@@ -95,7 +95,7 @@ class Referee:
             over = (np.abs(lats) if side == 0.0 else side * lats) - W - self.shoulder_m
             out = bool(over.max() > 0) or bool(np.all(np.abs(lats) > W + self.shoulder_m))
         else:
-            out = abs(cte) > tr.w_s[self.hint] - self.reach and wheels_out(tr, veh, self.hint)
+            out = abs(cte) > tr.width_at(self.hint, cte) - self.reach and wheels_out(tr, veh, self.hint)
         if out:
             self.exits += 1
             if self.first_exit_t is None:

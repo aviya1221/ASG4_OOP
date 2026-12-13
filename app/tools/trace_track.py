@@ -2,6 +2,14 @@
 
     python -m app.tools.trace_track races/1000398482.jpg --out app/sim/tracks/x_friend.csv
     python -m app.tools.trace_track races/s14q4_phone_a.mp4 --board home --out app/sim/tracks/x_home.csv
+    python -m app.tools.trace_track races/boards/pink_track_top_1.jpg --board pink --out app/sim/tracks/x_pink.csv
+
+`--board pink` (S14y8): the lecturer's pink board, 100 x 70 cm measured, so the four board corners give the
+scale (no lane width assumed). World frame = the board: (0, 0) = its bottom-left corner, x right, y up.
+Driving direction B (clockwise), start on the long left side. Besides the centre the edge lines are traced
+as drawn, and each dash (`<out>_lines.csv`): the lanes are mostly 5-7 cm wide and not the same on both
+sides, and an offset of the centre line would fold over itself at the tight corners. CSV columns: x_m, y_m, lane_w_m (mean of the two
+sides), left_w_m, right_w_m (centre to the nearest point of that edge line).
 
 `--board home` (S14r): the home board, black marker on white foam board, from a phone video frame
 (`--t`, s) seen almost from above: the four board corners map to a rectangle of `--aspect` (height /
@@ -43,6 +51,14 @@ HOME_MASKS = (((226, 160), (560, 106), (645, 135), (645, 180), (622, 370), (296,
               ((85, 950), (170, 950), (170, 1070), (85, 1070)))
 HOME_T, HOME_ASPECT = 1.0, 1.4
 HOME_START = (96, 744)      # the pencil start line across the left straight (px): sample 0 of x_home
+
+# S14y8: races/boards/pink_track_top_1.jpg (3060x4080): board corners TL, TR, BR, BL (px, read off zoomed crops)
+PINK_CORNERS = ((623.7, 889.3), (2126.3, 742.3), (2123.7, 3230.0), (405.7, 3093.0))
+PINK_SIZE_M = (0.70, 1.00)                      # width, height (user, 2026-12-13)
+PINK_PPM = 2000                                 # flattened photo, px per m
+PINK_CAR = (58, 1495, 160, 170)                 # the parked car in the flattened photo (x, y, w, h px): masked ...
+PINK_HIDDEN = ((168, 1538, 168, 1575), (171, 1640, 171, 1665))    # ... and the dashes beside it, drawn back
+PINK_START_M = 0.25                             # start line on the left straight, this far from the bottom edge
 
 
 def _line(x0, y0, x1, y1):
@@ -229,18 +245,127 @@ def trace(photo: Path, edges=FRIEND_EDGES, stretch: float = 0.95, lane_m: float 
             "line_px": thick}
 
 
+def _loop(p: np.ndarray, ds: float, sigma: float) -> np.ndarray:
+    """Closed line resampled to whole steps of ~ds, smoothed by `sigma` (same units)."""
+    from app.maps.track_map import resample_closed
+    return resample_closed(smooth_loop(p, ds / 4, sigma), ds)
+
+
+def trace_pink(photo: Path, sigma_m: float = 0.01, ds: float = 0.01, plot: Path | None = None) -> dict:
+    """The pink board (module doc): {'xy', 'left_w', 'right_w', 'spans' (dashes), 'outer', 'inner', 'dashes', 'chained'}, m."""
+    import cv2
+    img = read_image(photo)
+    if img is None:
+        raise SystemExit(f"cannot read {photo}")
+    k = PINK_PPM
+    W, Hh = (int(round(v * k)) for v in PINK_SIZE_M)
+    H = cv2.getPerspectiveTransform(np.float32(PINK_CORNERS), np.float32([(0, 0), (W, 0), (W, Hh), (0, Hh)]))
+    flat = cv2.warpPerspective(img, H, (W, Hh))
+    g = cv2.cvtColor(flat, cv2.COLOR_BGR2GRAY)
+    ink = ((cv2.medianBlur(g, 101).astype(int) - g) > 45).astype(np.uint8)
+    x, y, w, h = PINK_CAR
+    ink[y:y + h, x:x + w] = 0
+    for x0, y0, x1, y1 in PINK_HIDDEN:
+        cv2.line(ink, (x0, y0), (x1, y1), 1, 7)
+    # the road = the blank area between the two edge lines (its outline = outer line, largest hole = inner line)
+    shut = cv2.morphologyEx(ink, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15)))
+    _, lab = cv2.connectedComponents(1 - shut, connectivity=4)
+    road = (lab == lab[1000, 100]).astype(np.uint8)
+    cs, hier = cv2.findContours(road, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
+    out_i = max((i for i in range(len(cs)) if hier[0][i][3] < 0), key=lambda i: cv2.contourArea(cs[i]))
+    holes = sorted((c for i, c in enumerate(cs) if hier[0][i][3] == out_i), key=cv2.contourArea)
+    region = np.zeros_like(ink)
+    cv2.drawContours(region, [cs[out_i]], -1, 1, -1)
+    cv2.drawContours(region, [holes[-1]], -1, 0, -1)
+    area_hole = cv2.contourArea(holes[-1])
+    if not 0.05 < area_hole / (W * Hh) < 0.6:
+        raise SystemExit("edge lines not closed: road not found")
+    n, dl, st, cen = cv2.connectedComponentsWithStats(ink & cv2.erode(region, np.ones((9, 9), np.uint8)), connectivity=8)
+    ends, mids = [], []
+    for i in range(1, n):                      # a dash = its two ends and its middle
+        if st[i, 4] < 100 or max(st[i, 2], st[i, 3]) > 120 or max(st[i, 2], st[i, 3]) < 18:
+            continue
+        q = np.argwhere(dl == i)[:, ::-1].astype(float)
+        m = q.mean(0)
+        ax = np.linalg.svd(q - m, full_matrices=False)[2][0]
+        u = (q - m) @ ax
+        ends.append((q[u <= np.percentile(u, 3)].mean(0), q[u >= np.percentile(u, 97)].mean(0)))
+        mids.append(m)
+    mids = np.array(mids)
+    seq = chain(mids)
+    c = mids[seq]
+    if np.sum(c[:, 0] * np.roll(c[:, 1], -1) - np.roll(c[:, 0], -1) * c[:, 1]) < 0:   # y down: > 0 = clockwise = B
+        seq = seq[::-1]
+    up = lambda p: np.c_[np.asarray(p)[:, 0], Hh - np.asarray(p)[:, 1]] / k        # px -> board metres, y up
+    pts, spans = [], []
+    for j, i in enumerate(seq):
+        a, b = ends[i]
+        d = mids[seq[(j + 1) % len(seq)]] - mids[seq[j - 1]]
+        if (b - a) @ d < 0:
+            a, b = b, a
+        pts += [a, mids[i], b]
+        spans.append(up([a, mids[i], b]))
+    xy = _loop(up(pts), ds, sigma_m)
+    left = np.flatnonzero(xy[:, 0] < 0.15)
+    xy = np.roll(xy, -int(left[np.argmin(np.abs(xy[left, 1] - PINK_START_M))]), 0)
+    t = 0.5 * 0.0035                           # the road outline is the lines' inner border: half a line further out
+    def edge(c, sgn):
+        p = _loop(up(c[:, 0].astype(float)), 0.005, 0.004)
+        d = np.roll(p, -1, 0) - np.roll(p, 1, 0)
+        nrm = np.c_[d[:, 1], -d[:, 0]] / np.hypot(*d.T)[:, None]
+        area = 0.5 * np.sum(p[:, 0] * np.roll(p[:, 1], -1) - np.roll(p[:, 0], -1) * p[:, 1])
+        return p + sgn * np.sign(area) * t * nrm
+    outer, inner = edge(cs[out_i], 1), edge(holes[-1], -1)
+    near = lambda line: np.hypot(*(xy[:, None] - line[None]).transpose(2, 0, 1)).min(1)
+    r = {"xy": xy, "left_w": near(outer), "right_w": near(inner), "spans": spans, "outer": outer, "inner": inner,
+         "dashes": len(mids), "chained": len(seq)}
+    if plot is not None:
+        px = lambda p: np.int32(np.c_[p[:, 0] * k, Hh - p[:, 1] * k])
+        cv2.polylines(flat, [px(outer)], True, (0, 255, 255), 2)
+        cv2.polylines(flat, [px(inner)], True, (0, 255, 255), 2)
+        for p in spans:
+            cv2.polylines(flat, [px(p)], False, (255, 255, 0), 3)
+        for i, p in enumerate(px(xy)):
+            cv2.circle(flat, tuple(int(v) for v in p), 5, (0, 200, 0), -1)
+            if i % 20 == 0:
+                cv2.putText(flat, f"{i * ds:.1f}", tuple(int(v) + 8 for v in p), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 0), 2)
+        cv2.imwrite(str(plot), cv2.resize(flat, None, fx=0.6, fy=0.6, interpolation=cv2.INTER_AREA))
+    return r
+
+
+def _write_pink(r: dict, photo: Path, out: Path, sigma_m: float) -> None:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    mean_w = (r["left_w"] + r["right_w"]) / 2
+    out.write_text(f"# {photo.name} traced by app.tools.trace_track --board pink (S14y8): board 100 x 70 cm, direction B, "
+                   f"{r['chained']}/{r['dashes']} dashes chained, smoothing {sigma_m} m\n"
+                   "x_m,y_m,lane_w_m,left_w_m,right_w_m\n"
+                   + "".join(f"{x:.4f},{y:.4f},{m:.4f},{a:.4f},{b:.4f}\n" for (x, y), m, a, b in
+                             zip(r["xy"], mean_w, r["left_w"], r["right_w"])), encoding="utf-8")
+    out.with_name(out.stem + "_lines.csv").write_text(
+        "# drawn lines of " + out.name + ": 0 = outer edge (left of travel), 1 = inner edge, both closed; 2.. = dashes\nline,x_m,y_m\n"
+        + "".join(f"{i},{x:.4f},{y:.4f}\n" for i, l in enumerate((r["outer"], r["inner"], *r["spans"])) for x, y in l), encoding="utf-8")
+    print(f"wrote {out}: {len(r['xy'])} samples, chained {r['chained']}/{r['dashes']}, left lane "
+          f"{np.median(r['left_w']):.3f} [{r['left_w'].min():.3f}, {r['left_w'].max():.3f}], right lane "
+          f"{np.median(r['right_w']):.3f} [{r['right_w'].min():.3f}, {r['right_w'].max():.3f}] m")
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("photo", type=Path)
     ap.add_argument("--out", type=Path, default=Path("app/sim/tracks/x_friend.csv"))
     ap.add_argument("--stretch", type=float, default=0.95)
     ap.add_argument("--lane-m", type=float, default=0.05)
-    ap.add_argument("--sigma-m", type=float, default=0.02)
+    ap.add_argument("--sigma-m", type=float, help="centre smoothing (m); default 0.02, pink 0.01")
     ap.add_argument("--plot", type=Path)
-    ap.add_argument("--board", choices=("friend", "home"), default="friend")
+    ap.add_argument("--board", choices=("friend", "home", "pink"), default="friend")
     ap.add_argument("--t", type=float, help="video frame time (s); home default HOME_T")
     ap.add_argument("--aspect", type=float, default=HOME_ASPECT, help="home: board height / width")
     a = ap.parse_args(argv)
+    if a.board == "pink":
+        a.sigma_m = a.sigma_m or 0.01
+        _write_pink(trace_pink(a.photo, a.sigma_m, plot=a.plot), a.photo, a.out, a.sigma_m)
+        return
+    a.sigma_m = a.sigma_m or 0.02
     r = trace(a.photo, stretch=a.stretch, lane_m=a.lane_m, sigma_m=a.sigma_m, plot=a.plot, board=a.board, t=a.t,
               aspect=a.aspect)
     a.out.parent.mkdir(parents=True, exist_ok=True)

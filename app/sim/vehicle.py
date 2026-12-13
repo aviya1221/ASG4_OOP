@@ -26,11 +26,14 @@ CAR_REAL_YAML = Path(__file__).resolve().parent / "config" / "car_real.yaml"
 # curvature-dependent detector error; benchmark.NOISE_FOR_CAR)
 # S14r: real_board = the same car as it drove the home board on 2026-12-07 (per-side steering, speed curve)
 CAR_BOARD_YAML = Path(__file__).resolve().parent / "config" / "car_real_board.yaml"
-CAR_PROFILES = {"default": CAR_YAML, "real": CAR_REAL_YAML, "real_hard": CAR_REAL_YAML, "real_board": CAR_BOARD_YAML}
+# S14y8: real_pink = the same car as it drove the lecturer's pink board on 2026-12-13
+CAR_PINK_YAML = Path(__file__).resolve().parent / "config" / "car_real_pink.yaml"
+CAR_PROFILES = {"default": CAR_YAML, "real": CAR_REAL_YAML, "real_hard": CAR_REAL_YAML, "real_board": CAR_BOARD_YAML,
+                "real_pink": CAR_PINK_YAML}
 
 
 def car_yaml_path(name_or_path: str | Path | None) -> Path:
-    """'default' / 'real' / 'real_hard' / 'real_board' / None (= default) or a path to a car yaml."""
+    """'default' / 'real' / 'real_hard' / 'real_board' / 'real_pink' / None (= default) or a path to a car yaml."""
     if name_or_path is None:
         return CAR_YAML
     return CAR_PROFILES.get(str(name_or_path), Path(name_or_path))
@@ -43,6 +46,7 @@ class CarParams:
     max_steer_deg: float = 25.0
     max_steer_right_deg: float = 0.0    # S14r: per-side full lock; 0 = max_steer_deg
     max_steer_left_deg: float = 0.0
+    lock_speed_loss: float = 0.0        # S14y8: share of the steady speed lost at full lock (x steer share^2)
     steer_rate_dps: float = 300.0
     steer_deadzone: float = 3.0
     steer_bias_deg: float = 0.0
@@ -51,6 +55,7 @@ class CarParams:
     tau_v_s: float = 0.35
     a_max: float = 3.0
     a_coast: float = 1.2
+    a_stop: float = 0.0                 # S14y8: slowing with the motor off (speed % gives 0 m/s); 0 = a_coast
     cam_forward_m: float = 0.30
     hfov_deg: float = 120.0
     lane_w_m: float = 0.35
@@ -146,12 +151,15 @@ class Vehicle:
             _, self._wheel, self._speed = self._queue.popleft()
             self._target = (p.steer_rad(self._wheel), p.speed_mps(self._speed))
         target, v_t = self._target
+        if p.lock_speed_loss:
+            full = (p.max_steer_right_deg if self.delta > 0 else p.max_steer_left_deg) or p.max_steer_deg
+            v_t *= 1.0 - p.lock_speed_loss * min(abs(self.delta) / math.radians(full), 1.0) ** 2
         rate = math.radians(p.steer_rate_dps) * dt
         self.delta += min(max(target - self.delta, -rate), rate)
         if v_t > self.v:
             self.v += min((v_t - self.v) * dt / max(p.tau_v_s, dt), p.a_max * dt)
         else:
-            self.v = max(v_t, self.v - p.a_coast * dt)
+            self.v = max(v_t, self.v - (p.a_stop if p.a_stop and v_t <= 0.0 else p.a_coast) * dt)
         # kinematic bicycle about the rear axle; + delta turns right (clockwise)
         self.psi -= self.v * math.tan(self.delta) / p.wheelbase_m * dt
         self.x += self.v * math.cos(self.psi) * dt

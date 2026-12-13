@@ -113,11 +113,11 @@ class RunSpec:
 
 
 NOISE_FOR_CAR = {"default": NOISE_YAML, "real": NOISE_REAL_YAML, "real_hard": NOISE_REAL_HARD_YAML,
-                 "real_board": NOISE_REAL_YAML}
+                 "real_board": NOISE_REAL_YAML, "real_pink": NOISE_REAL_YAML}
 
 
 # S14r: the controller's own model (latency comp, BEV camera) stays what the real car runs with
-CONTROLLER_CAR = {"real_board": "real"}
+CONTROLLER_CAR = {"real_board": "real", "real_pink": "real"}
 
 
 def noise_path(car: str) -> Path:

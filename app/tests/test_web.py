@@ -717,7 +717,7 @@ def test_sim_real_boards_run_the_real_car(tmp_path):
     (car_real_board.yaml), the other tracks the big default car; the steering lock follows the running car."""
     from fastapi.testclient import TestClient
     from app.sim import track_gen
-    assert {"x_home", "x_board2", "x_friend"} == set(track_gen.REAL_BOARDS)
+    assert {"x_home", "x_board2", "x_friend", "x_pink"} == set(track_gen.REAL_BOARDS)
     t = track_gen.get_track("x_board2", lane_w=0.35)              # fixed scale: the car's lane does not stretch it
     assert t.lane_w == 0.05 and 3.0 <= t.length <= 3.2
     cfg = SessionConfig(race_s=30.0, require_client=False, realtime=False, races_dir=tmp_path)

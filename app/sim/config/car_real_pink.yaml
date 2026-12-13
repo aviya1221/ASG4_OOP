@@ -1,0 +1,39 @@
+# S14y8: the real micro car on the lecturer's pink board (corrugated plastic), measured 2026-12-13. Select with
+# `--car real_pink`. A copy of car_real_board.yaml except steering, speed and their dynamics.
+#
+# Steering: full-lock circles at 16 %, phone from above (races/s14y6/phone_circles.txt): the car's middle runs on
+# R 12.4 cm left / 12.1 cm right -> rear axle 12.2 / 11.9 cm -> 19.8 / 20.3 deg. The U-turn arcs of the two
+# drives fit R 10.3-12.4 cm (S14y9), hence the wider right range.
+# Speed: fitted on the same drives (131753 / 131926, phone path vs the command log, races/s14y8/fit_speed.py,
+# rms 4 cm/s): much slower than on paper at 16 %, and slower again with the wheels at lock (lock_speed_loss). Steady
+# 6.5 cm/s at full lock and 16 % (circles 7.0 / 8.6, ends of the U-turn holds ~4-6). It also loses speed slowly: from
+# ~17 to ~6 cm/s takes ~1 s, so the first part of a hold is still fast. Above 28 % nothing was driven: a guess.
+wheelbase_m:      {nominal: 0.044, range: [0.043, 0.045]}
+track_m:          {nominal: 0.027, range: [0.026, 0.028]}
+max_steer_deg:       19.8                                     # R_min for the referee's segment classes only
+max_steer_right_deg: {nominal: 20.3, range: [19.5, 22.5]}
+max_steer_left_deg:  {nominal: 19.8, range: [19.0, 21.0]}
+steer_rate_dps:   {nominal: 500.0, range: [300.0, 900.0]}
+steer_deadzone:   {nominal: 2.0, range: [0.0, 4.0]}
+steer_bias_deg:   {nominal: 0.0, range: [-0.5, 0.5]}
+latency_s:        {nominal: 0.18, range: [0.165, 0.20]}
+speed_scale:      {nominal: 1.0, range: [0.85, 1.15]}
+lock_speed_loss:  {nominal: 0.30, range: [0.20, 0.40]}
+tau_v_s:          {nominal: 0.80, range: [0.50, 1.00]}
+a_max:            {nominal: 3.0, range: [1.5, 5.0]}
+a_coast:          {nominal: 0.07, range: [0.05, 0.10]}
+a_stop:           {nominal: 0.20, range: [0.15, 0.25]}       # motor off: from 6 cm/s to rest in ~0.3 s (phone path)
+cam_forward_m:    {nominal: 0.036, range: [0.034, 0.038]}
+hfov_deg:         {nominal: 98.0, range: [95.0, 104.0]}
+cam_height_m:     {nominal: 0.032, range: [0.031, 0.034]}
+cam_vp_y:         {nominal: 192.0, range: [188.0, 196.0]}
+lane_w_m:         0.05                                        # x_pink carries its measured widths
+
+speed_curve:
+  - [0, 0.0]
+  - [10, 0.0]
+  - [16, 0.092]
+  - [20, 0.187]
+  - [28, 0.295]
+  - [58, 0.42]
+  - [100, 0.50]
