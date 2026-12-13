@@ -1405,6 +1405,24 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 - **Done:** the track runs in the sim in direction B; laps, exits and times per profile.
 - **Handoff:**
 
+### S14y9: Pink track: finish the tight right U-turns ⬜ (offline first, after or together with S14y8; then one car block)
+- **Why (two drives on the pink board, 2026-12-13, 13:17 / 13:19, phone video from above):** both drives ran `s14y7` (summary files + replay agree), so there is no comparison with `race_default` yet. Straights, left bends and the other corners: followed. The car gets stuck in the two tight right U-turns (top right, bottom right).
+- **What happens (measured):** in the U the lane is lost, the car holds full right lock at 16 % and after 1.9-2.0 s the hold runs out -> `stop`, mid-turn. 6 of the 8 right-turn holds longer than 1.4 s end at that limit (5 go straight to `stop`, 1 gets the lane back and holds again); each `stop` lasts 2-4 s.
+- **The hold is too short to finish the turn:** the S14y6 circles at 16 % gave 48 deg/s to the right, so 2 s = ~96 deg and 3 s = ~144 deg of a ~180 deg U. In the top-right U the car slowed from ~13 to ~5 cm/s during the hold (16 % is below the ~18 % standstill).
+- **Geometry (phone image straightened to 100 x 70 cm, about +-1 cm):** the car's path at full lock fits a circle of R 10.3 / 10.9 / 12.4 cm (short arcs); the dashed U has R ~9-10 cm. Nearly the same, so the turn looks possible, with little margin: in the top-right U the car ends ~3 cm outside the dashed line, and carrying the circle on brings its middle ~1 cm from the outer line. Car width not measured.
+- **Goal:** both U-turns without a stop and without an exit, direction B.
+- **Steps:**
+  1. On the S14y8 sim track, reproduce the stop with `s14y7` first; if the sim does not show it, its full-lock speed loss is wrong (fix that first).
+  2. Candidates, one at a time: `hold_s` + `hold_floor_s` 3.0 (as `s14g6`) and 4.0; `hold_v_floor` 18-22. Risk: a blind full lock at 28 % nearly left the lane on the home board (lap 2, see the pd_image notes), and a longer hold drives blind for longer when the lane is really gone (car off the board): check both.
+  3. Why the lane is lost inside the U: look at the frames just before each hold (131753 t 18.4, 48.4, 61.4; 131926 t 17.6, 54.0).
+  4. Only if still needed: earlier turn-in. S14w wide entry was NO-GO on the home board.
+  5. White matrix + sim gate, then one car block.
+- **Separate risk, polarity vote:** at the 131926 start spot (glare, wood floor in view) a replay started from frame 272 or 287 votes 0.699-0.719, just under `auto_contrast` 0.72, so it picks "dark mat" and sees nothing for the whole drive, with both profiles. Live it was right. Check a margin or a forced paper setting before the race.
+- **Profile switch:** the second drive was meant to be `race_default` but stayed on `s14y7`. Cause not found; check the page shows the active profile clearly.
+- **Read:** this card, the S14y7 + S14y8 Handoffs, `app/vision/edge_track.py`, `app/control/pd_image.py` (hold keys).
+- **Done:** U-turns complete in the sim in direction B with 0 exits, no regression on the white boards, then confirmed on the car.
+- **Handoff:**
+
 ### S16: Lap memory — stretch, go/no-go ⬜ (needs S15; only if S15 shows time lost to slowdowns)
 - **Goal:** odometry from the speed% curve + κ(s) signature correlation, falling back to the reactive controller when matching fails.
 - **Read:** PLAN §1 row 7, 6f, ADR-7, the κ logs in `debug.csv`, the S15 Handoff.
