@@ -1397,13 +1397,6 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
   - **Rejected:** a minimum length for every dash (`matrix_ablation.txt`, `y7half`): tier 0 -52 on 093559, -66 on 204940, -203 on the blue board.
   - **Open:** lock on the floor off the board (card point c) not fixed (hidden frames 6 of 8 still give a centre in view, all in hold / stop); blurred frames where a solid line still reads as the centre (f59, f729, f770, f853); a far row 0.6-0.8 off on elbows (f486, f598, f962). Next: drive `s14y7` on the pink board, and S14y8.
 
-### S14y9: Keep speed at full lock on the pink board ⬜ (from S14y6, 2026-12-13; offline + sim, then one car block)
-- **Why:** at 16 % with the wheels at lock the car does 7-9 cm/s and nearly stops at some headings (block 1: 7 s at wheel 100, yaw 7-10 deg/s, then off the board). Radius is fine (12.1-12.4 cm), so it is throttle, not grip.
-- **Goal:** (1) measure yaw / speed at lock for 16 / 20 / 24 % (`pink_block.ps1 -Stages left,right -Speed 20`, phone from above, note the battery); (2) a higher speed floor at large wheel angles behind a key, off by default; (3) hairpins (centre R ~9 cm) need a wide entry: check the existing one on them.
-- **Read:** this card, `races/s14y6/RESULTS.md`, the S14y6 Handoff, `app/control/pd_image.py` (speed at lock, wide entry).
-- **Done:** a full lap on the pink board with 0 exits; white boards not worse (regress_matrix, sim gate).
-- **Handoff:**
-
 ### S14y8: Pink track in the simulator, direction B ⬜ (board size known; laptop only)
 - **Board size (user, 2026-12-13): 100 x 70 cm.** Lane width ~5.9 cm (S14y6 top view). True-shape top view of the board: made from the phone video by `races/s14y6/phone_circles.py` (`races/boards/pink_top_true_8px_per_cm.png`, local).
 - **Why:** the real shape lets speed be tuned without the car. One way only: direction **B** (user, 2026-12-13) = clockwise, up the long left side, sections 1-8-7-6-5-4-3-2.
@@ -1412,21 +1405,21 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 - **Done:** the track runs in the sim in direction B; laps, exits and times per profile.
 - **Handoff:**
 
-### S14y9: Pink track: finish the tight right U-turns ⬜ (offline first, after or together with S14y8; then one car block)
+### S14y9: Pink track: finish the tight right U-turns, keep speed at full lock ⬜ (two S14y9 cards merged 2026-12-13: from S14y6 + the S14y7 drives; offline first, after S14y8; then one car block)
 - **Why (two drives on the pink board, 2026-12-13, 13:17 / 13:19, phone video from above):** both drives ran `s14y7` (summary files + replay agree), so there is no comparison with `race_default` yet. Straights, left bends and the other corners: followed. The car gets stuck in the two tight right U-turns (top right, bottom right).
 - **What happens (measured):** in the U the lane is lost, the car holds full right lock at 16 % and after 1.9-2.0 s the hold runs out -> `stop`, mid-turn. 7 of the 8 full-right holds longer than 1.4 s last to that limit (1.9-2.0 s), and 5 of them go straight to a long `stop`; each `stop` lasts 2-4 s.
-- **The hold is too short to finish the turn:** the S14y6 circles at 16 % gave 48 deg/s to the right, so 2 s = ~96 deg and 3 s = ~144 deg of a ~180 deg U. In the top-right U the car slowed from ~13 to ~5 cm/s during the hold (16 % is below the ~18 % standstill).
-- **Geometry (phone image straightened to 100 x 70 cm, about +-1 cm):** the car's path at full lock fits a circle of R 10.3 / 10.9 / 12.4 cm (short arcs); the dashed U has R ~9-10 cm. Nearly the same, so the turn looks possible, with little margin: in the top-right U the car ends ~3 cm outside the dashed line, and carrying the circle on brings its middle ~1 cm from the outer line. Car width not measured.
+- **Too slow at lock, so the hold is too short:** S14y6 circles (phone, `races/s14y6/RESULTS.md`): at 16 % full right 8.6 cm/s, 41 deg/s; left 7.0 cm/s, 33 deg/s; half the paper model's 14 cm/s. So 2 s = ~82 deg and 3 s = ~123 deg of a ~180 deg U; the whole U needs ~4.4 s at that speed. In the top-right U the car slowed from ~13 to ~5 cm/s during the hold. It is throttle, not grip (the circles repeat within ~1 mm). Battery not noted.
+- **Geometry:** full-lock R 12.1 right / 12.4 left (full circles; the short arcs of the two drives gave 10.3-12.4), dashed U R ~9, outer edge R ~15, lane ~5.9 cm. The car cannot follow the dashed line there, it must run wide, with ~3 cm between its middle and the outer edge. In the top-right U it ended ~3 cm outside the dashed line. Car width not measured.
 - **Goal:** both U-turns without a stop and without an exit, direction B.
 - **Steps:**
   1. On the S14y8 sim track, reproduce the stop with `s14y7` first; if the sim does not show it, its full-lock speed loss is wrong (fix that first).
-  2. Candidates, one at a time: `hold_s` + `hold_floor_s` 3.0 (as `s14g6`) and 4.0; `hold_v_floor` 18-22. Risk: a blind full lock at 28 % nearly left the lane on the home board (lap 2, see the pd_image notes), and a longer hold drives blind for longer when the lane is really gone (car off the board): check both.
+  2. Candidates, one at a time: `hold_s` + `hold_floor_s` 3.0 (as `s14g6`) and 4.0; `hold_v_floor` 18-24, or a speed floor at large wheel angles behind a key, off by default. Risk: a blind full lock at 28 % nearly left the lane on the home board (lap 2, see the pd_image notes), and a longer hold drives blind for longer when the lane is really gone (car off the board): check both.
   3. Why the lane is lost inside the U: look at the frames just before each hold (131753 t 18.4, 48.4, 61.4; 131926 t 17.6, 54.0).
-  4. Only if still needed: earlier turn-in. S14w wide entry was NO-GO on the home board.
-  5. White matrix + sim gate, then one car block.
+  4. Wide entry / earlier turn-in on the U-turns: check the existing `wide_entry` (S14w was NO-GO on the home board).
+  5. White matrix + sim gate, then one car block: first yaw / speed at lock for 16 / 20 / 24 % (`pink_block.ps1 -Stages left,right -Speed 20`, phone from above, note the battery), then laps.
 - **Separate risk, polarity vote:** at the 131926 start spot (glare, wood floor in view) a replay started from frame 272 or 287 votes 0.699-0.719, just under `auto_contrast` 0.72, so it picks "dark mat" and sees nothing for the whole drive, with both profiles. Live it was right. Check a margin or a forced paper setting before the race.
 - **Profile switch:** the second drive was meant to be `race_default` but stayed on `s14y7`. Cause not found; check the page shows the active profile clearly.
-- **Read:** this card, the S14y7 + S14y8 Handoffs, `app/vision/edge_track.py`, `app/control/pd_image.py` (hold keys).
+- **Read:** this card, `races/s14y6/RESULTS.md`, the S14y6 + S14y7 + S14y8 Handoffs, `app/vision/edge_track.py`, `app/control/pd_image.py` (hold keys).
 - **Done:** U-turns complete in the sim in direction B with 0 exits, no regression on the white boards, then confirmed on the car.
 - **Handoff:**
 
