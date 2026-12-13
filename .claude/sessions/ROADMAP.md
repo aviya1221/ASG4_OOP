@@ -1371,6 +1371,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
   - Board with the track: Record standing on the track (step 1), the drawn lines replace the test line of step 2, then steps 3-4. Race ink is black (clip of 2026-12-13).
   - Measure the board in cm (length x width, and one lane width): needed for S14y8.
   - S14y7 runs at the same time on the same laptop and folder: it must not run replays or the sim while the car drives (the live detector needs the CPU), and `app/vision/lane_detector.py` has its uncommitted keys (all off by default, so existing profiles behave as before). Do not edit or commit that file here; commit only this block's own files.
+- **One-command block (user, 2026-12-13: automatic, on the full pink track):** `.\app\tools\car_probe\pink_block.ps1` (`app/tools/pink_block.py`): board 20 s standing -> self-driven lap 60 s (race_default, cap 20 %) -> floor 10 s -> full-lock circles left / right 16 %, 20 s each; Space stops. `-DryRun` = sim car. Replaces the hand steps above; bundles in `races/s14y6/<time>/<stage>/`. Not run on the car yet.
 - **Then offline:** `races/s14y2/measure_hue.py <bundle>` -> board H / S per band vs the S14y3 Q1 table; flute depth from a high-pass of the band V (S14y3 `measure_flutes.py` idea); ink V / board V vs 0.55; off-board frames through the S14y4 candidate; R left / right vs 0.146 / 0.125 m: > 10 % larger -> a `car_real_pink.yaml` sim variant (new card).
 - **Read:** this card, the S14y3 Handoff, `races/s14y3/REPORT.md`, the S14y4 Handoff.
 - **Done:** Q1 / Q2 / Q3 / Q5 with car numbers; S14y4's candidate confirmed or refuted on the real frames.
@@ -1387,7 +1388,8 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 - **Done:** label numbers per profile, candidate + tests, matrix result.
 - **Handoff:**
 
-### S14y8: Pink track in the simulator, direction B ⏸ (needs the board size in cm from the user; laptop only)
+### S14y8: Pink track in the simulator, direction B ⬜ (board size known; laptop only)
+- **Board size (user, 2026-12-13): 100 x 70 cm.** Lane width not measured yet.
 - **Why:** the real shape lets speed be tuned without the car. One way only: direction **B** (user, 2026-12-13) = clockwise, up the long left side, sections 1-8-7-6-5-4-3-2.
 - **Goal:** trace the centre line from the photo -> a sim track + map, run the profiles on it in direction B, 0 exits first, then speed.
 - **Read:** this card, `races/pink_friend_20261213/NOTES.md`, `app/tools/trace_track.py`, `app/tools/build_map.py`, `app/sim/track_gen.py`. Local photos: `races/boards/pink_track_top_1.jpg`, `pink_track_choose_A_or_B.png` (direction). The straightened photo's 1000 x 1400 aspect ratio is a guess: redo it with the real size.
