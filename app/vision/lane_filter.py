@@ -100,7 +100,7 @@ class LaneFilter:
         if state is not None:
             z = np.polyval(state.center_poly, self.ys)
             r = z - x_pred
-            jump = np.max(np.abs(r)) / max(self.width, 1.0)
+            jump = np.max(np.abs(self._gate_residual(z, x_pred))) / max(self.width, 1.0)
             if jump > c.gate:
                 self.rejects += 1
                 self.v *= c.reject_v_decay
@@ -123,6 +123,16 @@ class LaneFilter:
             self.v[:] = 0.0
         self.conf *= float(np.exp(-dt / c.conf_tau))
         return self._emit(None, 3)
+
+    def _gate_residual(self, z: np.ndarray, x_pred: np.ndarray) -> np.ndarray:
+        """z - x_pred; S14y9 (`far_sat` > 0): the far row clipped to +- far_sat lane widths at that row first, so two
+        readings of the same hard turn do not reject each other. The near and mid rows gate as before."""
+        dc = self.dc
+        if dc.far_sat <= 0:
+            return z - x_pred
+        lim = dc.far_sat * self.width * (dc.far_row - dc.vp_y) / max(dc.near_row - dc.vp_y, 1.0)
+        clip = lambda v: np.array([v[0], v[1], np.clip(v[2], dc.cam_x - lim, dc.cam_x + lim)])  # noqa: E731
+        return clip(z) - clip(x_pred)
 
     @staticmethod
     def _strong(state: LaneState) -> bool:

@@ -197,6 +197,20 @@ class DetectorConfig:
                                     #   and the robust fit dropped the NEAREST dash (f39: a loop, 1.2 lane widths off
                                     #   at the near row): far dashes are then left out one by one until it holds.
                                     #   0 = off
+    dash_turn: bool = False         # S14y9: a dash chain that goes on with a step too flat for x(y) (dash_flat) is a hard
+                                    #   turn to that side, not the chain's end: past its last steep dash the centre
+                                    #   runs on at the dash_flat slope (full lock), instead of the extrapolation of
+                                    #   1-2 near dashes (pink U-turns 131753 f454-458: straight on over the outer
+                                    #   line). One dash with a flat continuation is a chain too (f462-463, f1206:
+                                    #   before, the outer line was taken as the centre). Off = no change
+    dash_elbow: float = 0.0         # S14y9 (needs dash_next): > 0 (deg): on a sharp elbow the next dash is turned more than
+                                    #   dash_angle against the step to it, so the link was refused and the chain jumped to
+                                    #   pieces of the outer line (131753 f1494) or was not found. The nearest dash ahead along
+                                    #   this dash's own axis is now its continuation with up to this angle, and a link
+                                    #   longer than dash_next x the distance to it is cut. 0 = off
+    far_sat: float = 0.0            # S14y9: > 0: the lane filter's gate compares the far row clipped to +- this (lane
+                                    #   widths at far_row). Past ~1.6 the wheel is at full lock anyway and the far x of
+                                    #   a nearly flat line is noise (1.4 / 2.4 / 4.4): no reason to drop the frame. 0 = off
     blur_min_edge: float = 0.0      # S14y7: > 0 (dark_on_light): motion blur. A frame whose sharpest brightness step
                                     #   over 4 px (share of the row's paper level, median of the 5 best of the 9
                                     #   nearest scan rows) is below this and that has no dash chain gives no
@@ -1563,12 +1577,20 @@ class LaneDetector:
         along_j = (asp[None, :] < c.dash_aspect) | (np.abs(u[None, :] * dX + v[None, :] * dZ) / sd >= cosmax)
         link = (np.triu(np.ones((n, n), bool), 1) & (d >= 1e-6) & (d <= c.dash_link) & (dZ >= -0.1)
                 & (d - h[:, None] - h[None, :] >= c.dash_gap * (h[:, None] + h[None, :]))
-                & along_i & along_j)
+                & along_i)
+        if c.dash_elbow > 0 and c.dash_next > 0:  # S14y9: the nearest dash ahead may be turned further (an elbow)
+            near = np.where(link, d, np.inf).min(axis=1)[:, None]
+            bent = (np.abs(u[None, :] * dX + v[None, :] * dZ) / sd >= np.cos(np.radians(c.dash_elbow))) & (d <= near)
+            along_j = (along_j | bent) & (d <= c.dash_next * near)
+        link &= along_j
         steep = -dy >= np.sin(np.radians(c.dash_flat)) * np.hypot(dx, dy)
         if c.dash_next > 0:                      # S14y7: the nearest continuation, too flat or not
             link &= d <= c.dash_next * np.where(link, d, np.inf).min(axis=1)[:, None]
+        flat = link & ~steep if c.dash_turn else None
         link &= steep
         start_ok = self._cut_solid_links(link, y, x, model) if c.dash_solid_guard else None
+        if flat is not None and c.dash_solid_guard and flat.any():
+            self._cut_solid_links(flat, y, x, model)
         length = np.ones(n)                      # longest path, index order = near to far
         follow = [-1] * n
         for i in range(n - 2, -1, -1):
@@ -1586,11 +1608,21 @@ class LaneDetector:
             score[~start_ok] = -np.inf
         i = int(score.argmax())
         if not np.isfinite(score[i]) or length[i] < 2:
-            return []
+            if flat is None:
+                return []
+            # S14y9: no steep chain: the start dash nearest the prior that has a flat continuation
+            score = np.where(flat.any(axis=1) & (y >= 0.5 * (self.rows[0] + self.rows[-1])), -off, -np.inf)
+            if start_ok is not None:
+                score[~start_ok] = -np.inf
+            i = int(score.argmax())
+            if not np.isfinite(score[i]):
+                return []
         idx = []
         while i >= 0:
             idx.append(i)
             i = follow[i]
+        if flat is not None:
+            self._turn_tail = self._flat_tail(idx[-1], flat, y, x, d)
         idx = np.array(idx)
         hu, hv = (u * h)[idx], (v * h)[idx]
         ex, ey = self.cam0.with_width_model(*model).to_image(
@@ -1598,6 +1630,38 @@ class LaneDetector:
         ok = np.isfinite(ex) & np.isfinite(ey)
         self._chain_n, self._chain_owner = len(idx), np.tile(np.arange(len(idx)), 2)[ok]   # for _fit_chain
         return list(zip(y[idx].tolist(), x[idx].tolist())) + list(zip(ey[ok].tolist(), ex[ok].tolist()))
+
+    @staticmethod
+    def _flat_tail(i: int, flat: np.ndarray, y: np.ndarray, x: np.ndarray, d: np.ndarray) -> tuple | None:
+        """S14y9: (image y, x of the chain's last steep dash, side +1 right / -1 left, dashes past it) when the
+        chain goes on from dash i with steps too flat for x(y); None when it simply ends there."""
+        y0, x0, side, n = float(y[i]), float(x[i]), 0.0, 0
+        while True:
+            js = np.nonzero(flat[i])[0]
+            js = js[(np.sign(x[js] - x[i]) == side) | (side == 0.0)]
+            if not len(js):
+                return (y0, x0, side, n) if n and side else None
+            j = int(js[d[i, js].argmin()])
+            side, i, n = side or float(np.sign(x[j] - x[i])), j, n + 1
+
+    def _turn_poly(self, poly: np.ndarray, chain: list[tuple[float, float]]) -> np.ndarray:
+        """S14y9: `poly` up to the chain's last steep dash, then on toward the turn at the dash_flat slope, as the
+        parabola through the three rows the filter and PD read. The near row is read along the nearest dash itself:
+        below an elbow the parabola swings back (f1499: 0.4 lane widths off at the near row)."""
+        c = self.cfg
+        ye, _xe, side, _n = self._turn_tail
+        ys = np.array([c.near_row, c.mid_row, c.far_row], float)
+        yb = min(ye, c.near_row)                         # a dash below the near row: turn from the near row on
+        xs = np.polyval(poly, np.maximum(ys, yb)) + side * np.maximum(yb - ys, 0.0) / np.tan(np.radians(c.dash_flat))
+        n = self._chain_n
+        p0 = np.array([chain[0]] + [chain[n + k] for k in np.nonzero(self._chain_owner == 0)[0]])
+        top, low = p0[p0[:, 0].argmin()], p0[p0[:, 0].argmax()]
+        dy, dx = low - top
+        if dy > abs(dx) * np.tan(np.radians(c.dash_flat)):
+            xs[0] = low[1] + dx / dy * (c.near_row - low[0])
+        elif low[0] < c.near_row:                        # it lies flat: no direction to extend it in
+            xs[0] = low[1]
+        return np.polyfit(ys, xs, 2)
 
     def _fit_chain(self, chain: list[tuple[float, float]], w_at, model) -> tuple[np.ndarray, np.ndarray]:
         """S14y7: (centre points, polynomial) of a dash chain with every used point within `chain_fit_tol` of the
@@ -1847,6 +1911,7 @@ class LaneDetector:
             elif xs[2] is not None:
                 single[2].append((y, xs[2]))
         det.line_pts = tuple(np.array(p, float).reshape(-1, 2) for p in lines)
+        self._turn_tail = None
         chain = self._dash_chain(det.width_model) if (self._last_polarity == "dark_on_light"
                                                       and c.dash_chain) else []
         if not chain and self._edge_step is not None and self._edge_step < c.blur_min_edge:
@@ -1873,6 +1938,9 @@ class LaneDetector:
             det.center_pts, cpoly = self._fit_chain(chain, w_at, det.width_model)
         else:
             cpoly = _fit(fit_pts, w_at, vp)
+        tail = self._turn_tail if chain else None
+        if tail is not None and tail[0] > c.far_row:
+            cpoly = self._turn_poly(cpoly, chain)
         edge = [_fit(np.column_stack([p, np.ones(len(p))]), w_at, vp) if len(p) >= 3 and o != 1 else None
                 for o, p in enumerate(det.line_pts)]     # edges only: the centre line's own fit was unused
         wts = det.center_pts[:, 2]
@@ -1885,6 +1953,10 @@ class LaneDetector:
             tier = 2
         y_span = np.ptp(det.center_pts[:, 0]) / (self.rows[0] - self.rows[-1])
         conf = float(np.clip(wts.sum() / (0.5 * len(self.rows)), 0, 1) * (0.5 + 0.5 * y_span))
+        if tail is not None:                             # S14y9: the dashes past the steep part count as well
+            n_pts = wts.sum() + 3 * tail[3]
+            y_span = min((max(tail[0], det.center_pts[:, 0].max()) - c.far_row) / (self.rows[0] - self.rows[-1]), 1.0)
+            conf = max(conf, float(np.clip(n_pts / (0.5 * len(self.rows)), 0, 1) * (0.5 + 0.5 * max(y_span, 0.0))))
         width_near = float(w_at(c.near_row))
         lat, head, kap = describe_poly(cpoly, c.near_row, c.mid_row, c.far_row, c.cam_x, width_near, w_at)
         det.state = LaneState(
