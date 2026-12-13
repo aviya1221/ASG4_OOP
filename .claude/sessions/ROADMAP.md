@@ -1366,6 +1366,11 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 ### S14y6: Pink board through the car camera + grip (car; S14y3 plan step 1) ⬜ (from S14y3, 2026-12-10; needs the pink board; <= 6 min block, mostly no driving)
 - **Why (S14y3):** Q1 (pink H / S through the car camera with auto white balance), the grazing-angle flute depth (Q2), the lecturer's ink (Q3) and grip (Q5) cannot be answered offline.
 - **Block (give every instruction before `car_hop`):** (1) 10-20 s Record standing on the blank board, room lamps (and daylight if the room has it); (2) the same with a test line if the lecturer allows (ask which marker / tape the race lines use); (3) facing off the board onto the floor, 5 s; (4) full-lock circles left / right at 16 % on the board, phone from above (yaw, as S14q `races/s14q/yaw.py`).
+- **Update (user, 2026-12-13): the user can put a car on a pink board today; runs in its own session, next to S14y7 (offline).**
+  - Ask at the start: our car or the friend's? Blank board or the board with the track? Battery full?
+  - Board with the track: Record standing on the track (step 1), the drawn lines replace the test line of step 2, then steps 3-4. Race ink is black (clip of 2026-12-13).
+  - Measure the board in cm (length x width, and one lane width): needed for S14y8.
+  - S14y7 runs at the same time on the same laptop and folder: it must not run replays or the sim while the car drives (the live detector needs the CPU), and `app/vision/lane_detector.py` has its uncommitted keys (all off by default, so existing profiles behave as before). Do not edit or commit that file here; commit only this block's own files.
 - **Then offline:** `races/s14y2/measure_hue.py <bundle>` -> board H / S per band vs the S14y3 Q1 table; flute depth from a high-pass of the band V (S14y3 `measure_flutes.py` idea); ink V / board V vs 0.55; off-board frames through the S14y4 candidate; R left / right vs 0.146 / 0.125 m: > 10 % larger -> a `car_real_pink.yaml` sim variant (new card).
 - **Read:** this card, the S14y3 Handoff, `races/s14y3/REPORT.md`, the S14y4 Handoff.
 - **Done:** Q1 / Q2 / Q3 / Q5 with car numbers; S14y4's candidate confirmed or refuted on the real frames.
@@ -1405,6 +1410,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 One place for the real-car work; each item points to its card for the full instructions. Rules: each block <= 6 min, full charge before, no streaming on the charger; **give all block instructions before `car_hop`** (no messages reach the user on the car WiFi).
 
 **Next:**
+0. **S14y6 pink board block: first (user, 2026-12-13: the pink board is available today).** Mostly no driving; full steps and the notes for running next to S14y7: card S14y6.
 1. **S14g8 block** (board #2 dir. 2, `block.ps1 -Profile s14g8`, cap 30 %).
    - Tests Y (S14g6) and the lower-left bend (S14g8) together; decided 2026-12-10, no separate S14g6 block.
    - If it fails: isolate with `s14g6` in a later block.
@@ -1418,7 +1424,7 @@ One place for the real-car work; each item points to its card for the full instr
    - Phone landscape over the corner after the S.
 
 **Needs something first:**
-4. **S14y6 pink board block** (was the S14y3 clip; mostly no driving): 10-20 s standing on the blank pink board, a test line if the lecturer allows, 5 s facing off the board, full-lock circles at 16 %. Needs the board. Full steps: card S14y6.
+4. S14y6: moved to the top of this queue (2026-12-13).
 5. **S14y2 real block** in a side-lit room (lighting gradient).
 6. **S13m part 2:** one short drive with `--map x_home` (mini-map, lap count) + exit detection on recordings.
 7. **S13t:** recheck on each new track or room, when one is available.
