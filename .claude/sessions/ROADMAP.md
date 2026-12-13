@@ -1363,7 +1363,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
   - **Decisions taken alone:** (1) S >= 60 gate instead of the pink name's 30: the white home board under the warm lamp reads "pink" up to S 56 and its bluish shadows (S ~67) were taken as blue ink (093559, 7 frames). The photo board is S 80-110. So a pink board under S 60 is read as before. (2) The card's hue rule alone cannot read blue S 122 on pink S 110 / 140 (needs S >= paper + 30), so the weaker S >= 60 step names it and says the detector may miss it. (3) Grey V 140 ink = "black" with a warning rather than "none": the ink is there, no config locks it (S14y3 Q3). (4) Paper names and `profiles.yaml` match lists unchanged, so H 14 still reads "warm" / "white". (5) Edge warning needs S >= 75: at 60 it fired on a white-board frame facing the floor (095802 f830, H 12 S 66). (6) The glare correction needs the bright half's hue already pink, so a bluish-cast white board never takes it.
   - **Open:** all numbers are synthetic for pink; S14y6's car clip should be run through `python -m app.tools.board_check` to confirm the paper S is >= 60 under the car's AWB.
 
-### S14y6: Pink board through the car camera + grip (car; S14y3 plan step 1) 🔄 block 1 done 2026-12-13, circles still open (from S14y3, 2026-12-10; needs the pink board; <= 6 min block, mostly no driving)
+### S14y6: Pink board through the car camera + grip (car; S14y3 plan step 1) ✅ (2 blocks, 2026-12-13) (from S14y3, 2026-12-10; needs the pink board; <= 6 min block, mostly no driving)
 - **Why (S14y3):** Q1 (pink H / S through the car camera with auto white balance), the grazing-angle flute depth (Q2), the lecturer's ink (Q3) and grip (Q5) cannot be answered offline.
 - **Block (give every instruction before `car_hop`):** (1) 10-20 s Record standing on the blank board, room lamps (and daylight if the room has it); (2) the same with a test line if the lecturer allows (ask which marker / tape the race lines use); (3) facing off the board onto the floor, 5 s; (4) full-lock circles left / right at 16 % on the board, phone from above (yaw, as S14q `races/s14q/yaw.py`).
 - **Update (user, 2026-12-13): the user can put a car on a pink board today; runs in its own session, next to S14y7 (offline).**
@@ -1379,7 +1379,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 - **Handoff (block 1, 2026-12-13; numbers in `races/s14y6/RESULTS.md`):** Q1 board H 160-164, S 141-156 near the car (more saturated than the photos; black ink fine, moderate blue would be lost). Q2 flutes no problem. Q3 black ink V 0.05-0.30 x board; a mirrored wall lamp can stripe a line.
   - **s14y4** on the real frames: same centre on the board (p95 0.006), lane found on the floor after the exit 0.34 -> 0.04: supported, not race_default yet (one light).
   - **Exit at ~38 s = steering / traction, not vision:** wheel at 100 (full right) for ~7 s, yaw only 7-10 deg/s and creeping (S14q paper: 49-57, left). Biggest risk for the race on this board.
-  - **Open:** Q5 full-lock circles with the phone from above (skipped in block 1): `pink_block.ps1 -Stages left,right`; then decide on `car_real_pink.yaml`.
+  - **Q5 (block 2, phone from above):** full-lock radius left 12.4 / right 12.1 cm, no drift: no extra slip, no `car_real_pink.yaml`. But only 7.0 / 8.6 cm/s at 16 % (paper model 14): too little throttle at lock -> S14y9. Hairpin centre R ~9 cm < the car's radius: it must run wide there.
 
 ### S14y7: Pink track: label the friend's clip, fix the centre loop and the blur lock ✅ (laptop part done 2026-12-13; candidate `s14y7`, not race_default until it drives on the pink board) (from the first pink car clip, 2026-12-13; laptop only, offline; before the race)
 - **Why:** first real pink-track view (`races/pink_friend_20261213/original.mp4`, friend's slightly different car, hand-driven, not the race light). By eye on 48 frames with race_default (`_s14y2g`): mostly right, but (a) the centre fit bends into a loop when few near dashes are seen (f39, f403, f1131); (b) motion blur gives a wrong centre that is trusted (f793: mode pass, u -3.4); (c) lanes on the wood floor when off the board (f143, f169, f195; modes hold / hold / stop).
@@ -1397,8 +1397,15 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
   - **Rejected:** a minimum length for every dash (`matrix_ablation.txt`, `y7half`): tier 0 -52 on 093559, -66 on 204940, -203 on the blue board.
   - **Open:** lock on the floor off the board (card point c) not fixed (hidden frames 6 of 8 still give a centre in view, all in hold / stop); blurred frames where a solid line still reads as the centre (f59, f729, f770, f853); a far row 0.6-0.8 off on elbows (f486, f598, f962). Next: drive `s14y7` on the pink board, and S14y8.
 
+### S14y9: Keep speed at full lock on the pink board ⬜ (from S14y6, 2026-12-13; offline + sim, then one car block)
+- **Why:** at 16 % with the wheels at lock the car does 7-9 cm/s and nearly stops at some headings (block 1: 7 s at wheel 100, yaw 7-10 deg/s, then off the board). Radius is fine (12.1-12.4 cm), so it is throttle, not grip.
+- **Goal:** (1) measure yaw / speed at lock for 16 / 20 / 24 % (`pink_block.ps1 -Stages left,right -Speed 20`, phone from above, note the battery); (2) a higher speed floor at large wheel angles behind a key, off by default; (3) hairpins (centre R ~9 cm) need a wide entry: check the existing one on them.
+- **Read:** this card, `races/s14y6/RESULTS.md`, the S14y6 Handoff, `app/control/pd_image.py` (speed at lock, wide entry).
+- **Done:** a full lap on the pink board with 0 exits; white boards not worse (regress_matrix, sim gate).
+- **Handoff:**
+
 ### S14y8: Pink track in the simulator, direction B ⬜ (board size known; laptop only)
-- **Board size (user, 2026-12-13): 100 x 70 cm.** Lane width not measured yet.
+- **Board size (user, 2026-12-13): 100 x 70 cm.** Lane width ~5.9 cm (S14y6 top view). True-shape top view of the board: made from the phone video by `races/s14y6/phone_circles.py` (`races/boards/pink_top_true_8px_per_cm.png`, local).
 - **Why:** the real shape lets speed be tuned without the car. One way only: direction **B** (user, 2026-12-13) = clockwise, up the long left side, sections 1-8-7-6-5-4-3-2.
 - **Goal:** trace the centre line from the photo -> a sim track + map, run the profiles on it in direction B, 0 exits first, then speed.
 - **Read:** this card, `races/pink_friend_20261213/NOTES.md`, `app/tools/trace_track.py`, `app/tools/build_map.py`, `app/sim/track_gen.py`. Local photos: `races/boards/pink_track_top_1.jpg`, `pink_track_choose_A_or_B.png` (direction). The straightened photo's 1000 x 1400 aspect ratio is a guess: redo it with the real size.
@@ -1439,7 +1446,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 One place for the real-car work; each item points to its card for the full instructions. Rules: each block <= 6 min, full charge before, no streaming on the charger; **give all block instructions before `car_hop`** (no messages reach the user on the car WiFi).
 
 **Next:**
-0. **S14y6 pink board block: first (user, 2026-12-13: the pink board is available today).** Mostly no driving; full steps and the notes for running next to S14y7: card S14y6.
+0. ~~S14y6 pink board block~~ done 2026-12-13. Next on the pink board: the S14y9 speed steps at full lock.
 1. **S14g8 block** (board #2 dir. 2, `block.ps1 -Profile s14g8`, cap 30 %).
    - Tests Y (S14g6) and the lower-left bend (S14g8) together; decided 2026-12-10, no separate S14g6 block.
    - If it fails: isolate with `s14g6` in a later block.
