@@ -1,0 +1,36 @@
+== race_default: 8 runs, exits 3, stops 13, laps 17, clean laps 9, clean lap time median 17.8 s, best 16.1 s, 60 m
+   exits top-right U            3  s 1.34 m [1.33, 1.37]
+   stops top-right U            9  s 1.37 m [1.33, 1.42]  outward +5.3 cm
+   stops bottom-right U         4  s 2.50 m [2.43, 2.53]  outward +4.8 cm
+== s14y7: 8 runs, exits 2, stops 8, laps 19, clean laps 15, clean lap time median 17.5 s, best 15.6 s, 66 m
+   exits top-right U            2  s 1.35 m [1.34, 1.37]
+   stops top-right U            5  s 1.36 m [1.32, 1.40]  outward +4.8 cm
+   stops bottom-right U         3  s 2.48 m [2.48, 2.48]  outward +3.2 cm
+== s14y4: 8 runs, exits 3, stops 13, laps 17, clean laps 9, clean lap time median 17.8 s, best 16.1 s, 60 m
+   exits top-right U            3  s 1.34 m [1.33, 1.37]
+   stops top-right U            9  s 1.37 m [1.33, 1.42]  outward +5.3 cm
+   stops bottom-right U         4  s 2.50 m [2.43, 2.53]  outward +4.8 cm
+== s14o2: 8 runs, exits 6, stops 10, laps 16, clean laps 7, clean lap time median 18.2 s, best 16.1 s, 61 m
+   exits top-right U            6  s 1.36 m [1.33, 1.39]
+   stops top-right U            7  s 1.37 m [1.33, 1.43]  outward +5.4 cm
+   stops bottom-right U         3  s 2.50 m [2.48, 2.51]  outward +4.7 cm
+== s14x: 8 runs, exits 7, stops 9, laps 13, clean laps 5, clean lap time median 18.2 s, best 17.8 s, 51 m
+   exits top-right U            2  s 1.35 m [1.34, 1.36]
+   exits bottom-right U         2  s 2.25 m [2.23, 2.26]
+   exits straight               1  s 1.69 m [1.69, 1.69]
+   exits bottom-left corner     1  s 2.92 m [2.92, 2.92]
+   exits left bend 1            1  s 1.56 m [1.56, 1.56]
+   stops top-right U            7  s 1.36 m [1.32, 1.41]  outward +4.7 cm
+   stops bottom-right U         2  s 2.48 m [2.47, 2.48]  outward +3.0 cm
+== s14g5: 8 runs, exits 3, stops 19, laps 13, clean laps 3, clean lap time median 20.4 s, best 19.3 s, 52 m
+   exits top-right U            2  s 1.32 m [1.32, 1.32]
+   exits left bend 1            1  s 1.67 m [1.67, 1.67]
+   stops top-right U           11  s 1.37 m [1.33, 1.42]  outward +4.6 cm
+   stops bottom-right U         7  s 2.49 m [2.44, 2.50]  outward +4.6 cm
+   stops left bend 1            1  s 1.67 m [1.67, 1.67]  outward +2.9 cm
+== s14g6: 8 runs, exits 5, stops 2, laps 17, clean laps 12, clean lap time median 20.9 s, best 19.0 s, 59 m
+   exits top-right U            5  s 1.38 m [1.32, 1.40]
+   stops bottom-right U         2  s 2.50 m [2.50, 2.50]  outward +4.0 cm
+== s14g8: 8 runs, exits 4, stops 2, laps 16, clean laps 12, clean lap time median 20.9 s, best 18.9 s, 59 m
+   exits top-right U            4  s 1.38 m [1.32, 1.40]
+   stops bottom-right U         2  s 2.50 m [2.50, 2.50]  outward +4.0 cm
