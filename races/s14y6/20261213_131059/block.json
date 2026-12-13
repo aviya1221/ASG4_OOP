@@ -1,0 +1,56 @@
+{
+ "started": "2026-12-13 13:10:59",
+ "speed": 16.0,
+ "drive_s": 20.0,
+ "cap": 20.0,
+ "lap_s": 0.0,
+ "aborted": false,
+ "error": null,
+ "seconds": 69.9,
+ "noise": 0.1,
+ "stages": [
+  {
+   "stage": "left",
+   "result": "done",
+   "frames": 538,
+   "wheel": 0.0,
+   "speed": 16.0,
+   "motion": 0.19,
+   "seconds": 21.6
+  },
+  {
+   "stage": "right",
+   "result": "done",
+   "frames": 539,
+   "wheel": 100.0,
+   "speed": 16.0,
+   "motion": 0.21,
+   "seconds": 21.6
+  }
+ ],
+ "profile": null,
+ "stats": {
+  "rc_frames": 1674,
+  "rc_dropped": 2,
+  "rc_age_p50_ms": 5.2,
+  "rc_age_p95_ms": 9.9,
+  "rc_ch": [
+   128,
+   128
+  ],
+  "rc_sent": 2322,
+  "rc_send_errors": 0,
+  "rc_deadman_trips": 0,
+  "rc_decoded": 1678,
+  "rc_rx_frames": 1683,
+  "rc_incomplete": 0,
+  "rc_late": 0,
+  "rc_decode_errors": 0,
+  "rc_skipped": 2,
+  "rc_rcvbuf": 524288,
+  "rc_stalls": 0,
+  "rc_stale": 0,
+  "rc_worker_restarts": 0,
+  "rc_worker_alive": true
+ }
+}

@@ -23,3 +23,16 @@ The yaw jump at 14.6-16.4 s has no explanation yet (no outside video).
 0.34 -> **0.04**, modes hold 71 / stop 6 / pass 3 -> stop 66 / hold 14. No board frame lost before f865 (car already at
 the edge). The floor stage was hand-moved with board in view: 0.37 -> 0.31, not usable as a verdict. One room, one
 light: candidate **supported, not yet race_default**.
+
+# Block 2 (2026-12-13 13:11): full-lock circles, 16 %, 20 s each
+
+Bundle `20261213_131059/`, `circles.py` -> `circles.txt`. From the car's own camera (lap period, no phone video yet):
+
+| side | lap | mean yaw | S14q paper, 16 % |
+|---|---|---|---|
+| left (wheel 0) | 9.2 s | 39 deg/s | 49-57 (53-61 in the S14y3 report) |
+| right (wheel 100) | 7.4 s | 48 deg/s | no 16 % value (71-76 at 28 %) |
+
+Yaw swings 27-55 (left) and 38-60 (right) within a lap. No stall: the 7-10 deg/s of the block 1 lap did not come back,
+so that near-stall is not a constant property of the board at full lock; its cause is open. The yaw alone
+cannot separate a larger radius (slip) from a lower speed: R left / right vs 0.146 / 0.125 m needs the phone video.

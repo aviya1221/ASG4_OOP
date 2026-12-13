@@ -1,0 +1,8 @@
+left: lap 9.18 s = 39 deg/s mean
+  lap 1 yaw per 45 deg of heading [47. 45. 29. 28. 37. 51. 35. 41.]
+  lap 2 yaw per 45 deg of heading [41. 48. 55. 42. 27. 33. 44. 48.]
+  lap 3 yaw per 45 deg of heading [37. nan nan nan nan nan nan nan]
+right: lap 7.45 s = 48 deg/s mean
+  lap 1 yaw per 45 deg of heading [58. 47. 39. 38. 45. 54. 53. 47.]
+  lap 2 yaw per 45 deg of heading [53. 60. 56. 43. 42. 45. 52. 49.]
+  lap 3 yaw per 45 deg of heading [47. 45. 53. 55. 50. nan nan nan]
