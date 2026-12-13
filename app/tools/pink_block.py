@@ -10,7 +10,9 @@ Voice + a label window lead the operator, who only places the car:
  3. floor: turned by hand to face off the board, recorded 10 s;
  4. left / 5. right: the script drives full-lock circles at `--speed` % (S14q: 16 %) for `--drive-s` s.
 The screen says in Hebrew what to do; nothing goes on until the operator presses Enter (no running clock), and
-`--stages left,right` runs only some stages. Before a drive the picture must be still (hands off), else it asks again.
+`--stages left,right` runs only some stages. Before a drive the board in the
+picture must be still (hands off), else it asks again; a second Enter drives in any case: a stage is never lost to
+the still test.
 **Space / Esc = stop now, whatever window has the focus**: during the lap it ends only the lap (the block goes on
 to the floor stage), anywhere else it ends the whole block. A drive also ends by
 itself when the video stops for `VIDEO_LOST_S`. There is no board-edge detection: the operator watches the edge.
@@ -32,14 +34,14 @@ import numpy as np
 
 from app.telemetry.recorder import RaceRecorder
 from app.training import yaw as Y
-from app.training.sysid import UI, Abort, onset_limit
+from app.training.sysid import UI, Abort
 
 MAX_SPEED = 25.0                       # % : this is a measurement at crawl speed, never a fast drive
 MAX_CAP = 30.0                         # % : the lap's highest speed cap (first drives on this board)
 VIDEO_LOST_S = 0.6                     # no new frame for this long while driving -> stop
 STILL_S = 1.5                          # the picture must be still this long before the wheels turn
-STILL_MAX = 1.0                        # motion score that still counts as standing: people behind the board reach
-                                       # ~0.4; a hand-held car reads 3-20, a driving one 1.6+ (block of 2026-12-13)
+STILL_MAX = 0.5                        # motion of the lowest third of the picture (the board, not the people behind it):
+                                       # block of 2026-12-13: standing <= 0.14, creeping 0.6, hand-held >= 3
 WAIT_S = 240.0                         # no Enter for this long -> the stage is skipped
 STAGES = ("board", "lap", "floor", "left", "right")
 FONT = "C:/Windows/Fonts/arialbd.ttf"
@@ -115,6 +117,8 @@ class Block:
         self.noise = 0.1
         self.stages: list[dict] = []
         self._prev: np.ndarray | None = None
+        self.still_max = STILL_MAX
+        self.low = 0.0                                         # motion score of the lowest third, last frame
         self.motion: float | None = None                       # last settle(): the median motion score
         self.lead = 0.0
 
@@ -162,6 +166,7 @@ class Block:
                 self.rec.write(self.rec.frames, t, *self.cmd, original=img, debug=debug)
             g = Y.gray_small(img)
             score = Y.motion_score(self._prev, g) if self._prev is not None else 0.0
+            self.low = Y.motion_score(self._prev[2 * Y.H // 3:], g[2 * Y.H // 3:]) if self._prev is not None else 0.0
             self._prev = g
             if on_frame is not None and on_frame(score):
                 return "early"
@@ -186,6 +191,7 @@ class Block:
             rec, self.rec = self.rec, None
             rec.close({"stage": name, "result": res})
             self.stages.append({"stage": name, "result": res, "frames": rec.frames, "wheel": wheel, "speed": speed,
+                                "motion": self.motion,
                                 "seconds": round(time.perf_counter() - t0, 1)})
         return res
 
@@ -243,27 +249,29 @@ class Block:
         return not manual
 
     def settle(self, timeout: float = 8.0) -> bool:
-        """True once the median frame difference of the last `STILL_S` is at a standing level."""
+        """True once the board in front of the car stands still (median of the last `STILL_S`)."""
         win: deque = deque(maxlen=max(5, round(25 * STILL_S)))
-        lim = max(onset_limit(self.noise), STILL_MAX)
 
-        def still(score):
-            win.append(score)
-            return len(win) == win.maxlen and float(np.median(win)) < lim
+        def still(_score):
+            win.append(self.low)
+            return len(win) == win.maxlen and float(np.median(win)) < self.still_max
         ok = self.pump(timeout, still) == "early"
         self.motion = round(float(np.median(win)), 2) if win else None
         return ok
 
     def ready(self, name: str, title: str, what: str, speech: str, lead: float) -> bool:
-        """Enter, then a still picture; a moving one asks again (3 times). False = stage skipped and logged."""
-        for _ in range(3):
-            if not self.wait(title, what, speech, lead):
-                break
+        """Enter, then a still board -> True. If it still seems to move, ask once more: that second Enter is the
+        operator's word and drives after 3 s whatever the picture says. False = no Enter (stage skipped)."""
+        if self.wait(title, what, speech, lead):
             self.ui.show("ידיים הצידה, הרכב מתחיל לנסוע", "", "Hands off.", car=True)
             if self.settle():
                 return True
-            what, speech = "הרכב עוד זז, או שמשהו מסתיר את המצלמה.\nלהניח אותו, להתרחק, ולנסות שוב.", "Try again."
-        self.ui.show("השלב דולג", "", "Skipped.")
+            if self.wait("נראה שהרכב עוד זז", "אם הוא עומד במקום והידיים רחוקות: ללחוץ Enter,\nוהוא ייסע בכל מקרה.",
+                         "Is the car still? Press enter.", lead):
+                self.ui.show("ידיים הצידה, הרכב נוסע בעוד 3 שניות", "", "Hands off.", car=True)
+                self.pump(3.0)
+                return True
+        self.ui.show("השלב דולג", "לא נלחץ Enter", "Skipped.")
         self.stages.append({"stage": name, "result": "skipped", "frames": 0, "motion": self.motion})
         return False
 
@@ -422,7 +430,7 @@ def main(argv: list[str] | None = None) -> int:
         ui = BlockUI(not a.no_ui)
         block = Block(car, ui, out_dir, a.speed, a.drive_s, pipe, a.cap)
         if a.sim:
-            block.noise = 4.0                                  # the sim's frame noise reads ~3.7 standing
+            block.still_max = 8.0                              # the sim's frame noise alone reads ~4
         meta = block.run(lead=a.lead, lap_s=a.lap_s, stages=stages)
         meta["profile"] = profile
         meta["stats"] = car.stats()

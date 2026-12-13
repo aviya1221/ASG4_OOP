@@ -86,15 +86,41 @@ def test_lost_video_stops_the_drive(tmp_path):
     assert max(t for t, _, s in car.cmds if s > 0) - car.t_drive < 0.3 + P.VIDEO_LOST_S + 0.3
 
 
-def test_a_car_that_is_still_being_moved_is_never_driven(tmp_path):
+class OneEnter(FakeUI):
+    """Presses Enter `n` times, then never again."""
+
+    def __init__(self, n):
+        super().__init__()
+        self.n, self.asked = n, False
+
+    def show(self, title, sub="", speech=None, car=False):
+        super().show(title, sub, speech, car)
+        self.asked = False
+
+    def poll_enter(self):
+        if not self.asked:                                     # the flush at the start of every wait
+            self.asked = True
+            return False
+        self.n -= 1
+        return self.n >= 0
+
+
+def test_a_moving_car_is_not_driven_on_one_enter(tmp_path, monkeypatch):
+    monkeypatch.setattr(P, "WAIT_S", 0.5)
     car = Car(shaky=True)
-    b = P.Block(car, FakeUI(), tmp_path)
-    b.noise = 0.1
-    assert not b.settle(timeout=2.5)
-    b.settle = lambda: False
+    b = P.Block(car, OneEnter(1), tmp_path)
     b.drive("left", 0.0, "Left", "", "", 0.1)
-    assert b.stages == [{"stage": "left", "result": "skipped", "frames": 0, "motion": b.motion}]
+    assert [s["result"] for s in b.stages] == ["skipped"] and b.stages[0]["motion"] > P.STILL_MAX
     assert not any(s > 0 for _, _, s in car.cmds)
+
+
+def test_a_second_enter_drives_even_if_the_still_test_is_wrong(tmp_path, monkeypatch):
+    monkeypatch.setattr(P, "WAIT_S", 0.5)
+    car = Car(shaky=True)
+    b = P.Block(car, OneEnter(2), tmp_path, drive_s=0.5)
+    b._size = (160, 90)
+    b.drive("left", 0.0, "Left", "", "", 0.1)
+    assert [s["result"] for s in b.stages] == ["done"] and any(s > 0 for _, _, s in car.cmds)
 
 
 def test_no_video_drives_nothing(tmp_path, monkeypatch):
@@ -180,12 +206,16 @@ def test_cap_is_limited(tmp_path):
 
 
 def test_people_behind_the_board_do_not_block_a_drive(tmp_path):
-    """Block of 2026-12-13: both circle stages were skipped at the old limit (3x the still level, 0.35)."""
-    b = P.Block(Car(), FakeUI(), tmp_path)
-    b.noise = 0.116
-    for score, ok in ((0.4, True), (0.9, True), (1.6, False), (3.0, False)):
-        b.pump = lambda dur, on_frame=None, v=score: "early" if any([on_frame(v) for _ in range(60)]) else "done"
-        assert b.settle() is ok, score
+    """Block of 2026-12-13: the car stood, but both circle stages were skipped (people move in the upper picture)."""
+    class Busy(Car):
+        def get_frame(self):
+            img, t, k = super().get_frame()
+            img = img.copy()
+            img[:60] = np.roll(img[:60], 9 * k, axis=1)
+            return img, t, k
+    b = P.Block(Busy(), FakeUI(), tmp_path)
+    b._set(50.0, 0.0)
+    assert b.settle() and b.motion < 0.1
 
 
 def test_only_the_chosen_stages_run(tmp_path):

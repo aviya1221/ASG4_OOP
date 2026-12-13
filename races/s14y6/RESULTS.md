@@ -1,7 +1,7 @@
 # S14y6 block 1 (2026-12-13, our car, pink track, classroom lamps)
 
 `pink_block.ps1`, race_default, lap cap 20 %. Bundle `20261213_115904/` (videos local only). Circles: **not driven**
-(both stages skipped: the picture never counted as still). Numbers: `compare.py`, `races/s14y2/measure_hue.py`,
+(both stages skipped by a fault of the still test: the car stood, people moved behind it; now only the board is judged). Numbers: `compare.py`, `races/s14y2/measure_hue.py`,
 `races/s14q/yaw.py`, `python -m app.tools.board_check`.
 
 | question | measured on the car | S14y3 expectation |
