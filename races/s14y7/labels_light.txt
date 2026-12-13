@@ -1,0 +1,21 @@
+    config  light       split  wrong/visible  miss  false/hidden  trusted-wrong  err median / p90 (lane widths)
+    s14y2g  as is calibration      6/13          0      4/5                   3  0.040 / 1.41
+    s14y2g  as is     holdout     18/28          0      3/3                   5  0.325 / 2.18
+     s14y7  as is calibration      1/13          1      4/5                   1  0.019 / 0.14
+     s14y7  as is     holdout     11/28          1      2/3                   4  0.053 / 1.92
+    s14y2g   warm calibration      6/13          0      3/5                   3  0.040 / 1.46
+    s14y2g   warm     holdout     12/28          1      0/3                   4  0.091 / 2.13
+     s14y7   warm calibration      1/13          1      4/5                   2  0.020 / 0.14
+     s14y7   warm     holdout     11/28          1      2/3                   4  0.046 / 1.92
+    s14y2g   cold calibration      6/13          0      2/5                   3  0.019 / 0.96
+    s14y2g   cold     holdout      9/28          2      2/3                   4  0.041 / 2.06
+     s14y7   cold calibration      2/13          0      2/5                   2  0.019 / 0.32
+     s14y7   cold     holdout      8/28          2      2/3                   3  0.024 / 1.23
+    s14y2g   dark calibration      6/13          0      2/5                   3  0.040 / 1.41
+    s14y2g   dark     holdout     14/28          0      2/3                   5  0.071 / 2.18
+     s14y7   dark calibration      1/13          1      3/5                   2  0.019 / 0.14
+     s14y7   dark     holdout     11/28          1      2/3                   4  0.046 / 1.92
+    s14y2g bright calibration      6/13          0      4/5                   3  0.041 / 1.53
+    s14y2g bright     holdout     16/28          2      2/3                   5  0.196 / 2.12
+     s14y7 bright calibration      1/13          1      4/5                   1  0.020 / 0.14
+     s14y7 bright     holdout     11/28          1      2/3                   4  0.053 / 1.22

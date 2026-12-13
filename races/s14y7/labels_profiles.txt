@@ -1,0 +1,119 @@
+    config  light       split  wrong/visible  miss  false/hidden  trusted-wrong  err median / p90 (lane widths)
+    s14y2g  as is calibration      6/13          0      4/5                   3  0.040 / 1.41
+    s14y2g  as is     holdout     18/28          0      3/3                   5  0.325 / 2.18
+    0037 cali wrong grace 335:1.66 290:0.36 245:0.03
+    0039 cali wrong  pass TRUSTED-WRONG 335:1.25 290:0.20 245:0.01
+    0059 hold wrong  hold 335:2.34 290:2.18 245:1.93
+    0111 hold wrong grace 335:2.49 290:2.97 245:4.06
+    0143 cali false  hold 
+    0156 cali false  hold 
+    0195 hold false  stop 
+    0248 hold wrong  hold 335:0.96 290:1.81
+    0285 hold wrong  hold 335:3.09 290:0.20
+    0403 cali wrong  hold 335:0.06 290:1.19 245:0.45
+    0409 cali false  hold 
+    0426 cali false  hold 
+    0442 hold wrong  hold 335:0.52 290:0.05 245:0.42
+    0486 hold wrong grace TRUSTED-WRONG 335:1.77 290:0.12 245:1.35
+    0569 hold wrong  pass TRUSTED-WRONG 335:1.85 290:0.05
+    0598 hold wrong  pass TRUSTED-WRONG 335:0.00 290:0.07 245:0.61
+    0607 hold wrong  hold 335:0.53
+    0729 hold wrong grace 335:0.43 290:1.03 245:1.10
+    0746 hold wrong  hold 335:2.11 290:0.61 245:0.08
+    0755 hold wrong  hold 335:2.19 290:2.86 245:4.52
+    0770 hold wrong  hold 335:1.12 290:1.03 245:0.79
+    0793 cali wrong  pass TRUSTED-WRONG 335:0.02 290:0.63 245:3.39
+    0846 hold false  hold 
+    0853 hold wrong  hold 335:0.34 290:0.29 245:1.73
+    0962 hold wrong  pass TRUSTED-WRONG 335:0.01 290:0.01 245:0.61
+    0988 hold wrong  pass TRUSTED-WRONG 335:0.65 290:0.06
+    1014 hold wrong  hold 335:0.02 290:0.24 245:1.29
+    1023 hold false  hold 
+    1034 hold wrong  hold 335:1.06 290:0.94 245:0.63
+    1108 cali wrong grace 335:8.73 290:2.63 245:0.07
+    1131 cali wrong grace TRUSTED-WRONG 335:1.30 290:0.05 245:1.10
+     s14y4  as is calibration      6/13          0      4/5                   3  0.040 / 1.41
+     s14y4  as is     holdout     15/28          1      3/3                   5  0.132 / 2.17
+    0037 cali wrong grace 335:1.66 290:0.36 245:0.03
+    0039 cali wrong  pass TRUSTED-WRONG 335:1.25 290:0.20 245:0.01
+    0059 hold wrong  hold 335:2.34 290:2.18 245:1.93
+    0111 hold wrong grace 335:2.49 290:2.97 245:4.06
+    0143 cali false  hold 
+    0156 cali false  hold 
+    0195 hold false  stop 
+    0403 cali wrong  hold 335:0.06 290:1.19 245:0.45
+    0409 cali false  hold 
+    0426 cali false  hold 
+    0442 hold wrong  hold 335:0.52 290:0.05 245:0.42
+    0486 hold wrong grace TRUSTED-WRONG 335:1.77 290:0.12 245:1.35
+    0569 hold wrong  pass TRUSTED-WRONG 335:1.85 290:0.05
+    0598 hold wrong  pass TRUSTED-WRONG 335:0.00 290:0.07 245:0.61
+    0607 hold wrong  hold 335:0.54
+    0729 hold wrong grace 335:0.43 290:1.03 245:1.10
+    0746 hold wrong  hold 335:2.11 290:0.61 245:0.08
+    0755 hold wrong  hold 335:2.19 290:2.86 245:4.52
+    0770 hold wrong  hold 335:1.12 290:1.03 245:0.79
+    0793 cali wrong  pass TRUSTED-WRONG 335:0.02 290:0.63 245:3.39
+    0846 hold false  hold 
+    0853 hold wrong  hold 335:0.34 290:0.29 245:1.73
+    0962 hold wrong  pass TRUSTED-WRONG 335:0.01 290:0.01 245:0.61
+    0988 hold wrong  pass TRUSTED-WRONG 335:0.65 290:0.06
+    1014 hold wrong  hold 335:0.02 290:0.24 245:1.29
+    1023 hold false  hold 
+    1034 hold  miss  hold 
+    1108 cali wrong grace 335:8.73 290:2.63 245:0.07
+    1131 cali wrong grace TRUSTED-WRONG 335:1.30 290:0.05 245:1.10
+     s14g8  as is calibration      6/13          0      4/5                   3  0.040 / 1.41
+     s14g8  as is     holdout     17/28          0      3/3                   5  0.326 / 2.18
+    0037 cali wrong grace 335:1.66 290:0.36 245:0.03
+    0039 cali wrong  pass TRUSTED-WRONG 335:1.25 290:0.20 245:0.01
+    0059 hold wrong  hold 335:2.34 290:2.18 245:1.93
+    0111 hold wrong grace 335:2.49 290:2.97 245:4.06
+    0143 cali false  hold 
+    0156 cali false  hold 
+    0195 hold false  hold 
+    0248 hold wrong  hold 335:0.88 290:0.94
+    0403 cali wrong  hold 335:0.06 290:1.19 245:0.45
+    0409 cali false  hold 
+    0426 cali false  hold 
+    0442 hold wrong  hold 335:0.52 290:0.05 245:0.42
+    0486 hold wrong grace TRUSTED-WRONG 335:1.77 290:0.12 245:1.35
+    0569 hold wrong  pass TRUSTED-WRONG 335:1.85 290:0.05
+    0598 hold wrong  pass TRUSTED-WRONG 335:0.00 290:0.07 245:0.61
+    0607 hold wrong  hold 335:0.53
+    0729 hold wrong grace 335:0.43 290:1.03 245:1.10
+    0746 hold wrong  hold 335:2.11 290:0.61 245:0.08
+    0755 hold wrong  hold 335:2.19 290:2.86 245:4.52
+    0770 hold wrong  hold 335:1.12 290:1.03 245:0.79
+    0793 cali wrong grace TRUSTED-WRONG 335:0.02 290:0.63 245:3.39
+    0846 hold false  hold 
+    0853 hold wrong  hold 335:2.13 290:2.08 245:2.27
+    0962 hold wrong  pass TRUSTED-WRONG 335:0.01 290:0.01 245:0.61
+    0988 hold wrong  pass TRUSTED-WRONG 335:0.65 290:0.06
+    1014 hold wrong  hold 335:0.02 290:0.24 245:1.29
+    1023 hold false  hold 
+    1034 hold wrong  hold 335:1.06 290:0.94 245:0.63
+    1108 cali wrong grace 335:8.73 290:2.63 245:0.07
+    1131 cali wrong grace TRUSTED-WRONG 335:1.30 290:0.05 245:1.10
+     s14y7  as is calibration      1/13          1      4/5                   1  0.019 / 0.14
+     s14y7  as is     holdout     11/28          1      2/3                   4  0.053 / 1.92
+    0059 hold wrong  hold 335:2.34 290:2.18 245:1.93
+    0111 hold wrong grace 335:2.27 290:1.89 245:0.84
+    0156 cali false  hold 
+    0169 cali false  stop 
+    0403 cali wrong  hold 335:0.01 290:0.15 245:0.57
+    0409 cali false  hold 
+    0426 cali false  hold 
+    0486 hold wrong  pass TRUSTED-WRONG 335:0.04 290:0.03 245:0.84
+    0598 hold wrong  pass TRUSTED-WRONG 335:0.00 290:0.07 245:0.61
+    0607 hold wrong  hold 335:0.54
+    0729 hold wrong grace 335:0.21 290:1.00 245:2.46
+    0770 hold wrong  hold 335:1.09 290:1.08 245:1.02
+    0793 cali  miss grace TRUSTED-WRONG 
+    0846 hold false  hold 
+    0853 hold wrong  hold 335:2.13 290:2.08 245:2.27
+    0962 hold wrong  pass TRUSTED-WRONG 335:0.01 290:0.01 245:0.61
+    0988 hold wrong  pass TRUSTED-WRONG 335:0.65 290:0.06
+    1014 hold wrong  hold 335:0.02 290:0.24 245:1.29
+    1023 hold false  hold 
+    1034 hold  miss  hold 

@@ -1,0 +1,8 @@
+    s14y2g: 7 / 3 / 39
+      s14y7: 7 / 5 / 38
+      best: 7 (s14y2g) / 3 (s14y2g) / 39 (s14y2g)
+
+s14y2g: pass
+s14y7: pass
+
+[exited with code 0]
