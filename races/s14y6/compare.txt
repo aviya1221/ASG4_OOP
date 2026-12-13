@@ -1,0 +1,23 @@
+race_default board_hue None
+  lap modes Counter({'pass': 857, 'hold': 541, 'stop': 49, 'grace': 47}) tier0 0.558 det 0.912
+  off board f930-1010: det 0.34 Counter({'hold': 71, 'stop': 6, 'pass': 3})
+  floor: det 0.37 Counter({'stop': 144, 'hold': 99, 'pass': 4}) f80-125 det 0.24 f180-215 0.63
+s14y4 board_hue 159.41734714604118
+  lap modes Counter({'pass': 854, 'hold': 478, 'stop': 112, 'grace': 50}) tier0 0.556 det 0.892
+  off board f930-1010: det 0.04 Counter({'stop': 66, 'hold': 14})
+  floor: det 0.31 Counter({'stop': 198, 'hold': 47, 'pass': 2}) f80-125 det 0.22 f180-215 0.6
+frames where lane found differs 43 rd only [865, 916, 937, 941, 942, 945, 946, 948, 949, 950, 952, 953, 954, 955, 956, 957, 961, 962, 965, 966, 967, 969, 972, 988, 989, 991, 992, 998, 1008, 1017, 1023, 1024, 1025, 1028, 1029, 1034] y4 only [939, 964, 1009, 1011, 1018, 1020, 1037]
+centre diff both tier0 p50/95/max [0.    0.006 0.282]
+size 1280 720
+row 0.56 H [163. 171. 205.] S [ 45. 108. 131.] V 168 ink V/board p50/p95 0.30/0.43
+row 0.61 H [162. 166. 205.] S [ 34. 125. 142.] V 191 ink V/board p50/p95 0.25/0.39
+row 0.67 H [160. 164. 200.] S [ 32. 133. 150.] V 205 ink V/board p50/p95 0.18/0.37
+row 0.72 H [159. 163. 165.] S [ 89. 141. 154.] V 209 ink V/board p50/p95 0.17/0.39
+row 0.78 H [159. 162. 164.] S [114. 145. 155.] V 208 ink V/board p50/p95 0.15/0.28
+row 0.83 H [159. 162. 163.] S [133. 149. 158.] V 206 ink V/board p50/p95 0.05/0.22
+row 0.89 H [158. 161. 163.] S [142. 153. 160.] V 203 ink V/board p50/p95 0.05/0.24
+row 0.94 H [157. 160. 162.] S [146. 156. 163.] V 199 ink V/board p50/p95 0.07/0.23
+flute/high-pass V rel p1/p50/p99 at 0.65 [-0.069  0.007  0.169] 13705
+flute/high-pass V rel p1/p50/p99 at 0.75 [-0.021  0.001  0.119] 17475
+flute/high-pass V rel p1/p50/p99 at 0.85 [-0.013  0.001  0.219] 16842
+flute/high-pass V rel p1/p50/p99 at 0.92 [-0.007  0.001  0.234] 16650

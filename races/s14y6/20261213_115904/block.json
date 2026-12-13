@@ -1,0 +1,71 @@
+{
+ "started": "2026-12-13 11:59:04",
+ "speed": 16.0,
+ "drive_s": 20.0,
+ "cap": 20.0,
+ "lap_s": 60.0,
+ "aborted": false,
+ "error": null,
+ "seconds": 187.1,
+ "noise": 0.116,
+ "stages": [
+  {
+   "stage": "board",
+   "result": "done",
+   "frames": 491,
+   "wheel": 50.0,
+   "speed": 0.0,
+   "seconds": 20.0
+  },
+  {
+   "stage": "lap",
+   "result": "done",
+   "frames": 1494,
+   "cap": 20.0,
+   "seconds": 62.1
+  },
+  {
+   "stage": "floor",
+   "result": "done",
+   "frames": 247,
+   "wheel": 50.0,
+   "speed": 0.0,
+   "seconds": 10.0
+  },
+  {
+   "stage": "left",
+   "result": "skipped_not_still",
+   "frames": 0
+  },
+  {
+   "stage": "right",
+   "result": "skipped_not_still",
+   "frames": 0
+  }
+ ],
+ "profile": "race_default",
+ "stats": {
+  "rc_frames": 4500,
+  "rc_dropped": 84,
+  "rc_age_p50_ms": 8.3,
+  "rc_age_p95_ms": 22.4,
+  "rc_ch": [
+   128,
+   128
+  ],
+  "rc_sent": 7601,
+  "rc_send_errors": 0,
+  "rc_deadman_trips": 0,
+  "rc_decoded": 4645,
+  "rc_rx_frames": 4660,
+  "rc_incomplete": 0,
+  "rc_late": 0,
+  "rc_decode_errors": 0,
+  "rc_skipped": 61,
+  "rc_rcvbuf": 524288,
+  "rc_stalls": 0,
+  "rc_stale": 0,
+  "rc_worker_restarts": 0,
+  "rc_worker_alive": true
+ }
+}
