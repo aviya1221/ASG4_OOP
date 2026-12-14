@@ -31,7 +31,13 @@ Not checked: which of the s14y9 detector keys produce the read (s14y7 did not do
 - **Drive 2, lap 1 against lap 2 at U1:** full right lock both times, but 4-6 cm/s against 7-8 cm/s, so lap 1 turned less within the
   2.0 s hold. Why the speed differed is not known.
 - **Slow:** at commands of 16-18 % the car sometimes does 15-19 cm/s and sometimes 3-5 cm/s (drive 3: 45-52, 56-60, 73-80).
-  S14k noted standstill at ~18 %, so the command sits at the stall limit. Battery state in the block: not known, ask.
+  S14k noted standstill at ~18 %, so the command sits at the stall limit.
+  Battery: not charged between the drives (user, 2026-12-14); the user notes the crawl was there from the start, and it was.
+  Median real speed, wheel near straight (25-75), cm/s, drive 1 / 2 / 3, by mean command over the last 0.5 s:
+  16-17 %: **3.9 / 8.4 / 3.9**; 17-18 %: 13.7 / 11.6 / 8.4; 18-20 %: 12.8 / 11.6 / 6.7; 20-23 %: 17.0 / 16.4 / 11.8.
+  So the main cause is the command: at 16-17 % the car crawls already in drive 1. It happens at the same places in every drive,
+  where the controller slows before a corner: before top-left (s 0.42-0.55) 6.4 / 9.1 / 3.6, before bottom-left (s 2.73-2.86)
+  3.7 / 5.6 / 3.2. Drive 3 is also slower than drive 1 at the same command above 17 %; a weaker battery may add to it, not shown.
 - **Edges are not followed when the dashed line is lost:** `edge_track.track_s` is 0 in all profiles since S14q3, so every dropout
   goes to a full-lock hold. It was turned off because the tracked edge gave a nearly straight target in the home U-turns.
 
