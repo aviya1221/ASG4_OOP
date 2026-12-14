@@ -1,0 +1,42 @@
+# S14y9 selection runs, pink track, seeds 100-115, 60 s (not the scoring seeds). hold 16 % unless named; names: we<r_out cm>_<offset cm>[o = stays outside in the bend]
+== h16.yaml: 16 runs, exits 8, stops 1, laps 41, clean laps 32, clean lap time median 19.1 s, best 14.2 s, 141 m
+   exits top-right U            8  s 1.35 m [1.33, 1.38]
+   stops top-right U            1  s 1.42 m [1.42, 1.42]  outward +6.1 cm
+== h18.yaml: 16 runs, exits 7, stops 2, laps 41, clean laps 35, clean lap time median 18.9 s, best 14.5 s, 141 m
+   exits top-right U            7  s 1.35 m [1.34, 1.39]
+   stops top-right U            2  s 1.42 m [1.41, 1.42]  outward +6.3 cm
+== app/control/config/tuned_real_comp_crawl_s14y9.yaml: 16 runs, exits 12, stops 0, laps 42, clean laps 33, clean lap time median 19.3 s, best 14.6 s, 142 m
+   exits top-right U           12  s 1.35 m [1.29, 1.39]
+== s14y7: 16 runs, exits 15, stops 14, laps 35, clean laps 15, clean lap time median 20.1 s, best 15.3 s, 127 m
+   exits top-right U           14  s 1.35 m [1.30, 1.39]
+   exits bottom-right U         1  s 2.46 m [2.46, 2.46]
+   stops top-right U           10  s 1.36 m [1.34, 1.43]  outward +5.5 cm
+   stops bottom-right U         4  s 2.52 m [2.49, 2.54]  outward +5.1 cm
+== we30_3.yaml: 16 runs, exits 4, stops 3, laps 42, clean laps 37, clean lap time median 18.2 s, best 14.2 s, 144 m
+   exits top-right U            4  s 1.35 m [1.31, 1.41]
+   stops top-right U            3  s 1.39 m [1.38, 1.40]  outward +5.1 cm
+== we100_3.yaml: 16 runs, exits 5, stops 3, laps 43, clean laps 40, clean lap time median 17.9 s, best 14.0 s, 147 m
+   exits top-right U            5  s 1.35 m [1.34, 1.41]
+   stops top-right U            3  s 1.43 m [1.38, 1.43]  outward +6.3 cm
+== we100_2.yaml: 16 runs, exits 4, stops 3, laps 42, clean laps 35, clean lap time median 18.1 s, best 13.8 s, 145 m
+   exits top-right U            4  s 1.38 m [1.34, 1.42]
+   stops top-right U            3  s 1.39 m [1.37, 1.40]  outward +5.2 cm
+== we100_3o.yaml: 16 runs, exits 1, stops 1, laps 39, clean laps 39, clean lap time median 19.1 s, best 15.5 s, 147 m
+   exits bottom-right U         1  s 2.48 m [2.48, 2.48]
+   stops top-right U            1  s 1.37 m [1.37, 1.37]  outward +6.0 cm
+== kf22.yaml: 16 runs, exits 12, stops 2, laps 36, clean laps 26, clean lap time median 20.7 s, best 15.8 s, 132 m
+   exits bottom-right U         8  s 2.47 m [2.46, 2.50]
+   exits top-right U            4  s 1.36 m [1.33, 1.41]
+   stops top-right U            2  s 1.40 m [1.38, 1.42]  outward +6.2 cm
+== cap1.yaml: 16 runs, exits 8, stops 4, laps 41, clean laps 31, clean lap time median 18.9 s, best 14.3 s, 140 m
+   exits top-right U            8  s 1.35 m [1.33, 1.36]
+   stops top-right U            4  s 1.40 m [1.39, 1.44]  outward +6.3 cm
+== we30_3o.yaml: 16 runs, exits 5, stops 0, laps 39, clean laps 36, clean lap time median 19.1 s, best 15.1 s, 148 m
+   exits bottom-right U         5  s 2.48 m [2.46, 2.48]
+== we100_2o.yaml: 16 runs, exits 0, stops 0, laps 40, clean laps 40, clean lap time median 18.7 s, best 15.0 s, 149 m
+== we30_2o.yaml: 16 runs, exits 2, stops 0, laps 40, clean laps 38, clean lap time median 19.3 s, best 14.9 s, 146 m
+   exits bottom-right U         2  s 2.51 m [2.48, 2.54]
+# white sim gate, seeds 0-8
+we100_3o micro 6 x_friend 4 laps 38 | m_hairpin 0 m_uturn 5 m_oval 0 x_friend 4 m_chicane 0 m_tight 1
+we30_3o micro 7 x_friend 5 laps 36 | m_hairpin 0 m_uturn 6 m_oval 0 x_friend 5 m_chicane 0 m_tight 1
+we100_2o micro 7 x_friend 6 laps 38 | m_hairpin 0 m_uturn 7 m_oval 0 x_friend 6 m_chicane 0 m_tight 0

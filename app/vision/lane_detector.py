@@ -1622,7 +1622,7 @@ class LaneDetector:
             idx.append(i)
             i = follow[i]
         if flat is not None:
-            self._turn_tail = self._flat_tail(idx[-1], flat, y, x, d)
+            self._turn_tail = self._flat_tail(idx[-1], self._no_turn_back(idx, flat, dX, dZ), y, x, d)
         idx = np.array(idx)
         hu, hv = (u * h)[idx], (v * h)[idx]
         ex, ey = self.cam0.with_width_model(*model).to_image(
@@ -1630,6 +1630,18 @@ class LaneDetector:
         ok = np.isfinite(ex) & np.isfinite(ey)
         self._chain_n, self._chain_owner = len(idx), np.tile(np.arange(len(idx)), 2)[ok]   # for _fit_chain
         return list(zip(y[idx].tolist(), x[idx].tolist())) + list(zip(ey[ok].tolist(), ex[ok].tolist()))
+
+    @staticmethod
+    def _no_turn_back(idx: list[int], flat: np.ndarray, dX: np.ndarray, dZ: np.ndarray) -> np.ndarray:
+        """S14y9: the flat steps from the chain's last dash without those that turn back (> 90 deg on the ground against
+        the chain's last steep step): a pen smear beside the next dash made a left bend end in a right turn (white
+        board 225643 f834, f1554: far row -1.3 -> +1.8, the filter dropped the frame)."""
+        if len(idx) < 2:
+            return flat
+        a, b = idx[-2], idx[-1]
+        flat = flat.copy()
+        flat[b] &= dX[a, b] * dX[b] + dZ[a, b] * dZ[b] > 0
+        return flat
 
     @staticmethod
     def _flat_tail(i: int, flat: np.ndarray, y: np.ndarray, x: np.ndarray, d: np.ndarray) -> tuple | None:

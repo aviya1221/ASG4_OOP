@@ -3,7 +3,10 @@
 # extrapolated straight on, or the outer line was taken for the centre); dash_elbow: the nearest dash ahead may be
 # turned up to 60 deg (before: the chain jumped to pieces of the outer line, first hold on the old LEFT side); far_sat: the
 # filter gate compares the far row clipped at full lock (1.4 / 2.4 / 4.4 lane widths are the same command).
-# hold_v_floor 16 -> 20: the car nearly stood still at full lock on the pink board; the hold time stays 2.0 s.
+# off_lat 1.5: a lane read >= 1.5 lane widths aside = the car stands off the board: the hold runs out and it stays stopped.
+# wide_entry (S14w keys): the target line lies up to 2 cm to the OUTSIDE of every bend (R < 1 m) and stays there in the bend
+# (we_inside -1): at full lock the car turns on R ~12 cm, the U-turn's centre line on ~9 cm; it entered 3 cm inside and left
+# 5-6 cm outside. Hold speed 16 % and hold time 2.0 s as in S14y7 (18 / 20 % gave no fewer exits on 16 seeds).
 # Not race_default until the pink board is driven. Numbers: ROADMAP S14y9.
 # Below: the S14y7 file.
 # S14y7 candidate: = _crawl_s14y4.yaml + sharp elbows and motion blur (first pink-track car clip, 2026-12-13).
@@ -79,6 +82,10 @@
 # a re-lock after a left hold read the far leg and took turn = right; the next dropout held full right (both exits).
 # A new hold side now needs 3 consecutive trusted frames. Numbers: ROADMAP S14t.
 pd:
+  wide_entry: 1
+  we_r_out_m: 1.0
+  we_max_off_m: 0.02
+  we_inside: -1
   k_bend: 2.6154
   k_curv: 3.1231
   k_err: 2.0981
@@ -90,7 +97,7 @@ pd:
   v_max: 30.0
   v_min: 16.0
   lat_comp: 1
-  hold_v_floor: 20.0
+  hold_v_floor: 16.0
   hold_floor_s: 2.0
   inside_cap: 0.03
   k_inside: 3.0
@@ -112,6 +119,7 @@ edge_track:
   grace_ef_max: 0.8
   flip_votes: 2
   flip_ef: 1.0
+  off_lat: 1.5
 detector:
   dash_solid_guard: true
   auto_rule: contrast

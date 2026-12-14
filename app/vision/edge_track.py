@@ -85,6 +85,12 @@ ran out (hold_s) -> STOP at the U entry, bend not done; the restart's lane was b
 for the other side no longer change it (`_set_turn`), only the S14o2 flip vote does (an accepted |e_far| < flip_ef
 read first, then `flip_votes` strong reads for the other side). A trusted frame for the kept side or a vote flip ends
 it. It does not stop pass frames from steering along a false lane; it stops the long hold on the wrong side.
+
+S14y9 off the board (`off_lat` lane widths, 0 = off): white board 225805 f580-640, the car stands on the floor beside the
+board and reads the real lane on it, 1.9 lane widths to the left: trusted, so it restarted the hold over and over
+(full lock toward the board's edge) where it should stop and stay stopped until it is put back. A read whose near
+centre is >= `off_lat` away, on either side, now neither ends a fallback nor re-locks a stopped car, and casts no
+vote; in pass it is followed as before.
 """
 from __future__ import annotations
 
@@ -141,6 +147,8 @@ class EdgeTrackConfig:
     hold_reach_lat: float = 0.0  # ... and lat on the same side, |lat| >= this (floor seams past the board edge)
     hold_reach_s: float = 0.0   # ... only once the hold has lasted this long (s): a fresh hold can be on the wrong
                                 #   side (093559 f798: a stale `turn` after a grace, the real bend read 2 frames later)
+    off_lat: float = 0.0        # S14y9: a read with |lat| >= this (lane widths at near_row) = the car is off the
+                                #   board: it neither ends a fallback / stop nor votes (0 = off)
     keep_side_after_stop: bool = False  # S14g6: after a STOP only a flip vote changes `turn` (not turn_confirm)
 
     @classmethod
@@ -220,7 +228,10 @@ class EdgeTracker:
             self.mode = PASS
             return state
         self.out_of_reach = self._beyond_reach(state, width, t)
-        trusted = self._trusted(det, state) and not (self.out_of_reach and self.mode not in (PASS, STOP))
+        off = c.off_lat > 0 and state is not None and abs(state.lateral_err) >= c.off_lat and self.mode != PASS
+        trusted = (self._trusted(det, state) and not off
+                   and not (self.out_of_reach and self.mode not in (PASS, STOP)))
+        self.out_of_reach = self.out_of_reach or off          # no vote either
         self.n_trusted = self.n_trusted + 1 if trusted else 0
         self.flipped = False
         if c.flip_votes > 0:

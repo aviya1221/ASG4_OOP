@@ -1,0 +1,6 @@
+y9 hold16 s0-8 seeds 9 exits 7 laps 10 dist 25.9  by seed  0:4 1:3
+y9 hold18 s0-8 seeds 9 exits 8 laps 12 dist 29.1  by seed  0:4 1:4
+y9 hold20 s0-8 seeds 9 exits 8 laps 12 dist 29  by seed  0:4 1:4
+race_default s9-26 seeds 18 exits 22 laps 22 dist 52.4  by seed  12:3 16:1 17:3 18:4 22:4 23:3 25:1 26:3
+s14y7 s9-26 seeds 18 exits 14 laps 20 dist 50.3  by seed  17:1 18:3 22:4 23:3 26:3
+y9 s9-26 seeds 18 exits 17 laps 25 dist 57  by seed  17:4 18:3 22:4 23:3 26:3

@@ -8,6 +8,9 @@ import pytest
 
 from app.tests.synthetic_road import paper_frame
 from app.tests.test_s14y7_pink_elbow import BASE, Y7, _CFG, _det, _nodes
+from app.tests.test_edge_track import REACH_CFG, _hold_left, _read
+from app.control.pd_image import PDImageConfig, PDImageController
+from app.vision.edge_track import HOLD, PASS, STOP, EdgeTrackConfig
 from app.vision.lane_detector import DetectorConfig
 from app.vision.lane_filter import LaneFilter
 from app.vision.lane_state import LaneState
@@ -59,6 +62,24 @@ def test_flat_continuation_is_a_hard_turn_to_its_side(flip):
     assert abs(np.polyval(p, BASE.near_row) - nodes[0][1]) < 40  # the near row stays at the nearest dash
 
 
+@pytest.mark.parametrize("flip", [False, True])
+def test_flat_step_that_turns_back_is_not_the_next_dash(flip):
+    """White board 225643 f834: the dashes run off to the left, a pen smear lies right of the last one."""
+    nodes = ((325, 500, -55, 0.15), (295, 400, -60, 0.15), (290, 520, 80, 0.10))
+    nodes = _mirror(nodes) if flip else nodes
+    idx, n = [0, 1], len(nodes)
+    det = _det(dash_turn=True)
+    det.detect(paper_frame(BASE)[0])
+    y, x, X, Z = np.array([nd[:4] for nd in _nodes(*nodes)(det, (2.0, 179.3))]).T
+    dX, dZ = X[None, :] - X[:, None], Z[None, :] - Z[:, None]
+    flat = np.zeros((n, n), bool)
+    flat[1, 2] = True
+    assert det._flat_tail(1, flat, y, x, np.hypot(dX, dZ))[2] == (-1.0 if flip else 1.0)     # before: the other side
+    cut = det._no_turn_back(idx, flat, dX, dZ)
+    assert det._flat_tail(1, cut, y, x, np.hypot(dX, dZ)) is None
+    assert flat[1, 2] and det._no_turn_back([1], flat, dX, dZ)[1, 2]                         # one dash: no direction yet
+
+
 def _state(near, mid, far, t=0.0, w=240.0):
     ys = [BASE.near_row, BASE.mid_row, BASE.far_row]
     return LaneState(t=t, center_poly=np.polyfit(ys, [near, mid, far], 2), left_poly=None, right_poly=None, lane_width=w,
@@ -79,3 +100,50 @@ def test_gate_ignores_the_far_row_past_full_lock_only():
     assert not accepted(1.6, -2.0, 2.0)                                  # another side is still a jump
     assert not accepted(1.6, 2.0, 4.4, near=480.0)                       # the near row gates as before
     assert accepted(0.0, 0.2, 0.5) == accepted(1.6, 0.2, 0.5) is True
+
+
+# ---- off_lat: the car stands on the floor beside the board and reads the real lane on it (white board 225805 f580-640) ----
+OFF_CFG = replace(REACH_CFG, reach_ef=0.0, off_lat=1.5)
+
+
+def test_off_lat_keeps_the_hold_running_out_to_a_stop():
+    det, tr, w_far = _hold_left(OFF_CFG)
+    t0 = tr.t_seen
+    for k in range(80):
+        _read(det, tr, t0 + 0.1 + 0.04 * k, -1.65, -1.9, w_far)
+        assert tr.mode in (HOLD, STOP)
+    assert tr.mode == STOP and tr.t_seen == t0
+    for k in range(3):                                         # put back on the lane: it goes on
+        _read(det, tr, t0 + 4.0 + 0.04 * k, -0.4, -0.3, w_far)
+    assert tr.mode == PASS
+
+
+def test_off_lat_off_by_default_and_not_in_pass():
+    assert EdgeTrackConfig().off_lat == 0.0
+    det, tr, w_far = _hold_left(replace(OFF_CFG, off_lat=0.0))
+    for k in range(3):
+        _read(det, tr, tr.t_seen + 0.1 + 0.04 * k, -1.65, -1.9, w_far)
+    assert tr.mode == PASS                                     # before: trusted, the hold started over
+    det, tr, w_far = _hold_left(OFF_CFG)
+    for k, lat in enumerate((-0.4, -0.4, -0.4, -1.9)):
+        _read(det, tr, tr.t_seen + 0.1 + 0.04 * k, -1.65, lat, w_far)
+    assert tr.mode == PASS                                     # on the lane already: followed as before
+
+
+def test_candidate_is_s14y7_plus_the_new_keys():
+    y7, y9 = (_CFG.format(n) for n in ("s14y7", "s14y9"))
+    d7, d9 = DetectorConfig.overrides(y7), DetectorConfig.overrides(y9)
+    assert {k for k in d9 if d9[k] != d7.get(k)} == {"dash_turn", "dash_elbow", "far_sat"}
+    assert EdgeTrackConfig.from_yaml(y9) == replace(EdgeTrackConfig.from_yaml(y7), off_lat=1.5)
+    assert PDImageConfig.from_yaml(y9) == replace(PDImageConfig.from_yaml(y7), wide_entry=1.0, we_r_out_m=1.0,
+                                                  we_max_off_m=0.02, we_inside=-1.0)
+
+
+@pytest.mark.parametrize("side", [1.0, -1.0])
+def test_wide_entry_target_stays_outside_through_the_bend(side):
+    c = PDImageController.for_detector(BASE, PDImageConfig.from_yaml(_CFG.format("s14y9")))
+    for k in (2.0, 5.0, 12.0):                                  # 1/m: gentle, tight, tighter than the car can turn
+        c.near_curvature = lambda s, k=k: (side * k, 0.059)
+        for i in range(20):
+            o, _ = c.wide_entry_offset(None, 100.0 * k + 0.04 * i)
+        assert o == pytest.approx(-side * 0.02)                 # right bend (+) -> target 2 cm to the left
