@@ -31,9 +31,9 @@
 ## sim gate   (micro exits / x_friend exits (report only) / laps, seeds 0-8)
     s14y2g: 7 / 3 / 39
      s14y7: 7 / 5 / 38
-     s14y9: 8 / 7 / 42
-      best: 7 (s14y2g) / 3 (s14y2g) / 42 (s14y9)
+     s14y9: 7 / 6 / 38
+      best: 7 (s14y2g) / 3 (s14y2g) / 39 (s14y2g)
 
 s14y2g: FAIL: 225805 tier0 1222 < best 1271 (s14y9); 225805 stop 110 > best 48 (s14y9); 175621 tier0 1342 < best 1416 (s14y9); 175621 hold 140 > best 79 (s14y9); 095802 tier0 1174 < best 1269 (s14y9); 095802 hold 210 > best 136 (s14y9); 233935 tier0 1177 < best 1240 (s14y9); 233935 hold 275 > best 193 (s14y9); 204940 tier0 1748 < best 1847 (s14y9); 204940 hold 659 > best 581 (s14y9); 231738 tier0 775 < best 827 (s14y9); 231738 hold 458 > best 426 (s14y9); 172838 tier0 1242 < best 1328 (s14y9); 172838 hold 242 > best 166 (s14y9); 174552 tier0 977 < best 1061 (s14y9); 174552 hold 440 > best 349 (s14y9); 212528 tier0 1061 < best 1188 (s14y9); 212528 hold 408 > best 298 (s14y9); 235216 tier0 952 < best 1067 (s14y9); 235216 hold 492 > best 380 (s14y9); 113432 tier0 870 < best 947 (s14y9); 113432 hold 452 > best 385 (s14y9)
 s14y7: FAIL: 225805 tier0 1232 < best 1271 (s14y9); 225805 stop 97 > best 48 (s14y9); 175621 tier0 1353 < best 1416 (s14y9); 175621 hold 140 > best 79 (s14y9); 233935 tier0 1160 < best 1240 (s14y9); 233935 hold 285 > best 193 (s14y9); 204940 tier0 1772 < best 1847 (s14y9); 204940 hold 648 > best 581 (s14y9); 231738 tier0 783 < best 827 (s14y9); 172838 tier0 1261 < best 1328 (s14y9); 172838 hold 227 > best 166 (s14y9); 174552 tier0 993 < best 1061 (s14y9); 174552 hold 419 > best 349 (s14y9); 212528 tier0 1115 < best 1188 (s14y9); 212528 stop 38 > best 0 (s14y9); 235216 tier0 971 < best 1067 (s14y9); 235216 hold 472 > best 380 (s14y9)
-s14y9: FAIL: 225805 hold 166 > best 133 (s14y2g); 233935 stop 54 > best 23 (s14y2g); sim micro exits 8 > best 7 (s14y2g)
+s14y9: FAIL: 225805 hold 166 > best 133 (s14y2g); 233935 stop 54 > best 23 (s14y2g)

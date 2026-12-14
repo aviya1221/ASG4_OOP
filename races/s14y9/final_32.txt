@@ -1,0 +1,9 @@
+== s14y7: 32 runs, exits 20, stops 34, laps 70, clean laps 35, clean lap time median 18.3 s, best 15.2 s, 246 m
+   exits top-right U           19  s 1.35 m [1.32, 1.42]
+   exits bottom-right U         1  s 2.47 m [2.47, 2.47]
+   stops top-right U           27  s 1.37 m [1.32, 1.44]  outward +5.0 cm
+   stops bottom-right U         7  s 2.42 m [2.36, 2.48]  outward +3.5 cm
+== app/control/config/tuned_real_comp_crawl_s14y9.yaml: 32 runs, exits 4, stops 4, laps 80, clean laps 73, clean lap time median 17.9 s, best 14.1 s, 289 m
+   exits bottom-right U         4  s 2.48 m [2.47, 2.48]
+   stops top-right U            3  s 1.41 m [1.41, 1.43]  outward +6.3 cm
+   stops bottom-right U         1  s 2.51 m [2.51, 2.51]  outward +5.6 cm

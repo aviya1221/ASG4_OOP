@@ -104,6 +104,17 @@ profiles:
       (race_default) -> 11 / 28, calibration 6 / 13 -> 1 / 13. White boards vs s14y4 (races/s14y7/matrix_y7.txt): tier 0
       up on 10 of 12 own recordings (095802 1174 -> 1241, 113432 870 -> 932), 225643 -12, 233935 -17; 212528 stop 1 -> 38
       (off the board, facing floor). Sim gate 7 / 5 / 38 (race_default 7 / 3 / 39). Not driven on the car yet.
+  s14y9:
+    config: app/control/config/tuned_real_comp_crawl_s14y9.yaml
+    boards: [pink, home, home_side2, clutter, friend_blue, board2]
+    match: {paper: [white, pink], ink: [black, blue, green, purple, red]}
+    chosen: 2026-12-14
+    numbers: >-
+      S14y9 candidate = s14y7 + dash_turn / dash_elbow / far_sat (flat dashes in tight U-turns), off_lat (a lane read from
+      off the board does not restart a hold) + wide_entry 2 cm to the outside, kept in the bend. Pink track in the sim,
+      32 seeds x 60 s: exits 20 -> 4, stops 34 -> 4, clean laps 35 / 70 -> 73 / 80 (s14y7 -> s14y9). Sim gate 7 / 6 / 38
+      (race_default 7 / 3 / 39). White matrix: 2 of 14 over the tolerance (225805 hold by 3 frames, 233935 stop by 1), the
+      excess mostly with the car off the board. Not driven on the car yet.
   s14o2:
     config: app/control/config/tuned_real_comp_crawl_s14o2.yaml
     boards: [home, home_side2, clutter, friend_blue]
