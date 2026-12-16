@@ -1503,6 +1503,15 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
     - **Start:** moved at the first step (10 %, CH2 ~16), motion from 0.17 s after the command; the old car crawled up to 16-17 %. To confirm on the phone video (a jerk or a real start).
     - **Drift on the straights:** +4.5 / +5.6 / +4.5 deg/s (to the right) at 18 / 22 / 26 % -> `steer_trim` candidate, confirm on the phone video.
     - **Full lock at 16 %:** the car turned ~313 deg left and ~365 deg right in 14 s; the old car, same method, ~757 / 969 deg in 19 s. So about half the old car's yaw rate (no clean lap, `lap_s` empty). Slower or a wider circle: the phone video decides (radius).
+    - **Phone video from above:** `races/20261216_203921.mp4` (local, 294 MB, not committed; starts ~20:39:43 by the laptop clock, ends inside nothing: both 16 % circles are in it). `races/s14y6/phone_circles.py VIDEO 10 races/newcar/20261216_203859/phone_track.jpg` + `fit_circles.py ...npz 78.5-93.5 106.5-121.5`:
+
+      | full lock 16 % | new car | old car (S14y6) |
+      |---|---|---|
+      | left R | **15.9 cm** (sd 0.11, 0.73 lap) | 12.4 cm |
+      | right R | **11.2 cm** (sd 0.13, 0.87 lap) | 12.1 cm |
+      | speed left / right | 4.9 / 4.1 cm/s | 7.0 / 8.6 cm/s |
+    - **Reading:** the left lock is 28 % wider, the right 7 % tighter, and the car drifts right on the straights: all three fit a steering centre shifted to the right. `steer_trim` can fix the straight, but not the left lock: `steer_left_sat` is already 127 (the servo's end). A wider left lock is mechanical (servo horn / trim on the car), else the sim needs a left-only `max_steer_deg` and the left bends (pink board: the two left corners) a wider entry. Speed at lock about half the old car's at 16 %.
+    - **Straights:** not usable from the phone: hands in the picture, and the 2 s drives could not be matched to the stages with certainty (moves of ~10-12 cm/s over 2 s seen). Next block: longer straights (5 s) and the 22 % circles.
 
 ### S16: Lap memory — stretch, go/no-go ⬜ (needs S15; only if S15 shows time lost to slowdowns)
 - **Goal:** odometry from the speed% curve + κ(s) signature correlation, falling back to the reactive controller when matching fails.
