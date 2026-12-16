@@ -1497,7 +1497,12 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 - **Then:** the S14y10 block on the new car (its handoff: three wrong-side passes on the old car first).
 - **Read:** this card, S14y6 Block 2 in `races/s14y6/RESULTS.md`, `races/s14y10/FINDINGS.md` (the two cars), `app/real/config/real_car.yaml`.
 - **Done:** report + phone numbers for the new car next to the old car's; each mapping value either kept with a reason or changed with the measured number; no profile touched.
-- **Handoff:** (2026-12-16) block script, report and tests written and committed (`app/tools/newcar_block.py`, `app/tools/car_probe/newcar_block.ps1`, `app/tools/newcar_report.py`, `app/tests/test_s14y12_newcar_block.py`); sim dry run clean; the report reproduces the old car's 33 / 41 deg/s on `20261213_131059`. Block not driven yet.
+- **Handoff:** (2026-12-16) block script, report and tests written and committed (`app/tools/newcar_block.py`, `app/tools/car_probe/newcar_block.ps1`, `app/tools/newcar_report.py`, `app/tests/test_s14y12_newcar_block.py`); sim dry run clean; the report reproduces the old car's 33 / 41 deg/s on `20261213_131059`.
+  - **Block 2026-12-16 20:38 (`races/newcar/20261216_203859`, new car `WL_FPV_CAR_99477506`, full charge):** stopped by mistake at the start of `left22`; board, start, 3 straights and both 16 % circles recorded. First numbers (car camera only, phone video still to come):
+    - **Camera tilted up:** the lane lines' vanishing point is at row 430 of 720, the old car's at 395 (10 frames each, spread <= 5 px). ~35 px = the detector's rows look further ahead. Check the mount by eye; then fix the mount or give the detector a per-car row offset, before any lap.
+    - **Start:** moved at the first step (10 %, CH2 ~16), motion from 0.17 s after the command; the old car crawled up to 16-17 %. To confirm on the phone video (a jerk or a real start).
+    - **Drift on the straights:** +4.5 / +5.6 / +4.5 deg/s (to the right) at 18 / 22 / 26 % -> `steer_trim` candidate, confirm on the phone video.
+    - **Full lock at 16 %:** the car turned ~313 deg left and ~365 deg right in 14 s; the old car, same method, ~757 / 969 deg in 19 s. So about half the old car's yaw rate (no clean lap, `lap_s` empty). Slower or a wider circle: the phone video decides (radius).
 
 ### S16: Lap memory — stretch, go/no-go ⬜ (needs S15; only if S15 shows time lost to slowdowns)
 - **Goal:** odometry from the speed% curve + κ(s) signature correlation, falling back to the reactive controller when matching fails.
