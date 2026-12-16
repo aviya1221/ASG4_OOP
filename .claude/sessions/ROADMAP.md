@@ -1503,7 +1503,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
     - **Start:** moved at the first step (10 %, CH2 ~16), motion from 0.17 s after the command; the old car crawled up to 16-17 %. To confirm on the phone video (a jerk or a real start).
     - **Drift on the straights:** +4.5 / +5.6 / +4.5 deg/s (to the right) at 18 / 22 / 26 % -> `steer_trim` candidate, confirm on the phone video.
     - **Full lock at 16 %:** the car turned ~313 deg left and ~365 deg right in 14 s; the old car, same method, ~757 / 969 deg in 19 s. So about half the old car's yaw rate (no clean lap, `lap_s` empty). Slower or a wider circle: the phone video decides (radius).
-    - **Phone video from above:** `races/20261216_203921.mp4` (local, 294 MB, not committed; starts ~20:39:43 by the laptop clock, ends inside nothing: both 16 % circles are in it). `races/s14y6/phone_circles.py VIDEO 10 races/newcar/20261216_203859/phone_track.jpg` + `fit_circles.py ...npz 78.5-93.5 106.5-121.5`:
+    - **Phone video from above:** `races/20261216_203921.mp4` (local, 294 MB, not committed; starts ~20:39:43 by the laptop clock; both 16 % circles are in it, matched by the 28 s between their stage ends). `races/s14y6/phone_circles.py VIDEO 10 races/newcar/20261216_203859/phone_track.jpg` + `fit_circles.py ...npz 78.5-93.5 106.5-121.5`:
 
       | full lock 16 % | new car | old car (S14y6) |
       |---|---|---|
