@@ -1,10 +1,10 @@
 # S14y12: one command for the new-car block (app/tools/newcar_block.py). Run from the repo root:
 #   .\app\tools\car_probe\newcar_block.ps1 [-Car WL_FPV_CAR_xxxx] [-Charge full] [-Stages board,start,straight,circles] [-DryRun]
-# -Car: the car's WiFi name. Left out: the one WL_FPV_CAR_* network in range (the new car has its own name);
+# -Car: the car's WiFi name, default the new car WL_FPV_CAR_99477506 (2026-12-16). -Car '': the one WL_FPV_CAR_* in range;
 #   with none or several in range it stops and lists them. A missing WiFi profile (open network) is added.
 # Refuses to start while another program is on the car or a benchmark / replay loads the CPU (-Force: start anyway).
 # -DryRun: the same sequence on the sim car, WiFi untouched.
-param([string]$Car = '', [string]$Charge = 'full', [string[]]$Stages = @('board', 'start', 'straight', 'circles'),
+param([string]$Car = 'WL_FPV_CAR_99477506', [string]$Charge = 'full', [string[]]$Stages = @('board', 'start', 'straight', 'circles'),
       [switch]$DryRun, [switch]$Force)
 $py = "$PWD\.venv\Scripts\python.exe"
 if (-not (Test-Path $py)) { throw "run from the repo root (no $py)" }
