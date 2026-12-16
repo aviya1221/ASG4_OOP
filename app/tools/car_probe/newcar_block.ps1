@@ -1,0 +1,47 @@
+# S14y12: one command for the new-car block (app/tools/newcar_block.py). Run from the repo root:
+#   .\app\tools\car_probe\newcar_block.ps1 [-Car WL_FPV_CAR_xxxx] [-Charge full] [-Stages board,start,straight,circles] [-DryRun]
+# -Car: the car's WiFi name. Left out: the one WL_FPV_CAR_* network in range (the new car has its own name);
+#   with none or several in range it stops and lists them. A missing WiFi profile (open network) is added.
+# Refuses to start while another program is on the car or a benchmark / replay loads the CPU (-Force: start anyway).
+# -DryRun: the same sequence on the sim car, WiFi untouched.
+param([string]$Car = '', [string]$Charge = 'full', [string[]]$Stages = @('board', 'start', 'straight', 'circles'),
+      [switch]$DryRun, [switch]$Force)
+$py = "$PWD\.venv\Scripts\python.exe"
+if (-not (Test-Path $py)) { throw "run from the repo root (no $py)" }
+$opts = @('--charge', $Charge, '--stages', ($Stages -join ','))
+if ($DryRun) { & $py -m app.tools.newcar_block --sim @opts; exit $LASTEXITCODE }
+$procs = @(Get-CimInstance Win32_Process -Filter "Name like 'python%'")
+$onCar = @($procs | Where-Object { $_.CommandLine -match '--source real|app\.training\.sysid|app\.tools\.(pink|newcar)_block' })
+if ($onCar) { Write-Host "another program is using the car (pid $($onCar.ProcessId -join ', ')): close it first" -ForegroundColor Red; exit 1 }
+$busy = @($procs | Where-Object { $_.CommandLine -match 'regress_matrix|app\.training\.(benchmark|tune)|replay_race|label_pink|pytest' })
+if ($busy -and -not $Force) {
+    Write-Host "the CPU is busy; wait for these to finish, or use -Force:" -ForegroundColor Red
+    $busy | ForEach-Object { Write-Host "  pid $($_.ProcessId): $(($_.CommandLine -split ' -m ')[-1])" }
+    exit 1
+}
+if (-not $Car) {   # networks in range (Windows' last scan; the car must be on for ~20 s)
+    $seen = @(netsh wlan show networks | Select-String '^SSID \d+ : (WL_FPV_CAR_\S+)' | ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object -Unique)
+    if ($seen.Count -ne 1) {
+        Write-Host "car WiFi networks in range: $(if ($seen) { $seen -join ', ' } else { 'none' })" -ForegroundColor Red
+        Write-Host 'turn on only the new car (and wait ~20 s), or pass -Car <name>' -ForegroundColor Red
+        exit 1
+    }
+    $Car = $seen[0]
+}
+Write-Host "car: $Car"
+if (-not (netsh wlan show profiles | Select-String ([regex]::Escape($Car)))) {   # first time on this car: an open-network profile
+    $xml = Join-Path $env:TEMP "$Car.xml"
+    @"
+<?xml version="1.0"?>
+<WLANProfile xmlns="http://www.microsoft.com/networking/WLAN/profile/v1">
+ <name>$Car</name>
+ <SSIDConfig><SSID><name>$Car</name></SSID></SSIDConfig>
+ <connectionType>ESS</connectionType><connectionMode>manual</connectionMode>
+ <MSM><security><authEncryption><authentication>open</authentication><encryption>none</encryption><useOneX>false</useOneX></authEncryption></security></MSM>
+</WLANProfile>
+"@ | Set-Content -Encoding UTF8 $xml
+    netsh wlan add profile filename="$xml" interface="Wi-Fi" user=current | Out-Null
+    Remove-Item $xml
+    Write-Host "added a WiFi profile for $Car"
+}
+& (Join-Path $PSScriptRoot 'car_hop.ps1') -Car $Car -Module app.tools.newcar_block -Out newcar_block.json -ProbeArgs ((@('--car', $Car) + $opts) -join ' ')

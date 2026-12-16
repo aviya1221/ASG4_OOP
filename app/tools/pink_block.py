@@ -283,6 +283,20 @@ class Block:
         self.ui.show("הרכב נעצר", "הווידאו נקטע" if res == "video_lost" else "", "Stopped.")
         self.pump(1.5)
 
+    def connect(self) -> None:
+        """Wait up to 12 s for the first frame (wheels neutral); sets the recording size. RuntimeError: no video."""
+        self.ui.show("מתחבר לרכב", "מחכה לתמונה מהמצלמה", "Starting.")
+        end = time.perf_counter() + 12
+        f = None
+        while f is None and time.perf_counter() < end:
+            self.car.set_control(50.0, 0.0)
+            if self.ui.poll_abort():
+                raise Abort()
+            f = self.car.get_frame() if self.car.wait_frame(0.1) else None
+        if f is None:
+            raise RuntimeError("no video from the car within 12 s: nothing was driven")
+        self._size = (f[0].shape[1], f[0].shape[0])
+
     def run(self, still_s: float = 20.0, floor_s: float = 10.0, lead: float = 25.0, lap_s: float = 60.0,
             stages: tuple[str, ...] = STAGES) -> dict:
         t0 = time.perf_counter()
@@ -291,17 +305,7 @@ class Block:
                 "cap": self.cap, "lap_s": lap_s if self.pipe is not None else 0.0,
                 "aborted": False, "error": None}
         try:
-            self.ui.show("מתחבר לרכב", "מחכה לתמונה מהמצלמה", "Starting.")
-            end = time.perf_counter() + 12
-            f = None
-            while f is None and time.perf_counter() < end:
-                self.car.set_control(50.0, 0.0)
-                if self.ui.poll_abort():
-                    raise Abort()
-                f = self.car.get_frame() if self.car.wait_frame(0.1) else None
-            if f is None:
-                raise RuntimeError("no video from the car within 12 s: nothing was driven")
-            self._size = (f[0].shape[1], f[0].shape[0])
+            self.connect()
             if "board" in stages and self.wait(
                     "צילום המסלול בעמידה", "להניח את הרכב בתוך נתיב, בכיוון הנסיעה.\nהוא יעמוד ויצלם. לא לגעת בו.",
                     "Board. Put the car in its lane.", lead):

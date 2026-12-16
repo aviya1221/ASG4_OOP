@@ -1,0 +1,191 @@
+"""S14y12: the new car (same model as the old own car): one block that measures it against the old car's numbers.
+
+    .\\app\\tools\\car_probe\\newcar_block.ps1            # the real car: WiFi hop, block, home WiFi again
+    .\\app\\tools\\car_probe\\newcar_block.ps1 -DryRun    # the same sequence on the sim car, WiFi untouched
+
+On the pink board, phone filming from above for the whole block. The car drives with the current
+`app/real/config/real_car.yaml` mapping (the old car's), so every number compares straight with the old car:
+ 1. board    standing in a lane, 15 s: what the camera sees (tilt / height) against 20261213_115904/board;
+ 2. start    wheel straight, speed +1 % every 0.4 s from 10 %, stopped at the first motion: the lowest command
+             that moves (old car: crawl at 16-17 %, moving from ~18 %);
+ 3. straight 18 / 22 / 26 %, 2 s each, along the board: speed per command (phone) and drift (steer trim);
+ 4. circles  full lock left / right at 16 %, 15 s (old car 20261213_131059: R 12.4 / 12.1 cm, 7.0 / 8.6 cm/s,
+             yaw 33 / 41 deg/s), then the same at 22 %: the radius at a speed that moves, and slip.
+The screen says in Hebrew what to do; nothing goes on until Enter. Space / Esc = stop now (ends the block).
+Bundles in races/newcar/<time>/<stage>/; offline: `python -m app.tools.newcar_report races/newcar/<time>`.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+from app.telemetry.recorder import RaceRecorder
+from app.tools.pink_block import Block, BlockUI, SimLive
+from app.training import sysid as S
+from app.training.sysid import Abort
+
+STRAIGHTS = (18.0, 22.0, 26.0)
+CIRCLES = (16.0, 22.0)
+MAX_SPEED = 26.0                       # % : a measurement, never a fast drive (the board is 100 x 70 cm)
+STRAIGHT_S = 2.0
+CIRCLE_S = 15.0
+RAMP = (10, 26, 0.4)                   # start stage: from, to (%), seconds per step
+STAGES = ("board", "start", "straight", "circles")
+FILM = "הטלפון מצלם וידאו מלמעלה, כל הלוח בתמונה."
+
+
+class NewCarBlock(Block):
+    def __init__(self, car, ui, out_dir: Path, straights=STRAIGHTS, circles=CIRCLES,
+                 straight_s: float = STRAIGHT_S, circle_s: float = CIRCLE_S):
+        super().__init__(car, ui, out_dir, speed=16.0, drive_s=circle_s)
+        if not all(0 < v <= MAX_SPEED for v in (*straights, *circles)):
+            raise ValueError(f"speeds must be in (0, {MAX_SPEED:.0f}] %")
+        self.straights, self.circles, self.straight_s = tuple(straights), tuple(circles), float(straight_s)
+        self.start_onset: int | None = None
+
+    def start(self) -> str:
+        """Speed +1 % per step, wheel straight, until `ONSET_RUN` frames in a row move (sysid's rule)."""
+        if not self.ready("start", "מאיזו מהירות הרכב זז", "להניח את הרכב באמצע הלוח, פונה לאורך הלוח.\n"
+                          "הוא יזוז רק כמה סנטימטרים ויעצור.", "Start test.", self.lead):
+            return "skipped"
+        self.ui.show("הרכב יזוז מעט קדימה", "רק כמה סנטימטרים. לא לגעת בו.", car=True)
+        lo, hi, step_s = RAMP
+        lim, run = S.onset_limit(self.noise), [0]
+
+        def onset(score):
+            run[0] = run[0] + 1 if score > lim else 0
+            return run[0] >= S.ONSET_RUN
+        self.rec = RaceRecorder(self.dir / "start", 25.0, self._size, write_overlay=False)
+        res, t0 = "no_motion", time.perf_counter()
+        try:
+            for v in range(lo, hi + 1):
+                self._set(50.0, float(v))
+                r = self.pump(step_s, onset)
+                if r != "done":
+                    res = "moved" if r == "early" else r
+                    self.start_onset = v if r == "early" else None
+                    break
+            self._set(50.0, 0.0)
+            self.pump(1.0)
+        finally:
+            self._set(50.0, 0.0)
+            rec, self.rec = self.rec, None
+            rec.close({"stage": "start", "result": res, "onset": self.start_onset, "limit": round(lim, 3)})
+            self.stages.append({"stage": "start", "result": res, "onset": self.start_onset, "limit": round(lim, 3),
+                                "frames": rec.frames, "motion": self.motion,
+                                "seconds": round(time.perf_counter() - t0, 1)})
+        self.ui.show("הרכב נעצר", f"זז ב-{self.start_onset}%" if self.start_onset else "לא זוהתה תזוזה", "Stopped.")
+        self.pump(1.0)
+        return res
+
+    def straight(self, v: float) -> None:
+        name = f"straight{v:.0f}"
+        if not self.ready(name, f"נסיעה ישרה ב-{v:.0f}%", "להניח את הרכב בקצה הקצר של הלוח, באמצע,\n"
+                          f"פונה לאורך הלוח. הוא ייסע ישר {self.straight_s:.0f} שניות.\n" + FILM,
+                          f"Straight, {v:.0f} percent.", self.lead):
+            return
+        self.ui.show("הרכב נוסע ישר", f"{self.straight_s:.0f} שניות. לתפוס אותו אם הוא מגיע לקצה הלוח.", car=True)
+        res = self.record(name, self.straight_s, 50.0, v)
+        self.ui.show("הרכב נעצר", "הווידאו נקטע" if res == "video_lost" else "", "Stopped.")
+        self.pump(1.0)
+
+    def circle(self, side: str, v: float) -> None:
+        self.speed = v
+        where = "מימין" if side == "left" else "משמאל"
+        self.drive(f"{side}{v:.0f}", 0.0 if side == "left" else 100.0,
+                   f"מעגלים {'שמאלה' if side == 'left' else 'ימינה'} ב-{v:.0f}%",
+                   f"להניח את הרכב 15 ס\"מ {where} לאמצע הלוח,\nפונה לאורך הלוח. הקווים לא חשובים.\n" + FILM,
+                   f"{side.capitalize()} circles, {v:.0f} percent.", self.lead)
+
+    def run(self, still_s: float = 15.0, lead: float = 25.0, stages: tuple[str, ...] = STAGES) -> dict:
+        t0 = time.perf_counter()
+        self.lead = lead
+        meta = {"started": time.strftime("%Y-%m-%d %H:%M:%S"), "straights": list(self.straights),
+                "circles": list(self.circles), "straight_s": self.straight_s, "circle_s": self.drive_s,
+                "aborted": False, "error": None}
+        try:
+            self.connect()
+            if "board" in stages and self.wait(
+                    "צילום המסלול בעמידה", "להניח את הרכב בתוך נתיב, בכיוון הנסיעה.\nהוא יעמוד ויצלם. לא לגעת בו.",
+                    "Board. Put the car in its lane.", lead):
+                self.ui.show("מצלם", f"במשך {still_s:.0f} שניות. לא לגעת ברכב.", "Recording.")
+                scores: list[float] = []
+                self.record("board", still_s, on_frame=lambda s: scores.append(s))
+                self.noise = sorted(scores)[len(scores) // 2] if scores else 0.1
+            if "start" in stages:
+                self.start()
+            if "straight" in stages:
+                for v in self.straights:
+                    self.straight(v)
+            if "circles" in stages:
+                for v in self.circles:
+                    self.circle("left", v)
+                    self.circle("right", v)
+            self.ui.show("סיימנו. תודה!", "אפשר לכבות את הרכב ולהטעין.", "Done.")
+            self.pump(2.0)
+        except Abort:
+            meta["aborted"] = True
+            self.ui.show("נעצר", "נלחץ מקש העצירה", "Stopped.")
+        except RuntimeError as e:
+            meta["error"] = str(e)
+            self.ui.show("אין תמונה מהרכב", "לא הייתה נסיעה. לבדוק שהרכב דלוק.", "Failed. No video.")
+        finally:
+            self.car.set_control(50.0, 0.0)
+        meta.update(seconds=round(time.perf_counter() - t0, 1), noise=round(self.noise, 3),
+                    start_onset=self.start_onset, stages=self.stages)
+        return meta
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("car_ip", nargs="?", help="car IP (car_hop passes the gateway)")
+    ap.add_argument("out", nargs="?", type=Path, help="run log JSON")
+    ap.add_argument("--sim", action="store_true", help="dry run on the sim car")
+    ap.add_argument("--car", default="new", help="which car, for the log (memory: note car + charge per drive)")
+    ap.add_argument("--charge", default="full", help="battery state, for the log")
+    ap.add_argument("--stages", default=",".join(STAGES), help="comma list, e.g. circles")
+    ap.add_argument("--lead", type=float, default=25.0, help="--no-ui only: seconds to wait instead of Enter")
+    ap.add_argument("--no-ui", action="store_true", help="no window and no voice (dry run only)")
+    a = ap.parse_args(argv)
+    stages = tuple(x.strip() for x in a.stages.split(",") if x.strip())
+    if not stages or set(stages) - set(STAGES):
+        ap.error(f"--stages must be from {','.join(STAGES)}")
+    if not a.sim and not a.car_ip:
+        ap.error("car_ip is required without --sim")
+    if a.no_ui and not a.sim:
+        ap.error("--no-ui leaves no stop key: only with --sim")
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if a.sim:
+        car = SimLive()
+    else:
+        from app.real.config import RealCarConfig
+        from app.real.real_car import RealCar
+        car = RealCar(RealCarConfig.from_yaml(car_ip=a.car_ip))
+    out_dir = Path("races/newcar") / time.strftime("sim_%Y%m%d_%H%M%S" if a.sim else "%Y%m%d_%H%M%S")
+    ui = None
+    try:
+        ui = BlockUI(not a.no_ui)
+        block = NewCarBlock(car, ui, out_dir)
+        if a.sim:
+            block.still_max = 8.0
+        meta = block.run(lead=a.lead, stages=stages)
+        meta.update(car=a.car, charge=a.charge, stats=car.stats())
+    finally:
+        car.stop()
+        if ui is not None:
+            ui.close()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(meta, indent=1, ensure_ascii=False)
+    for p in filter(None, (out_dir / "block.json", a.out)):
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text, encoding="utf-8")
+    print(text, f"\nbundles: {out_dir}", flush=True)
+    return 1 if meta["error"] or meta["aborted"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

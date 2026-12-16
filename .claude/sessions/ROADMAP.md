@@ -1452,7 +1452,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
   - **Car block (<= 6 min, full charge, phone video from above, all instructions before the WiFi hop), direction B:** `.\app\tools\car_probe\pink_block.ps1 -Stages lap -LapS 90 -Cap 30 -Profile s14y9`, then the same with `-LapS 60 -Profile s14y7`, then `s14y9` once more. Pass: both right U-turns without a stop and without an exit (one wheel slightly out is a pass, note it and how far; none out is the goal). The user runs it when next to a board. Bundles land in `races/s14y6/<time>/lap/`.
   - **Car block driven 2026-12-14 (3 drives), failed:** `s14y9` is not better than `s14y7` on the car. All findings, the user's remarks and the checks: `races/s14y9/block_1214/FINDINGS.md`. Continues in S14y10.
 
-### S14y10: Pink track: no wrong-side lock in the U, follow a known edge, white against pink ⬜ (from the S14y9 car block, 2026-12-14; offline first, then one car block)
+### S14y10: Pink track: no wrong-side lock in the U, follow a known edge, white against pink 🔄 (from the S14y9 car block, 2026-12-14; offline first, then one car block)
 - **Why:** in U2 (bottom right) `s14y9` went from full right to full LEFT lock in 3 of 4 passes and left the track; U1 (top right) is entered inside and too slowly, so the 2.0 s hold runs out. Details and times: `races/s14y9/block_1214/FINDINGS.md`.
 - **User's rule (2026-12-14):** when the dashed line is lost, keep following the edges we are sure of. With only one edge, follow it as long as its side is certain (tracked since it was last known) and keep a sensible distance from it, so the car stays in the middle of the lane.
 - **User's question to answer:** why 3 fast laps on the white board (164301, 17.1-17.4 s / lap) but not on pink? First numbers (live logs, `races/s14y9/block_stats.py`): mean speed command about equal (20.7 against 19.0-19.9), frame rate equal (25), detector tier 0 99 % against 86-91 %, hold 9 % against 19-27 %. Track in the sim files: smallest centre-line radius 7.3 against 4.6 cm, share below the car's R ~12 cm 15 against 25 %. So likely tighter U-turns + more lost lane + a speed command at the stall limit; still to be shown.
@@ -1465,7 +1465,39 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 - **Guardrails:** tune on 131753, the three drives of 2026-12-14 and the white boards; keep 131926 out. The sim did not show the wrong-side lock (4 exits in 80 laps), so the replays of the real drives decide, the sim only guards against regressions. White matrix, sim gate and full pytest as in S14y9. `race_default`, `s14y7`, `s14y9`, `s14g8` stay as they are.
 - **Read:** this card, `races/s14y9/block_1214/FINDINGS.md`, the S14y9 Handoff, `app/vision/edge_track.py`, `app/vision/lane_detector.py` (dash chain), `app/control/pd_image.py` (wide entry, hold keys), the S14q lines on `track_s`.
 - **Done:** no wrong-side lock in the replays of the three drives, no regression on the white boards, the white / pink question answered with numbers, then both U-turns driven on the car without a stop or an exit (one wheel out is a pass, none is the goal).
-- **Handoff:**
+- **Handoff:** (2026-12-14 evening, partial; every number is in `races/s14y10/FINDINGS.md`, read it first)
+  - **Exists, NOT committed:** detector key `dash_tail_half`, profiles `s14y10` (= s14y9 + that key + reach guards + `v_min` 19) and `s14y10_hold19`, `app/tests/test_s14y10_worn_line.py`, tools in `races/s14y10/`.
+  - **Car:** the second car did 5 laps of 13.4-15.0 s without a stop on `s14y10`. The own car is slow at the same command (S14y11) and still locked to the wrong side in U2 three times: 20:32 at 22.2 and 56.6 s, 20:37 at 23.5 s.
+  - **Next:** (1) those three passes: replay with `drives.py` / `jitter.py`, cause, fix; (2) the matrix exceptions: `matrix_why.py` (which key, on the board or not); (3) `s_reversal.py` (do the reach guards block a real S reversal? never finished, run it alone in the background); (4) full pytest.
+  - **User's rules:** show the matrix exceptions and get a yes before the commit, then push to main. No hold longer than 2 s, no edge tracking in this pass. 131926 is used up as a hold-out for this card.
+
+### S14y11: Own car: throttle calibration, so that the same command gives the same speed ❌ closed 2026-12-16 (the own car broke, replaced by a new car of the same model; its goal moves to S14y12) (from the S14y10 evening block; needs the car)
+- **Why:** at 20-22 % the own car does ~14-18 cm/s, the second car ~25; at full lock 8-13 against 16-23 (`races/s14y10/FINDINGS.md`).
+- **Steps:** full charge; web page (`block.ps1 -Profile s14y10 -ServeS 330 -Cap 30`), recording on, phone from above; straight by hand at caps 20 / 30 / 40 %, twice each; then a per-car throttle map (`throttle_deadzone` 14, `throttle_max` 38 in `app/real/config/real_car.yaml`) instead of touching the profiles. Check slip at full lock before any lap.
+- **Then:** repeat the hold 16 / 19 / 16 test, void on 2026-12-14.
+- **Read:** this card, `races/s14y10/FINDINGS.md`, `app/real/config/real_car.yaml`, `app/real/config.py`.
+- **Done:** speed against command measured on the phone video, own car within ~15 % of the second car near straight at 20-30 %, no slip at lock.
+- **Handoff:** closed without a block: the car broke (user, 2026-12-16). See S14y12.
+
+### S14y12: New car (same model): measure it against the old one, change only what differs ⬜ (user, 2026-12-16: the own car broke, the new one is the same model; "most things should be the same"; the user expects its turns to be less sharp; one car block + offline, then the S14y10 block on this car)
+- **Why:** every profile was tuned on the old own car (and partly the borrowed second car, which was faster at the same command). Same model, so the camera and the geometry should match; the open questions are the throttle (same command, same speed?), the turning radius at full lock and the steer trim.
+- **Principle:** car differences go into the car mapping (`app/real/config/real_car.yaml`: `throttle_deadzone`, `throttle_max`, `steer_trim`, `steer_*_max`, `steer_*_sat`), not into the driving profiles. Change only a number the block shows is off. The old values stay (they are the old car's numbers, still the reference).
+- **Step 1, car block (<= 6 min, full charge, pink board, phone video from above the whole time; give every instruction before the WiFi hop):** `.\app\tools\car_probe\newcar_block.ps1 -Charge full` (`app/tools/newcar_block.py`; dry run `-DryRun`). It finds the new car's WiFi by itself (only one `WL_FPV_CAR_*` in range; adds the WiFi profile the first time). Hebrew screen, Enter to go on, Space = stop. Stages, ~4 min:
+  1. `board` 15 s standing in a lane: the camera against the old car's frame (`20261213_115904/board`);
+  2. `start`: wheel straight, +1 % every 0.4 s from 10 %, stops at the first motion: the lowest command that moves (old car: crawl at 16-17 %, moving from ~18 %);
+  3. `straight18/22/26`, 2 s each along the board: speed per command (phone) and drift (steer trim);
+  4. `left16/right16`, `left22/right22`, full lock, 15 s each: yaw and radius. Old car at 16 % (`20261213_131059`): R left 12.4 / right 12.1 cm, 7.0 / 8.6 cm/s, yaw 33 / 41 deg/s.
+- **Step 2, offline:** `python -m app.tools.newcar_report races/newcar/<time>` -> `report.json` (start command, drift per straight, yaw per circle next to the old car's, `board_vs_old.jpg`). Radius and speed from the phone: `races/s14y6/phone_circles.py` + `fit_circles.py` as in S14y6 (board 100 x 70 cm).
+- **Step 3, decide per number (each one alone):**
+  - Camera: `board_vs_old.jpg` shows the same view -> nothing. A clearly different tilt -> its own card before any lap (the detector's ROI depends on it).
+  - Drift on the straights > ~3 deg/s -> `steer_trim`.
+  - Start command and the straight speeds: within ~15 % of the old car -> nothing; slower -> raise `throttle_deadzone` (the first command that moves); faster or slower over the whole range -> `throttle_max`. Target: the borrowed car's speeds of S14y10 (~25 cm/s at 20-22 %).
+  - Radius at full lock: within ~10 % of 12.1-12.4 cm -> nothing. Larger -> first check `steer_*_sat` (does the wheel reach the stop?), then a `car_real_pink.yaml` variant with the new `max_steer_deg` and the sim gate on the pink track; the U-turns (centre R ~9 cm) then need a wider entry (`wide_entry`) or a lower hold speed: a new card, not in this one.
+- **Step 4, if anything changed:** a per-car mapping (one `mapping` block per car's WiFi name, the old one kept), so the borrowed car and the new car both drive with their own numbers; the block log names the car (memory: car + charge per drive).
+- **Then:** the S14y10 block on the new car (its handoff: three wrong-side passes on the old car first).
+- **Read:** this card, S14y6 Block 2 in `races/s14y6/RESULTS.md`, `races/s14y10/FINDINGS.md` (the two cars), `app/real/config/real_car.yaml`.
+- **Done:** report + phone numbers for the new car next to the old car's; each mapping value either kept with a reason or changed with the measured number; no profile touched.
+- **Handoff:** (2026-12-16) block script, report and tests written and committed (`app/tools/newcar_block.py`, `app/tools/car_probe/newcar_block.ps1`, `app/tools/newcar_report.py`, `app/tests/test_s14y12_newcar_block.py`); sim dry run clean; the report reproduces the old car's 33 / 41 deg/s on `20261213_131059`. Block not driven yet.
 
 ### S16: Lap memory — stretch, go/no-go ⬜ (needs S15; only if S15 shows time lost to slowdowns)
 - **Goal:** odometry from the speed% curve + κ(s) signature correlation, falling back to the reactive controller when matching fails.
@@ -1483,7 +1515,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
 One place for the real-car work; each item points to its card for the full instructions. Rules: each block <= 6 min, full charge before, no streaming on the charger; **give all block instructions before `car_hop`** (no messages reach the user on the car WiFi).
 
 **Next:**
-0. **S14y10 pink board block:** after its offline part. (S14y9 block done 2026-12-14, failed.)
+0. **S14y12 new-car block** (pink board, `newcar_block.ps1`), then the S14y10 block on the new car after its fix. (The own car broke, 2026-12-16; S14y11 closed.)
 1. **S14g8 block** (board #2 dir. 2, `block.ps1 -Profile s14g8`, cap 30 %).
    - Tests Y (S14g6) and the lower-left bend (S14g8) together; decided 2026-12-10, no separate S14g6 block.
    - If it fails: isolate with `s14g6` in a later block.

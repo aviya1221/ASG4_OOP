@@ -1,0 +1,67 @@
+"""S14y12 new-car block: the sequence, the start ramp, the stop key, and the offline report on its bundles."""
+from __future__ import annotations
+
+import json
+import time
+
+import pytest
+
+from app.tests.test_s14y6_pink_block import Car, FakeUI
+from app.tools import newcar_block as N
+from app.tools import newcar_report as R
+
+
+def _run(car, tmp_path, ui=None, **kw):
+    b = N.NewCarBlock(car, ui or FakeUI(), tmp_path, straight_s=0.5, circle_s=1.0, **kw)
+    return b.run(still_s=1.0, lead=0.2)
+
+
+@pytest.fixture(scope="module")
+def full(tmp_path_factory):
+    """One full run (~45 s of real time: still tests, stops), shared by the tests that only read it."""
+    car, d = Car(), tmp_path_factory.mktemp("full")
+    return car, _run(car, d), d
+
+
+def test_full_sequence_drives_every_stage_and_ends_neutral(full):
+    car, m, _ = full
+    names = [s["stage"] for s in m["stages"]]
+    assert names == ["board", "start", "straight18", "straight22", "straight26", "left16", "right16", "left22", "right22"]
+    assert all(s["result"] in ("done", "moved") for s in m["stages"])
+    assert m["start_onset"] == 10                       # the fake car moves on any command > 0
+    driven = {(w, s) for _, w, s in car.cmds if s > 0}
+    assert {(50.0, 18.0), (50.0, 22.0), (50.0, 26.0), (0.0, 16.0), (100.0, 16.0), (0.0, 22.0), (100.0, 22.0)} <= driven
+    assert max(s for _, _, s in car.cmds) <= N.MAX_SPEED
+    assert car.cmds[-1][1:] == (50.0, 0.0)
+
+
+def test_start_ramp_stops_the_car_at_the_onset(full):
+    car, m, _ = full
+    ramp = [c for c in car.cmds if c[1] == 50.0 and c[2] > 0 and c[2] < 18.0]
+    assert {s for _, _, s in ramp} == {10.0}            # moved at once: no higher step was sent
+    assert m["stages"][1]["onset"] == 10
+
+
+def test_stop_key_in_a_straight_ends_the_block(tmp_path):
+    car = Car()
+    def pressed():                                      # Space 0.2 s into the 18 % straight
+        t18 = next((t for t, _, s in car.cmds if s == 18.0), None)
+        return t18 is not None and time.perf_counter() - t18 > 0.2
+    ui = FakeUI(pressed)
+    m = _run(car, tmp_path, ui)
+    assert m["aborted"]
+    assert not any(s >= 22.0 for _, _, s in car.cmds)
+    assert car.cmds[-1][1:] == (50.0, 0.0)
+
+
+def test_speed_above_the_limit_is_refused(tmp_path):
+    with pytest.raises(ValueError):
+        N.NewCarBlock(Car(), FakeUI(), tmp_path, straights=(30.0,))
+
+
+def test_report_reads_the_bundles(full):
+    tmp_path = full[2]
+    (tmp_path / "block.json").write_text(json.dumps({"car": "x", "start_onset": 10}), encoding="utf-8")
+    assert R.main([str(tmp_path), "--old-circles", str(tmp_path / "none"), "--old-board", str(tmp_path / "none")]) == 0
+    rep = json.loads((tmp_path / "report.json").read_text(encoding="utf-8"))
+    assert rep["start_onset"] == 10 and "straight18" in rep and "left16" in rep
