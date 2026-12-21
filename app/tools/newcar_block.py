@@ -11,7 +11,11 @@ On the pink board, phone filming from above for the whole block. The car drives 
  3. straight 18 / 22 / 26 %, 2 s each, along the board: speed per command (phone) and drift (steer trim);
  4. circles  full lock left / right at 16 %, 15 s (old car 20261213_131059: R 12.4 / 12.1 cm, 7.0 / 8.6 cm/s,
              yaw 33 / 41 deg/s), then the same at 22 %: the radius at a speed that moves, and slip.
-The screen says in Hebrew what to do; nothing goes on until Enter. Space / Esc = stop now (ends the block).
+Block 2 (`newcar_block.ps1 -Block2`, 2026-12-21; block 1 showed a drift to the right and a wide left lock):
+ 5. trim     the same straight at 22 %, 4 s, with the wheel 0 / 5 / 10 CH1 units left of the middle: which
+             "middle" drives straight (-> `steer_trim`); also a longer look at the straight speed;
+ 6. circles22  full lock left / right at 22 % only (stopped by mistake in block 1).
+The screen says in Hebrew what to do and what is being checked; nothing goes on until Enter. Space / Esc = stop now (ends the block).
 Bundles in races/newcar/<time>/<stage>/; offline: `python -m app.tools.newcar_report races/newcar/<time>`.
 """
 from __future__ import annotations
@@ -33,18 +37,30 @@ MAX_SPEED = 26.0                       # % : a measurement, never a fast drive (
 STRAIGHT_S = 2.0
 CIRCLE_S = 15.0
 RAMP = (10, 26, 0.4)                   # start stage: from, to (%), seconds per step
+TRIMS = (0, -5, -10)                   # CH1 units added to the middle, - = left (block 1: ~5 deg/s right, about 6 units)
+TRIM_SPEED, TRIM_S = 22.0, 4.0
 STAGES = ("board", "start", "straight", "circles")
+BLOCK2 = ("trim", "circles22")
 FILM = "הטלפון מצלם וידאו מלמעלה, כל הלוח בתמונה."
 
 
 class NewCarBlock(Block):
     def __init__(self, car, ui, out_dir: Path, straights=STRAIGHTS, circles=CIRCLES,
-                 straight_s: float = STRAIGHT_S, circle_s: float = CIRCLE_S):
+                 straight_s: float = STRAIGHT_S, circle_s: float = CIRCLE_S, trim_s: float = TRIM_S):
         super().__init__(car, ui, out_dir, speed=16.0, drive_s=circle_s)
         if not all(0 < v <= MAX_SPEED for v in (*straights, *circles)):
             raise ValueError(f"speeds must be in (0, {MAX_SPEED:.0f}] %")
         self.straights, self.circles, self.straight_s = tuple(straights), tuple(circles), float(straight_s)
         self.start_onset: int | None = None
+        self.trim_s = float(trim_s)
+
+    def record(self, name: str, dur: float, wheel: float = 50.0, speed: float = 0.0, on_frame=None) -> str:
+        """As Block.record, plus the wall clock of the start: matches the stage to the phone video."""
+        clock = time.strftime("%H:%M:%S")
+        try:
+            return super().record(name, dur, wheel, speed, on_frame)
+        finally:
+            self.stages[-1]["clock"] = clock
 
     def start(self) -> str:
         """Speed +1 % per step, wheel straight, until `ONSET_RUN` frames in a row move (sysid's rule)."""
@@ -92,12 +108,29 @@ class NewCarBlock(Block):
         self.ui.show("הרכב נעצר", "הווידאו נקטע" if res == "video_lost" else "", "Stopped.")
         self.pump(1.0)
 
+    def trim(self, units: int, k: int) -> None:
+        from app.real.config import RealCarConfig
+        wheel = 50.0 + units * 50.0 / RealCarConfig.from_yaml().mapping.steer_left_max
+        name = f"trim{abs(units)}"
+        how = "הגה באמצע, כמו היום" if units == 0 else f"הגה מוזז {abs(units)} יחידות שמאלה"
+        if not self.ready(name, f"נסיעה ישרה {k} - {how}",
+                          "מה בודקים: באיזה מצב הגה הרכב באמת נוסע ישר.\n"
+                          "להניח באמצע הקצה הקצר, מכוון בדיוק לאורך הלוח.\n"
+                          f"הוא ייסע {self.trim_s:.0f} שניות. להוציא ידיים מהתמונה.", f"Straight {k}.", self.lead):
+            return
+        self.ui.show("הרכב נוסע", "לא לגעת. לתפוס רק אם הוא עומד ליפול מהלוח.", car=True)
+        res = self.record(name, self.trim_s, wheel, TRIM_SPEED)
+        self.stages[-1]["trim"] = units
+        self.ui.show("הרכב נעצר", "הווידאו נקטע" if res == "video_lost" else "", "Stopped.")
+        self.pump(1.0)
+
     def circle(self, side: str, v: float) -> None:
         self.speed = v
         where = "מימין" if side == "left" else "משמאל"
         self.drive(f"{side}{v:.0f}", 0.0 if side == "left" else 100.0,
                    f"מעגלים {'שמאלה' if side == 'left' else 'ימינה'} ב-{v:.0f}%",
-                   f"להניח את הרכב 15 ס\"מ {where} לאמצע הלוח,\nפונה לאורך הלוח. הקווים לא חשובים.\n" + FILM,
+                   "מה בודקים: כמה חדה הפנייה בהגה מלא, וכמה מהר.\n"
+                   f"להניח את הרכב 15 ס\"מ {where} לאמצע הלוח, פונה לאורך הלוח.\n" + FILM,
                    f"{side.capitalize()} circles, {v:.0f} percent.", self.lead)
 
     def run(self, still_s: float = 15.0, lead: float = 25.0, stages: tuple[str, ...] = STAGES) -> dict:
@@ -124,6 +157,12 @@ class NewCarBlock(Block):
                 for v in self.circles:
                     self.circle("left", v)
                     self.circle("right", v)
+            if "trim" in stages:
+                for k, units in enumerate(TRIMS, 1):
+                    self.trim(units, k)
+            if "circles22" in stages:
+                self.circle("left", 22.0)
+                self.circle("right", 22.0)
             self.ui.show("סיימנו. תודה!", "אפשר לכבות את הרכב ולהטעין.", "Done.")
             self.pump(2.0)
         except Abort:
@@ -151,8 +190,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-ui", action="store_true", help="no window and no voice (dry run only)")
     a = ap.parse_args(argv)
     stages = tuple(x.strip() for x in a.stages.split(",") if x.strip())
-    if not stages or set(stages) - set(STAGES):
-        ap.error(f"--stages must be from {','.join(STAGES)}")
+    if not stages or set(stages) - set(STAGES + BLOCK2):
+        ap.error(f"--stages must be from {','.join(STAGES + BLOCK2)}")
     if not a.sim and not a.car_ip:
         ap.error("car_ip is required without --sim")
     if a.no_ui and not a.sim:

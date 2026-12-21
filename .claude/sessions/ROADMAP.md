@@ -1512,6 +1512,8 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
       | speed left / right | 4.9 / 4.1 cm/s | 7.0 / 8.6 cm/s |
     - **Reading:** the left lock is 28 % wider, the right 7 % tighter, and the car drifts right on the straights: all three fit a steering centre shifted to the right. `steer_trim` can fix the straight, but not the left lock: `steer_left_sat` is already 127 (the servo's end). A wider left lock is mechanical (servo horn / trim on the car), else the sim needs a left-only `max_steer_deg` and the left bends (pink board: the two left corners) a wider entry. Speed at lock about half the old car's at 16 %.
     - **Straights:** not usable from the phone: hands in the picture, and the 2 s drives could not be matched to the stages with certainty (moves of ~10-12 cm/s over 2 s seen). Next block: longer straights (5 s) and the 22 % circles.
+  - **Wheels by eye (user, 2026-12-21):** perhaps very slightly right, not certain; no trim screw on the car. So the trim is set in software.
+  - **Block 2, ready, not driven (~2-3 min, full charge, phone from above):** `.\app\tools\car_probe\newcar_block.ps1 -Block2 -Charge full`. Straights at 22 %, 4 s, with the wheel middle at 0 / -5 / -10 CH1 units, then full lock left / right at 22 %, 15 s each. Each stage logs its clock time (`block.json`), to match the phone video. Then `newcar_report` -> `trim_fit.steer_trim` (where the drift crosses zero); radius and speed from the phone video as in block 1.
 
 ### S16: Lap memory — stretch, go/no-go ⬜ (needs S15; only if S15 shows time lost to slowdowns)
 - **Goal:** odometry from the speed% curve + κ(s) signature correlation, falling back to the reactive controller when matching fails.

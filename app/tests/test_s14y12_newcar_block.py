@@ -65,3 +65,29 @@ def test_report_reads_the_bundles(full):
     assert R.main([str(tmp_path), "--old-circles", str(tmp_path / "none"), "--old-board", str(tmp_path / "none")]) == 0
     rep = json.loads((tmp_path / "report.json").read_text(encoding="utf-8"))
     assert rep["start_onset"] == 10 and "straight18" in rep and "left16" in rep
+
+
+def test_block2_drives_three_middles_and_both_locks_and_fits_the_trim(tmp_path):
+    car = Car()
+    b = N.NewCarBlock(car, FakeUI(), tmp_path, circle_s=1.0, trim_s=1.5)
+    m = b.run(lead=0.2, stages=N.BLOCK2)
+    assert [s["stage"] for s in m["stages"]] == ["trim0", "trim5", "trim10", "left22", "right22"]
+    wheels = [s["wheel"] for s in m["stages"][:3]]
+    assert wheels[0] == 50.0 and wheels[0] > wheels[1] > wheels[2] > 40.0          # - = left of the middle
+    from app.real.config import RealCarConfig
+    mp = RealCarConfig.from_yaml().mapping
+    assert [mp.ch1(w) - mp.ch1(50.0) for w in wheels] == [0, -5, -10]
+    assert all("clock" in s for s in m["stages"]) and car.cmds[-1][1:] == (50.0, 0.0)
+
+
+def test_report_finds_the_trim_that_drives_straight(tmp_path, monkeypatch):
+    drifts = {"trim0": 5.0, "trim5": 1.0, "trim10": -3.0}
+    for n in drifts:
+        (tmp_path / n).mkdir()
+    monkeypatch.setattr(R, "drift", lambda d: {"frames": 50, "drift_deg_s": drifts[d.name]})
+    stages = [{"stage": f"trim{-u}", "trim": u} for u in N.TRIMS]
+    (tmp_path / "block.json").write_text(json.dumps({"stages": stages}), encoding="utf-8")
+    none = str(tmp_path / "none")
+    assert R.main([str(tmp_path), "--old-circles", none, "--old-board", none]) == 0
+    fit = json.loads((tmp_path / "report.json").read_text(encoding="utf-8"))["trim_fit"]
+    assert fit == {"deg_s_per_unit": 0.8, "steer_trim": -6.2}

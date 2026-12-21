@@ -6,6 +6,7 @@
 - board: first frame of each car side by side -> <block>/board_vs_old.jpg (camera tilt / height by eye);
 - start: the first command that moved (live, from block.json);
 - straight<v>: drift while driving, deg/s (+ = turning right) -> steer trim; speed needs the phone video;
+- trim<n>: the same drift with the wheel n CH1 units to the left; `trim_fit` = the trim that gives no drift;
 - <side><v>: lap time of the full-lock circle and mean yaw = 360 / lap; the old car's 16 % circles next to them.
   yaw = v / R, so the same yaw at the same command = the same car; R itself comes from the phone (S14y6 tools).
 """
@@ -84,10 +85,16 @@ def main(argv: list[str] | None = None) -> int:
             cv2.imwrite(str(a.block / "board_vs_old.jpg"), cv2.hconcat(pair))
             out["board"] = "board_vs_old.jpg (left: old car, right: new)" if old is not None else "no old frame"
     for d in sorted(p for p in a.block.iterdir() if p.is_dir()):
-        if d.name.startswith("straight"):
+        if d.name.startswith(("straight", "trim")):
             out[d.name] = drift(d)
         elif d.name.startswith(("left", "right")):
             out[d.name] = circle(d)
+    pts = [(s["trim"], out[s["stage"]]["drift_deg_s"]) for s in meta.get("stages", [])
+           if "trim" in s and "drift_deg_s" in out.get(s["stage"], {})]
+    if len(pts) >= 2:                                          # drift against trim: where the line crosses zero
+        k, b = np.polyfit(*zip(*pts), 1)
+        out["trim_fit"] = {"deg_s_per_unit": round(float(k), 2),
+                           "steer_trim": round(float(-b / k), 1) if k > 0.1 else None}
     for side in ("left", "right"):
         if (a.old_circles / side).is_dir():
             out[f"old_{side}16"] = circle(a.old_circles / side)

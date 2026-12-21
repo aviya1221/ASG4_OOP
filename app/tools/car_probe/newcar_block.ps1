@@ -3,9 +3,11 @@
 # -Car: the car's WiFi name, default the new car WL_FPV_CAR_99477506 (2026-12-16). -Car '': the one WL_FPV_CAR_* in range;
 #   with none or several in range it stops and lists them. A missing WiFi profile (open network) is added.
 # Refuses to start while another program is on the car or a benchmark / replay loads the CPU (-Force: start anyway).
+# -Block2: the follow-up block (~2-3 min): 3 straights with 3 wheel middles, then full-lock circles at 22 %.
 # -DryRun: the same sequence on the sim car, WiFi untouched.
 param([string]$Car = 'WL_FPV_CAR_99477506', [string]$Charge = 'full', [string[]]$Stages = @('board', 'start', 'straight', 'circles'),
-      [switch]$DryRun, [switch]$Force)
+      [switch]$Block2, [switch]$DryRun, [switch]$Force)
+if ($Block2) { $Stages = @('trim', 'circles22') }
 $py = "$PWD\.venv\Scripts\python.exe"
 if (-not (Test-Path $py)) { throw "run from the repo root (no $py)" }
 $opts = @('--charge', $Charge, '--stages', ($Stages -join ','))
