@@ -1513,7 +1513,24 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
     - **Reading:** the left lock is 28 % wider, the right 7 % tighter, and the car drifts right on the straights: all three fit a steering centre shifted to the right. `steer_trim` can fix the straight, but not the left lock: `steer_left_sat` is already 127 (the servo's end). A wider left lock is mechanical (servo horn / trim on the car), else the sim needs a left-only `max_steer_deg` and the left bends (pink board: the two left corners) a wider entry. Speed at lock about half the old car's at 16 %.
     - **Straights:** not usable from the phone: hands in the picture, and the 2 s drives could not be matched to the stages with certainty (moves of ~10-12 cm/s over 2 s seen). Next block: longer straights (5 s) and the 22 % circles.
   - **Wheels by eye (user, 2026-12-21):** perhaps very slightly right, not certain; no trim screw on the car. So the trim is set in software.
-  - **Block 2, ready, not driven (~2-3 min, full charge, phone from above):** `.\app\tools\car_probe\newcar_block.ps1 -Block2 -Charge full`. Straights at 22 %, 4 s, with the wheel middle at 0 / -5 / -10 CH1 units, then full lock left / right at 22 %, 15 s each. Each stage logs its clock time (`block.json`), to match the phone video. Then `newcar_report` -> `trim_fit.steer_trim` (where the drift crosses zero); radius and speed from the phone video as in block 1.
+  - **Block 2 (~2-3 min, full charge, phone from above):** `.\app\tools\car_probe\newcar_block.ps1 -Block2 -Charge full`. Straights at 22 %, 4 s, with the wheel middle at 0 / -5 / -10 CH1 units, then full lock left / right at 22 %, 15 s each. Each stage logs its clock time (`block.json`), to match the phone video. Then `newcar_report` -> `trim_fit.steer_trim` (where the drift crosses zero); radius and speed from the phone video as in block 1.
+  - **Block 2 driven 2026-12-21 10:19 (`races/newcar/20261221_101943`, phone `races/20261221_102016.mp4`, local; all 5 stages done).** Phone track `phone_track.jpg.npz`; straights: `races/newcar/path_fit.py NPZ 3.2-6.3 14.9-18.1 26-29.4`; circles: `fit_circles.py NPZ 49.5-64 76.5-91`.
+
+      | 22 %, wheel middle | path curvature (to the right) | speed |
+      |---|---|---|
+      | 0 | 0.65 /m (R 153 cm) | 14.2 cm/s |
+      | -5 | 0.65 /m (R 154 cm) | 14.5 cm/s |
+      | -10 | 0.42 /m (R 237 cm) | 16.7 cm/s |
+
+      | full lock | 16 % | 22 % | old car 16 % |
+      |---|---|---|---|
+      | left R / speed | 15.9 cm / 4.9 cm/s | 15.8 / 7.4 | 12.4 / 7.0 |
+      | right R / speed | 11.2 / 4.1 | 10.9 / 6.3 | 12.1 / 8.6 |
+    - **Steering dead zone (likely):** -5 units change nothing, -10 only a third, while the lock radii give ~0.12 /m per unit (-5 should already have been enough). One drive per value, always from the middle, so hysteresis is not separated. Trim for straight: guess -12 to -16, **not measured; `real_car.yaml` unchanged**.
+    - **Lock radius does not depend on speed** (16 / 22 %), so it is geometry.
+    - **Pink track, direction B:** both U-turns and three of the bends are RIGHT turns, where this car is tighter than the old one. Left are only left bend 1 (69 deg, mean R 7.5 cm) and left bend 2 (49 deg, 11.8 cm). On a plain arc at full lock the car cuts bend 1 by ~1.8 cm against ~1.0 for the old car (estimate): watch it, no separate wide-entry card for now.
+    - **Speed:** near straight like the old car (14-18 cm/s at 20-22 %), below the borrowed one (~25). At lock slower than the old car: a stall risk in the U-turns.
+    - **Next:** trims -12 / -16 / -20, then one lap on the pink board, in one block.
 
 ### S16: Lap memory — stretch, go/no-go ⬜ (needs S15; only if S15 shows time lost to slowdowns)
 - **Goal:** odometry from the speed% curve + κ(s) signature correlation, falling back to the reactive controller when matching fails.
