@@ -102,6 +102,9 @@ class BlockUI(UI):
 
 
 class Block:
+    LAP_TEXT = ("להניח את הרכב בתוך נתיב, בכיוון הנסיעה, ולהתרחק.\n"
+                "אין מה לעשות בזמן הנסיעה. ירד מהלוח?\nלהחזיר אותו לנתיב, או ללחוץ רווח לסיום ההקפה.")
+
     def __init__(self, car, ui, out_dir: Path, speed: float = 16.0, drive_s: float = 20.0,
                  pipe=None, cap: float = 20.0):
         if not 0 < speed <= MAX_SPEED:
@@ -198,9 +201,7 @@ class Block:
     def lap(self, dur: float) -> str:
         """The car drives itself from where it stands. Never raises for a stop key or a pipeline error: the car is
         stopped, the bundle closed and the block goes on."""
-        if not self.ready("lap", "הקפה: הרכב ייסע לבד", "להניח את הרכב בתוך נתיב, בכיוון הנסיעה, ולהתרחק.\n"
-                          "אין מה לעשות בזמן הנסיעה. ירד מהלוח?\nלהחזיר אותו לנתיב, או ללחוץ רווח לסיום ההקפה.",
-                          "Lap. Put the car in its lane.", self.lead):
+        if not self.ready("lap", "הקפה: הרכב ייסע לבד", self.LAP_TEXT, "Lap. Put the car in its lane.", self.lead):
             return "skipped"
         self.ui.show("הרכב נוסע לבד על המסלול", f"במשך {dur:.0f} שניות. לא צריך לעשות כלום.\nרווח = סיום ההקפה.", car=True)
         self.pipe.reset()

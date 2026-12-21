@@ -4,13 +4,16 @@
 #   with none or several in range it stops and lists them. A missing WiFi profile (open network) is added.
 # Refuses to start while another program is on the car or a benchmark / replay loads the CPU (-Force: start anyway).
 # -Block2: the follow-up block (~2-3 min): 3 straights with 3 wheel middles, then full-lock circles at 22 %.
+# -Block3: 3 straights with the wheel 12 / 16 / 20 units left, then a 60 s lap (s14y10, cap 30 %), ~3 min.
 # -DryRun: the same sequence on the sim car, WiFi untouched.
 param([string]$Car = 'WL_FPV_CAR_99477506', [string]$Charge = 'full', [string[]]$Stages = @('board', 'start', 'straight', 'circles'),
-      [switch]$Block2, [switch]$DryRun, [switch]$Force)
+      [switch]$Block2, [switch]$Block3, [switch]$DryRun, [switch]$Force)
 if ($Block2) { $Stages = @('trim', 'circles22') }
+if ($Block3) { $Stages = @('trim', 'lap') }
 $py = "$PWD\.venv\Scripts\python.exe"
 if (-not (Test-Path $py)) { throw "run from the repo root (no $py)" }
 $opts = @('--charge', $Charge, '--stages', ($Stages -join ','))
+if ($Block3) { $opts += '--trims=-12,-16,-20' }
 if ($DryRun) { & $py -m app.tools.newcar_block --sim @opts; exit $LASTEXITCODE }
 $procs = @(Get-CimInstance Win32_Process -Filter "Name like 'python%'")
 $onCar = @($procs | Where-Object { $_.CommandLine -match '--source real|app\.training\.sysid|app\.tools\.(pink|newcar)_block' })
@@ -21,6 +24,8 @@ if ($busy -and -not $Force) {
     $busy | ForEach-Object { Write-Host "  pid $($_.ProcessId): $(($_.CommandLine -split ' -m ')[-1])" }
     exit 1
 }
+& $py -m app.tools.newcar_block --check @opts
+if ($LASTEXITCODE -ne 0) { Write-Host 'the lap pipeline does not start: no WiFi change, no drive' -ForegroundColor Red; exit 1 }
 if (-not $Car) {   # networks in range (Windows' last scan; the car must be on for ~20 s)
     $seen = @(netsh wlan show networks | Select-String '^SSID \d+ : (WL_FPV_CAR_\S+)' | ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object -Unique)
     if ($seen.Count -ne 1) {

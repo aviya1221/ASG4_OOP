@@ -15,6 +15,9 @@ Block 2 (`newcar_block.ps1 -Block2`, 2026-12-21; block 1 showed a drift to the r
  5. trim     the same straight at 22 %, 4 s, with the wheel 0 / 5 / 10 CH1 units left of the middle: which
              "middle" drives straight (-> `steer_trim`); also a longer look at the straight speed;
  6. circles22  full lock left / right at 22 % only (stopped by mistake in block 1).
+Block 3 (`-Block3`; block 2: 5 units did nothing, 10 only a third): `trim` with 12 / 16 / 20 units, then
+ 7. lap      the car drives itself on the pink track, 60 s, profile s14y10, cap 30 %, mapping unchanged: does it
+             get through the U-turns? Space ends only the lap.
 The screen says in Hebrew what to do and what is being checked; nothing goes on until Enter. Space / Esc = stop now (ends the block).
 Bundles in races/newcar/<time>/<stage>/; offline: `python -m app.tools.newcar_report races/newcar/<time>`.
 """
@@ -27,7 +30,7 @@ import time
 from pathlib import Path
 
 from app.telemetry.recorder import RaceRecorder
-from app.tools.pink_block import Block, BlockUI, SimLive
+from app.tools.pink_block import Block, BlockUI, SimLive, make_pipe
 from app.training import sysid as S
 from app.training.sysid import Abort
 
@@ -40,14 +43,24 @@ RAMP = (10, 26, 0.4)                   # start stage: from, to (%), seconds per 
 TRIMS = (0, -5, -10)                   # CH1 units added to the middle, - = left (block 1: ~5 deg/s right, about 6 units)
 TRIM_SPEED, TRIM_S = 22.0, 4.0
 STAGES = ("board", "start", "straight", "circles")
+EXTRA = ("trim", "circles22", "lap")    # blocks 2 and 3
 BLOCK2 = ("trim", "circles22")
+LAP_S, LAP_CAP, LAP_PROFILE = 60.0, 30.0, "s14y10"
 FILM = "הטלפון מצלם וידאו מלמעלה, כל הלוח בתמונה."
 
 
 class NewCarBlock(Block):
+    LAP_TEXT = ("מה בודקים: האם הרכב עובר לבד את פניות ה-U.\n"
+                "להניח בנתיב של הצד הארוך הישר, נוסעים עם כיוון השעון.\n"
+                "להוציא ידיים מהתמונה. ירד מהלוח? להחזיר לנתיב.\nרווח = סיום ההקפה.")
+
     def __init__(self, car, ui, out_dir: Path, straights=STRAIGHTS, circles=CIRCLES,
-                 straight_s: float = STRAIGHT_S, circle_s: float = CIRCLE_S, trim_s: float = TRIM_S):
-        super().__init__(car, ui, out_dir, speed=16.0, drive_s=circle_s)
+                 straight_s: float = STRAIGHT_S, circle_s: float = CIRCLE_S, trim_s: float = TRIM_S,
+                 trims=TRIMS, pipe=None, cap: float = LAP_CAP):
+        super().__init__(car, ui, out_dir, speed=16.0, drive_s=circle_s, pipe=pipe, cap=cap)
+        if not all(-40 <= u <= 0 for u in trims):
+            raise ValueError("trims must be in -40..0 CH1 units")
+        self.trims = tuple(trims)
         if not all(0 < v <= MAX_SPEED for v in (*straights, *circles)):
             raise ValueError(f"speeds must be in (0, {MAX_SPEED:.0f}] %")
         self.straights, self.circles, self.straight_s = tuple(straights), tuple(circles), float(straight_s)
@@ -133,7 +146,8 @@ class NewCarBlock(Block):
                    f"להניח את הרכב 15 ס\"מ {where} לאמצע הלוח, פונה לאורך הלוח.\n" + FILM,
                    f"{side.capitalize()} circles, {v:.0f} percent.", self.lead)
 
-    def run(self, still_s: float = 15.0, lead: float = 25.0, stages: tuple[str, ...] = STAGES) -> dict:
+    def run(self, still_s: float = 15.0, lead: float = 25.0, stages: tuple[str, ...] = STAGES,
+            lap_s: float = LAP_S) -> dict:
         t0 = time.perf_counter()
         self.lead = lead
         meta = {"started": time.strftime("%Y-%m-%d %H:%M:%S"), "straights": list(self.straights),
@@ -158,11 +172,13 @@ class NewCarBlock(Block):
                     self.circle("left", v)
                     self.circle("right", v)
             if "trim" in stages:
-                for k, units in enumerate(TRIMS, 1):
+                for k, units in enumerate(self.trims, 1):
                     self.trim(units, k)
             if "circles22" in stages:
                 self.circle("left", 22.0)
                 self.circle("right", 22.0)
+            if "lap" in stages and self.pipe is not None:
+                self.lap(lap_s)
             self.ui.show("סיימנו. תודה!", "אפשר לכבות את הרכב ולהטעין.", "Done.")
             self.pump(2.0)
         except Abort:
@@ -186,18 +202,27 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--car", default="new", help="which car, for the log (memory: note car + charge per drive)")
     ap.add_argument("--charge", default="full", help="battery state, for the log")
     ap.add_argument("--stages", default=",".join(STAGES), help="comma list, e.g. circles")
+    ap.add_argument("--trims", default=",".join(map(str, TRIMS)), help="trim stage, CH1 units, e.g. --trims=-12,-16")
+    ap.add_argument("--lap-s", type=float, default=LAP_S)
+    ap.add_argument("--cap", type=float, default=LAP_CAP, help="speed cap of the lap, %%")
+    ap.add_argument("--profile", default=LAP_PROFILE, help="config profile of the lap")
+    ap.add_argument("--check", action="store_true", help="only build the lap's pipeline and exit (before the WiFi hop)")
     ap.add_argument("--lead", type=float, default=25.0, help="--no-ui only: seconds to wait instead of Enter")
     ap.add_argument("--no-ui", action="store_true", help="no window and no voice (dry run only)")
     a = ap.parse_args(argv)
     stages = tuple(x.strip() for x in a.stages.split(",") if x.strip())
-    if not stages or set(stages) - set(STAGES + BLOCK2):
-        ap.error(f"--stages must be from {','.join(STAGES + BLOCK2)}")
+    if not stages or set(stages) - set(STAGES + EXTRA):
+        ap.error(f"--stages must be from {','.join(STAGES + EXTRA)}")
+    if a.check:
+        print("profile ok:", make_pipe(a.profile)[1])
+        return 0
     if not a.sim and not a.car_ip:
         ap.error("car_ip is required without --sim")
     if a.no_ui and not a.sim:
         ap.error("--no-ui leaves no stop key: only with --sim")
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    pipe, profile = make_pipe(a.profile) if "lap" in stages else (None, None)
     if a.sim:
         car = SimLive()
     else:
@@ -208,11 +233,11 @@ def main(argv: list[str] | None = None) -> int:
     ui = None
     try:
         ui = BlockUI(not a.no_ui)
-        block = NewCarBlock(car, ui, out_dir)
+        block = NewCarBlock(car, ui, out_dir, trims=[int(x) for x in a.trims.split(",")], pipe=pipe, cap=a.cap)
         if a.sim:
             block.still_max = 8.0
-        meta = block.run(lead=a.lead, stages=stages)
-        meta.update(car=a.car, charge=a.charge, stats=car.stats())
+        meta = block.run(lead=a.lead, stages=stages, lap_s=a.lap_s)
+        meta.update(profile=profile, car=a.car, charge=a.charge, stats=car.stats())
     finally:
         car.stop()
         if ui is not None:

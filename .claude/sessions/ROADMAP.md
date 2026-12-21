@@ -1530,7 +1530,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
     - **Lock radius does not depend on speed** (16 / 22 %), so it is geometry.
     - **Pink track, direction B:** both U-turns and three of the bends are RIGHT turns, where this car is tighter than the old one. Left are only left bend 1 (69 deg, mean R 7.5 cm) and left bend 2 (49 deg, 11.8 cm). On a plain arc at full lock the car cuts bend 1 by ~1.8 cm against ~1.0 for the old car (estimate): watch it, no separate wide-entry card for now.
     - **Speed:** near straight like the old car (14-18 cm/s at 20-22 %), below the borrowed one (~25). At lock slower than the old car: a stall risk in the U-turns.
-    - **Next:** trims -12 / -16 / -20, then one lap on the pink board, in one block.
+  - **Block 3, ready, not driven (~3 min, full charge, phone from above):** `.\app\tools\car_probe\newcar_block.ps1 -Block3 -Charge full`. Straights at 22 % with the middle at -12 / -16 / -20, then a 60 s self-driven lap on the pink board (`s14y10`, cap 30 %, mapping unchanged). Trim from the phone path (`path_fit.py`; the car camera missed the change at -10). The lap: do the right U-turns pass without a stop, does it hold left bend 1.
 
 ### S16: Lap memory — stretch, go/no-go ⬜ (needs S15; only if S15 shows time lost to slowdowns)
 - **Goal:** odometry from the speed% curve + κ(s) signature correlation, falling back to the reactive controller when matching fails.

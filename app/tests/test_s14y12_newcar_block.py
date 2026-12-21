@@ -91,3 +91,14 @@ def test_report_finds_the_trim_that_drives_straight(tmp_path, monkeypatch):
     assert R.main([str(tmp_path), "--old-circles", none, "--old-board", none]) == 0
     fit = json.loads((tmp_path / "report.json").read_text(encoding="utf-8"))["trim_fit"]
     assert fit == {"deg_s_per_unit": 0.8, "steer_trim": -6.2}
+
+
+def test_block3_drives_the_larger_trims_and_then_the_lap(tmp_path, monkeypatch):
+    car, laps = Car(), []
+    b = N.NewCarBlock(car, FakeUI(), tmp_path, trim_s=0.5, trims=(-12, -16, -20), pipe=object())
+    monkeypatch.setattr(b, "lap", laps.append)
+    m = b.run(lead=0.2, stages=("trim", "lap"), lap_s=7.0)
+    assert [s["trim"] for s in m["stages"]] == [-12, -16, -20] and laps == [7.0]
+    from app.real.config import RealCarConfig
+    mp = RealCarConfig.from_yaml().mapping
+    assert [mp.ch1(s["wheel"]) - mp.ch1(50.0) for s in m["stages"]] == [-12, -16, -20]
