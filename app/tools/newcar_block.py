@@ -18,6 +18,9 @@ Block 2 (`newcar_block.ps1 -Block2`, 2026-12-21; block 1 showed a drift to the r
 Block 3 (`-Block3`; block 2: 5 units did nothing, 10 only a third): `trim` with 12 / 16 / 20 units, then
  7. lap      the car drives itself on the pink track, 60 s, profile s14y10, cap 30 %, mapping unchanged: does it
              get through the U-turns? Space ends only the lap.
+Block 4 (`-Block4`; block 3: trim about -11, the car stopped in the second U-turn because a hold at 16 % crawls):
+one lap stage per profile, s14y10 then s14y10_hold19 (hold at 19 %), with this car's own mapping (`cars:`).
+The trim stage counts from the middle of the mapping in use.
 The screen says in Hebrew what to do and what is being checked; nothing goes on until Enter. Space / Esc = stop now (ends the block).
 Bundles in races/newcar/<time>/<stage>/; offline: `python -m app.tools.newcar_report races/newcar/<time>`.
 """
@@ -52,15 +55,15 @@ FILM = "הטלפון מצלם וידאו מלמעלה, כל הלוח בתמונ�
 class NewCarBlock(Block):
     LAP_TEXT = ("מה בודקים: האם הרכב עובר לבד את פניות ה-U.\n"
                 "להניח בנתיב של הצד הארוך הישר, נוסעים עם כיוון השעון.\n"
-                "להוציא ידיים מהתמונה. ירד מהלוח? להחזיר לנתיב.\nרווח = סיום ההקפה.")
+                "נעצר 5 שניות או ירד מהלוח? להחזיר לתחילת הצד הארוך.\nידיים ורגליים מחוץ לתמונה. רווח = סיום ההקפה.")
 
     def __init__(self, car, ui, out_dir: Path, straights=STRAIGHTS, circles=CIRCLES,
                  straight_s: float = STRAIGHT_S, circle_s: float = CIRCLE_S, trim_s: float = TRIM_S,
-                 trims=TRIMS, pipe=None, cap: float = LAP_CAP):
-        super().__init__(car, ui, out_dir, speed=16.0, drive_s=circle_s, pipe=pipe, cap=cap)
+                 trims=TRIMS, laps=(), cap: float = LAP_CAP):
+        super().__init__(car, ui, out_dir, speed=16.0, drive_s=circle_s, cap=cap)
         if not all(-40 <= u <= 0 for u in trims):
             raise ValueError("trims must be in -40..0 CH1 units")
-        self.trims = tuple(trims)
+        self.trims, self.laps = tuple(trims), tuple(laps)      # laps: (profile, pipeline)
         if not all(0 < v <= MAX_SPEED for v in (*straights, *circles)):
             raise ValueError(f"speeds must be in (0, {MAX_SPEED:.0f}] %")
         self.straights, self.circles, self.straight_s = tuple(straights), tuple(circles), float(straight_s)
@@ -177,8 +180,9 @@ class NewCarBlock(Block):
             if "circles22" in stages:
                 self.circle("left", 22.0)
                 self.circle("right", 22.0)
-            if "lap" in stages and self.pipe is not None:
-                self.lap(lap_s)
+            if "lap" in stages:
+                for profile, self.pipe in self.laps:
+                    self.lap(lap_s, f"lap_{profile}")
             self.ui.show("סיימנו. תודה!", "אפשר לכבות את הרכב ולהטעין.", "Done.")
             self.pump(2.0)
         except Abort:
@@ -205,7 +209,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--trims", default=",".join(map(str, TRIMS)), help="trim stage, CH1 units, e.g. --trims=-12,-16")
     ap.add_argument("--lap-s", type=float, default=LAP_S)
     ap.add_argument("--cap", type=float, default=LAP_CAP, help="speed cap of the lap, %%")
-    ap.add_argument("--profile", default=LAP_PROFILE, help="config profile of the lap")
+    ap.add_argument("--profile", default=LAP_PROFILE, help="config profile(s) of the lap, comma list: one lap stage each")
     ap.add_argument("--check", action="store_true", help="only build the lap's pipeline and exit (before the WiFi hop)")
     ap.add_argument("--lead", type=float, default=25.0, help="--no-ui only: seconds to wait instead of Enter")
     ap.add_argument("--no-ui", action="store_true", help="no window and no voice (dry run only)")
@@ -214,7 +218,7 @@ def main(argv: list[str] | None = None) -> int:
     if not stages or set(stages) - set(STAGES + EXTRA):
         ap.error(f"--stages must be from {','.join(STAGES + EXTRA)}")
     if a.check:
-        print("profile ok:", make_pipe(a.profile)[1])
+        print("profile ok:", *(make_pipe(p)[1] for p in a.profile.split(",")))
         return 0
     if not a.sim and not a.car_ip:
         ap.error("car_ip is required without --sim")
@@ -222,22 +226,26 @@ def main(argv: list[str] | None = None) -> int:
         ap.error("--no-ui leaves no stop key: only with --sim")
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    pipe, profile = make_pipe(a.profile) if "lap" in stages else (None, None)
+    laps = [(p, make_pipe(p)[0]) for p in a.profile.split(",")] if "lap" in stages else []
+    used = None
     if a.sim:
         car = SimLive()
     else:
         from app.real.config import RealCarConfig
         from app.real.real_car import RealCar
-        car = RealCar(RealCarConfig.from_yaml(car_ip=a.car_ip))
+        cfg = RealCarConfig.from_yaml(car_ip=a.car_ip)
+        used = {"car": cfg.car or "common", **vars(cfg.mapping)}
+        print("car mapping:", used, flush=True)
+        car = RealCar(cfg)
     out_dir = Path("races/newcar") / time.strftime("sim_%Y%m%d_%H%M%S" if a.sim else "%Y%m%d_%H%M%S")
     ui = None
     try:
         ui = BlockUI(not a.no_ui)
-        block = NewCarBlock(car, ui, out_dir, trims=[int(x) for x in a.trims.split(",")], pipe=pipe, cap=a.cap)
+        block = NewCarBlock(car, ui, out_dir, trims=[int(x) for x in a.trims.split(",")], laps=laps, cap=a.cap)
         if a.sim:
             block.still_max = 8.0
         meta = block.run(lead=a.lead, stages=stages, lap_s=a.lap_s)
-        meta.update(profile=profile, car=a.car, charge=a.charge, stats=car.stats())
+        meta.update(profiles=[p for p, _ in laps], mapping=used, car=a.car, charge=a.charge, stats=car.stats())
     finally:
         car.stop()
         if ui is not None:

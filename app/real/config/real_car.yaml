@@ -36,3 +36,13 @@ mapping:
   # +64 / +127 broke traction into wide slides at full lock). CH2 is never below 0x80: no reverse.
   throttle_deadzone: 14
   throttle_max: 38
+
+# S14y12: values of one car only, on top of `mapping:`, chosen by the WiFi network the laptop is on.
+cars:
+  # New own car (2026-12-16). Middle: straights from above at trim 0 / -5 / -10 / -12 / -16 / -20 -> zero drift at -11..-12
+  # (races/newcar). The *_sat values keep both full locks on the same CH1 as without the trim (+96 / -127), where its
+  # turning circles were measured (right 10.9-11.2 cm, left 15.8-15.9 cm).
+  WL_FPV_CAR_99477506:
+    steer_trim: -11
+    steer_right_sat: 107
+    steer_left_sat: 116

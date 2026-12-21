@@ -1536,7 +1536,8 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
     - **Lap (`s14y10`, trim 0):** U1 passed twice, both left bends passed twice inside the lane (left wheel close to the line at the exit of U1). **U2 (bottom right) stopped in both passes** (video 78.8 and 109 s); the first ended by the user's push at ~83 s, the second ran into the end of the lap. No clean lap.
     - **Cause:** right side, right wheel (full right), but in `hold` the speed is 16 % and the car crawls at ~2-4 cm/s at lock, so the 2.0 s hold runs out inside the U -> `stop`, and a standing car never sees the lane again.
     - **Speed steps are coarse:** 16-18 % are all CH2 +18, 19-22 % all +19, 23-26 % +20, 28-30 % +21. So `s14y10_hold19` = the measured 22 % circle: 6.3 cm/s at right lock against 4.1 (x1.5).
-    - **Next:** per-car mapping (trim -11, right sat 107, this car only), then a block with `s14y10` against `s14y10_hold19`, 60 s each.
+  - **Per-car mapping done (2026-12-21):** `cars:` in `real_car.yaml`, on top of the common `mapping:`, chosen in `RealCarConfig.from_yaml` by the WiFi network the laptop is on, so every way of driving gets it. `WL_FPV_CAR_99477506`: `steer_trim` -11, `steer_right_sat` 107, `steer_left_sat` 116 (same CH1 at both full locks as measured). Every other car: unchanged.
+  - **Block 4, ready, not driven (~3 min, full charge, webcam or phone):** `.\app\tools\car_probe\newcar_block.ps1 -Block4 -Charge full`. Two 60 s laps, `s14y10` then `s14y10_hold19`, both with the trim. Question: does U2 pass without a stop with the hold at 19 %? `block.json` holds the mapping used.
 
 ### S16: Lap memory — stretch, go/no-go ⬜ (needs S15; only if S15 shows time lost to slowdowns)
 - **Goal:** odometry from the speed% curve + κ(s) signature correlation, falling back to the reactive controller when matching fails.

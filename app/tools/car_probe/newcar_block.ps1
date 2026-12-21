@@ -5,15 +5,18 @@
 # Refuses to start while another program is on the car or a benchmark / replay loads the CPU (-Force: start anyway).
 # -Block2: the follow-up block (~2-3 min): 3 straights with 3 wheel middles, then full-lock circles at 22 %.
 # -Block3: 3 straights with the wheel 12 / 16 / 20 units left, then a 60 s lap (s14y10, cap 30 %), ~3 min.
+# -Block4: two 60 s laps, s14y10 then s14y10_hold19 (speed 19 instead of 16 while the lane is lost), ~3 min.
 # -DryRun: the same sequence on the sim car, WiFi untouched.
 param([string]$Car = 'WL_FPV_CAR_99477506', [string]$Charge = 'full', [string[]]$Stages = @('board', 'start', 'straight', 'circles'),
-      [switch]$Block2, [switch]$Block3, [switch]$DryRun, [switch]$Force)
+      [switch]$Block2, [switch]$Block3, [switch]$Block4, [switch]$DryRun, [switch]$Force)
 if ($Block2) { $Stages = @('trim', 'circles22') }
 if ($Block3) { $Stages = @('trim', 'lap') }
+if ($Block4) { $Stages = @('lap') }
 $py = "$PWD\.venv\Scripts\python.exe"
 if (-not (Test-Path $py)) { throw "run from the repo root (no $py)" }
 $opts = @('--charge', $Charge, '--stages', ($Stages -join ','))
 if ($Block3) { $opts += '--trims=-12,-16,-20' }
+if ($Block4) { $opts += '--profile', 's14y10,s14y10_hold19' }
 if ($DryRun) { & $py -m app.tools.newcar_block --sim @opts; exit $LASTEXITCODE }
 $procs = @(Get-CimInstance Win32_Process -Filter "Name like 'python%'")
 $onCar = @($procs | Where-Object { $_.CommandLine -match '--source real|app\.training\.sysid|app\.tools\.(pink|newcar)_block' })

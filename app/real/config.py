@@ -4,6 +4,9 @@ can never produce reverse (CH2 < 0x80): braking is always neutral (S13a: stops i
 from __future__ import annotations
 
 import math
+import re
+import subprocess
+import sys
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 
@@ -12,6 +15,18 @@ import yaml
 from app.real.protocol import NEUTRAL
 
 REAL_CAR_YAML = Path(__file__).resolve().parent / "config" / "real_car.yaml"
+
+
+def connected_ssid() -> str:
+    """The WiFi network the laptop is on now ("" = none / unknown). Every car has its own network name."""
+    if sys.platform != "win32":
+        return ""
+    try:
+        out = subprocess.run(["netsh", "wlan", "show", "interfaces"], capture_output=True, timeout=5).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    m = re.search(r"^\s+SSID\s+:\s*(\S.*?)\s*$", out.decode("utf-8", "replace"), re.M)
+    return m.group(1) if m else ""
 
 
 @dataclass(frozen=True)
@@ -80,17 +95,22 @@ class CommandMap:
 class RealCarConfig:
     link: LinkConfig = field(default_factory=LinkConfig)
     mapping: CommandMap = field(default_factory=CommandMap)
+    car: str = ""                    # the `cars:` entry in use, "" = the common mapping
 
     @classmethod
-    def from_yaml(cls, path: Path | str = REAL_CAR_YAML, **link_overrides) -> "RealCarConfig":
+    def from_yaml(cls, path: Path | str = REAL_CAR_YAML, car: str | None = None, **link_overrides) -> "RealCarConfig":
+        """`car`: WiFi name whose `cars:` entry goes on top of `mapping:`; None = the network the laptop is on."""
         data = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
-        unknown = set(data) - {"link", "mapping"}
+        unknown = set(data) - {"link", "mapping", "cars"}
         if unknown:
             raise ValueError(f"unknown real_car.yaml sections: {sorted(unknown)}")
         link = _build(LinkConfig, data.get("link") or {})
         if link_overrides:
             link = _build(LinkConfig, {**link.__dict__, **link_overrides})
-        return cls(link, _build(CommandMap, data.get("mapping") or {}))
+        base, cars = data.get("mapping") or {}, data.get("cars") or {}
+        built = {name: _build(CommandMap, {**base, **(own or {})}) for name, own in cars.items()}   # a typo fails at once
+        name = (connected_ssid() if car is None else car) if cars else ""
+        return cls(link, built[name], name) if name in built else cls(link, _build(CommandMap, base))
 
 
 def _build(kind, d: dict):

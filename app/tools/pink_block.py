@@ -198,16 +198,16 @@ class Block:
                                 "seconds": round(time.perf_counter() - t0, 1)})
         return res
 
-    def lap(self, dur: float) -> str:
+    def lap(self, dur: float, name: str = "lap") -> str:
         """The car drives itself from where it stands. Never raises for a stop key or a pipeline error: the car is
         stopped, the bundle closed and the block goes on."""
-        if not self.ready("lap", "הקפה: הרכב ייסע לבד", self.LAP_TEXT, "Lap. Put the car in its lane.", self.lead):
+        if not self.ready(name, "הקפה: הרכב ייסע לבד", self.LAP_TEXT, "Lap. Put the car in its lane.", self.lead):
             return "skipped"
         self.ui.show("הרכב נוסע לבד על המסלול", f"במשך {dur:.0f} שניות. לא צריך לעשות כלום.\nרווח = סיום ההקפה.", car=True)
         self.pipe.reset()
         extra = tuple(self.pipe.debug_fields())
-        self.rec = RaceRecorder(self.dir / "lap", 25.0, self._size, write_overlay=False, debug_extra=extra)
-        res, t0 = "error", time.perf_counter()
+        self.rec = RaceRecorder(self.dir / name, 25.0, self._size, write_overlay=False, debug_extra=extra)
+        res, t0, clock = "error", time.perf_counter(), time.strftime("%H:%M:%S")
         try:
             self.auto = "look"                                 # paper colour / polarity start-up, standing
             self.pump(1.0)
@@ -224,8 +224,8 @@ class Block:
             self.auto = None
             self._set(50.0, 0.0)
             rec, self.rec = self.rec, None
-            rec.close({"stage": "lap", "result": res, "cap": self.cap})
-            self.stages.append({"stage": "lap", "result": res, "frames": rec.frames, "cap": self.cap,
+            rec.close({"stage": name, "result": res, "cap": self.cap})
+            self.stages.append({"stage": name, "result": res, "frames": rec.frames, "cap": self.cap, "clock": clock,
                                 "seconds": round(time.perf_counter() - t0, 1)})
         self.ui.show("ההקפה הסתיימה", "", "Lap over.")
         end = time.perf_counter() + 1.0

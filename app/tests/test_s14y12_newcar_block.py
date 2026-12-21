@@ -95,10 +95,33 @@ def test_report_finds_the_trim_that_drives_straight(tmp_path, monkeypatch):
 
 def test_block3_drives_the_larger_trims_and_then_the_lap(tmp_path, monkeypatch):
     car, laps = Car(), []
-    b = N.NewCarBlock(car, FakeUI(), tmp_path, trim_s=0.5, trims=(-12, -16, -20), pipe=object())
-    monkeypatch.setattr(b, "lap", laps.append)
+    b = N.NewCarBlock(car, FakeUI(), tmp_path, trim_s=0.5, trims=(-12, -16, -20), laps=[("a", 1), ("b", 2)])
+    monkeypatch.setattr(b, "lap", lambda s, name: laps.append((s, name, b.pipe)))
     m = b.run(lead=0.2, stages=("trim", "lap"), lap_s=7.0)
-    assert [s["trim"] for s in m["stages"]] == [-12, -16, -20] and laps == [7.0]
+    assert [s["trim"] for s in m["stages"]] == [-12, -16, -20] and laps == [(7.0, "lap_a", 1), (7.0, "lap_b", 2)]
     from app.real.config import RealCarConfig
     mp = RealCarConfig.from_yaml().mapping
     assert [mp.ch1(s["wheel"]) - mp.ch1(50.0) for s in m["stages"]] == [-12, -16, -20]
+
+
+def test_each_car_gets_its_own_mapping_by_its_wifi_name(monkeypatch):
+    from app.real import config as C
+    common = C.RealCarConfig.from_yaml(car="WL_FPV_CAR_98944436").mapping
+    assert (common.steer_trim, common.steer_right_sat, common.steer_left_sat) == (0, 96, 127)      # the borrowed car: unchanged
+    monkeypatch.setattr(C, "connected_ssid", lambda: "WL_FPV_CAR_99477506")
+    cfg = C.RealCarConfig.from_yaml()
+    assert cfg.car == "WL_FPV_CAR_99477506"
+    m = cfg.mapping
+    assert m.ch1(50.0) == common.ch1(50.0) - 11
+    assert (m.ch1(0.0), m.ch1(100.0)) == (common.ch1(0.0), common.ch1(100.0))                      # the same full locks
+    assert [m.ch2(v) for v in range(0, 101)] == [common.ch2(v) for v in range(0, 101)]
+    monkeypatch.setattr(C, "connected_ssid", lambda: "Home")
+    assert C.RealCarConfig.from_yaml().mapping == common
+
+
+def test_a_typo_in_a_cars_entry_fails_on_every_network(tmp_path):
+    from app.real.config import RealCarConfig
+    p = tmp_path / "c.yaml"
+    p.write_text("mapping: {}\ncars:\n  X:\n    steer_trimm: 3\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="steer_trimm"):
+        RealCarConfig.from_yaml(p, car="Y")
