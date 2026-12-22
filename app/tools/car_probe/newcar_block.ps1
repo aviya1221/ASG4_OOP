@@ -6,17 +6,21 @@
 # -Block2: the follow-up block (~2-3 min): 3 straights with 3 wheel middles, then full-lock circles at 22 %.
 # -Block3: 3 straights with the wheel 12 / 16 / 20 units left, then a 60 s lap (s14y10, cap 30 %), ~3 min.
 # -Block4: two 60 s laps, s14y10 then s14y10_hold19 (speed 19 instead of 16 while the lane is lost), ~3 min.
+# -Block5: one 150 s drive (~7 laps), s14y10 with the two hold rules of 2026-12-21, ~4 min with the set-up.
+# -Block7: one 150 s drive, s14y10b (trial of 2026-12-22: grace in bends too, block 6 zig-zag), ~4 min with the set-up.
 # -DryRun: the same sequence on the sim car, WiFi untouched.
 param([string]$Car = 'WL_FPV_CAR_99477506', [string]$Charge = 'full', [string[]]$Stages = @('board', 'start', 'straight', 'circles'),
-      [switch]$Block2, [switch]$Block3, [switch]$Block4, [switch]$DryRun, [switch]$Force)
+      [switch]$Block2, [switch]$Block3, [switch]$Block4, [switch]$Block5, [switch]$Block7, [switch]$DryRun, [switch]$Force)
 if ($Block2) { $Stages = @('trim', 'circles22') }
 if ($Block3) { $Stages = @('trim', 'lap') }
-if ($Block4) { $Stages = @('lap') }
+if ($Block4 -or $Block5 -or $Block7) { $Stages = @('lap') }
 $py = "$PWD\.venv\Scripts\python.exe"
 if (-not (Test-Path $py)) { throw "run from the repo root (no $py)" }
 $opts = @('--charge', $Charge, '--stages', ($Stages -join ','))
 if ($Block3) { $opts += '--trims=-12,-16,-20' }
 if ($Block4) { $opts += '--profile', 's14y10,s14y10_hold19' }
+if ($Block5) { $opts += '--profile', 's14y10', '--lap-s', '150' }
+if ($Block7) { $opts += '--profile', 's14y10b', '--lap-s', '150' }
 if ($DryRun) { & $py -m app.tools.newcar_block --sim @opts; exit $LASTEXITCODE }
 $procs = @(Get-CimInstance Win32_Process -Filter "Name like 'python%'")
 $onCar = @($procs | Where-Object { $_.CommandLine -match '--source real|app\.training\.sysid|app\.tools\.(pink|newcar)_block' })

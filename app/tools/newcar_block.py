@@ -20,6 +20,7 @@ Block 3 (`-Block3`; block 2: 5 units did nothing, 10 only a third): `trim` with 
              get through the U-turns? Space ends only the lap.
 Block 4 (`-Block4`; block 3: trim about -11, the car stopped in the second U-turn because a hold at 16 % crawls):
 one lap stage per profile, s14y10 then s14y10_hold19 (hold at 19 %), with this car's own mapping (`cars:`).
+Block 5 (`-Block5`; block 4 left the board twice at the end of a U-turn hold): one 150 s drive, s14y10 with the two hold rules.
 The trim stage counts from the middle of the mapping in use.
 The screen says in Hebrew what to do and what is being checked; nothing goes on until Enter. Space / Esc = stop now (ends the block).
 Bundles in races/newcar/<time>/<stage>/; offline: `python -m app.tools.newcar_report races/newcar/<time>`.
