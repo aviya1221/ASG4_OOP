@@ -41,6 +41,7 @@ which feeds its prediction back as `prior`.
 """
 from __future__ import annotations
 
+from collections import deque
 from dataclasses import dataclass, field
 from functools import lru_cache
 from itertools import combinations
@@ -134,6 +135,10 @@ class DetectorConfig:
     polarity: str = "light_on_dark"
     paper_pct: float = 75.0         # dark_on_light: paper level = this percentile of V in the scan bands
     line_v_rel: float = 0.55        #   line paint: V <= rel * paper level ...
+    line_local_rel: float = 0.0     # S14y10 (0 = off): on a board of learnt hue (line_hue_learnt / guard_paper_hue) a pixel is
+                                    #   line too when V <= this x the V of the paper AROUND it. Lamps ahead reflect on the
+                                    #   ink: dashes at 0.67 of the paper beside them (215836), over line_v_rel x paper level
+    line_local_win: int = 84        #   ... the paper around it: median of a window this wide (px)
     line_s_max: int = 255           #   ... and S <= this (near-black pixels have noisy S, so off by default)
     road_v_rel: float = 0.8         #   road surface (paper): V >= rel * paper level ...
     road_s_max: int = 60            #   ... and S <= this (brown wood / coloured floor is out)
@@ -208,6 +213,22 @@ class DetectorConfig:
                                     #   pieces of the outer line (131753 f1494) or was not found. The nearest dash ahead along
                                     #   this dash's own axis is now its continuation with up to this angle, and a link
                                     #   longer than dash_next x the distance to it is cut. 0 = off
+    dash_tail_half: float = 0.0     # S14y10 (needs dash_turn): > 0: a flat step counts as a turn only between two dashes of at
+                                    #   least this half length (lane widths). Where the outer line is worn its specks (half
+                                    #   0.01-0.04) lie level in the image, and one speck with another beside it was read as
+                                    #   a hard turn to that side: full LEFT lock in the right U, drive 2026-12-14 1 at 17.30 s.
+                                    #   Real dashes: median 0.18, 10 % below 0.066. 0 = off
+    hold_start_votes: int = 0       # S14y10 (needs dash_solid_guard): > 0: while the edge tracker holds a turn, a dash that
+                                    #   dash_solid_guard refuses as a chain start (a solid line lies between it and the car)
+                                    #   may start one after all, on this many of the last 3 frames: in a U the car stands
+                                    #   outside its lane's near edge and that edge IS between it and the lane's own dashes
+                                    #   (drive 2026-12-21, 111534 f204-f212: the hold ran on until the guard let go). Only a
+                                    #   dash on the turn side of the nearest solid line, about one lane from it and parallel
+                                    #   to it; sizes in STABLE lane widths (EdgeTracker.stable_width), not this frame's. 0 = off
+    hold_start_dist: tuple = (0.6, 1.4)   #   ... distance from that line, lane widths
+    hold_start_half: tuple = (0.10, 0.40)  #   ... half length of the dash, lane widths
+    hold_start_cos: float = 0.8     #   ... |cos| between the dash and the line beside it at least this
+    hold_start_z: float = 1.5       #   ... and at most this far ahead, lane widths
     far_sat: float = 0.0            # S14y9: > 0: the lane filter's gate compares the far row clipped to +- this (lane
                                     #   widths at far_row). Past ~1.6 the wheel is at full lock anyway and the far x of
                                     #   a nearly flat line is noise (1.4 / 2.4 / 4.4): no reason to drop the frame. 0 = off
@@ -503,11 +524,14 @@ class LaneDetector:
         self._sat_thr: np.ndarray | None = None      # S14z per-band ink S threshold (_paint_masks)
         self._hue_bands: list | None = None          # S14y2 per-band paper hue rule (_paint_masks)
         self._roi_hsv: np.ndarray | None = None      # scan region in HSV, paper frames only (_scan)
+        self._local_ink: np.ndarray | None = None    # S14y10 line_local_rel: extra line pixels of the scan region
         self._board_top: np.ndarray | None = None    # S14g5 board_edge: per column, row where the board ends
         self.edge_dropped = 0                        # S14g5: dash components dropped past the edge, this frame
         self._lat_cum: np.ndarray | None = None      # S14y2 guard_lat_win brightness cumsums (_paper_bands)
         self._vsum_cum: np.ndarray | None = None     # S14y2 guard_lat_step: cumsum of non-line V per band
         self.track_stopped = False                   # S14y2 guard_need_view "stop": set by the pipeline per frame
+        self.hold_turn = 0.0                         # S14y10 hold_start_votes, set by the pipeline per frame: the side
+        self.stable_width: float | None = None       #   of a running hold (0 = no hold), the stable lane width at near_row
         if c.guard_need_view not in ("off", "stop", "always"):
             raise ValueError(f"guard_need_view must be off, stop or always, not {c.guard_need_view!r}")
         self.guard_drops = 0                         # S14b: detections dropped by paper_guard (never reset)
@@ -521,6 +545,7 @@ class LaneDetector:
         self._paper_ref: float | None = None
         self._hue_refs: list[tuple[float, float, float]] = []   # S14y4 (sin, cos, S median) per start-up frame
         self.board_hue: float | None = None     # S14y4 learnt board hue (OpenCV 0-179), None = white / not learnt
+        self._hold_hits: deque = deque(maxlen=3)    # S14y10: per frame, the hold side a refused dash fitted (0 = none)
 
     def _band_contrast(self, hsv: np.ndarray) -> float:
         """S14y auto_rule contrast: median over the scan bands of (band median V / band p98 V).
@@ -617,7 +642,31 @@ class LaneDetector:
             line |= ink
         else:
             self._ink_roi = None
+        if self._local_ink is not None:
+            line |= self._local_ink
         return line
+
+    def _local_line(self, roi: np.ndarray) -> np.ndarray | None:
+        """S14y10 line_local_rel: 0 / 255 mask of the scan region (HSV), pixels darker than line_local_rel x the
+        paper around them. Only on a coloured board (learnt hue) and only where most of the window has that hue:
+        a white board, floor, feet and furniture stay with the global test. Paper level = median V of the window
+        at 1/4 scale (a line fills far less than half of it)."""
+        c = self.cfg
+        if c.line_local_rel <= 0 or self.board_hue is None:
+            return None
+        h, w = roi.shape[:2]
+        small = cv2.resize(roi, (w // 4, max(h // 4, 1)), interpolation=cv2.INTER_NEAREST)
+        k = max(3, c.line_local_win // 4) | 1
+        d = np.abs(np.arange(256) - self.board_hue)
+        lut = np.where(np.minimum(d, 180.0 - d) <= (c.guard_paper_hue or c.line_hue_learnt), 255, 0).astype(np.uint8)
+        board = cv2.bitwise_and(cv2.LUT(cv2.extractChannel(small, 0), lut),
+                                cv2.threshold(cv2.extractChannel(small, 1), c.board_hue_min_s - 1, 255, cv2.THRESH_BINARY)[1])
+        if not board.any():
+            return None
+        board = cv2.resize(cv2.medianBlur(board, k), (w, h), interpolation=cv2.INTER_NEAREST)
+        level = cv2.resize(cv2.medianBlur(cv2.extractChannel(small, 2), k), (w, h), interpolation=cv2.INTER_LINEAR)
+        dark = cv2.compare(cv2.extractChannel(roi, 2), cv2.convertScaleAbs(level, alpha=c.line_local_rel), cv2.CMP_LE)
+        return cv2.bitwise_and(dark, board)
 
     @staticmethod
     def _s_over(S: np.ndarray, slabs) -> np.ndarray:
@@ -685,6 +734,7 @@ class LaneDetector:
         c = self.cfg
         nb = self.band_idx.shape[1]
         self._roi_hsv = None
+        self._local_ink = None
         self._board_top = None
         self.edge_dropped = 0
         if self.polarity == "dark_on_light" and c.side_blur <= 1:
@@ -701,6 +751,10 @@ class LaneDetector:
             else:
                 hsv_s = hsv
         white, asph = self._paint_masks(hsv, hsv_s)
+        if self._roi_hsv is not None:
+            self._local_ink = self._local_line(self._roi_hsv)
+            if self._local_ink is not None:
+                white |= self._local_ink[self.band_idx.ravel() - y0]
         self._guard_cum = None
         self._edge_step = self._sharpness(hsv) if c.blur_min_edge > 0 and self._last_polarity == "dark_on_light" else None
         # only on a mat DECIDED to be paper (fixed in the config, or auto after its vote), never
@@ -1394,6 +1448,7 @@ class LaneDetector:
         unchanged)."""
         t0 = cv2.getTickCount()
         c = self.cfg
+        self._hold_hits.append(0.0)                  # S14y10: this frame's vote (_hold_starts)
         runs = self._scan(self.preprocess(frame))
         if prior is None:
             prior_x = c.vp_x + (c.cam_x - c.vp_x) * (self.rows - c.vp_y) / (c.proc_h - c.vp_y)
@@ -1587,8 +1642,11 @@ class LaneDetector:
         if c.dash_next > 0:                      # S14y7: the nearest continuation, too flat or not
             link &= d <= c.dash_next * np.where(link, d, np.inf).min(axis=1)[:, None]
         flat = link & ~steep if c.dash_turn else None
+        if flat is not None and c.dash_tail_half > 0:    # S14y10: specks of a worn line are no turn
+            big = h >= c.dash_tail_half
+            flat &= big[:, None] & big[None, :]
         link &= steep
-        start_ok = self._cut_solid_links(link, y, x, model) if c.dash_solid_guard else None
+        start_ok = self._cut_solid_links(link, y, x, model, (u, v, h)) if c.dash_solid_guard else None
         if flat is not None and c.dash_solid_guard and flat.any():
             self._cut_solid_links(flat, y, x, model)
         length = np.ones(n)                      # longest path, index order = near to far
@@ -1862,7 +1920,7 @@ class LaneDetector:
         self._pieces_cc, self._pieces_key, self._pieces = cc, key, piece
         return piece
 
-    def _cut_solid_links(self, link: np.ndarray, y: np.ndarray, x: np.ndarray, model) -> np.ndarray:
+    def _cut_solid_links(self, link: np.ndarray, y: np.ndarray, x: np.ndarray, model, dash=None) -> np.ndarray:
         """S14v: drop every link i -> j whose straight image segment (centroid to centroid) touches
         a pixel of a line component: a solid one, or one wider in px than `dash_max_len` lane widths
         at its nearest row (too long for a dash; the outer line seen nearly along the scan rows
@@ -1871,7 +1929,8 @@ class LaneDetector:
         road (a lane width from either edge), so only a link that jumps over a line is cut.
         Returns which dashes may START a chain: the segment from the camera (image bottom, cam_x)
         to the dash crosses no such line either (car past the outer line, chain wholly beyond it,
-        f1506). Sampled every pixel along the longer axis, only inside the scan region."""
+        f1506). Sampled every pixel along the longer axis, only inside the scan region.
+        `dash` (the dashes' ground axis u, v and half length h): S14y10 hold_start_votes may let a refused one start."""
         c = self.cfg
         lab, stats, _cents, y0, solid = self._cc
         a, wy0 = model
@@ -1898,7 +1957,52 @@ class LaneDetector:
         hit = np.zeros(len(m), bool)
         hit[seg[inside][block[lab[yy[inside], xx[inside]]]]] = True
         link[li[hit[:len(li)]], lj[hit[:len(li)]]] = False
-        return ~hit[len(li):]
+        ok = ~hit[len(li):]
+        if c.hold_start_votes > 0 and dash is not None and self.hold_turn != 0 and self.stable_width and not ok.all():
+            ok |= self._hold_starts(~ok, y, x, model, *dash)
+        return ok
+
+    def _hold_starts(self, refused: np.ndarray, y, x, model, u, v, h) -> np.ndarray:
+        """S14y10: which refused dashes are the dashes of the lane the running hold turns to (see hold_start_votes):
+        on the turn side of the nearest solid line, one lane from it, parallel, of a dash's length, near. None
+        until `hold_start_votes` of the last 3 frames (this one included) had such a dash."""
+        c = self.cfg
+        lab, _stats, _cents, y0, solid = self._cc
+        none = np.zeros(len(y), bool)
+        a = self.stable_width / (c.near_row - c.vp_y)
+        cam = self.cam0.with_width_model(a, c.vp_y)
+        half = h * model[0] / a                         # measured with this frame's width -> stable lane widths
+        X, Z = cam.to_ground(x, y)
+        cand = np.nonzero(refused & (half >= c.hold_start_half[0]) & (half <= c.hold_start_half[1])
+                          & (Z > 0) & (Z <= c.hold_start_z))[0]
+        if not len(cand):
+            return none
+        ys, xs = np.nonzero(solid[lab])
+        step = max(1, len(ys) // 4000)
+        ys, xs = ys[::step], xs[::step]
+        lx, lz = cam.to_ground(xs.astype(float), (ys + y0).astype(float))
+        near = np.isfinite(lx) & np.isfinite(lz) & (lz > 0) & (lz < 3.0)
+        P, of = np.column_stack([lx, lz])[near], lab[ys, xs][near]
+        if not len(P):
+            return none
+        fits = none.copy()
+        for k in cand:
+            d = np.hypot(P[:, 0] - X[k], P[:, 1] - Z[k])
+            j = int(d.argmin())
+            if not c.hold_start_dist[0] <= d[j] <= c.hold_start_dist[1]:
+                continue
+            Q = P[of == of[j]]                          # the line's direction beside the dash: its pixels around there
+            e = np.hypot(Q[:, 0] - P[j, 0], Q[:, 1] - P[j, 1])
+            Q = Q[np.argsort(e)[:max(12, int((e < 0.35).sum()))]]
+            tx, tz = np.linalg.svd(Q - Q.mean(axis=0), full_matrices=False)[2][0]
+            if tz < 0:
+                tx, tz = -tx, -tz
+            if tz < 0.3 or abs(u[k] * tx + v[k] * tz) < c.hold_start_cos:    # a line straight across has no left / right
+                continue
+            fits[k] = np.sign((X[k] - P[j, 0]) * tz - (Z[k] - P[j, 1]) * tx) == self.hold_turn
+        if fits.any():
+            self._hold_hits[-1] = self.hold_turn
+        return fits if sum(s == self.hold_turn for s in self._hold_hits) >= c.hold_start_votes else none
 
     # ---------- step 6: points, fit, LaneState ----------
     def _finish(self, det: Detection, path, matches, t: float) -> None:

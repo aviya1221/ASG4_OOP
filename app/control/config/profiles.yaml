@@ -115,6 +115,34 @@ profiles:
       32 seeds x 60 s: exits 20 -> 4, stops 34 -> 4, clean laps 35 / 70 -> 73 / 80 (s14y7 -> s14y9). Sim gate 7 / 6 / 38
       (race_default 7 / 3 / 39). White matrix: 2 of 14 over the tolerance (225805 hold by 3 frames, 233935 stop by 1), the
       excess mostly with the car off the board. Not driven on the car yet.
+  s14y10:
+    config: app/control/config/tuned_real_comp_crawl_s14y10.yaml
+    boards: [pink, home, home_side2, clutter, friend_blue, board2]
+    match: {paper: [white, pink], ink: [black, blue, green, purple, red]}
+    chosen: 2026-12-14
+    numbers: >-
+      S14y10 candidate = s14y9 + dash_tail_half 0.12 (specks of a worn outer line are no turn) + reach guards (board #2
+      values) + v_min 19 + (2026-12-21, not in s14y10_hold19) hold_start_votes 2 and hold_width_ratio 1.33: a hold ends on the
+      lane's own dashes and not on the neighbour lane (races/newcar/FINDINGS.md; driven 2026-12-21,
+      4 exits), and line_local_rel 0.75 (grey dashes under lamps; not driven yet).
+      U2 wrong-side runs in 80 disturbed replays 29 -> 2; sim gate 7 / 6 / 47. White matrix exceptions open. Car 2026-12-14: second
+      car 5 laps of 13.4-15.0 s without a stop; own car still 3 wrong-side locks in U2. Not race_default (races/s14y10/FINDINGS.md).
+  s14y10b:
+    config: app/control/config/tuned_real_comp_crawl_s14y10b.yaml
+    boards: [pink]
+    match: {paper: [pink], ink: [black]}
+    chosen: 2026-12-22
+    numbers: >-
+      Trial variant of s14y10 (2026-12-22, not driven): edge_track grace_ef_max 3.0 + grace_side, so one rejected frame in a
+      bend keeps the last centre for up to 3 frames instead of a full-lock hold (block 6 zig-zag, races/newcar/FINDINGS.md).
+      Nothing else differs; s14y10 stays as driven in block 6. Not a race profile.
+  s14y10_hold19:
+    config: app/control/config/tuned_real_comp_crawl_s14y10_hold19.yaml
+    boards: [pink]
+    match: {paper: [pink], ink: [black]}
+    chosen: 2026-12-14
+    numbers: >-
+      A/B variant of s14y10 for one car block: hold speed 19 instead of 16, nothing else. Not a race profile.
   s14o2:
     config: app/control/config/tuned_real_comp_crawl_s14o2.yaml
     boards: [home, home_side2, clutter, friend_blue]

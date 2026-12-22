@@ -91,9 +91,18 @@ board and reads the real lane on it, 1.9 lane widths to the left: trusted, so it
 (full lock toward the board's edge) where it should stop and stay stopped until it is put back. A read whose near
 centre is >= `off_lat` away, on either side, now neither ends a fallback nor re-locks a stopped car, and casts no
 vote; in pass it is followed as before.
+
+S14y10 a lane twice as wide (`hold_width_ratio` x the stable lane width, 0 = off): pink board 111534 f1354, a left hold ended on the
+NEIGHBOUR lane: the lane's own edge line passed as its centre line, lat -0.42 -> +1.19, filter width 296 -> 468 px, and the car drove
+off the board. A read during a hold whose near centre is >= `hold_width_lat` on the side opposite `turn` and whose lane is wider than
+that now neither ends the hold nor votes. `stable_width` = the median width of the last 60 trusted frames, those more than 25 % narrower
+or 33 % wider than it left out (without that, a few seconds of wrong reads moved the median from 235 to 390 px); the detector's
+`hold_start_votes` measures with it too. Such a hold still ends in a stop after `hold_s`; a stopped car may re-lock on that
+lane, as with the reach guards.
 """
 from __future__ import annotations
 
+from collections import deque
 from dataclasses import dataclass, fields, replace
 from pathlib import Path
 
@@ -104,6 +113,7 @@ from app.vision.lane_detector import Detection, LaneDetector, polyfit
 from app.vision.lane_state import LaneState, describe_poly
 
 TRACK, HOLD, STOP, PASS, GRACE = "track", "hold", "stop", "pass", "grace"
+WIDTH_N, WIDTH_MIN_N, WIDTH_BAND = 60, 15, (0.75, 1.33)     # S14y10 stable_width: frames, fewest frames, kept / median
 
 
 @dataclass(frozen=True)
@@ -149,6 +159,8 @@ class EdgeTrackConfig:
                                 #   side (093559 f798: a stale `turn` after a grace, the real bend read 2 frames later)
     off_lat: float = 0.0        # S14y9: a read with |lat| >= this (lane widths at near_row) = the car is off the
                                 #   board: it neither ends a fallback / stop nor votes (0 = off)
+    hold_width_ratio: float = 0.0  # S14y10: while holding, a read on the side opposite `turn` with |lat| >= hold_width_lat
+    hold_width_lat: float = 0.8  # ... and a lane wider than this ratio x stable_width neither ends the hold nor votes
     keep_side_after_stop: bool = False  # S14g6: after a STOP only a flip vote changes `turn` (not turn_confirm)
 
     @classmethod
@@ -194,6 +206,7 @@ class EdgeTracker:
         self.out_of_reach = False              # S14g: this frame's read was dropped by reach_ef (debug)
         self.t_hold: float | None = None       # S14g4: when the current hold started
         self.kept_side = 0.0                   # S14g6: the hold side kept since a STOP (0 = none)
+        self._widths: deque = deque(maxlen=WIDTH_N)   # S14y10: lane widths at near_row (px) of trusted frames
 
     def _set_turn(self, sign: float) -> None:
         """S14t (drive 225805 f514 / f1487): a re-lock after 3 trusted frames read the far leg (centre to
@@ -211,6 +224,11 @@ class EdgeTracker:
         self._new_turn = sign
         if self._new_turn_n >= self.cfg.turn_confirm:
             self.turn, self._new_turn_n = sign, 0
+
+    @property
+    def stable_width(self) -> float | None:
+        """S14y10: median lane width at near_row (px) over the last trusted frames; None before WIDTH_MIN_N of them."""
+        return float(np.median(self._widths)) if len(self._widths) >= WIDTH_MIN_N else None
 
     # ---------- public ----------
     def step(self, det: Detection, state: LaneState | None, t: float, width: float) -> LaneState | None:
@@ -243,6 +261,9 @@ class EdgeTracker:
             self.t_trusted = self.t_seen = t
             self._remember(det, state, width)
             self.mode = PASS
+            w, w0 = det.state.lane_width, self.stable_width
+            if w0 is None or WIDTH_BAND[0] <= w / w0 <= WIDTH_BAND[1]:
+                self._widths.append(w)
             return state
         if self.t_trusted is None:              # never trusted yet: nothing to follow
             self.mode = PASS
@@ -305,6 +326,10 @@ class EdgeTracker:
         """S14g: the filter's lane lies on the side opposite `turn` at both rows: |e_far| >= reach_ef and the near
         lateral error on that side too, >= reach_lat (lane widths)."""
         c = self.cfg
+        if c.hold_width_ratio > 0 and self.mode == HOLD and state is not None:      # S14y10
+            w0 = self.stable_width
+            if w0 is not None and state.lateral_err * self.turn <= -c.hold_width_lat and width > c.hold_width_ratio * w0:
+                return True
         r_ef, r_lat = c.reach_ef, c.reach_lat
         if (c.hold_reach_ef > 0 and self.mode == HOLD and self.t_hold is not None
                 and (t is None or t - self.t_hold >= c.hold_reach_s)):   # S14g4: lower thresholds in a held hold

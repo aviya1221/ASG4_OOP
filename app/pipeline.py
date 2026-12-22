@@ -91,6 +91,8 @@ class Pipeline:
     def step(self, frame: np.ndarray, t: float) -> StepResult:
         t0 = time.perf_counter()
         self.detector.track_stopped = self.edge_track.cfg.enabled and self.edge_track.mode == "stop"   # S14y2
+        self.detector.hold_turn = self.edge_track.turn if self.edge_track.mode == "hold" else 0.0              # S14y10
+        self.detector.stable_width = self.edge_track.stable_width
         det = self.detector.detect(frame, t, self.filter.prior(t),
                                    self.filter.width if self.filter.ready else None)
         t1 = time.perf_counter()
