@@ -28,12 +28,14 @@ CAR_REAL_YAML = Path(__file__).resolve().parent / "config" / "car_real.yaml"
 CAR_BOARD_YAML = Path(__file__).resolve().parent / "config" / "car_real_board.yaml"
 # S14y8: real_pink = the same car as it drove the lecturer's pink board on 2026-12-13
 CAR_PINK_YAML = Path(__file__).resolve().parent / "config" / "car_real_pink.yaml"
+# S14y13: real_pink_new = the new own car (2026-12-16) on the pink board: its own full-lock angles (left wider), the rest as real_pink
+CAR_PINK_NEW_YAML = Path(__file__).resolve().parent / "config" / "car_real_pink_new.yaml"
 CAR_PROFILES = {"default": CAR_YAML, "real": CAR_REAL_YAML, "real_hard": CAR_REAL_YAML, "real_board": CAR_BOARD_YAML,
-                "real_pink": CAR_PINK_YAML}
+                "real_pink": CAR_PINK_YAML, "real_pink_new": CAR_PINK_NEW_YAML}
 
 
 def car_yaml_path(name_or_path: str | Path | None) -> Path:
-    """'default' / 'real' / 'real_hard' / 'real_board' / 'real_pink' / None (= default) or a path to a car yaml."""
+    """'default' / 'real' / 'real_hard' / 'real_board' / 'real_pink' / 'real_pink_new' / None (= default) or a path to a car yaml."""
     if name_or_path is None:
         return CAR_YAML
     return CAR_PROFILES.get(str(name_or_path), Path(name_or_path))

@@ -214,3 +214,22 @@ Both happen at the same place: the bottom-left U (a right U), then straight afte
   Note: knee 0.9, so wheel 8 / 17 gives only 54 / 42 CH1 units left (lap 4, f1625-1631, wheel 15-31).
 - **The sim's car** turns left at R ~12.2 cm (19.8 deg, wheelbase 4.4 cm): 3.6-4.7 cm tighter than this car.
 - **Next:** the departures stay open (decision with the user). Car block: `newcar_block.ps1 -Block7` (s14y10b, zig-zag fix). The sim gets the new car's measured lock radii before any fix (decided with the user 2026-12-22).
+
+### S14y13: the new car in the sim (`--car real_pink_new`), no driving change
+
+- **Profile:** `app/sim/config/car_real_pink_new.yaml`, a copy of `car_real_pink.yaml` with the measured lock angles only: left 15.3 deg (R 16.2 cm, range 14.7-15.7),
+  right 22.2 deg (R 11.0 cm, range 21.65-22.8). Speed and its dynamics stay the old car's (not measured on the board for this car). `x_pink` still defaults to `real_pink`,
+  so the old car and the sim gate are unchanged (test `test_s14y13_new_car_sim.py`).
+- **Knee 0.9 is not modelled:** `CarParams.steer_rad` maps the wheel linearly to the angle after the deadzone. The real CH1 per wheel near the lock is known
+  (wheel 8 / 17 = 54 / 42 units left), the angle it gives is not.
+- **s14y10b, 24 seeds (seed0 200):**
+
+| car | exits | stops | clean laps | clean lap median | where |
+|---|---|---|---|---|---|
+| real_pink (old) | 17 | 1 | 99 / 116 | 16.2 s | all bottom-right U |
+| real_pink_new | 9 | 4 | 101 / 113 | 16.7 s | 8 + 2 stops bottom-right U, 1 + 2 stops top-right U |
+
+- **Left bend 1 (s 1.48-1.68), 4 seeds per-frame, lateral per lap:** old car -5.5..-0.1 cm (on the inner side, ~1 cm left at worst); new car -4.1..+4.5 cm (it swings wider,
+  as on the board). The lane is 5.6-6.8 cm a side there. **No exit between the two U's in the sim, with either car:** the lap 2 / 3 departures of 225601 are not
+  reproduced. They came from the camera (lap 3: the false strong read f1180 that cleared `_vote`; lap 2: late lock into the U and the release f660-665), which the sim's
+  clean picture does not make. The narrow margin is the new car's: the bend itself is not at the limit of the left lock in the sim.
