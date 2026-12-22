@@ -235,3 +235,50 @@ Both happen at the same place: the bottom-left U (a right U), then straight afte
   clean picture does not make. The narrow margin is the new car's: the bend itself is not at the limit of the left lock in the sim.
 
 - **Scope (user, 2026-12-22):** with the left lock at R ~16.2 cm this car cannot take the white boards' sharp left bends without exits, and that is not a goal: `real_pink_new` is run on the pink board only. The white / blue recording matrix stays a vision sanity check, not a target for this car.
+
+### S14y13: the 13 sim events taken apart (s14y10b, `real_pink_new`, seeds 200-223, per-frame `on_step` hook; no driving change)
+Track (x_pink, right = negative kappa): **bottom-right U** s 2.16-2.56 with two corners of centre-line **R 6.2 cm** (s ~2.24 and ~2.44), R 10-14 between;
+**top-right U** s 1.02-1.42: corner 1 R 8.0 (s 1.08), a short middle at R ~50 (s 1.20), corner 2 **R 5.0-6.5** (s 1.24-1.28). The new car's right lock is R 11.0 cm:
+all four corners are tighter than full lock. `out` = cm to the outside of the U (lane 5.6-6.8 cm a side), wheel 100 = full right, hold_s 2.0.
+
+| # | seed | t s | s m | event | full right from s (mode) | lowest wheel mid-U | hold s (s from-to) | v at corner 2 cm/s | out at corner 2 / max | turn, votes | class |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 200 | 52.98 | 2.49 | exit | 2.13 (pass) | 100 | 1.37 (2.33-2.49) | 12.7 | 5.1 / 5.4 | right; 1 normal flip at entry | U tighter than lock, exit in the hold |
+| 2 | 203 | 13.76 | 2.45 | exit | 2.16 (pass) | 100 | 1.36 (2.30-2.45) | 11.6 | 5.6 / 5.6 | same | U tighter than lock, exit in the hold |
+| 3 | 203 | 31.21 | 2.44 | exit | 2.19 (pass) | 100 | 1.39 (2.30-2.44) | 10.1 | 5.7 / 5.7 | right | U tighter than lock, exit in the hold |
+| 4 | 203 | 49.61 | 2.46 | exit | 2.17 (pass) | 100 | 1.93 (2.26-2.44) -> stop | 6.1 | 5.7 / 5.7 | same | U tighter than lock + hold ran out, rolled over the line |
+| 5 | 203 | 83.71 | 2.46 | exit | 2.16 (pass) | 100 | 1.42 (2.30-2.45) | 11.1 | 5.7 / 5.7 | same | U tighter than lock, exit in the hold |
+| 6 | 205 | 16.33 | 2.44 | stop | 2.17 (hold) | 100 | 1.82 (2.29-2.43) -> stop | 5.4 | 4.9 / 4.9 | same | U tighter than lock + hold ran out |
+| 7 | 216 | 15.91 | 2.49 | exit | 2.17 (pass) | 100 | 1.97 (2.30-2.48) -> stop | 8.1 | 5.4 / 6.0 | right | U tighter than lock + hold ran out, rolled over the line |
+| 8 | 216 | 54.68 | 2.49 | stop | 2.16 (pass) | 100 | 1.90 (2.29-2.47) -> stop | 7.2 | 5.4 / 5.7 | same | U tighter than lock + hold ran out |
+| 9 | 220 | 41.63 | 2.46 | exit | 2.18 (pass) | 100 | 1.92 (2.22-2.43) -> stop | 7.8 | 6.6 / 6.6 | same | U tighter than lock + hold ran out, rolled over the line |
+| 10 | 220 | 71.93 | 2.45 | exit | 2.16 (pass) | 100 | 1.93 (2.19-2.43) -> stop | 7.8 | 5.9 / 5.9 | same | U tighter than lock + hold ran out, rolled over the line |
+| 11 | 211 | 28.37 | 1.37 | exit | 1.00 (pass) | **29** (s 1.19-1.23, pass / grace) | 1.52 (1.25-1.37) | 13.0 | 1.9 / 6.3 | right, no votes | early release mid-U -> late lock into corner 2 (heading error 75 deg) |
+| 12 | 211 | 49.91 | 1.42 | stop | 1.06 (pass) | **40** | 1.81 (1.23-1.40) -> stop | 14.3 | 1.0 / 5.9 | right, no votes | early release mid-U + hold ran out |
+| 13 | 211 | 89.90 | 1.41 | stop | 1.02 (pass) | **16** | 1.80 (1.23-1.39) -> stop | 13.4 | 0.4 / 5.5 | right, no votes | early release mid-U + hold ran out |
+
+Clean passes of the same U's in the same six seeds (200, 203, 205, 211, 216, 220): bottom-right, 18 passes: full right from s 2.12-2.18 (the same place), out at corner 2
+1.5-5.6 cm, holds 0.67-1.92 s (one of them, 220 t 83, was in `stop` for 4 frames and re-locked while still rolling). Top-right, 28 passes: lowest wheel mid-U 75-100, max heading
+error after it 38-63 deg (events: 71-75).
+
+**Per class (13 events):**
+- **U tighter than the right lock, wheel already at full lock: 10 / 10 at the bottom-right U.** Lock comes on time (pass, at the U's entry, as in the clean passes), no release,
+  no wrong side. The second half of the U is a full-right hold (filter tier 1, confidence < 0.5: one edge seen), and at corner 2 (R 6.2 < R 11.0) the car drifts 4.9-6.6 cm
+  outward. Clean passes drift 1.5-5.6 cm the same way: the U is at the limit, decided by a cm, as found for the old car (whose right lock R 12.1 gave 17 exits there).
+  - 4 exits while still rolling in the hold (#1, 2, 3, 5; v 10-13 cm/s, hold 1.4 s).
+  - 6 where the hold ran out (hold_s 2.0 from the last trusted frame) while crawling at lock, 5-8 cm/s, at corner 2 -> `stop`: 4 rolled over the line with the motor off
+    (counted as exits, #4, 7, 9, 10), 2 stayed inside (#6, 8). In these holds the car covered only 14-21 cm (s 2.19-2.30 -> 2.43-2.48), less than the U's second half.
+- **Early release mid-U -> late lock: 3 / 3 at the top-right U (seed 211 only, 3 of its 5 passes).** Trusted pass frames read the U's short middle (e_far +0.16..+0.66) and
+  release the wheel to 16-40 at s 1.19-1.23; full lock comes back only at the R 5.0 corner (s 1.25), the wheel angle reaches it ~0.25 s later (latency + rate), the heading error grows
+  to 71-75 deg and the car goes 5.5-6.3 cm wide at the U's end (s 1.36-1.42). Then 1 exit in the hold, 2 stops when the hold ran out (1.8 s + grace). It is the same pattern as lap 2 of
+  225601 (release mid-U, f660-665).
+- **Wrong side (`_vote`): 0 / 13.** `turn` stays right through every event; the only flip is the normal left -> right one at the bottom-right U's entry (clean passes have it too), votes <= 1.
+- **Stop from a hold longer than `hold_s`: 8 / 13** (the 6 above + #12, 13), always the second stage of one of the two causes above, never on its own.
+- **The top-right U stops and the new car's wider left swing:** no. At the U's exit (s 1.36-1.42) the wheel is at full RIGHT in a hold and `turn` is right; left bend 1 starts at s 1.48,
+  after the events. The left lock is not used: the mid-U release reaches wheel 16 at its lowest, short of the knee (`steer_ext_knee` 0.9: the last 10 % of the throw, wheel < 5).
+
+**Ranked fix list (for the user, after `-Block7`; nothing implemented):**
+1. Lock latch in a U: once at full lock, keep it until e_far stays below ~0.3 lane widths for 2-3 trusted frames, then release (the 3 top-right events here + lap 2 of 225601, sim and real evidence).
+2. Hold length by distance, not time, while at full lock (the car crawls at 5-8 cm/s, so 2.0 s ends inside the U): 8 of 13 events end in a run-out hold. Risk: a longer hold on a wrong side drives further off the board.
+3. Inner line into the bottom-right U (target offset to the inside of the coming bend when |e_far| is large): the only fix that adds margin at corner 2 for all 10 bottom-right events. It changes the path in every bend: test on the pink board only.
+4. The `_vote` fix (S14y10, strong read for the current side clears the votes only after a trusted streak): 0 of 13 sim events, only real lap 3 of 225601; test on its live log f1180-1188.
