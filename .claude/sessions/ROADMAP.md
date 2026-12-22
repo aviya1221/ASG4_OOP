@@ -1544,6 +1544,14 @@ Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ waiting on an ans
   - **Block 4, ready, not driven (~3 min, full charge, webcam or phone):** `.\app\tools\car_probe\newcar_block.ps1 -Block4 -Charge full`. Two 60 s laps, `s14y10` then `s14y10_hold19`, both with the trim. Question: does U2 pass without a stop with the hold at 19 %? `block.json` holds the mapping used.
   - **Block 4, first lap only, driven 2026-12-21 11:15 (`races/newcar/20261221_111534`; numbers and frames: `races/newcar/FINDINGS.md`).** U2 passed 2 of 2 without a stop; one whole lap alone, ~21 s; two bad exits at left bend 1 right after U1, one wide exit of U2. Both bad exits: **the detector gives a solid lane line the wrong side**. Not the reach guards, trim not proven either way. That is S14y10's subject (wrong side, "follow a known edge"): fix there, offline first. `s14y10_hold19` not driven, and not before the side fix.
 
+### S14y13: New car in the pink sim: diagnose its exits and stops, no driving change ⬜ (user, 2026-12-22; offline, no car needed; pink board only, see the project rule in the car queue)
+- **Why:** the sim now has the new car (`--car real_pink_new`, lock R 16.2 left / 11.0 right). s14y10b, 24 seeds (seed0 200): 9 exits / 4 stops, against 17 / 1 with the old car: 8 exits + 2 stops in the bottom-right U, 1 exit + 2 stops in the top-right U. Before any fix we need to know why each one happens, the way lap 3 of 225601 was taken apart.
+- **Read:** `races/newcar/FINDINGS.md` (sections "S14y10c" to the end), `app/sim/config/car_real_pink_new.yaml`, `app/vision/edge_track.py` (modes, `_vote`, hold), `app/tools/pink_sim.py`.
+- **Do:** per exit and stop: seed, time, s, mode / turn / wheel / tier in the frames before it (per-frame: `simx.py`-style hook on `benchmark.run_full` with `on_step`, `car="real_pink_new"`, config path `app/control/config/tuned_real_comp_crawl_s14y10b.yaml`). Classify: the U tighter than the right lock (wheel already at full lock), a late lock / early release, a wrong side (`_vote`, now logged as `et_votes` / `et_mid` / `et_flip`), or a stop from a hold > `hold_s`. Check whether the top-right U stops come from the new car's wider left swing at the U's exit.
+- **Do not:** change driving logic or profiles; tune `real_pink_new` on white tracks; implement the `_vote` fix (waits for `-Block7`'s live log; its test must feed the live log of 225601 around f1180-1188, not a replay).
+- **Done:** a table of all 13 events with cause per class in `races/newcar/FINDINGS.md`, and a ranked fix list (one line each) for the user to decide after `-Block7`. Images stay local; only numbers in the commit.
+- **Handoff:**
+
 ### S16: Lap memory — stretch, go/no-go ⬜ (needs S15; only if S15 shows time lost to slowdowns)
 - **Goal:** odometry from the speed% curve + κ(s) signature correlation, falling back to the reactive controller when matching fails.
 - **Read:** PLAN §1 row 7, 6f, ADR-7, the κ logs in `debug.csv`, the S15 Handoff.
