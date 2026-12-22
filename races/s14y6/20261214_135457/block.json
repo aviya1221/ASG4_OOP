@@ -1,0 +1,45 @@
+{
+ "started": "2026-12-14 13:54:57",
+ "speed": 16.0,
+ "drive_s": 20.0,
+ "cap": 30.0,
+ "lap_s": 90.0,
+ "aborted": false,
+ "error": null,
+ "seconds": 101.8,
+ "noise": 0.1,
+ "stages": [
+  {
+   "stage": "lap",
+   "result": "done",
+   "frames": 2296,
+   "cap": 30.0,
+   "seconds": 92.1
+  }
+ ],
+ "profile": "s14y9",
+ "stats": {
+  "rc_frames": 2490,
+  "rc_dropped": 34,
+  "rc_age_p50_ms": 5.2,
+  "rc_age_p95_ms": 17.1,
+  "rc_ch": [
+   128,
+   128
+  ],
+  "rc_sent": 5594,
+  "rc_send_errors": 0,
+  "rc_deadman_trips": 0,
+  "rc_decoded": 2524,
+  "rc_rx_frames": 2528,
+  "rc_incomplete": 0,
+  "rc_late": 0,
+  "rc_decode_errors": 0,
+  "rc_skipped": 0,
+  "rc_rcvbuf": 524288,
+  "rc_stalls": 0,
+  "rc_stale": 0,
+  "rc_worker_restarts": 0,
+  "rc_worker_alive": true
+ }
+}

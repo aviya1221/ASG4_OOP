@@ -1,0 +1,1 @@
+PYTHONPATH=. .venv/Scripts/python.exe races/s14y10/jitter.py --n 10 s14y10 s14y10+edge.reach_ef=1.5+edge.reach_lat=0.5 s14y10+edge.reach_ef=1.5+edge.reach_lat=0.5+edge.hold_reach_ef=0.95+edge.hold_reach_lat=0.18+edge.hold_reach_s=0.8 s14y10+edge.reach_ef=1.5+edge.reach_lat=0.5+edge.grace_ef_max=1.0+edge.hold_grace=5

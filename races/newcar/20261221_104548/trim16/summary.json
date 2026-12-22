@@ -1,0 +1,16 @@
+{
+  "frames": 141,
+  "duration_s": 5.6,
+  "fps": 25.178,
+  "proc_ms_p50": 0.0,
+  "proc_ms_p95": 0.0,
+  "tier_counts": {
+    "centre": 0,
+    "edges": 0,
+    "one_row": 0,
+    "held": 0,
+    "none": 141
+  },
+  "stage": "trim16",
+  "result": "done"
+}

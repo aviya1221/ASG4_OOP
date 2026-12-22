@@ -1,0 +1,43 @@
+{
+ "car": "WL_FPV_CAR_99477506",
+ "charge": "full",
+ "start_onset": null,
+ "left22": {
+  "frames": 351,
+  "lap_s": null
+ },
+ "right22": {
+  "frames": 352,
+  "lap_s": 9.95,
+  "yaw_deg_s": 36.2,
+  "ncc": 0.51
+ },
+ "trim0": {
+  "frames": 87,
+  "drift_deg_s": 5.1
+ },
+ "trim10": {
+  "frames": 88,
+  "drift_deg_s": 5.0
+ },
+ "trim5": {
+  "frames": 88,
+  "drift_deg_s": 5.4
+ },
+ "trim_fit": {
+  "deg_s_per_unit": 0.01,
+  "steer_trim": null
+ },
+ "old_left16": {
+  "frames": 474,
+  "lap_s": 10.82,
+  "yaw_deg_s": 33.3,
+  "ncc": 0.85
+ },
+ "old_right16": {
+  "frames": 475,
+  "lap_s": 8.76,
+  "yaw_deg_s": 41.1,
+  "ncc": 0.72
+ }
+}

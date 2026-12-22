@@ -1,0 +1,88 @@
+{
+ "started": "2026-12-21 10:45:48",
+ "straights": [
+  18.0,
+  22.0,
+  26.0
+ ],
+ "circles": [
+  16.0,
+  22.0
+ ],
+ "straight_s": 2.0,
+ "circle_s": 15.0,
+ "aborted": false,
+ "error": null,
+ "seconds": 121.9,
+ "noise": 0.1,
+ "start_onset": null,
+ "stages": [
+  {
+   "stage": "trim12",
+   "result": "done",
+   "frames": 139,
+   "wheel": 40.625,
+   "speed": 22.0,
+   "motion": 0.09,
+   "seconds": 5.5,
+   "clock": "10:45:58",
+   "trim": -12
+  },
+  {
+   "stage": "trim16",
+   "result": "done",
+   "frames": 141,
+   "wheel": 37.5,
+   "speed": 22.0,
+   "motion": 0.11,
+   "seconds": 5.6,
+   "clock": "10:46:18",
+   "trim": -16
+  },
+  {
+   "stage": "trim20",
+   "result": "done",
+   "frames": 138,
+   "wheel": 34.375,
+   "speed": 22.0,
+   "motion": 0.11,
+   "seconds": 5.5,
+   "clock": "10:46:30",
+   "trim": -20
+  },
+  {
+   "stage": "lap",
+   "result": "done",
+   "frames": 1543,
+   "cap": 30.0,
+   "seconds": 62.1
+  }
+ ],
+ "profile": "s14y10",
+ "car": "WL_FPV_CAR_99477506",
+ "charge": "full",
+ "stats": {
+  "rc_frames": 2994,
+  "rc_dropped": 36,
+  "rc_age_p50_ms": 5.8,
+  "rc_age_p95_ms": 15.0,
+  "rc_ch": [
+   128,
+   128
+  ],
+  "rc_sent": 5559,
+  "rc_send_errors": 0,
+  "rc_deadman_trips": 0,
+  "rc_decoded": 3032,
+  "rc_rx_frames": 3034,
+  "rc_incomplete": 0,
+  "rc_late": 0,
+  "rc_decode_errors": 0,
+  "rc_skipped": 1,
+  "rc_rcvbuf": 524288,
+  "rc_stalls": 0,
+  "rc_stale": 0,
+  "rc_worker_restarts": 0,
+  "rc_worker_alive": true
+ }
+}

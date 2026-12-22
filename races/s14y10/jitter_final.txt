@@ -1,0 +1,4 @@
+10 disturbed replays per pass: passes with a wrong-side run >= 3 / >= 8 frames, mean wrong frames
+                                            1@14         1@42         2@19.5       2@52         3@32         3@78         131@28         131@58         ALL
+C:/Users/Hod Cohen/AppData/Local/Temp/claude/s/521193598383/scratchpad/y10_r.yaml   3/ 2  2.2    10/ 0  5.8     1/ 0  0.7     0/ 0  0.1     7/ 0  2.6     3/ 0  1.5     0/ 0  0.2    10/ 0  4.0   34/2 of 80, 2.1
+C:/Users/Hod Cohen/AppData/Local/Temp/claude/s/521193598383/scratchpad/y10_rg.yaml   3/ 2  2.3     0/ 0  0.8     0/ 0  0.5     0/ 0  0.1     8/ 0  2.9     0/ 0  1.0     0/ 0  0.2    10/ 0  4.0   21/2 of 80, 1.5

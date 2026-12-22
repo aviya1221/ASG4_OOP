@@ -1,0 +1,20 @@
+225805 s14y9                                                                  hold  166 stop   48 f620-667
+225805 s14y9+det.dash_tail_half=0.12                                          hold  180 stop   48 f620-667
+225805 s14y9+edge.reach_ef=1.4+edge.reach_lat=0.5                             hold  166 stop   48 f620-667
+225805 s14y9+edge.reach_ef=1.4+edge.reach_lat=0.5+edge.hold_reach_ef=1.0+edge hold  166 stop   48 f620-667
+231738 s14y9                                                                  hold  426 stop  104 f728-776 f944-995 f1122-1124
+231738 s14y9+det.dash_tail_half=0.12                                          hold  368 stop  181 f728-781 f926-995 f1122-1124 f1410-1463
+231738 s14y9+edge.reach_ef=1.4+edge.reach_lat=0.5                             hold  426 stop  104 f728-776 f944-995 f1122-1124
+231738 s14y9+edge.reach_ef=1.4+edge.reach_lat=0.5+edge.hold_reach_ef=1.0+edge hold  426 stop  104 f728-776 f944-995 f1122-1124
+094344 s14y9                                                                  hold  453 stop  168 f111-134 f243-340 f661-677 f989-1017
+094344 s14y9+det.dash_tail_half=0.12                                          hold  483 stop  125 f111-134 f221-227 f280-337 f669-677 f989-1015
+094344 s14y9+edge.reach_ef=1.4+edge.reach_lat=0.5                             hold  453 stop  168 f111-134 f243-340 f661-677 f989-1017
+094344 s14y9+edge.reach_ef=1.4+edge.reach_lat=0.5+edge.hold_reach_ef=1.0+edge hold  427 stop  195 f111-134 f216-340 f661-677 f989-1017
+212528 s14y9                                                                  hold  298 stop    0 
+212528 s14y9+det.dash_tail_half=0.12                                          hold  264 stop   34 f3360-3393
+212528 s14y9+edge.reach_ef=1.4+edge.reach_lat=0.5                             hold  298 stop    0 
+212528 s14y9+edge.reach_ef=1.4+edge.reach_lat=0.5+edge.hold_reach_ef=1.0+edge hold  298 stop    0 
+113432 s14y9                                                                  hold  385 stop   43 f803-812 f1565-1592 f1918-1922
+113432 s14y9+det.dash_tail_half=0.12                                          hold  393 stop   41 f803-812 f1565-1590 f1918-1922
+113432 s14y9+edge.reach_ef=1.4+edge.reach_lat=0.5                             hold  370 stop   64 f803-812 f1544-1592 f1918-1922
+113432 s14y9+edge.reach_ef=1.4+edge.reach_lat=0.5+edge.hold_reach_ef=1.0+edge hold  377 stop   64 f803-812 f1544-1592 f1918-1922

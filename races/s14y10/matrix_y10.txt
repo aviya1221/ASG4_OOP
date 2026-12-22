@@ -1,0 +1,33 @@
+
+## home   (tier0 / hold / stop / holds>12)
+     rec                 s14y2g                  s14y9                s14y10r               s14y10rg   best tier0 / hold / stop
+  225643      1389/  73/   0/ 2      1403/  94/   0/ 1      1393/  93/   0/ 1      1397/  86/   0/ 1   1403 (s14y9) / 73 (s14y2g) / 0 (s14y2g)
+  225805      1222/ 133/ 110/ 2      1271/ 166/  48/ 3      1246/ 180/  48/ 3      1248/ 164/  48/ 2   1271 (s14y9) / 133 (s14y2g) / 48 (s14y9)
+  175621      1342/ 140/   0/ 1      1416/  79/   0/ 2      1410/  83/   0/ 2      1410/  83/   0/ 2   1416 (s14y9) / 79 (s14y9) / 0 (s14y2g)
+  093559      1167/ 289/   0/ 6      1169/ 264/  17/ 5      1173/ 265/  13/ 4      1181/ 247/  13/ 4   1181 (s14y10rg) / 247 (s14y10rg) / 0 (s14y2g)
+  095802      1174/ 210/  52/ 5      1269/ 136/  52/ 3      1268/ 135/  52/ 3      1268/ 135/  52/ 3   1269 (s14y9) / 135 (s14y10r) / 52 (s14y2g)
+
+## home_side2   (tier0 / hold / stop / holds>12)
+     rec                 s14y2g                  s14y9                s14y10r               s14y10rg   best tier0 / hold / stop
+  233935      1177/ 275/  23/ 5      1240/ 193/  54/ 4      1239/ 203/  47/ 4      1239/ 203/  47/ 4   1240 (s14y9) / 193 (s14y9) / 23 (s14y2g)
+
+## clutter   (tier0 / hold / stop / holds>12)
+     rec                 s14y2g                  s14y9                s14y10r               s14y10rg   best tier0 / hold / stop
+  204940      1748/ 659/ 106/12      1847/ 581/ 106/13      1836/ 584/ 102/13      1838/ 579/ 102/12   1847 (s14y9) / 579 (s14y10rg) / 102 (s14y10r)
+
+## friend_blue   (tier0 / hold / stop / holds>12)
+     rec                 s14y2g                  s14y9                s14y10r               s14y10rg   best tier0 / hold / stop
+  094344       867/ 442/ 145/ 8       848/ 453/ 168/ 9       858/ 483/ 125/ 8       864/ 460/ 125/ 8   867 (s14y2g) / 442 (s14y2g) / 125 (s14y10r)
+  231738       775/ 458/ 118/11       827/ 426/ 104/11       820/ 368/ 181/ 9       824/ 354/ 171/ 9   827 (s14y9) / 354 (s14y10rg) / 104 (s14y9)
+
+## sim gate   (micro exits / x_friend exits (report only) / laps, seeds 0-8)
+    s14y2g: 7 / 3 / 39
+     s14y9: 7 / 6 / 38
+   s14y10r: 7 / 6 / 47
+  s14y10rg: 7 / 4 / 47
+      best: 7 (s14y2g) / 3 (s14y2g) / 47 (s14y10r)
+
+s14y2g: FAIL: 225805 tier0 1222 < best 1271 (s14y9); 225805 stop 110 > best 48 (s14y9); 175621 tier0 1342 < best 1416 (s14y9); 175621 hold 140 > best 79 (s14y9); 093559 hold 289 > best 247 (s14y10rg); 095802 tier0 1174 < best 1269 (s14y9); 095802 hold 210 > best 135 (s14y10r); 233935 tier0 1177 < best 1240 (s14y9); 233935 hold 275 > best 193 (s14y9); 204940 tier0 1748 < best 1847 (s14y9); 204940 hold 659 > best 579 (s14y10rg); 231738 tier0 775 < best 827 (s14y9); 231738 hold 458 > best 354 (s14y10rg)
+s14y9: FAIL: 225805 hold 166 > best 133 (s14y2g); 233935 stop 54 > best 23 (s14y2g); 094344 stop 168 > best 125 (s14y10r); 231738 hold 426 > best 354 (s14y10rg)
+s14y10r: FAIL: 225805 hold 180 > best 133 (s14y2g); 094344 hold 483 > best 442 (s14y2g); 231738 stop 181 > best 104 (s14y9)
+s14y10rg: FAIL: 225805 hold 164 > best 133 (s14y2g); 231738 stop 171 > best 104 (s14y9)

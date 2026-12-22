@@ -1,0 +1,25 @@
+== s14y9+det.dash_tail_half=0.12+edge.grace_ef_max=1.0
+  1      wrong    3/478   runs>=3   1 | U1   0/55   U2   3/149  other   0/274 | pass  1213 hold  278 stop   99 tier0  1287
+  2      wrong    4/364   runs>=3   1 | U1   0/63   U2   0/170  other   4/131 | pass  1139 hold  319 stop   70 tier0  1245
+  3      wrong    6/679   runs>=3   1 | U1   0/144  U2   6/221  other   0/314 | pass  1580 hold  447 stop  235 tier0  1742
+  131753 wrong    4/152   runs>=3   1 | U1   0/67   U2   4/85   other   0/0   | pass  1260 hold  256 stop  240 tier0  1299
+== s14y9+det.dash_tail_half=0.12+edge.grace_ef_max=1.2
+  1      wrong    3/478   runs>=3   1 | U1   0/55   U2   3/149  other   0/274 | pass  1216 hold  271 stop   99 tier0  1287
+  2      wrong    5/364   runs>=3   1 | U1   0/63   U2   1/170  other   4/131 | pass  1147 hold  300 stop   70 tier0  1245
+  3      wrong    6/679   runs>=3   1 | U1   0/144  U2   6/221  other   0/314 | pass  1582 hold  439 stop  235 tier0  1742
+  131753 wrong    4/152   runs>=3   1 | U1   0/67   U2   4/85   other   0/0   | pass  1262 hold  253 stop  240 tier0  1299
+== s14y9+det.dash_tail_half=0.12+edge.hold_grace=5
+  1      wrong    6/478   runs>=3   1 | U1   0/55   U2   6/149  other   0/274 | pass  1206 hold  297 stop   99 tier0  1287
+  2      wrong    4/364   runs>=3   1 | U1   0/63   U2   0/170  other   4/131 | pass  1133 hold  328 stop   70 tier0  1245
+  3      wrong    6/679   runs>=3   1 | U1   0/144  U2   6/221  other   0/314 | pass  1572 hold  461 stop  235 tier0  1742
+  131753 wrong    4/152   runs>=3   1 | U1   0/67   U2   4/85   other   0/0   | pass  1260 hold  256 stop  240 tier0  1299
+== s14y9+det.dash_tail_half=0.12+edge.grace_ef_max=1.0+edge.hold_grace=5
+  1      wrong    1/478   runs>=3   0 | U1   0/55   U2   1/149  other   0/274 | pass  1215 hold  272 stop   99 tier0  1287
+  2      wrong    4/364   runs>=3   1 | U1   0/63   U2   0/170  other   4/131 | pass  1139 hold  317 stop   70 tier0  1245
+  3      wrong    6/679   runs>=3   1 | U1   0/144  U2   6/221  other   0/314 | pass  1581 hold  442 stop  228 tier0  1742
+  131753 wrong    4/152   runs>=3   1 | U1   0/67   U2   4/85   other   0/0   | pass  1260 hold  256 stop  240 tier0  1299
+== s14y9+det.dash_tail_half=0.12+edge.grace_side=true
+  1      wrong    6/478   runs>=3   1 | U1   0/55   U2   6/149  other   0/274 | pass  1204 hold  301 stop   99 tier0  1287
+  2      wrong    4/364   runs>=3   1 | U1   0/63   U2   0/170  other   4/131 | pass  1133 hold  330 stop   70 tier0  1245
+  3      wrong    6/679   runs>=3   1 | U1   0/144  U2   6/221  other   0/314 | pass  1572 hold  465 stop  235 tier0  1742
+  131753 wrong    4/152   runs>=3   1 | U1   0/67   U2   4/85   other   0/0   | pass  1260 hold  256 stop  240 tier0  1299

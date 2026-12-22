@@ -1,0 +1,68 @@
+LIVE 1 wrong   57/478   runs>=3   3 | U1   0/55   U2  57/149  other   0/274 | pass  1228 hold  284 stop   86 tier0  1318
+LIVE 2 wrong   15/364   runs>=3   4 | U1   0/63   U2  15/170  other   0/131 | pass  1023 hold  383 stop   88 tier0  1141
+LIVE 3 wrong   16/679   runs>=3   3 | U1   0/144  U2  15/221  other   1/314 | pass  1548 hold  496 stop  205 tier0  1749
+== s14y7
+  1      wrong   21/478   runs>=3   3 | U1   0/55   U2  14/149  other   7/274 | pass  1135 hold  352 stop  103 tier0  1267
+       13.43- 13.60 s 1.93 truth -1 lat +0 cm  gppgg
+       15.90- 16.03 s 2.15 truth +1 lat +1 cm  hhhhh
+       44.03- 44.33 s 2.16 truth +1 lat +1 cm  hhhhhhhh
+  2      wrong   23/364   runs>=3   4 | U1   0/63   U2  23/170  other   0/131 | pass  1065 hold  381 stop   78 tier0  1188
+       21.50- 21.56 s 2.14 truth +1 lat +0 cm  pgg
+       21.76- 22.16 s 2.16 truth +1 lat +0 cm  hhhhhhhhhhh
+       54.13- 54.20 s 2.14 truth +1 lat +0 cm  pgg
+       54.46- 54.59 s 2.18 truth +1 lat +1 cm  hhhhh
+  3      wrong   36/679   runs>=3   3 | U1   0/144  U2  36/221  other   0/314 | pass  1448 hold  567 stop  259 tier0  1687
+       34.93- 35.43 s 2.15 truth +1 lat +1 cm  pggghhhhhhhhhh
+       38.20- 38.57 s 2.40 truth +1 lat -3 cm  hpphhhhhhh
+       80.33- 80.73 s 2.15 truth +1 lat +1 cm  hhhhhhhhhhh
+  131753 wrong    9/152   runs>=3   2 | U1   0/67   U2   9/85   other   0/0   | pass  1192 hold  315 stop  240 tier0  1262
+       30.47- 30.57 s 2.40 truth +1 lat +0 cm  hhh
+       60.00- 60.17 s 2.40 truth +1 lat +0 cm  ppppp
+== s14y9
+  1      wrong   40/478   runs>=3   2 | U1   0/55   U2  40/149  other   0/274 | pass  1217 hold  329 stop   56 tier0  1304
+       17.33- 18.63 s 2.38 truth +1 lat +1 cm  hhphhhhhhhhhhhhhhhhhhhhhhhppphhhhh
+       44.03- 44.23 s 2.16 truth +1 lat +1 cm  hhhhhh
+  2      wrong    4/364   runs>=3   1 | U1   0/63   U2   0/170  other   4/131 | pass  1168 hold  311 stop   52 tier0  1276
+       47.70- 47.80 s 1.51 truth -1 lat -6 cm  pppp
+  3      wrong   49/679   runs>=3   3 | U1   0/144  U2  49/221  other   0/314 | pass  1606 hold  501 stop  166 tier0  1794
+       34.91- 34.97 s 2.15 truth +1 lat +1 cm  ppg
+       38.30- 38.57 s 2.40 truth +1 lat -3 cm  ppgpppph
+       83.73- 85.03 s 2.39 truth +1 lat -0 cm  pppggghhhppppphhhhhhhhhhhhhhhhhhhh
+  131753 wrong    4/152   runs>=3   1 | U1   0/67   U2   4/85   other   0/0   | pass  1263 hold  254 stop  242 tier0  1302
+       60.00- 60.10 s 2.40 truth +1 lat +0 cm  pppp
+== s14y9+det.dash_turn=false
+  1      wrong   11/478   runs>=3   2 | U1   0/55   U2  11/149  other   0/274 | pass  1188 hold  313 stop   97 tier0  1298
+       15.90- 16.03 s 2.15 truth +1 lat +1 cm  hhhhh
+       44.03- 44.23 s 2.16 truth +1 lat +1 cm  hhhhhh
+  2      wrong   17/364   runs>=3   3 | U1   0/63   U2  13/170  other   4/131 | pass  1107 hold  351 stop   70 tier0  1240
+       21.76- 22.06 s 2.16 truth +1 lat +0 cm  hhhhhhhh
+       47.70- 47.80 s 1.51 truth -1 lat -6 cm  pppp
+       54.46- 54.59 s 2.18 truth +1 lat +1 cm  hhhhh
+  3      wrong   21/679   runs>=3   2 | U1   0/144  U2  21/221  other   0/314 | pass  1543 hold  496 stop  235 tier0  1745
+       35.13- 35.33 s 2.16 truth +1 lat +1 cm  hhhhhh
+       80.33- 80.73 s 2.15 truth +1 lat +1 cm  hhhhhhhhhhh
+  131753 wrong   13/152   runs>=3   2 | U1   0/67   U2  13/85   other   0/0   | pass  1231 hold  276 stop  252 tier0  1292
+       60.00- 60.20 s 2.40 truth +1 lat +0 cm  pppppp
+       60.37- 60.57 s 2.40 truth +1 lat +0 cm  hhhhhh
+== s14y9+det.dash_piece_guard=true
+  1      wrong   30/478   runs>=3   1 | U1   0/55   U2  30/149  other   0/274 | pass  1258 hold  258 stop   95 tier0  1325
+       17.50- 18.63 s 2.40 truth +1 lat -1 cm  hhhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+  2      wrong    4/364   runs>=3   1 | U1   0/63   U2   0/170  other   4/131 | pass  1189 hold  290 stop   68 tier0  1276
+       47.70- 47.80 s 1.51 truth -1 lat -6 cm  pppp
+  3      wrong   38/679   runs>=3   3 | U1   0/144  U2  38/221  other   0/314 | pass  1607 hold  481 stop  199 tier0  1772
+       34.91- 35.03 s 2.15 truth +1 lat +1 cm  ppppp
+       38.30- 38.57 s 2.40 truth +1 lat -3 cm  ppgpppph
+       84.16- 85.03 s 2.40 truth +1 lat -1 cm  pphhhhhhhhhhhhhhhhhhhhh
+  131753 wrong    4/152   runs>=3   1 | U1   0/67   U2   4/85   other   0/0   | pass  1259 hold  260 stop  241 tier0  1301
+       60.00- 60.10 s 2.40 truth +1 lat +0 cm  pppp
+== s14y9+det.dash_piece_guard=true+det.piece_gap=0.15
+  1      wrong   30/478   runs>=3   1 | U1   0/55   U2  30/149  other   0/274 | pass  1252 hold  299 stop   60 tier0  1316
+       17.50- 18.63 s 2.40 truth +1 lat -1 cm  hhhhhhhhhhhhhhhhhhhhhhpphhhhhh
+  2      wrong    4/364   runs>=3   1 | U1   0/63   U2   0/170  other   4/131 | pass  1189 hold  286 stop   72 tier0  1277
+       47.70- 47.80 s 1.51 truth -1 lat -6 cm  pppp
+  3      wrong   37/679   runs>=3   3 | U1   0/144  U2  37/221  other   0/314 | pass  1622 hold  459 stop  205 tier0  1783
+       34.91- 35.00 s 2.15 truth +1 lat +1 cm  pppp
+       38.30- 38.57 s 2.40 truth +1 lat -3 cm  ppgpppph
+       84.16- 85.03 s 2.40 truth +1 lat -1 cm  pphhhhhhhhhhhhhhhhhhhhh
+  131753 wrong    4/152   runs>=3   1 | U1   0/67   U2   4/85   other   0/0   | pass  1256 hold  263 stop  241 tier0  1300
+       60.00- 60.10 s 2.40 truth +1 lat +0 cm  pppp

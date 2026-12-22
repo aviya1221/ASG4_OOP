@@ -1,0 +1,38 @@
+{
+ "car": "WL_FPV_CAR_99477506",
+ "charge": "full",
+ "start_onset": 10,
+ "board": "board_vs_old.jpg (left: old car, right: new)",
+ "left16": {
+  "frames": 350,
+  "lap_s": null
+ },
+ "right16": {
+  "frames": 350,
+  "lap_s": null
+ },
+ "straight18": {
+  "frames": 36,
+  "drift_deg_s": 4.5
+ },
+ "straight22": {
+  "frames": 38,
+  "drift_deg_s": 5.6
+ },
+ "straight26": {
+  "frames": 38,
+  "drift_deg_s": 4.5
+ },
+ "old_left16": {
+  "frames": 474,
+  "lap_s": 10.82,
+  "yaw_deg_s": 33.3,
+  "ncc": 0.85
+ },
+ "old_right16": {
+  "frames": 475,
+  "lap_s": 8.76,
+  "yaw_deg_s": 41.1,
+  "ncc": 0.72
+ }
+}

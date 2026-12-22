@@ -1,0 +1,17 @@
+111534: 1547 frames | rule 1 let in 27, rule 2 blocked 80 | hold 543 -> 548, stop 36 -> 21, longest hold 2.00 -> 2.00 s | frames that differ 103
+   f212-222 8.50-8.90 s hold 9->0 | off HHHHHHHHHPP wheel 100 | on PPPPPGGPPpp wheel 34 | r1 1 r2 0 | far centre after -1.5 / -1.4
+   f284-298 11.40-11.96 s hold 0->13 | off ssssssssssssssp wheel 46 | on phhhhhhhhhhhhhp wheel 0 | r1 0 r2 0 | far centre after -1.0 / -1.0
+   f573-578 22.97-23.17 s hold 2->0 | off HHSPPP wheel 38 | on PPPPPp wheel 25 | r1 1 r2 0 | far centre after -0.1 / -0.1
+   f830-840 33.33-33.73 s hold 10->0 | off HHHHHHHHHHP wheel 100 | on PPPPPPGPPpp wheel 37 | r1 1 r2 0 | far centre after -1.5 / -1.5
+   f1333-1394 53.50-55.93 s hold 32->45 | off HHHPGGPHHHHHHHHHHHHHHPPPPPPPPPGGPGGPGGGHHHHHHHHHHHHHHHPPPpggpp wheel 100 | on PPPPGPGPPpppppppphhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh wheel 0 | r1 0 r2 24 | far centre after -2.2 / -2.1
+104548: 1543 frames | rule 1 let in 16, rule 2 blocked 9 | hold 343 -> 340, stop 206 -> 206, longest hold 2.03 -> 2.03 s | frames that differ 5
+   f354-359 14.37-14.56 s hold 3->0 | off HHHPPP wheel 100 | on PPPPPP wheel 88 | r1 0 r2 0 | far centre after +0.2 / +0.2
+134620: 1619 frames | rule 1 let in 17, rule 2 blocked 10 | hold 301 -> 298, stop 99 -> 95, longest hold 2.00 -> 2.00 s | frames that differ 7
+   f232-238 9.36-9.60 s hold 3->0 | off HHHSSSS wheel 54 | on PPPPPPP wheel 90 | r1 1 r2 0 | far centre after -0.0 / -0.1
+135125: 1551 frames | rule 1 let in 25, rule 2 blocked 40 | hold 330 -> 323, stop 70 -> 70, longest hold 1.87 -> 1.87 s | frames that differ 16
+   f1168-1178 46.73-47.13 s hold 8->3 | off HHHHHHHHPPP wheel 100 | on PHHHPPPPPPP wheel 94 | r1 4 r2 0 | far centre after +0.1 / +0.1
+   f1529-1542 61.19-61.73 s hold 8->6 | off HHHHHHHHPPPPPP wheel 99 | on PGGPPHHHHHHPGG wheel 92 | r1 6 r2 0 | far centre after +0.8 / +0.8
+135457: 2296 frames | rule 1 let in 14, rule 2 blocked 72 | hold 465 -> 465, stop 235 -> 235, longest hold 2.00 -> 2.00 s | frames that differ 0
+131753: 1439 frames | rule 1 let in 14, rule 2 blocked 30 | hold 256 -> 250, stop 240 -> 240, longest hold 2.00 -> 2.00 s | frames that differ 7
+   f869-882 34.97-35.47 s hold 13->7 | off HHHHHHHHHHHHHP wheel 100 | on PHHHPHHHHPPPPP wheel 58 | r1 8 r2 0 | far centre after -0.0 / -0.0
+152920: 1500 frames | rule 1 let in 2, rule 2 blocked 5 | hold 64 -> 64, stop 0 -> 0, longest hold 1.17 -> 1.17 s | frames that differ 0

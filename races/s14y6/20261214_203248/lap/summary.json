@@ -1,0 +1,17 @@
+{
+  "frames": 1809,
+  "duration_s": 72.964,
+  "fps": 24.793,
+  "proc_ms_p50": 16.16,
+  "proc_ms_p95": 20.07,
+  "tier_counts": {
+    "centre": 1232,
+    "edges": 5,
+    "one_row": 39,
+    "held": 533,
+    "none": 0
+  },
+  "stage": "lap",
+  "result": "video_lost",
+  "cap": 30.0
+}

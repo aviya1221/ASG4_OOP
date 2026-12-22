@@ -1,0 +1,100 @@
+{
+ "started": "2026-12-21 10:19:43",
+ "straights": [
+  18.0,
+  22.0,
+  26.0
+ ],
+ "circles": [
+  16.0,
+  22.0
+ ],
+ "straight_s": 2.0,
+ "circle_s": 15.0,
+ "aborted": false,
+ "error": null,
+ "seconds": 128.6,
+ "noise": 0.1,
+ "start_onset": null,
+ "stages": [
+  {
+   "stage": "trim0",
+   "result": "done",
+   "frames": 140,
+   "wheel": 50.0,
+   "speed": 22.0,
+   "motion": 0.09,
+   "seconds": 5.6,
+   "clock": "10:20:19",
+   "trim": 0
+  },
+  {
+   "stage": "trim5",
+   "result": "done",
+   "frames": 140,
+   "wheel": 46.09375,
+   "speed": 22.0,
+   "motion": 0.14,
+   "seconds": 5.6,
+   "clock": "10:20:31",
+   "trim": -5
+  },
+  {
+   "stage": "trim10",
+   "result": "done",
+   "frames": 139,
+   "wheel": 42.1875,
+   "speed": 22.0,
+   "motion": 0.18,
+   "seconds": 5.5,
+   "clock": "10:20:42",
+   "trim": -10
+  },
+  {
+   "stage": "left22",
+   "result": "done",
+   "frames": 415,
+   "wheel": 0.0,
+   "speed": 22.0,
+   "motion": 0.12,
+   "seconds": 16.6,
+   "clock": "10:21:05"
+  },
+  {
+   "stage": "right22",
+   "result": "done",
+   "frames": 415,
+   "wheel": 100.0,
+   "speed": 22.0,
+   "motion": 0.14,
+   "seconds": 16.6,
+   "clock": "10:21:32"
+  }
+ ],
+ "car": "WL_FPV_CAR_99477506",
+ "charge": "full",
+ "stats": {
+  "rc_frames": 3130,
+  "rc_dropped": 1,
+  "rc_age_p50_ms": 5.8,
+  "rc_age_p95_ms": 14.5,
+  "rc_ch": [
+   128,
+   128
+  ],
+  "rc_sent": 4351,
+  "rc_send_errors": 0,
+  "rc_deadman_trips": 0,
+  "rc_decoded": 3140,
+  "rc_rx_frames": 3140,
+  "rc_incomplete": 0,
+  "rc_late": 0,
+  "rc_decode_errors": 0,
+  "rc_skipped": 9,
+  "rc_rcvbuf": 524288,
+  "rc_stalls": 0,
+  "rc_stale": 0,
+  "rc_worker_restarts": 0,
+  "rc_worker_alive": true
+ }
+}

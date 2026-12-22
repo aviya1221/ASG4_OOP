@@ -1,0 +1,39 @@
+own 13:46      near straight   3.9( 20)  13.5( 39)  13.1(  9)  17.4( 27)  18.8( 26)     -      | full lock   8.9( 44)  16.7(  9)     -          -       13.0(  5)  15.3( 14)
+own 13:51      near straight   6.1( 11)  11.6( 28)  11.1( 19)  16.4( 30)  15.3( 11)     -      | full lock   6.5( 71)   7.1( 11)   8.0(  6)   7.9(  8)   7.8( 12)   9.0(  5)
+own 13:54      near straight   3.5( 39)   7.5( 46)   8.5(  8)  15.3( 16)  14.0( 14)     -      | full lock   4.1( 89)   4.5( 14)   5.1(  7)   5.2(  7)     -        8.7( 30)
+own 20:19 y10  near straight     -          -       12.8(  9)  14.3( 36)  14.8( 96)     -      | full lock   9.2( 82)   8.0( 20)  10.8(  8)  10.5(  6)  13.4( 20)  12.0( 37)
+own 20:32 h19  near straight     -          -        8.8(  5)  13.2( 38)  14.8( 40)     -      | full lock     -          -        5.4( 51)   5.4(  8)   5.8( 17)  10.6( 33)
+own 20:37 y10  near straight     -          -        1.7(  6)   1.1( 33)  15.9( 14)     -      | full lock   1.9( 52)   2.0(  7)     -        2.6( 10)   2.5( 16)   1.7( 66)
+FRIEND 20:54   near straight     -          -          -       25.4( 21)  22.9( 15)     -      | full lock  15.6( 37)  18.5(  7)     -          -       21.6( 16)  23.0(  6)
+   (cm/s at command ((15, 17), (17, 19), (18.9, 20), (20, 22), (22, 25), (25, 31)) )
+
+== own 20:19 y10 | time on board with speed < 4 cm/s while driven: 1 % | stop frames 33
+   U1   9.0- 12.1 s ( 3.1 s) offset  -4.9..+1.7 cm (- = left/outside) speed 15.6 cmd 21.8 | pass  57 % hold  40 % stop   0 | longest left-wheel run 23 frames
+   U1  33.0- 36.7 s ( 3.7 s) offset  -4.7..+1.7 cm (- = left/outside) speed 12.6 cmd 20.6 | pass  48 % hold  51 % stop   0 | longest left-wheel run 33 frames
+   U1  58.6- 62.6 s ( 4.0 s) offset  -4.4..+1.8 cm (- = left/outside) speed 12.5 cmd 20.9 | pass  53 % hold  45 % stop   0 | longest left-wheel run 32 frames
+   U2  16.4- 23.2 s ( 6.8 s) offset  -7.1..+2.4 cm (- = left/outside) speed  8.1 cmd 19.2 | pass  34 % hold  47 % stop  33 | longest left-wheel run 0 frames
+   U2  41.4- 47.4 s ( 6.0 s) offset  -6.2..+2.6 cm (- = left/outside) speed  8.9 cmd 20.0 | pass  46 % hold  54 % stop   0 | longest left-wheel run 0 frames
+   U2  67.2- 73.2 s ( 6.0 s) offset  -8.1..+3.6 cm (- = left/outside) speed  8.5 cmd 18.7 | pass  36 % hold  62 % stop   0 | longest left-wheel run 1 frames
+== own 20:32 h19 | time on board with speed < 4 cm/s while driven: 9 % | stop frames 102
+   U1   8.1- 11.1 s ( 3.0 s) offset  -1.9..+2.9 cm (- = left/outside) speed 10.0 cmd 20.0 | pass  31 % hold  67 % stop   2 | longest left-wheel run 0 frames
+   U1  39.2- 43.4 s ( 4.2 s) offset  -0.4..+2.5 cm (- = left/outside) speed  4.1 cmd 19.2 | pass   1 % hold  48 % stop  54 | longest left-wheel run 0 frames
+   U1  46.1- 48.7 s ( 2.6 s) offset  -1.1..+3.3 cm (- = left/outside) speed  5.9 cmd 21.9 | pass  79 % hold  21 % stop   0 | longest left-wheel run 16 frames
+   U2  17.3- 24.0 s ( 6.7 s) offset -10.3..+0.8 cm (- = left/outside) speed  2.8 cmd 21.6 | pass  32 % hold  60 % stop   0 | longest left-wheel run 26 frames
+   U2  26.8- 28.2 s ( 1.4 s) offset  -1.2..-0.7 cm (- = left/outside) speed 12.5 cmd 20.8 | pass 100 % hold   0 % stop   0 | longest left-wheel run 0 frames
+   U2  54.9- 58.9 s ( 4.0 s) offset -12.9..+0.9 cm (- = left/outside) speed  7.3 cmd 22.1 | pass  38 % hold  62 % stop   0 | longest left-wheel run 58 frames
+   U2  60.8- 62.1 s ( 1.3 s) offset  -0.7..-0.3 cm (- = left/outside) speed 12.0 cmd 20.8 | pass 100 % hold   0 % stop   0 | longest left-wheel run 0 frames
+== own 20:37 y10 | time on board with speed < 4 cm/s while driven: 62 % | stop frames 211
+   U1   8.9- 13.1 s ( 4.2 s) offset  -5.8..+1.6 cm (- = left/outside) speed 12.4 cmd 21.1 | pass  50 % hold  50 % stop   0 | longest left-wheel run 34 frames
+   U2  17.6- 27.3 s ( 9.7 s) offset  -6.2..+3.5 cm (- = left/outside) speed  2.3 cmd 19.9 | pass  33 % hold  59 % stop  11 | longest left-wheel run 64 frames
+   U2  48.9- 58.8 s ( 9.9 s) offset  -0.4..+1.5 cm (- = left/outside) speed  1.0 cmd 23.1 | pass  40 % hold  25 % stop  83 | longest left-wheel run 0 frames
+== FRIEND 20:54 | time on board with speed < 4 cm/s while driven: 1 % | stop frames 0
+   U1   5.7-  8.1 s ( 2.4 s) offset  -2.6..+5.8 cm (- = left/outside) speed 21.8 cmd 17.5 | pass  23 % hold  77 % stop   0 | longest left-wheel run 30 frames
+   U1  19.6- 21.2 s ( 1.6 s) offset  -0.8..+4.5 cm (- = left/outside) speed 23.3 cmd 22.6 | pass  72 % hold  28 % stop   0 | longest left-wheel run 23 frames
+   U1  33.1- 34.8 s ( 1.7 s) offset  -1.5..+3.3 cm (- = left/outside) speed 22.0 cmd 22.1 | pass  71 % hold  24 % stop   0 | longest left-wheel run 25 frames
+   U1  46.7- 48.2 s ( 1.5 s) offset  -0.4..+3.6 cm (- = left/outside) speed 23.4 cmd 23.7 | pass  87 % hold  11 % stop   0 | longest left-wheel run 24 frames
+   U1  60.9- 62.6 s ( 1.7 s) offset  -2.1..+2.8 cm (- = left/outside) speed 19.3 cmd 22.5 | pass  70 % hold  28 % stop   0 | longest left-wheel run 26 frames
+   U2  10.8- 13.3 s ( 2.5 s) offset  -5.3..-0.5 cm (- = left/outside) speed 18.6 cmd 19.0 | pass  49 % hold  51 % stop   0 | longest left-wheel run 4 frames
+   U2  24.2- 26.5 s ( 2.3 s) offset  -5.5..-0.7 cm (- = left/outside) speed 18.5 cmd 18.8 | pass  50 % hold  50 % stop   0 | longest left-wheel run 4 frames
+   U2  37.4- 40.2 s ( 2.8 s) offset  -4.9..+0.6 cm (- = left/outside) speed 17.7 cmd 18.4 | pass  44 % hold  56 % stop   0 | longest left-wheel run 9 frames
+   U2  50.6- 53.9 s ( 3.3 s) offset  -5.2..+0.1 cm (- = left/outside) speed 15.9 cmd 19.0 | pass  48 % hold  52 % stop   0 | longest left-wheel run 0 frames
+   U2  65.8- 68.5 s ( 2.7 s) offset  -5.1..-1.4 cm (- = left/outside) speed 15.6 cmd 19.5 | pass  52 % hold  48 % stop   0 | longest left-wheel run 0 frames

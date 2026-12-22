@@ -1,0 +1,23 @@
+== C:/Users/Hod Cohen/AppData/Local/Temp/claude/s/521193598383/scratchpad/y10_r.yaml
+  1      wrong    6/478   runs>=3   1 | U1   0/55   U2   6/149  other   0/274 | pass  1204 hold  301 stop   99 tier0  1287
+       44.03- 44.23 s 2.16 truth +1 lat +1 cm  hhhhhh
+  2      wrong    3/364   runs>=3   1 | U1   0/63   U2   0/170  other   3/131 | pass  1133 hold  330 stop   70 tier0  1245
+       47.73- 47.80 s 1.51 truth -1 lat -6 cm  ppp
+  3      wrong    4/679   runs>=3   1 | U1   0/144  U2   4/221  other   0/314 | pass  1572 hold  465 stop  235 tier0  1742
+       34.91- 34.97 s 2.15 truth +1 lat +1 cm  ppg
+  131753 wrong    4/152   runs>=3   1 | U1   0/67   U2   4/85   other   0/0   | pass  1260 hold  256 stop  240 tier0  1299
+       60.00- 60.10 s 2.40 truth +1 lat +0 cm  pppp
+== C:/Users/Hod Cohen/AppData/Local/Temp/claude/s/521193598383/scratchpad/y10_rg.yaml
+  1      wrong    1/478   runs>=3   0 | U1   0/55   U2   1/149  other   0/274 | pass  1215 hold  272 stop   99 tier0  1287
+  2      wrong    3/364   runs>=3   1 | U1   0/63   U2   0/170  other   3/131 | pass  1139 hold  317 stop   70 tier0  1245
+       47.73- 47.80 s 1.51 truth -1 lat -6 cm  ppp
+  3      wrong    4/679   runs>=3   1 | U1   0/144  U2   4/221  other   0/314 | pass  1581 hold  442 stop  228 tier0  1742
+       34.91- 34.97 s 2.15 truth +1 lat +1 cm  ppg
+  131753 wrong    4/152   runs>=3   1 | U1   0/67   U2   4/85   other   0/0   | pass  1260 hold  256 stop  240 tier0  1299
+       60.00- 60.10 s 2.40 truth +1 lat +0 cm  pppp
+C:/Users/Hod Cohen/AppData/Local/Temp/claude/s/521193598383/scratchpad/y10_r.yaml 1 driving on board 1428: pass 1139 hold 270 stop 4  off/standing stop 95  stops (t0, t1, s) [(18.8, 18.9, 2.42)]
+C:/Users/Hod Cohen/AppData/Local/Temp/claude/s/521193598383/scratchpad/y10_r.yaml 2 driving on board 1292: pass 980 hold 297 stop 0  off/standing stop 70  stops (t0, t1, s) []
+C:/Users/Hod Cohen/AppData/Local/Temp/claude/s/521193598383/scratchpad/y10_r.yaml 3 driving on board 1879: pass 1389 hold 390 stop 81  off/standing stop 154  stops (t0, t1, s) [(12.7, 13.3, 1.33), (66.6, 67.6, 1.33), (85.7, 86.6, 2.43), (86.9, 87.4, 2.46)]
+C:/Users/Hod Cohen/AppData/Local/Temp/claude/s/521193598383/scratchpad/y10_rg.yaml 1 driving on board 1428: pass 1150 hold 241 stop 4  off/standing stop 95  stops (t0, t1, s) [(18.8, 18.9, 2.42)]
+C:/Users/Hod Cohen/AppData/Local/Temp/claude/s/521193598383/scratchpad/y10_rg.yaml 2 driving on board 1292: pass 984 hold 287 stop 0  off/standing stop 70  stops (t0, t1, s) []
+C:/Users/Hod Cohen/AppData/Local/Temp/claude/s/521193598383/scratchpad/y10_rg.yaml 3 driving on board 1879: pass 1396 hold 373 stop 74  off/standing stop 154  stops (t0, t1, s) [(12.7, 13.3, 1.33), (66.9, 67.6, 1.34), (85.7, 86.6, 2.43), (86.9, 87.4, 2.46)]

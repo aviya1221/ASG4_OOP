@@ -1,0 +1,21 @@
+== s14y9: 24 runs, exits 7, stops 0, laps 61, clean laps 56, clean lap time median 18.6 s, best 14.5 s, 217 m
+   exits bottom-right U         5  s 2.45 m [2.44, 2.49]
+   exits top-right U            2  s 1.35 m [1.34, 1.36]
+== C:/Users/Hod Cohen/AppData/Local/Temp/claude/s/521193598383/scratchpad/tuned_y10_v16.yaml: 24 runs, exits 6, stops 4, laps 57, clean laps 50, clean lap time median 18.8 s, best 14.7 s, 209 m
+   exits bottom-right U         4  s 2.46 m [2.45, 2.48]
+   exits top-right U            2  s 1.30 m [1.27, 1.33]
+   stops top-right U            4  s 1.38 m [1.37, 1.39]  outward +5.2 cm
+== s14y10: 24 runs, exits 9, stops 4, laps 70, clean laps 60, clean lap time median 17.1 s, best 13.9 s, 238 m
+   exits bottom-right U         5  s 2.45 m [2.45, 2.47]
+   exits top-right U            4  s 1.35 m [1.32, 1.43]
+   stops top-right U            4  s 1.40 m [1.37, 1.42]  outward +5.9 cm
+== C:/Users/Hod Cohen/AppData/Local/Temp/claude/s/521193598383/scratchpad/tuned_y10_v19.yaml: 24 runs, exits 8, stops 3, laps 74, clean laps 66, clean lap time median 16.6 s, best 13.6 s, 248 m
+   exits top-right U            4  s 1.35 m [1.28, 1.39]
+   exits bottom-right U         4  s 2.45 m [2.43, 2.49]
+   stops bottom-right U         2  s 2.41 m [2.37, 2.44]  outward +5.5 cm
+   stops top-right U            1  s 1.37 m [1.37, 1.37]  outward +6.0 cm
+== C:/Users/Hod Cohen/AppData/Local/Temp/claude/s/521193598383/scratchpad/tuned_y10_v20.yaml: 24 runs, exits 4, stops 4, laps 73, clean laps 67, clean lap time median 15.6 s, best 13.1 s, 253 m
+   exits bottom-right U         3  s 2.44 m [2.43, 2.45]
+   exits top-right U            1  s 1.27 m [1.27, 1.27]
+   stops top-right U            3  s 1.40 m [1.39, 1.40]  outward +5.0 cm
+   stops bottom-right U         1  s 2.46 m [2.46, 2.46]  outward +3.3 cm

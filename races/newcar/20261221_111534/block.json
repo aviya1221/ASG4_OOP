@@ -1,0 +1,76 @@
+{
+ "started": "2026-12-21 11:15:34",
+ "straights": [
+  18.0,
+  22.0,
+  26.0
+ ],
+ "circles": [
+  16.0,
+  22.0
+ ],
+ "straight_s": 2.0,
+ "circle_s": 15.0,
+ "aborted": false,
+ "error": null,
+ "seconds": 684.4,
+ "noise": 0.1,
+ "start_onset": null,
+ "stages": [
+  {
+   "stage": "lap_s14y10",
+   "result": "done",
+   "frames": 1547,
+   "cap": 30.0,
+   "clock": "11:15:48",
+   "seconds": 62.0
+  },
+  {
+   "stage": "lap_s14y10_hold19",
+   "result": "skipped",
+   "frames": 0,
+   "motion": 0.09
+  }
+ ],
+ "profiles": [
+  "s14y10",
+  "s14y10_hold19"
+ ],
+ "mapping": {
+  "car": "WL_FPV_CAR_99477506",
+  "steer_trim": -11,
+  "steer_right_max": 61,
+  "steer_left_max": 64,
+  "throttle_deadzone": 14,
+  "throttle_max": 38,
+  "steer_right_sat": 107,
+  "steer_left_sat": 116,
+  "steer_ext_knee": 0.9
+ },
+ "car": "WL_FPV_CAR_99477506",
+ "charge": "full",
+ "stats": {
+  "rc_frames": 1991,
+  "rc_dropped": 32,
+  "rc_age_p50_ms": 6.3,
+  "rc_age_p95_ms": 9.7,
+  "rc_ch": [
+   117,
+   128
+  ],
+  "rc_sent": 6117,
+  "rc_send_errors": 146,
+  "rc_deadman_trips": 1,
+  "rc_decoded": 2023,
+  "rc_rx_frames": 2026,
+  "rc_incomplete": 0,
+  "rc_late": 0,
+  "rc_decode_errors": 0,
+  "rc_skipped": 0,
+  "rc_rcvbuf": 524288,
+  "rc_stalls": 0,
+  "rc_stale": 0,
+  "rc_worker_restarts": 20,
+  "rc_worker_alive": true
+ }
+}

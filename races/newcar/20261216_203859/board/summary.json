@@ -1,0 +1,16 @@
+{
+  "frames": 375,
+  "duration_s": 14.993,
+  "fps": 25.011,
+  "proc_ms_p50": 0.0,
+  "proc_ms_p95": 0.0,
+  "tier_counts": {
+    "centre": 0,
+    "edges": 0,
+    "one_row": 0,
+    "held": 0,
+    "none": 375
+  },
+  "stage": "board",
+  "result": "done"
+}

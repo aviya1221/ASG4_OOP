@@ -1,0 +1,6 @@
+white 164301  command mean 20.7 %, at 16-17 %:  19 % of the time (wheel 25-75:  7 %) | detector tier 0  99 % | filter rejected   4 % | hold   9 %, longest 0.8 s, over 1 s: 0 in 65 s | full lock  27 %
+pink 1        command mean 19.9 %, at 16-17 %:  36 % of the time (wheel 25-75: 14 %) | detector tier 0  91 % | filter rejected  13 % | hold  19 %, longest 2.0 s, over 1 s: 3 in 65 s | full lock  33 %
+pink 2        command mean 19.0 %, at 16-17 %:  41 % of the time (wheel 25-75:  9 %) | detector tier 0  86 % | filter rejected  16 % | hold  27 %, longest 1.9 s, over 1 s: 4 in 62 s | full lock  35 %
+pink 3        command mean 19.7 %, at 16-17 %:  41 % of the time (wheel 25-75: 13 %) | detector tier 0  90 % | filter rejected  15 % | hold  24 %, longest 2.0 s, over 1 s: 6 in 92 s | full lock  40 %
+x_home length 3.10 m, lane 5.0 cm, min R 6.1 cm, share R < 12 cm 18 % longest bend with R < 12 cm: 73 deg
+x_pink length 3.06 m, lane 5.0 cm, min R 4.4 cm, share R < 12 cm 23 % longest bend with R < 12 cm: 78 deg

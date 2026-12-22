@@ -1,0 +1,45 @@
+{
+ "started": "2026-12-14 20:31:00",
+ "speed": 16.0,
+ "drive_s": 20.0,
+ "cap": 30.0,
+ "lap_s": 75.0,
+ "aborted": false,
+ "error": null,
+ "seconds": 88.8,
+ "noise": 0.1,
+ "stages": [
+  {
+   "stage": "lap",
+   "result": "stopped_by_key",
+   "frames": 950,
+   "cap": 30.0,
+   "seconds": 75.3
+  }
+ ],
+ "profile": "s14y10_hold19",
+ "stats": {
+  "rc_frames": 1180,
+  "rc_dropped": 7,
+  "rc_age_p50_ms": 5.6,
+  "rc_age_p95_ms": 20.2,
+  "rc_ch": [
+   128,
+   128
+  ],
+  "rc_sent": 3670,
+  "rc_send_errors": 2,
+  "rc_deadman_trips": 0,
+  "rc_decoded": 1188,
+  "rc_rx_frames": 1204,
+  "rc_incomplete": 0,
+  "rc_late": 0,
+  "rc_decode_errors": 0,
+  "rc_skipped": 1,
+  "rc_rcvbuf": 524288,
+  "rc_stalls": 0,
+  "rc_stale": 0,
+  "rc_worker_restarts": 12,
+  "rc_worker_alive": true
+ }
+}

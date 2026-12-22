@@ -1,0 +1,17 @@
+{
+  "frames": 2026,
+  "duration_s": 81.665,
+  "fps": 24.809,
+  "proc_ms_p50": 17.03,
+  "proc_ms_p95": 25.85,
+  "tier_counts": {
+    "centre": 1318,
+    "edges": 13,
+    "one_row": 58,
+    "held": 637,
+    "none": 0
+  },
+  "stage": "lap_s14y10",
+  "result": "stopped_by_key",
+  "cap": 30.0
+}

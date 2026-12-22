@@ -1,0 +1,45 @@
+{
+ "started": "2026-12-14 20:32:48",
+ "speed": 16.0,
+ "drive_s": 20.0,
+ "cap": 30.0,
+ "lap_s": 75.0,
+ "aborted": false,
+ "error": null,
+ "seconds": 82.4,
+ "noise": 0.1,
+ "stages": [
+  {
+   "stage": "lap",
+   "result": "video_lost",
+   "frames": 1809,
+   "cap": 30.0,
+   "seconds": 74.6
+  }
+ ],
+ "profile": "s14y10_hold19",
+ "stats": {
+  "rc_frames": 1907,
+  "rc_dropped": 10,
+  "rc_age_p50_ms": 5.1,
+  "rc_age_p95_ms": 14.3,
+  "rc_ch": [
+   128,
+   128
+  ],
+  "rc_sent": 4343,
+  "rc_send_errors": 0,
+  "rc_deadman_trips": 0,
+  "rc_decoded": 1924,
+  "rc_rx_frames": 1929,
+  "rc_incomplete": 0,
+  "rc_late": 0,
+  "rc_decode_errors": 0,
+  "rc_skipped": 7,
+  "rc_rcvbuf": 524288,
+  "rc_stalls": 0,
+  "rc_stale": 0,
+  "rc_worker_restarts": 1,
+  "rc_worker_alive": true
+ }
+}

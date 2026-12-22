@@ -1,0 +1,5 @@
+== s14y10: 24 runs, exits 13, stops 6, laps 114, clean laps 100, clean lap time median 16.4 s, best 13.6 s, 373 m
+   exits bottom-right U         7  s 2.45 m [2.43, 2.48]
+   exits top-right U            6  s 1.35 m [1.33, 1.39]
+   stops bottom-right U         5  s 2.45 m [2.37, 2.51]  outward +5.2 cm
+   stops top-right U            1  s 1.37 m [1.37, 1.37]  outward +6.0 cm

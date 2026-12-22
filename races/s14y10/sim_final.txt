@@ -1,0 +1,10 @@
+== C:/Users/Hod Cohen/AppData/Local/Temp/claude/s/521193598383/scratchpad/tuned_real_comp_crawl_s14y10r.yaml: 24 runs, exits 8, stops 3, laps 74, clean laps 66, clean lap time median 16.6 s, best 13.6 s, 248 m
+   exits top-right U            4  s 1.35 m [1.28, 1.39]
+   exits bottom-right U         4  s 2.45 m [2.43, 2.49]
+   stops bottom-right U         2  s 2.41 m [2.37, 2.44]  outward +5.5 cm
+   stops top-right U            1  s 1.37 m [1.37, 1.37]  outward +6.0 cm
+== C:/Users/Hod Cohen/AppData/Local/Temp/claude/s/521193598383/scratchpad/tuned_real_comp_crawl_s14y10rg.yaml: 24 runs, exits 7, stops 3, laps 74, clean laps 66, clean lap time median 16.5 s, best 13.6 s, 251 m
+   exits bottom-right U         4  s 2.45 m [2.44, 2.48]
+   exits top-right U            3  s 1.34 m [1.29, 1.35]
+   stops top-right U            2  s 1.38 m [1.37, 1.38]  outward +6.0 cm
+   stops bottom-right U         1  s 2.47 m [2.47, 2.47]  outward +5.1 cm

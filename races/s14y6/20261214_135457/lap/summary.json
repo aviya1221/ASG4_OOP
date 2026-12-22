@@ -1,0 +1,17 @@
+{
+  "frames": 2296,
+  "duration_s": 92.03,
+  "fps": 24.948,
+  "proc_ms_p50": 16.68,
+  "proc_ms_p95": 20.25,
+  "tier_counts": {
+    "centre": 1545,
+    "edges": 3,
+    "one_row": 22,
+    "held": 701,
+    "none": 25
+  },
+  "stage": "lap",
+  "result": "done",
+  "cap": 30.0
+}
