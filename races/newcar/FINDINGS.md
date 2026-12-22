@@ -483,3 +483,30 @@ New test cases: **U2 entry with a stale side**: 171110 f392-403 and f905-919 (wi
 2. If the trim is confirmed: first a narrower `wide_entry` in left bends only. That needs a new PD key (off by default) in `pd_image.py` and its own trial profile
    (the `we_*` keys act on both sides, and the right bends got better); only then consider `steer_left_max` in `real_car.yaml`.
 3. Keep the U2 entry fix at the top of the queue (S14y14 option 2: a new side from 2 agreeing trusted reads at a U entry, behind a key), tested on the cases above.
+
+### S14y14 option 2: a hold on a stale side at the U2 entry (2026-12-22, offline; trial profile `s14y10b_side`, not driven)
+debug.csv `e_far` is PD's (after lat_comp / wide entry). The filter's own far centre ("raw") is rebuilt here from `lateral_err`, `heading_err`,
+`kappa_near`, `lane_width` (pass frames only; |raw - PD| median ~0.25, p99 1.1-1.5). + = right.
+
+| case (`turn` still left) | last trusted raw reads before the hold | rule B |
+|---|---|---|
+| 125648 f1740 | -0.20, +0.20 (f1734), +0.69 (f1736), 3 grace frames | caught |
+| 171110 f919 | +0.12, +0.22 (f913), +0.39 (f915), 3 grace frames | caught |
+| 171110 f401 | +0.02, +0.16, +0.02 (f397), 3 grace frames: no real right read | not caught; the votes flip it 2 frames later (f403), then a blind right hold runs out (P2) |
+
+- **Rule B** (`edge_track` `stale_last_ef` 0.3, `stale_first_ef` 0.1, `stale_window_s` 0.3, `stale_stop_s` 0.5; off by default, on in `s14y10b_side` only): when a hold is about
+  to start, the last trusted read lies opposite `turn` with |raw| >= 0.3, and >= 2 trusted reads of the last 0.3 s lie there with |raw| >= 0.1 -> the hold takes that side.
+  Not within 0.5 s after a STOP (135411 f450, car just put back by hand: the one false flip without this guard). "2 reads in a row >= 0.6" catches 0 of 3.
+- **Live logs of 5 drives fed into the tracker:** fires at f1740, f919 and 125648 f1243 (right side, 1 frame before the vote flip); with `s14y10`, as 225601 was driven, also at
+  its f321 and f567 (right side). No false flip on straights, bends or in the zig-zag. The extreme jumps do not fire it, and it does not fix them. Keys off = the
+  live modes and sides on every frame but one: **135411 f810** (tracker hold, live stop). The hold ends 2.0 s after the last trusted frame (f761, 30.501 s); f810 is logged at
+  32.501 s, exactly on the limit after rounding to 1 ms. Replays of 171110 and 125648 with s14y10b: identical to the code before the change.
+- **Sim, `real_pink_new`, seeds 200-223, 90 s:** s14y10b and s14y10b_side identical in every seed (9 exits, 4 stops, 101 / 113 clean laps); the rule fired 0 times. This confirms no
+  regression there, it says nothing about a benefit: the thresholds were chosen on the same 5 drives they were tested on (0.39 must fire, 0.24 at 135411 f1133 has an
+  unknown side), so there is no out-of-sample evidence yet.
+- **Frame rate:** the drives run at 25 fps. Below ~20 fps the first right read falls out of the 0.3 s window, the rule does not fire on either case and the behaviour is s14y10b's.
+- **Log:** debug.csv has `filt_ef` / `det_ef` (raw far centre of the filter / of the detector before the filter) and `et_stale` (1 = rule B set the side this frame). telemetry.csv unchanged.
+- **Next:** the trim A/B first and on its own; then a drive with `s14y10b_side`: at each U2 entry, did `et_stale` fire and to which side. The hold can still run out in U2 (P2).
+
+**Backlog: PD's e_far is inflated against the raw read (documented only, not investigated):** 171110 f163 raw -1.28 -> PD -18 (full left for 1 frame), 135411 E2 (f490) raw +2.82 -> +6.1,
+225601 f1180 raw +2.51 -> +3.42. So these jumps come partly from PD's calculation, not only from the objects seen. To check: `predicted_errors` (lat_comp) and wide entry in `pd_image.py`.

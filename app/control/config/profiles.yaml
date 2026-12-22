@@ -136,6 +136,14 @@ profiles:
       Trial variant of s14y10 (2026-12-22, not driven): edge_track grace_ef_max 3.0 + grace_side, so one rejected frame in a
       bend keeps the last centre for up to 3 frames instead of a full-lock hold (block 6 zig-zag, races/newcar/FINDINGS.md).
       Nothing else differs; s14y10 stays as driven in block 6. Not a race profile.
+  s14y10b_side:
+    config: app/control/config/tuned_real_comp_crawl_s14y10b_side.yaml
+    boards: [pink]
+    match: {paper: [pink], ink: [black]}
+    chosen: 2026-12-22
+    numbers: >-
+      Trial variant of s14y10b (2026-12-22, not driven): edge_track stale_last_ef 0.3 etc., a hold about to start on a stale side takes
+      the side of the last trusted reads (U2 entry). Live logs of 5 drives: 2 of 3 U2 cases, no false flip. Not a race profile.
   s14y10_hold19:
     config: app/control/config/tuned_real_comp_crawl_s14y10_hold19.yaml
     boards: [pink]
