@@ -341,3 +341,29 @@ No flip in the wrong place; the one miss is the flip that did not fire, 1b (read
 2. Wrong side at the U2 entry (1b): a new side from fewer trusted reads when they agree and the far read is clearly on the other side (e.g. 2 reads with e_far >= 0.6), behind a key, test on the live log 125648 f1730-1740 (the `_vote` fix line of S14y10).
 3. Left pull: first check that `steer_trim` changes CH1 at all (block 6 note: "trim -11 = the same CH1 as trim 0"), then trim right by the equivalent of ~6-10 wheel points on a short straight run; only if the trim cannot do it, a small bias / integral term in PD (driving change).
 4. Inner line into U2 (S14y13 fix 3) stays the only fix that adds margin at corner 2 (the car stood on the outer line in 125648).
+
+### P1 trim check: s14y10b with steer_trim 0 (2026-12-22, drive 135411, 50 s, charge partial, new car; trim 0 by a local edit of real_car.yaml, restored)
+Overhead `20261222_135411/overhead_20261222_135434.mp4` = telemetry + 0.65 s (three stop onsets: +0.73 / +0.62 / ~+0.7). 24.9 fps as in block 7 (no frame loss). block.json: `steer_trim` 0, `rc_ch` [128, 128].
+
+**Trim:** on the straights (pass, tier 0, |e_far| < 0.8, >= 1.2 s): 4 segments, 229 frames (2 on the long straight: 79 + 79, 2 on the top straight: 34 + 37); overhead offset on 67 good frames only.
+
+| | trim -11 (block 7: 125648 / 130923; block 6) | trim 0 (135411) |
+|---|---|---|
+| wheel mean on the straights | 55.8 / 60.1 / 59.0 | **51.4** (segment halves 50.5 -> 47.1, 56.9 -> 50.7, 55.7 -> 45.7, 57.7 -> 44.4) |
+| lat | +0.28 / +0.38 / +0.41 | **-0.09** (halves -0.12 -> -0.02 on the first long straight) |
+| overhead, long straight | +2.1 / +2.7 cm left | **+0.6 cm** (40 frames), +0.7 top (11) |
+
+The left drift of block 7 is gone with trim 0. Short run: a small residual (+0.6 cm, wheel 51.4, lat drifting -0.12 -> -0.02 along one straight) is not settled; servo hysteresis after a bend (wheel high in the first half of each segment, then lower) is possible.
+
+**Events (all not the trim):**
+
+| # | tel s | where | what | cause |
+|---|---|---|---|---|
+| E1 | 13.2-16.9 | U2 | normal full-right hold mid-U; f356 flip to LEFT (e_far -5.5, 2 votes f354-355, lane width 272 -> 316 -> 400 px), off the board into the bottle | **the bottle stood at U2's outer corner** (board moved): its base + the board edge gave left reads, a false flip. Replay did not flip (lossy video); live decides |
+| E2 | 19.0-21.5 (after a hand restart) | U2 entry | sudden read e_far +6.1 (f490), turn right, full-right holds f500-536: cut across U2's inner tongue straight into the bottom lane | lock on the U's other leg (the return lane) |
+| E3 | 29.4-32.5 | U1 | mid-U pass frames read e_far ~0 and release the wheel (f760 wheel 80), late full-right hold f765 (1.8 s, one-edge reads), went wide over the exit's outer line into the board's empty middle, stop f810 | **early release mid-U** = S14y13 #11-13 (sim seed 211) |
+| E4 | 37.9-40.8 | U1 | the same (f965 wheel 35), stop f1017 | same |
+| E5 | 44.5-47.3 | after U1 (no overhead) | left reads -1.5..-2.8, flip to left f1116, full-left hold 1.8 s, stop f1178 | not checked (overhead ended) |
+
+Light: no sign it caused these; the board move changed where the bottle stands (E1).
+Common pattern with 225601 f1180 (+3.42): extreme |e_far| jumps from objects off the board (E1 -5.5, E2 +6.1) start false flips / early locks.
