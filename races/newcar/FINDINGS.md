@@ -510,3 +510,42 @@ debug.csv `e_far` is PD's (after lat_comp / wide entry). The filter's own far ce
 
 **Backlog: PD's e_far is inflated against the raw read (documented only, not investigated):** 171110 f163 raw -1.28 -> PD -18 (full left for 1 frame), 135411 E2 (f490) raw +2.82 -> +6.1,
 225601 f1180 raw +2.51 -> +3.42. So these jumps come partly from PD's calculation, not only from the objects seen. To check: `predicted_errors` (lat_comp) and wide entry in `pd_image.py`.
+
+### S14y14 P2: a longer hold in U2 (2026-12-22, offline; trial profile `s14y10b_u2hold`, not driven)
+17 holds of the five drives (225601, 125648, 130923, 135411, 171110) ended in a stop at 2.0 s. "Full lock + a confirmed side" does not separate them: every hold is at full
+lock, and f1740 (an old side) and E1 (a false flip, then 7 left reads) had a confirmed side too. e_far = the filter's raw far centre, + = to the hold's side; side age = from `turn`
+taking the side to the last trusted read.
+
+| stops | side, last read, side age | rule |
+|---|---|---|
+| U2: 125648 f755, f1292; 130923 f815, f1401 | right, +1.64..+3.60, 0.33 s at most | longer (good: 2 on the outer line, 2 inside the lane) |
+| U2: 171110 f1647 | right, +2.30, 0.33 s | longer, **risky: already on the outer line and at an angle at 2.0 s** |
+| wrong side: 125648 f1786 (hold f1740), f1846; 135411 f422 (E1); 171110 f509, f1011 (after f919) | left | no |
+| 135411 f1178 (E5, side not checked) | left, -0.24 | no |
+| 171110 f447 (hold f401), f1710; 135411 f810, f1017 (E3, E4) | right, -0.13..+0.14 | no |
+| 171110 f1392 (U1, out of the lane); 225601 f2018 (car in the hand) | right, +2.08 / +2.75, 5.2 / 3.4 s | no (side age only) |
+
+- **Rule** (`edge_track`, off by default, on in `s14y10b_u2hold` only): a hold that runs out at `hold_s` goes on to `hold_ext_s` 2.8 when its side is `hold_ext_side` 1 (right), the last
+  trusted read is >= `hold_ext_ef` 1.4 on that side, the side is at most `hold_ext_age_s` 0.75 old (or taken during the hold), and no STOP within `hold_ext_stop_s` 0.5.
+  2.8: by the in-car image shift the U2 stops lacked up to ~0.6 s of turning, + 3 trusted frames to end the hold.
+- **PD `hold_floor_s` 2.0 -> 2.8** in the same profile: without it the speed falls from 16 to ~7 % at 2.0 s and the car stands anyway.
+- **Live logs fed into the tracker:** exactly the five U2 stops go on; every other hold ends as before. The car stood after 2.0 s in the drives, so the logs cannot show the gain.
+- **Drives not used for the thresholds** (104548, 111534, 215836): 215836 f1475 goes on (a valid U2 stop). **104548 f1468 is sensitive to the 0.75 s:** live side age 0.90 s (no), but in the
+  fed log the side flips a few frames later and it goes on. Without the right-only key two left holds would go on too (215836 f2206 = the exit at the U2 entry, 111534 f282).
+- **Sim, `real_pink_new`, seeds 200-223, 90 s** (s14y10b -> s14y10b_u2hold): exits 9 -> 6, stops 4 -> 3, clean laps 101 / 113 -> 106 / 114, 6 longer holds; no seed has more exits.
+  The 18 seeds without a longer hold are identical.
+
+| seed | exits | stops | clean laps | the longer hold |
+|---|---|---|---|---|
+| 201, 219 | 0 -> 0 | 0 -> 0 | 5 -> 5 | re-lock after 1-2 frames |
+| 203 | 4 -> 4 | 0 -> 0 | 1 -> 1 | the exit at 49.6 s does not happen |
+| 205 | 0 -> 0 | 1 -> 1 | 3 -> 3 | still a stop, 0.8 s later |
+| 216 | 1 -> 0 | 1 -> 0 | 2 -> 4 | the exit at 15.9 s does not happen |
+| 220 | 2 -> 0 | 0 -> 0 | 3 -> 6 | the exit at 41.6 s does not happen |
+
+- **Seed 203, accepted by the user:** after the avoided exit the run goes on differently, with exits at 67.5 and 85.3 s against one at 83.7 s. The one at 67.5 s has no counterpart, but it is not in
+  a longer hold and lies in the same corner where this seed exits without the rule. Directly avoided: 3 exits; the later gains in 216 / 220 are the run developing differently.
+- **Thin margin:** the car reached up to 6.2 cm from the centre line around the longer holds; half the lane is 5.6-6.8 cm.
+- **Log:** debug.csv adds `et_ext` (1 = a hold past `hold_s`). telemetry.csv unchanged.
+- **Open, only a drive can tell:** whether a hold like 171110 f1647 becomes an exit instead of a stop. Drive `s14y10b_u2hold` on its own, apart from the trim A/B and from `s14y10b_side`: at each
+  U2, did `et_ext` fire, and did it end in pass, stop or exit. Do not tune the thresholds before it.

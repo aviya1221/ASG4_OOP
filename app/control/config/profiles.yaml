@@ -144,6 +144,14 @@ profiles:
     numbers: >-
       Trial variant of s14y10b (2026-12-22, not driven): edge_track stale_last_ef 0.3 etc., a hold about to start on a stale side takes
       the side of the last trusted reads (U2 entry). Live logs of 5 drives: 2 of 3 U2 cases, no false flip. Not a race profile.
+  s14y10b_u2hold:
+    config: app/control/config/tuned_real_comp_crawl_s14y10b_u2hold.yaml
+    boards: [pink]
+    match: {paper: [pink], ink: [black]}
+    chosen: 2026-12-22
+    numbers: >-
+      Trial variant of s14y10b (2026-12-22, not driven): edge_track hold_ext_s 2.8 etc. + pd hold_floor_s 2.8, a right hold just taken on a
+      strong read lasts 2.8 s instead of 2.0 s (stops in U2). Live logs of 5 drives: 5 of 17 stops, no wrong side. Not a race profile.
   s14y10_hold19:
     config: app/control/config/tuned_real_comp_crawl_s14y10_hold19.yaml
     boards: [pink]

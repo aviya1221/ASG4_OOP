@@ -106,6 +106,13 @@ under `flip_ef`, so the hold ran at full LEFT off the board. Only at the moment 
 opposite `turn` with |e_far| >= `stale_last_ef`, and at least 2 trusted reads of the last `stale_window_s` lie there with |e_far| >= `stale_first_ef`,
 the hold starts on that side. Not within `stale_stop_s` after a STOP (135411 f450: the car just put back by hand). e_far here is the filter's own
 centre (`raw_ef`), not PD's (after lat_comp / wide entry, debug.csv `e_far`). No right reads at all (171110 f401) = not caught.
+
+S14y14 longer hold (`hold_ext_s`, 0 = off): pink board, second right U (U2): 5 holds ran out at `hold_s` 2.0 with the car still rolling and up
+to ~0.6 s of turning left. A hold that runs out goes on to `hold_ext_s` only when all of these hold: its side is `hold_ext_side`; the last
+trusted read lies on that side with |e_far| (`raw_ef`) >= `hold_ext_ef`; that side was taken at most `hold_ext_age_s` before that read, or
+during the hold; no STOP within `hold_ext_stop_s` before it. "Full lock and a confirmed side" is not enough: every hold is at full lock, and the
+wrong-side holds 125648 f1740 (an old side) and 135411 f375 (a false flip, then 7 reads) had a confirmed side too. PD's `hold_floor_s` must
+be as long, or its speed drops under standstill at 2.0 s.
 """
 from __future__ import annotations
 
@@ -175,6 +182,12 @@ class EdgeTrackConfig:
     stale_first_ef: float = 0.1  # ... and >= 2 trusted reads there have |e_far| >= this ...
     stale_window_s: float = 0.3  # ... within this long before the hold ...
     stale_stop_s: float = 0.5   # ... and no STOP within this long
+    hold_ext_s: float = 0.0     # S14y14: a hold that runs out at hold_s goes on to this (s after the last trusted / tracked
+                                #   frame, 0 = off; PD's hold_floor_s must be as long) ...
+    hold_ext_side: float = 0.0  # ... only to this side (+1 right, -1 left, 0 = both) ...
+    hold_ext_ef: float = 1.4    # ... if the last trusted read lies there with |e_far| >= this (lane widths at far_row) ...
+    hold_ext_age_s: float = 0.75  # ... the side was taken at most this long before that read (or during the hold) ...
+    hold_ext_stop_s: float = 0.5  # ... and no STOP within this long before it
 
     @classmethod
     def from_yaml(cls, path: Path | str) -> "EdgeTrackConfig":
@@ -222,6 +235,8 @@ class EdgeTracker:
         self._reads: deque = deque(maxlen=READS_N)    # S14y14: (t, e_far) of the last trusted frames
         self._t_stop: float | None = None      # S14y14: last frame in STOP
         self.stale_flip = False                # S14y14: the stale-side rule set `turn` this frame (debug)
+        self._t_turn: float | None = None      # S14y14: when `turn` last changed
+        self.extended = False                  # S14y14: this frame's hold is past hold_s (hold_ext_s, debug)
         self._widths: deque = deque(maxlen=WIDTH_N)   # S14y10: lane widths at near_row (px) of trusted frames
 
     def _set_turn(self, sign: float) -> None:
@@ -251,9 +266,11 @@ class EdgeTracker:
         """`state`: the filter's output this frame; `width`: the filter's lane width at near_row (px).
         `switched` is set when the mode (pass / track / hold / stop) changed this frame: the error
         jumps there, so the pipeline resets PD's derivative."""
-        before = self.mode
-        self.stale_flip = False
+        before, side = self.mode, self.turn
+        self.stale_flip = self.extended = False
         out = self._step(det, state, t, width)
+        if self.turn != side:
+            self._t_turn = t
         if self.mode == STOP:
             self._t_stop = t
         self.switched = self.mode != before
@@ -303,7 +320,8 @@ class EdgeTracker:
                 self.mode = TRACK
                 return out
         self.edge = None                        # lost: never pick a line up again from scratch
-        if self.turn != 0.0 and t - self.t_seen <= c.hold_s:
+        self.extended = self._extend(t)
+        if self.turn != 0.0 and (t - self.t_seen <= c.hold_s or self.extended):
             if self.mode != HOLD:
                 self.t_hold = t
                 self._stale_side(t)
@@ -354,6 +372,20 @@ class EdgeTracker:
         if new and new[-1] >= c.stale_last_ef and sum(e >= c.stale_first_ef for e in new) >= 2:
             self.turn, self.stale_flip = -self.turn, True
             self._votes, self._new_turn_n, self._mid, self._vote_turn = [], 0, False, self.turn
+
+    def _extend(self, t: float) -> bool:
+        """S14y14: the running hold is past hold_s but may go on to hold_ext_s (see the module doc)."""
+        c = self.cfg
+        if self.mode != HOLD or self.turn == 0.0 or not c.hold_s < t - self.t_seen <= c.hold_ext_s:
+            return False
+        if c.hold_ext_side != 0.0 and self.turn != np.sign(c.hold_ext_side):
+            return False
+        t_turn = t if self.flipped else self._t_turn      # a vote on this very frame: step() stamps it only afterwards
+        if self.last_ef * self.turn < c.hold_ext_ef or t_turn is None:
+            return False
+        if self._t_stop is not None and self.t_trusted - self._t_stop <= c.hold_ext_stop_s:
+            return False
+        return self.t_trusted - t_turn <= c.hold_ext_age_s
 
     def raw_ef(self, state: LaneState | None, width: float) -> float | None:
         """A lane state's own far centre: offset from the camera in lane widths at far_row (+ = right), no PD prediction."""
