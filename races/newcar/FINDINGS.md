@@ -392,3 +392,94 @@ is the CH1 at which the car drives straight. Bootstrap over segments. CH1 = 128 
 - **Result:** trim 0 with the per-car sats put back to the measured locks: `steer_right_sat` 96, `steer_left_sat` 127 (= CH1 224 / 1, where the circles 10.9-11.2 / 15.8-15.9 cm
   were measured). A positive trim (+2) is not worth it: with `steer_left_sat` capped at 127 it would cost 2 CH1 of the left lock bend 1 needs, for a gain inside the error.
   **Applied 2026-12-22 (approved by the user):** `real_car.yaml`, new car only; the borrowed car keeps the common mapping (the same values).
+
+### S14y14 (b): lock latch in a U, two trials, both rejected (2026-12-22, offline, no driving change)
+Code + trial profile `s14y10b_latch` (PD keys `latch_frames` / `latch_ef` / `latch_out_ef`, off by default) are kept in a local git stash
+("S14y14b lock latch v1/v2"), not committed. Once the wheel is at full lock (any source) it stays there until a release rule fires; a read
+>= `latch_out_ef` 1.0 lane widths on the other side, or a stop, releases at once.
+- **v1** (S14y13 form): release after 3 trusted frames in a row with e_far * side < 0.3 (an untrusted frame starts the count over).
+- **v2**: release after 3 trusted frames in a row on which the PD's own wheel is below full lock (by design 2 frames later than without it).
+
+**All replays are open loop** (`app.tools.replay_race` on the lossy `original.mp4`, the trial's lat_comp history is its own): the replay of
+225601 does not match the live log at f660-665 (lap 2's mid-U release): the replay holds full lock there, so that window cannot be tested this way.
+
+| sim, x_pink, `--car real_pink_new`, seed 211, 90 s | s14y10b | v1 | v2 |
+|---|---|---|---|
+| exits / stops | 1 / 2 | 0 / 0 | 0 / 0 |
+| clean laps of 4 / median lap | 2 / 19.7 s | 4 / 18.2 s | 4 / 19.1 s |
+
+Main risk = a late release at a lock exit (U exit into left bend 1). Every lock episode of s14y10b in the replay (lock frames on one side, gaps
+<= 30 frames, no lock on the other side between), its release frame against the trial's, limit 2 frames:
+
+| replay | lock exits | v1: > 2 frames / worst | v2: > 2 frames / worst | lock frames s14y10b / v1 / v2 |
+|---|---|---|---|---|
+| 225601 (block 6) | 27 | 20 / 66 | 6 / 7 | 782 / 1284 / 942 |
+| 125648 (block 7) | 32 | 26 / 26 | 1 / 3 | 837 / 1316 / 945 |
+| 130923 (block 7) | 22 | 18 / 17 | 3 / 3 | 625 / 1136 / 781 |
+| 135411 (P1) | 14 | 7 / 11 | 2 / 4 | 467 / 618 / 531 |
+
+- **v1 fails:** in ordinary bends the PD asks for part lock at e_far 0.5-1.0 (wheel 70-90); v1 keeps full lock until e_far < 0.3, 5-12 frames per bend.
+- **v2 fails on exactly the main risk:** 225601 f701 (lap 2, the U exit into the left bend): trusted frames alternate with grace frames, every grace frame
+  starts the count over, so full right stays on to f708 (7 frames late) and is released only by the far left read (e_far -2.4) while the PD already asks full left.
+  The reset on grace frames, which is what bridges a mid-U release, is also what delays the exit: 2 frames by design, up to 7 with grace frames between.
+- **E3 / E4 (135411, replay):** v1 bridges E3 (f745-755, 11 frames) and E4 only in part: lock to f964, then released at f965 to wheel 14 (s14y10b: 32),
+  wheel 14-43 for 4 frames before the hold. v2 does not bridge E3 (3 trusted frames f745-747 release it at f747, wheel 30-40, lower than s14y10b's 41-55);
+  E4 as v1.
+- **Next design (its own session):** e_far alone cannot tell a mid-U read of the U's short middle from a U exit. Try a second signal: how long the lock has
+  lasted, or the heading turned since the lock started (integrated from the commands, as lat_comp does), so a U is held until it has turned ~150-180 deg; check E4
+  (f965 -> wheel 14) and the exit table above.
+
+### Drive 20261222_171110: s14y10b, trim 0 + sats 96 / 127 (first drive with the full locks back), a step back (2026-12-22 evening)
+Run `races/newcar/20261222_171110/lap_s14y10b` (74 s, stopped by key, charge full, new car, `main` 37dfd8b, no latch code); block.json mapping: trim 0,
+`steer_right_sat` 96, `steer_left_sat` 127 (full locks CH1 224 / 1 as in block 7). Overhead `races/20261222_171117.mp4` (not `20261222_130929.mp4`, which is
+block 7's): overhead = telemetry + 9.5 s (+-0.2; lap start 17:11:25.96 on the laptop, the car moves at ov ~10.6 s). The phone moved and zoomed several times.
+The wrapper script's exit code 1 came after the drive (its `ErrorActionPreference Stop` turned car_hop's internet ping after the WiFi return into an error);
+nothing was lost (python exit 0, all files written).
+Board: the pink board curls; it was weighed down with **a water bottle standing on the board** next to U1 (green cap in the overhead) and a bag on the
+bottom-right corner past U2's outer line; a sign beside the right edge. Evening, hall lamps.
+
+| | block 7 (125648 / 130923, trim -11) | 135411 (trim 0) | 171110 (trim 0) |
+|---|---|---|---|
+| detector tier 0 | 83 / 84 % | 63 % | 78 % |
+| tracker in hold | 14 / 10 % | 24 % | 19 % |
+| stops per minute | 2.3 / 1.4 | 4.8 | 4.9 |
+| U2 entries with the side still LEFT | 1 of 9 (125648 lap 4) | E2 | **2 of 3** |
+
+| tel s | where | what | cause |
+|---|---|---|---|
+| 6.6-8.5 | U1 exit, lap 1 | f163 one read e_far -18 (full left 1 frame), then trusted left reads (-0.74..-1.19) confirmed `turn` left (f177), full-left hold f181-199 (0.8 s), the car went for the bottle | **the bottle on the board**: its base and the board's edge read as a lane |
+| 16.2-18.0 (+20.4) | U2 entry, lap 1 | `turn` still left from the bend before, e_far ~0 at the entry (f392-400), left hold f401-402, vote flip f403, 1.8 s blind full-right hold into the bag at the corner, stop; re-lock on left reads, left hold, second stop | **wrong side at the U2 entry** (as S14y14 1b) |
+| 36.7-40.9 | U2 entry, lap 2 | one right read (f915 +0.55), `turn` never right: full-LEFT hold f919-937, left reads, full-left hold, off the board by the sign, stop | wrong side at the U2 entry |
+| 53-56.6 | U1, lap 2 | lock f1307, release mid-U f1325-1329 (e_far +0.1..+0.3, lat +0.6), hold ran out, stop on the inner tongue | early release mid-U (E3 / E4, S14y13 #11-13) |
+| 64.6-69.6 | U2, lap 3 | `turn` right in time (f1591), 1.8 s blind full-right hold, stop at the U's end; re-lock on straight reads, hold, second stop at the bottom edge | hold ran out in U2 (block 7, P2) |
+
+**The U2 entries:** in block 7 the camera sees the U's dashes curving right ahead at the entry (125648 f690-700, 130923 f752-763); in 171110 (f393-403) it looks at the
+board's bottom-right corner (the bag): the car comes out of the left bend before U2 wide and pointing outward, and sees 0 / 1 / 2 right reads in the second before the entry.
+Camera pitch is not the cause (the board's far edge sits at the same image row in all five drives).
+
+Lane position on trusted pass frames (lat, + = car left of centre; left bend = `turn` left and wheel < 40, right bend = `turn` right and wheel > 60):
+
+| | 225601 / 125648 / 130923 (trim -11) | 135411 / 171110 (trim 0) |
+|---|---|---|
+| straight (\|e_far\| < 0.3) | +0.25 / +0.26 / +0.26 (pulled left) | -0.11 / **+0.03** (centred: the trim fix works) |
+| right bends | +0.36 / +0.32 / +0.35 (wide) | +0.09 / +0.11 (less wide) |
+| left bends | -0.23 / -0.13 / -0.22 | -0.25 / **-0.37** (wider) |
+| last 1.5 s before the U2 entry | -0.25..-0.58 / -0.13..-0.29 / -0.18..-0.21 | -0.40 / -0.42, -0.47 |
+
+**Hypothesis (supported, not proven):** trim -11 was wrong on straights but gave every part-lock left command 11 CH1 more left, and the s14y10 profile was tuned
+on top of it; it also puts the target up to 2 cm to the outside of every bend (`wide_entry`), and left is the weak lock (R 16 cm). Trim 0 fixed the straights and the
+right bends and made the left bend before U2 wider, so U2 is entered at an angle with few right reads. Against it: 2 of 3 against 1 of 9 is not significant
+(Fisher p ~ 0.13), 225601 (trim -11) also reached U2 at -0.58 once without an exit, and 135411 and 171110 differ in the left bends (-0.25 against -0.37) under the
+same trim 0. Objects: the bottle caused the lap 1 U1 event; the bag stood where the car was already pointing (an effect, not the cause). Light: tier 0 83 -> 78 %, a small share.
+
+New test cases: **U2 entry with a stale side**: 171110 f392-403 and f905-919 (with 125648 f1730-1740). **Extreme |e_far| jumps from objects** (backlog guard):
+171110 f163 (e_far -18, the bottle), with 135411 E1 (-5.5), E2 (+6.1) and 225601 f1180 (+3.42).
+
+**Next, in this order:**
+1. Next time at the board: a clean A/B, nothing on the board (weights under it or outside its edge), same light, one battery: 60 s s14y10b at trim 0 (as now), then
+   60 s at trim -11 by a local edit of `real_car.yaml` that also sets `steer_right_sat` 107 and `steer_left_sat` 116 for the new car (full locks CH1 224 / 1 as in
+   block 7; with 96 / 127 trim -11 would give 213 and a clipped left), restored to 0 / 96 / 127 by `git checkout` right after. Measure: lat in left bends, lat before
+   U2, wrong-side U2 entries.
+2. If the trim is confirmed: first a narrower `wide_entry` in left bends only. That needs a new PD key (off by default) in `pd_image.py` and its own trial profile
+   (the `we_*` keys act on both sides, and the right bends got better); only then consider `steer_left_max` in `real_car.yaml`.
+3. Keep the U2 entry fix at the top of the queue (S14y14 option 2: a new side from 2 agreeing trusted reads at a U entry, behind a key), tested on the cases above.
