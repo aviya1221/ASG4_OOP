@@ -21,3 +21,196 @@ Only this lap was driven; `s14y10_hold19` was skipped.
 
 **Ideas:** (a) dashes right of a solid line make it the left edge, and the other way round; (b) a line followed from frame to frame keeps its side
 (the user's edge rule, S14y10 step 3). (a) fits exit 1, (b) exit 3. Do not raise the hold speed first: in exit 1 a faster hold turns further past the lane.
+
+## Second review, 2026-12-21 (corrects the cause above; prototype `side_proto.py`, open-loop replay)
+- **The wrong side alone does not separate the exits from the good lap.** In the good lap (f816-f831) the same thick LEFT line is read as RIGHT too. What differs is
+  how long the right hold runs on after the dashes are read again (live): good 0.20 s, exit 1 0.33 s, exit 3 0.47 s.
+- **Exit 1:** the detector finds the right dashes from f204, but `dash_solid_guard` (S14v, `_cut_solid_links`) refuses them as a chain start until f212, because the solid
+  line lies between the car and them. Same in the good lap (f824-f829) and before exit 3 (f1328-f1331).
+- **Exit 3:** live, f1348-f1353 is a LEFT hold, the correct way (the "right hold" above was the replay). It ends at f1354 on the neighbour lane: lat -0.42 -> +1.19,
+  filter width 296 -> 468 px. The dash rule alone would confirm the wrong side there (8 frames in a row): a piece of the neighbour's solid line passes as a dash.
+- **An edge-only centre is tier 1 and never ends a hold** (`EdgeTracker._trusted`), so a remembered side alone cannot steer the car.
+- Prototype, release frame old -> new in the replay: exit 1 f221 -> f212, good lap f840 -> f830, exit 3 f1336 -> f1333 (live f1343), and no re-lock on the neighbour lane.
+  Drives 134620 / 135125: 7 / 15 frames differ; 135457, 164301, 225805: none. **Open: 233935 f1600-f1639 holds left where the old replay turns right.**
+- Rejected: a width gate on every frame (135457 stop 235 -> 324, 135125 hold 330 -> 399, white 164301 hold 45 -> 62).
+
+## Implemented, 2026-12-21 evening: the end of a hold (two keys, off by default, on in `s14y10` only)
+- **`hold_start_votes` 2** (detector, `_hold_starts`): during a hold a dash refused by `dash_solid_guard` may start a chain when it lies on the turn side of the
+  nearest solid line, 0.6-1.4 lanes from it, parallel (cos >= 0.8), half length 0.10-0.40 lanes, Z <= 1.5, on 2 of the last 3 frames.
+- **`hold_width_ratio` 1.33** (edge tracker, `_beyond_reach`): during a hold a read with |lat| >= 0.8 on the side opposite the turn and a lane > 1.33 x the stable
+  width neither ends the hold nor votes. It is for holds only: a STOPPED car may still re-lock on the neighbour lane, as before.
+- **Stable width** = median of the last 60 trusted frames, without those < 0.75 or > 1.33 x it. A plain median went from 235 to 390 px in this drive.
+  Checked on 8 drives: 12-26 % of the frames are left out, at most 72 in a row, and it never stuck on a wrong value.
+- **Replay (open loop), hold end old -> new:** exit 1 f221 -> **f212**, good lap f840 -> **f830**, exit 3 f1336 -> **f1333**, no re-lock on the neighbour lane after f1348.
+
+| hold in a U (`u_table.py`) | whole hold, old -> new | first dash after | from the dash to the end, old -> new | live: whole / after the dash |
+|---|---|---|---|---|
+| U1 lap 1 (exit 1), f181 | 1.60 -> 1.27 s | 0.97 s | 0.63 -> 0.30 s | 1.53 / 0.63 s |
+| U2 lap 1, f525 | 2.00 (stop) -> 1.93 s (no stop) | 1.70 s | 0.30 -> 0.23 s | another hold live |
+| U1 lap 2 (good lap), f801 | 1.57 -> 1.17 s | 0.94 s | 0.63 -> 0.23 s | 1.33 / 0.43 s |
+| U2 lap 2, f990 / f1034 / f1054 | 0.90 / 0.50 / 0.93 s, unchanged | none seen | - | 0.83 / 0.43 / 0.20 s |
+| U1 lap 3 (exit 3), f1306 | 1.20 -> 1.10 s | 0.90 s | 0.30 -> 0.20 s | 1.50 / 0.60 s |
+
+- What is left after the first dash is the 2-of-3 vote plus the 3 trusted frames; the ~0.9 s before it is the dashes being out of the picture.
+- **Drives of 2026-12-14:** 134620 hold 301 -> 298, stop 99 -> 95 (a 4-frame stop in a U gone); 135125 hold 330 -> 323; 135457 identical. No hold is longer.
+- **Keys off:** 40 replays (5 profiles x 8 drives, 64 645 frames) are identical to the code before the change, every number.
+- **233935 f1600-f1639, cause found, not changed:** at f1577 rule 1 lets in the lane's TRUE dashes one frame earlier, so the filter width becomes 291 instead of
+  317 px (stable: 269). The old right turn at f1600 came from a WRONG read: the lane's solid black line, broken up by motion blur, taken for the dashes; it
+  happened to run to the right. With the other width two of those reads fail the detector and the vote is missed. Live, the car held LEFT there as well
+  (f1583-f1614). Same hold / stop counts (203 / 47). Width +-5 % at f1570: old turns right in 27 of 31 replays, new in 0 of 31. Frames: `races/s14y10/ex_233935/`.
+- **White matrix (`races/s14y10/matrix_hold_rules/`), s14y10 before -> after:** within the tolerance on all 15 recordings; hold down or equal on 14. Against the best of
+  s14y2g / s14y9 there are two NEW exceptions, both just over the limit: 174552 stop 69 (limit 68.7; the car is in the hand, camera sideways) and 113432 tier 0 915
+  (limit 918.7; rule 2 blocks locks on the floor beside the board, f1042, and on handwriting on the board, f1459). In 113432 the S14g6 / S14g8 cards had found both false.
+  The five older ones stay: 225805 hold 180, 231738 stop 181, 094344 hold 478, 212528 stop 34 come from `dash_tail_half` (one key at a time,
+  `older_exceptions.txt`), 113432 stop 94 from the reach guards + that key. In the frames looked at (212528, 231738) the car faces the floor.
+- **S bends:** a hold got longer only off the board or on a false lock (094344 f788 a foot and the floor, 174552 f896 in the hand, 113432 f1042 / f1459 as above, f1835 at the
+  board's edge, S14g7), and by one frame in 212528 and 204940. 152920, 164301, 175621, 225805: the same commands as before.
+- **Sim gate 7 / 5 / 47** (before 7 / 6 / 47). **Pink sim, 24 seeds (200-223), first 60 s: exits 8 -> 9, stops 3 -> 5: no gain, perhaps slightly worse**; not paired
+  seed by seed, so noise is not ruled out. Over 90 s: 13 exits, 6 stops, 100 of 114 laps clean, median 16.4 s.
+- Cost: +1 ms per frame on average (21.4 -> 22.4 ms). Full pytest 683 passed.
+- **Next: block 5** on the car (`newcar_block.ps1 -Block5`): does the car hold left bend 1 after U1, 3 passes or more, without an exit?
+
+## Block 5, 2026-12-21 21:59: `s14y10` with the hold rules, 4 exits; the centre dashes are not seen on the top side
+Data (local): `20261221_215836/lap_s14y10` (94.8 s, trim -11, full charge), phone `races/20261221_215858.mp4`; video time v = telemetry time + ~2 s.
+**Another room** than the noon laps: a hall with rows of ceiling lamps, not the classroom.
+
+| exit | telemetry | place | what happened |
+|---|---|---|---|
+| 1 | 5.5-12 s | top side, before U1 | dashes missed, the solid line on the right taken as the centre, hold right too early: cut across U1, then the side flipped to left; off at the right edge |
+| 2 | 33.6-36 s | top side | same start; at 34.4 s the outer solid line on the left is taken as the centre, side flips to left; off at the top edge |
+| 3 | 68.2-70 s | top side | the chain runs from a dash to a piece of the outer line, side flips to left; off at the top edge |
+| 4 | 86.1-88 s | U2 entry | side left / right / left within 0.6 s; off at the right edge |
+
+- **U turns:** U1 3 of 4, U2 2 of 3 (exits 1 and 4 are the misses); U2 at 58-60 s ran on the outer line. **Top side after the top-left corner: 0 of 3.**
+- **Dashes missed** (`dash_ink.py`: clearly visible dashes with < 30 % of their pixels in the line mask), evening: 24 % of all; **top-left corner + top side 78 %**,
+  left side 9 %, U1 to U2 17 %, U2 to the bottom-left corner 11 %. Noon: 0-1 %, and 0 % on the same top side.
+- **Why:** there the dashes look grey, not black: 0.67 of the paper around them (noon 0.38). The ink threshold is 0.55 of the brightness of the whole picture. The car faces
+  the lamps there and the same dashes look dark from other angles, so a reflection on the ink is the likely cause; not tested with the lamps off.
+- **Not the hold rules:** the replay with both keys off gives the same mode and wheel in every frame.
+- **On the board only, replay:** tier 0 83 % (noon 85 / 91 %), pass 62 % (67 / 81 %). Tier 0 hides the fault: a false centre on a solid line is tier 0 too.
+- **A higher threshold for the whole picture is not the fix** (replay, `line_v_rel`): 0.62 helps on the top side (|lat| > 0.8 at exit 2: 42 -> 9 % of the frames) but the side still
+  flips; 0.68 costs the noon lap 111534 tier 0 84 -> 72 %.
+
+## Local ink threshold, 2026-12-21 evening (`line_local_rel` 0.75, on in `s14y10` only)
+On a board of learnt hue a pixel is also line where V <= 0.75 x the median V of the paper around it (~84 px window). Replay (`dash_hit.py`,
+the centre on a real dash): block 5 top-left corner + top side 65 -> 97 % of 186 frames; noon 111534 72 -> 75 %, 104548 87 -> 89 %, 14.12 laps
+134620 89 -> 90 %, 135125 89 -> 88 %. White and blue boards: 0 frames differ (15 recordings; the rule needs a learnt board hue). +1.1 ms per frame.
+
+## Block 6, 2026-12-21 22:56: `s14y10` with the local threshold, no exit that needed a hand
+Data (local, never committed: people in the frames): `20261221_225601/lap_s14y10` (81.7 s, new car, trim -11, full charge, same hall as
+block 5), phone `20261221_225601/overhead_20261221_225610.mp4` (copy of `races/20261221_225610.mp4`), images in `20261221_225601/problem_points/`.
+**Common zero:** overhead time = telemetry time + 2.65 s, the same in every 15 s window (the car's heading in the overhead video against the
+camera's yaw from image shift); a second review found the same 2.65 s by another method. 4 laps of about 18.5-20 s (overhead 4.9 / 23.4 / 43.5 / 62.2 / 79.0 s).
+
+- **The top side is fixed:** the purple centre follows the real dashes there (block 5: 0 of 3 passes).
+- **Two departures between the two U's, the car came back by itself.** Lap 2, overhead 30.2-31.4 s: on the inner solid line after the bottom-left U.
+  Lap 3, overhead 52.6-53.4 s: on the right solid line of the vertical middle part. Both happen in holds of about 1 s at full lock (f666-689, f712-737,
+  f1194-1220, f1228-1254) in which the lane is seen on many frames, but three trusted frames in a row never come.
+  - Second review: lap 3 starts with a false lane that was trusted (f1180: dashes chained into a rising line, e_far -0.09 -> +3.42). The turn side is still
+    right from the U before it, so the hold goes full right just before a left bend, the car leaves the bend pointing NE and the next left hold reaches the
+    right line. In that hold 15 frames in a row (f1233-1247) are one-edge reads (tier 1, confidence 0.63-0.85), rejected only for being tier 1.
+  - Lap 2 comes after 2.9 s of almost continuous right lock (f617-659, f666-689) out of the U; during f666-689 the confidence stays at 0.42.
+  - Speed is not the cause: at full lock the turning radius does not depend on speed (16 only makes it take longer).
+- **Zig-zag** (overhead 22-27 s): at 22-23 s a mild PD swing in pass (wheel 84 -> 32 -> 57). In the bottom-right corner (24-26 s) there are 6 holds of 3 frames
+  (f530-579). Each started because one frame was not trusted (filter confidence just under 0.5, or filter tier 3 while the detector had tier 0) inside a
+  bend, where the grace does not apply (last |e_far| >= `grace_ef_max` 0.8), so the hold went to full lock at once and needed 3 trusted frames to end.
+  - The wheel was mostly near full lock already, so these holds mostly switch the speed between 28 and 16.
+  - The visible left-right-left is f567-569: a full-right hold against a trusted lane on the left, then full left.
+  - In the whole drive, 21 such holds of <= 4 frames (15 a minute; block 5: 22, noon 111534: 13).
+
+### One fix tried overnight: `s14y10b` = `s14y10` + `grace_ef_max` 3.0 + `grace_side` (config only, no code change)
+The S14x grace (keep the last trusted centre up to 3 frames; one trusted frame ends it) now also covers bends. `grace_side` makes a grace whose
+last far centre lies opposite the turn steer straight, never the wrong way, which is the f567 case.
+`s14y10` is unchanged, exactly as driven in block 6, so to undo it just use `s14y10`. Test: `app/tests/test_s14y10b_bend_grace.py`.
+
+| check (open loop unless sim) | `s14y10` | `s14y10b` |
+|---|---|---|
+| replay 225601: holds / of them <= 4 frames / full-lock frames | 581 / 21 / 876 | 436 / 2 / 796 |
+| replay, 7 other pink recordings: holds <= 4 frames | 99 | 17 |
+| replay 225601: wheel jumps > 30 a minute | 39.2 | 36.3 |
+| departure holds f712-737, f1194-1254 | full | 3 frames shorter |
+| pink sim, 24 seeds x 60 s: exits / stops / clean laps | 20 / 6 / 91 | 17 / 1 / 99 |
+| white / blue matrix (15 recordings, s14y10 vs s14y10b) | | 42-236 frames differ per recording; holds fewer in all 15, stops fewer or equal in 14, 204940 stops 102 -> 110 |
+| pytest | | 698 passed |
+
+- **Zig-zag:** the short full-lock holds are almost gone in replay, and the sim has fewer exits and stops. Whether the car stops zig-zagging can only be
+  decided on the car: replay is open loop.
+- **Departures: not fixed.** The fix shortens their holds by 3 frames only.
+- **Sim against the car:** in the sim the local threshold itself costs exits (before it, `y10_off`: 13 exits / 6 stops / 100 clean laps; `s14y10`: 20 / 6 / 91,
+  18 of them in the bottom-right U), while on the car block 6 had no exit that needed a hand. The sim's board has no lamp reflections.
+- **Next hypothesis for the departures (not tried):**
+  - (a) A trusted frame whose far centre jumps by more than ~2 lane widths from the last trusted frame is not trusted (f1180, maybe f660; a time-jump gate,
+    not a per-frame width gate).
+  - (b) During a hold, one-edge reads (tier 1) with confidence >= 0.7 and a steady lateral sign count toward ending it (f1228: about 0.6 s sooner).
+  - (c) At the start of a hold, scale `hold_e` by the last trusted e_far when the sides agree, instead of always full lock.
+  - And a separate question: why the local threshold costs exits in the sim's bottom-right U.
+
+## S14y10c, 2026-12-22: three hypotheses for the two block 6 departures, one attempt, departures not fixed
+Base `s14y10b`. Three edge_track keys, each off by default. **Removed again on 2026-12-22 (code, profile `s14y10c`, test, `-Block8`): no gain; only these numbers are kept.**
+(a) `ef_jump` 2.0 (+ `ef_jump_s` 0.25): a read whose far centre jumps by more than 2 lane widths from a trusted frame at most 0.25 s old is not trusted;
+(b) `hold_t1_conf` 0.7: in a hold, a one-edge read (filter and detector tier 1) with confidence >= 0.7 and the same lateral sign as the frame before counts as trusted;
+(c) `hold_scale`: a hold on the same side as the last trusted far centre steers to that centre (at most `hold_e`), not full lock.
+With the keys off, the replays are the same as before in every frame (225601: 2026 frames).
+
+**Replay does not reproduce the trigger frames.** The replay reads the lossy `original.mp4`. In s14y10 the replay mode matches live in 1788 of 2026 frames, but at f1180
+the replay filter rejects the read that live trusted. In f1233-1247 the replay filter confidence is 0.34-0.50 (live 0.67-0.85). So each rule was checked against the live log too:
+
+| check | (a) `ef_jump` | (b) `hold_t1_conf` | (c) `hold_scale` | all three |
+|---|---|---|---|---|
+| live log, would fire at | f1180 (+0.20 -> +3.42), and on 13 jumps > 2 in 225601 alone (most are real U entries, e.g. f83 +0.08 -> +3.89, f533 +0.55 -> +3.67); 0-9 per drive in the other 13 pink logs | ends a hold at f1236 (0.6 s earlier), f1241, f1247; elsewhere 134620 f474, 135457 f2181, 203248 f1028 | f666 (last e_far +0.22: near-straight hold, not 0.9 s full right), f1228 (last e_far -0.15) | |
+| replay 225601 / 215836, frames that differ from s14y10b | 57 / 40; holds 436 -> 469 / 506 -> 523: after a short dropout the next real read jumps, is refused, and a 4-5 frame hold follows | 0 / 0 | 17 / 84; full-lock frames 796 -> 750 / 932 -> 851 | |
+| **pink sim, 24 seeds (200-223), exits / stops / clean laps** (s14y10b: 17 / 1 / 99) | 23 / 2 / 91 | 17 / 1 / 99 (identical) | 23 / 3 / 89 | 26 / 6 / 81 |
+
+- **(a) does not separate the f1180 false lane from a real U entry**: a jump of the same size happens at most U entries. Rejected.
+- **(c) costs exits in the sim** (top-right U 0 -> 5). At lap 3 a milder hold would also have been the wrong cure: in f1228-1254 the car pointed NE and full left lock was not enough. Rejected.
+- **(b) is neutral where it can be measured** (sim, pink replays) and fires only on live frames like f1236. Tried as trial profile `s14y10c` = `s14y10b` + `hold_t1_conf` 0.7 (not driven, removed).
+  It does not explain or fix the departures: ending the lap 3 hold 0.6 s earlier gives a pass on a lane read at lat about -1.5, which steers left like the hold.
+- **Replays of s14y10b vs s14y10c** (dump, 21 recordings): pink noon 111534, 104548, 134620, 135125 and evening 225601, 215836: identical.
+  White / blue (15): identical in 13. Two differ, both false locks on the floor beside the board that (b) lets in:
+  212528 f2540-2543 (car faces the board edge, one-edge read on the edge / floor: 3 frames wheel 39-73 to the right inside a left hold; holds 196 -> 192);
+  113432 f1049-1073 (car off the board, the centre on a floor-tile seam: a left hold that ran out to a stop now passes on the floor; holds 330 -> 320, stops 94 -> 88).
+  `s14y10c` was a pink-only profile, but the pink board has floor beyond its edges too (lap 2 of block 6 faced the room).
+- Full pytest 709 passed.
+
+### Separate question: the local threshold and the sim's bottom-right U
+Paired by seed (24 seeds, s14y10b with and without `line_local_rel`): exits 17 vs 12, stops 1 vs 6, **exits + stops 18 vs 18**. The threshold moves trouble from
+the top-right U to the bottom-right U (seed 208: 0 -> 5 exits at the bottom right; seed 211: 4 top-right exits -> 0). Per frame, seeds 203 and 208, first lap: with and
+without the threshold the wheel is at full lock (100) from the U entry to its end and the car drifts to 5-7 cm off the centre line. For some drawn cars the sim's
+bottom-right U is at the limit of full lock, and a small change in when the hold starts decides exit or no exit (seed 203: 5 exits both ways).
+The threshold does not steer the wrong way there. So the sim's bottom-right exit count is no reason against the threshold, and the car block 6 had no exit at that U.
+
+### The overhead video of the two departures (overhead = telemetry + 2.65 s; wheel 0 = full left, 100 = full right, from telemetry.csv)
+Both happen at the same place: the bottom-left U (a right U), then straight after it the left bend that the sim calls "left bend 1" (69 deg, centre line R 7.5 cm).
+- **Lap 3, the car cannot make the bend at full left lock.** Wheel 0 (full left) from f1189 to f1254 (2.6 s), apart from f1221-1227 (wheel 12-41). In the overhead
+  (ov 50.9-53.4) the car goes wide through the bend and onto the right (outer) line, then comes back. The new car's full-lock radius is **15.8 cm to the left** and 10.9 to the
+  right (S14y12 block 2). Following a 7.5 cm arc over 69 deg with a 15.8 cm arc goes (15.8 - 7.5) x (1 - cos 69 deg) = **~5 cm to the outside**, which is about the lane's half width.
+  Before the bend, f1180-1187 (wheel 100, the false lane) turned the car a few degrees to the right, which made it worse.
+- **Lap 2, a release in the middle of the U, then the same bend.** Wheel 100 f617-659, then **f660-665 wheel 72 / 58 / 45 / 36 / 66 / 68** (0.25 s, 3 trusted frames + grace),
+  then 100 again f666-689. In the overhead (ov 29.1-30.1) the car leaves the U wide and is on its outer line (the inner line of the left bend) at ov 30.1. Then
+  left bend 1 begins, the car steers left from there (wheel 14 at f697, full left f712-737) and rides that line until ov ~32.
+- **Corrected by the lap comparison below: the left lock alone is not the cause.**
+
+### Laps 1 and 4 (clean) against laps 2 and 3, measured from the overhead (car tracked, board registered to x_pink, median 2 px; lat + = left of travel, +-1 cm)
+| | lap 1 | lap 2 | lap 3 | lap 4 |
+|---|---|---|---|---|
+| full right lock in the U from | s 0.99 (hold) | **s 1.02 (pass, PD)** | s 0.95 (hold) | s 0.95 (hold) |
+| lat in the U, s 1.10-1.27 | -1.9..-2.3 | **-1.5..+2.3** | -2.3..-3.3 | -3.8..-4.2 |
+| lat at the U exit, s 1.36-1.45 | +2.7..+3.4 | **+5.4..+7.7** (release f660-665) | +3.2..+4.1 | +1.0..+3.0 |
+| full right in the last frames before left bend 1 | none | - | **f1180-1187 (0.3 s)** | f1621 (1 frame) |
+| heading when the full left lock starts | about +8 | (on the line) | **about -10..-20** | about +10 |
+| full left lock from | s 1.56 | s 1.48 | s 1.53 | s 1.50 |
+| worst lat in left bend 1 | -1.5 | +9.1 (inner line) | **-9.2 (outer line)** | -1.7 |
+
+- **Lap 3:** same entry place and line as lap 4 (+4 cm on the inside); the difference is 0.3 s of full right at the bend entry (f1180 trusted the false lane, +3.42).
+  In lap 4 the old right side also lasted to the bend, but it flipped after one frame (f1622). Code: f1180 was a strong read for the current side, so `_vote` cleared the votes and
+  the mid flag; the flip then had to wait for a new mid read and two votes (f1188). The nose entered the bend ~25 deg more to the right. Lap 4 also reached -43 deg
+  heading error mid-bend and -1.7 cm: the margin is a few cm.
+- **Lap 2:** not the left bend. The right U was entered ~3 cm farther out: the car still had the lane (pass, wheel 46-73) up to s 1.02, while laps 3 / 4 were already in a
+  full-lock hold from s 0.95. The U's tight corners (heading -100 -> -164 deg within 5 cm) are tighter than the right lock (R ~11 cm), so the car drifts outward through the U.
+  It was +3.8 cm out by s 1.30, the release f660-665 added the rest (+7.7, the outer line). Then it steered left from there and ran on the inner line of left bend 1.
+- **Radius at full lock (circle fits, wheel at lock for the 0.15 s before each sample, residual <= 1.2 mm):** left 15.8 (lap 2, 106 deg), 16.9 (lap 3, 59 deg), 15.8 (lap 3,
+  49 deg); right 10.7-11.3 (9 stretches, 50-190 deg). The same as block 2 (trim 0): with trim -11 and `steer_left_sat` 116 / `steer_right_sat` 107, CH1 = 128 - 11 - 116 = 1 and
+  128 - 11 + 107 = 224, the same CH1 as -127 / +96 without the trim; no clamp at 0 / 255 is reached. Left is 1 unit from the channel's end: software has no more left throw.
+  Note: knee 0.9, so wheel 8 / 17 gives only 54 / 42 CH1 units left (lap 4, f1625-1631, wheel 15-31).
+- **The sim's car** turns left at R ~12.2 cm (19.8 deg, wheelbase 4.4 cm): 3.6-4.7 cm tighter than this car.
+- **Next:** the departures stay open (decision with the user). Car block: `newcar_block.ps1 -Block7` (s14y10b, zig-zag fix). The sim gets the new car's measured lock radii before any fix (decided with the user 2026-12-22).
