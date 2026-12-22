@@ -233,3 +233,5 @@ Both happen at the same place: the bottom-left U (a right U), then straight afte
   as on the board). The lane is 5.6-6.8 cm a side there. **No exit between the two U's in the sim, with either car:** the lap 2 / 3 departures of 225601 are not
   reproduced. They came from the camera (lap 3: the false strong read f1180 that cleared `_vote`; lap 2: late lock into the U and the release f660-665), which the sim's
   clean picture does not make. The narrow margin is the new car's: the bend itself is not at the limit of the left lock in the sim.
+
+- **Scope (user, 2026-12-22):** with the left lock at R ~16.2 cm this car cannot take the white boards' sharp left bends without exits, and that is not a goal: `real_pink_new` is run on the pink board only. The white / blue recording matrix stays a vision sanity check, not a target for this car.
