@@ -391,4 +391,4 @@ is the CH1 at which the car drives straight. Bootstrap over segments. CH1 = 128 
   inside the spread between drives. Right at speed 28: -246 against -220 / -205.
 - **Result:** trim 0 with the per-car sats put back to the measured locks: `steer_right_sat` 96, `steer_left_sat` 127 (= CH1 224 / 1, where the circles 10.9-11.2 / 15.8-15.9 cm
   were measured). A positive trim (+2) is not worth it: with `steer_left_sat` capped at 127 it would cost 2 CH1 of the left lock bend 1 needs, for a gain inside the error.
-  Not applied: a `real_car.yaml` change is the user's decision.
+  **Applied 2026-12-22 (approved by the user):** `real_car.yaml`, new car only; the borrowed car keeps the common mapping (the same values).

@@ -39,10 +39,11 @@ mapping:
 
 # S14y12: values of one car only, on top of `mapping:`, chosen by the WiFi network the laptop is on.
 cars:
-  # New own car (2026-12-16). Middle: straights from above at trim 0 / -5 / -10 / -12 / -16 / -20 -> zero drift at -11..-12
-  # (races/newcar). The *_sat values keep both full locks on the same CH1 as without the trim (+96 / -127), where its
-  # turning circles were measured (right 10.9-11.2 cm, left 15.8-15.9 cm).
+  # New own car (2026-12-16). Trim 0 (S14y14 P1a, 2026-12-22, races/newcar/FINDINGS.md "P1a exact trim check"): in four closed-loop
+  # drives the car drives straight at CH1 127-134 (trim 0 drive: 129.5); the old open-loop value -11 made the car pull left.
+  # The *_sat values put both full locks on CH1 224 (+96) / 1 (-127), where its turning circles were measured
+  # (right 10.9-11.2 cm, left 15.8-15.9 cm). If the trim changes, change them with it: CH1 = 128 + trim +- sat.
   WL_FPV_CAR_99477506:
-    steer_trim: -11
-    steer_right_sat: 107
-    steer_left_sat: 116
+    steer_trim: 0
+    steer_right_sat: 96
+    steer_left_sat: 127
