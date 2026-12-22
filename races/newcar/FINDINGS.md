@@ -282,3 +282,62 @@ error after it 38-63 deg (events: 71-75).
 2. Hold length by distance, not time, while at full lock (the car crawls at 5-8 cm/s, so 2.0 s ends inside the U): 8 of 13 events end in a run-out hold. Risk: a longer hold on a wrong side drives further off the board.
 3. Inner line into the bottom-right U (target offset to the inside of the coming bend when |e_far| is large): the only fix that adds margin at corner 2 for all 10 bottom-right events. It changes the path in every bend: test on the pink board only.
 4. The `_vote` fix (S14y10, strong read for the current side clears the votes only after a trusted streak): 0 of 13 sim events, only real lap 3 of 225601; test on its live log f1180-1188.
+
+### S14y14: Block 7 review (2026-12-22, s14y10b, new car, pink board; 125648 strong light, 130923 weaker light; no driving change)
+Method: live `debug.csv` / `telemetry.csv` per frame (the live log decides); in-car motion = mean frame difference of `original.mp4`; replay overlays (`app.tools.replay_race`
+pipeline + the live centre from lat / e_far drawn on the same frame) for the last ~1 s of each hold; the overhead car tracked by colour + background subtraction (99.6 % of frames).
+**Overhead = telemetry + 0.98 s (125648) and - 0.15 s (130923)**, measured on the stop onsets (the car stops in both videos: +1.01 / +0.96 and -0.14 / -0.17 s).
+Wheel 0 = full left, 100 = full right; lat / e_far + = lane centre right of the camera = car left of centre; lane width = between the two solid lines (half-road ~6.2 cm).
+Images stay local (not in git).
+
+**1. The stops near the end of U2 (bottom-right U): hold ran out (hold_s 2.0 from the last trusted frame) while the car was still rolling; one edge seen, never trusted.**
+
+| drive | stop f | t s | last trusted (pass) f / t | hold s | speed cmd in hold | car moving until | last 1 s: det tier 0 / 1 / none | filter conf of kept frames | trusted frames | overhead at the stop |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 125648 lap 2 | 755 | 30.20 | 704 / 28.17 | 2.03 (no grace) | 16 | stop + 5 frames | 4 / 8 / 12 of 24 | 0.14-0.35 | 0 | corner 2, ~30-45 deg short of the exit, on the outer line (line under the car's outer side at rest) |
+| 125648 lap 3 | 1292 | 51.77 | 1242 / 49.77 | 2.00 (grace 2 frames before) | 16 | stop + 5 frames | 5 / 5 / 14 of 24 | 0.27-0.31 | 0 | same spot, on the outer line |
+| 130923 lap 2 | 815 | 32.80 | 765 / 30.76 | 2.03 (grace 3) | 16-17 | stop + 5-8 frames | 1 / 12 / 12 of 25 | 0.32-0.41 | 0 | corner 2, inside the lane, outer side touching the line |
+| 130923 lap 3 | 1401 | 56.33 | 1350 / 54.30 | 2.03 (grace 3) | 16-17 | stop + 5 frames | 7 / 6 / 12 of 25 | 0.22-0.33 | 0 | same spot, inside, touching the line |
+
+- **Class: edge seen but not trusted (4 / 4)**, not a physical stall: telemetry speed stays 16 to the last hold frame and the in-car image keeps moving (motion 6-11 against ~0.5 at rest) until ~5 frames after the stop command; in the overhead the car stops ~0.2 s after the command.
+- What the camera sees in the last ~1 s: mostly floor; the board only in the bottom-right corner with **one line, the U's outer line**, running diagonally (the car points out of the board, the lane exit is to its right).
+  The detector labels it as the right edge (it is the lane's left / outer edge); one-edge reads (det tier 1) and rejected tier-0 reads, filter confidence 0.14-0.41 < `conf_trust` 0.5, so `n_trusted` stays 0.
+  Any centre built from that line would also say "full right", so the line adds nothing the hold does not already do: what is missing is time / distance, not a better read.
+- Replay = live on 3 of 4 windows (0-3 of 33 frames differ); 130923 f785-817 differs (30 / 33, the replay ends the hold earlier); the table uses the live log.
+- U2 passes in all: 125648: 5 (1 clean, 1 re-lock at exactly 2.00 s of hold (f2344-2393), 2 stops, 1 exit, see below); 130923: 4 (2 clean, 2 stops). Same picture as sim events #4, 6-10 of S14y13.
+
+**1b. An exit at the U2 entry that the block note missed (125648 lap 4, t 69.5-71.6, overhead 70.5-72.6 s): wrong side.** `turn` was still left from the previous left bend; the U2 entry
+gave only 2 right reads (f1734 e_far +0.22, f1736 +0.74) between grace frames: under `flip_ef` 1.0 (no vote) and short of `turn_confirm` 3 (no new side). The hold f1740 ran full LEFT
+(wheel 0) for 1.84 s: in the overhead the car turns left at the U entry, crosses the outer line at ov 71.7 and stops against the sign / bottle off the board (in-car motion 0 from f1778, 8 frames
+before the stop command = a physical stop at the obstacle). Re-lock f1794 read the board side (e_far -2.4), a second full-left hold with the car stuck (motion ~0.5), stop f1846, then picked up.
+Lap 1 at the same spot had 3 trusted right reads (f698-700) and set `turn` right in time.
+
+**2. The left drift on the straight: the car pulls left (trim / mechanics), not the camera.** Long straight only (x_pink straight, overhead heading +-35 deg, pass frames), 4 bins along it:
+
+| | overhead offset (cm, + = left of the dashes) start -> end | lat (mean) | e_far (mean) | wheel (mean, 50 = straight) |
+|---|---|---|---|---|
+| 125648 (4 full laps) | +0.4 / +2.1 / +2.1 / +3.2, mean +2.1 | +0.28 (~3.5 cm) | +0.16 | 55.8 |
+| 130923 (4 laps) | +2.0 / +2.6 / +3.5 / +2.5, mean +2.7 | +0.38 (~4.7 cm) | +0.27 | 60.1 |
+| block 6, 225601 (trim -11, in-car only, same selector) | - | +0.41 | +0.26 | 59.0 |
+
+- Overhead and lat agree: the car is left of the centre. The wheel is on average 6-10 points right of 50 in all three drives, and the car still stays left: the PD (no integral term) holds a
+  steady left error to produce the right command a pull to the left needs. That is the trim / mechanical signature. Lap by lap the left offset grows along the straight in 125648 (drift), no saw-tooth:
+  the wheel weaves (std 16-20, 25-100) around its right-biased mean and lat stays +0.2..+0.5.
+- Camera tests: not a camera offset hiding the car (lat is not ~0, the wheel is not ~50). Vision reads the car even a bit MORE to the left than the overhead (3.5-4.7 against 2.1-2.7 cm, within the
+  error of the overhead (parallax ~1 cm) and of the near row lying ahead of the car); a bias in that direction makes the PD steer right, so it cannot cause a left drift.
+  e_far - lat = -0.08 / -0.11, the same in both lights (a small yaw is possible), but the car heads slightly left on average there, so it does not explain the drift either.
+- Block 6 (trim -11 too) shows the same numbers. The ROADMAP note of block 6 reads "trim -11 = the same CH1 as trim 0": if so, the trim does not reach the car (to check).
+
+**3. Light (strong 125648 against weaker 130923):** the same causes in both: U2 stops 2 and 2 with no trusted frame in the last second (weaker light: a few more one-edge reads, 12 against 5-8 of ~25);
+the straight offset +2.1 against +2.7 cm, wheel 55.8 against 60.1; tier counts centre 74 % / 76 %, held 22 % / 18 %. Nothing in these drives depends on light.
+
+**4. Zig-zag and the side votes.** s14y10b's bend grace did its job: holds of <= 5 frames 24 (block 6, s14y10) -> 6 and 7, grace runs 67 and 88; no zig-zag cluster in the bottom-right corner
+(two short holds 0.2 s apart at 93.5 s and 24.9-25.6 s, isolated). Flips (`et_flip`): 125648 f203, 1157, 1657 (into left bends, e_far -1.7..-2.0), f1244 (into U2, +4.0), f2331 (+3.2);
+130923 f210, 675, 1782 (left), f1342 (U2). All in place; 130923 f1782 is a rescue (a stale right hold at a left bend's entry, flipped after 3 hold frames by 2 votes, e_far -5.0).
+No flip in the wrong place; the one miss is the flip that did not fire, 1b (reads +0.22 / +0.74 under `flip_ef`).
+
+**Fix choice (for the user; nothing implemented):**
+1. U2 stops: make the hold at full lock last by distance (S14y13 fix 2), or longer only while the wheel is at lock and `turn` is unchanged: 4 / 4 stops ran out while rolling, one pass re-locked at exactly 2.00 s. Risk: a longer hold on a wrong side (1b) goes further off the board, so pair it with 2.
+2. Wrong side at the U2 entry (1b): a new side from fewer trusted reads when they agree and the far read is clearly on the other side (e.g. 2 reads with e_far >= 0.6), behind a key, test on the live log 125648 f1730-1740 (the `_vote` fix line of S14y10).
+3. Left pull: first check that `steer_trim` changes CH1 at all (block 6 note: "trim -11 = the same CH1 as trim 0"), then trim right by the equivalent of ~6-10 wheel points on a short straight run; only if the trim cannot do it, a small bias / integral term in PD (driving change).
+4. Inner line into U2 (S14y13 fix 3) stays the only fix that adds margin at corner 2 (the car stood on the outer line in 125648).
