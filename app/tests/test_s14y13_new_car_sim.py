@@ -41,3 +41,18 @@ def test_old_car_stays_the_board_default():
     assert BOARD_CAR["x_pink"] == "real_pink"
     assert CONTROLLER_CAR["real_pink_new"] == CONTROLLER_CAR["real_pink"] == "real"
     assert noise_path("real_pink_new") == noise_path("real_pink")
+
+
+def test_vote_state_is_logged_in_debug_csv():
+    """S14y13: debug.csv carries the side votes (count, mid flag, flip frame) read from the tracker; logging only."""
+    from app.pipeline import EDGE_DEBUG, Pipeline, debug_row
+    from app.vision.edge_track import EdgeTrackConfig
+    from app.vision.lane_detector import DetectorConfig
+    DC = DetectorConfig.from_yaml()
+    assert {"et_votes", "et_mid", "et_flip"} <= set(EDGE_DEBUG)
+    pipe = Pipeline(edge_cfg=EdgeTrackConfig(enabled=True, flip_votes=2))
+    frame = np.full((DC.proc_h, DC.proc_w, 3), 200, np.uint8)
+    et = pipe.edge_track
+    for k in range(3):
+        d = debug_row(pipe.step(frame, 0.04 * k))
+        assert (d["et_votes"], d["et_mid"], d["et_flip"]) == (len(et._votes), int(et._mid), int(et.flipped))

@@ -106,7 +106,8 @@ class Pipeline:
             track = {"et_mode": et.mode, "et_n_trusted": et.n_trusted, "et_turn": et.turn,
                      "filt_tier": fstate.fallback_tier if fstate is not None else "",
                      "filt_conf": fstate.confidence if fstate is not None else "",
-                     "det_tier": det.state.fallback_tier if det.state is not None else ""}
+                     "det_tier": det.state.fallback_tier if det.state is not None else "",
+                     "et_votes": len(et._votes), "et_mid": int(et._mid), "et_flip": int(et.flipped)}
         t2 = time.perf_counter()
         bev = sanity = None
         if self.bev is not None:
@@ -126,7 +127,9 @@ class Pipeline:
 
 # S14t: live tracker state, so a hold / re-lock can be read from a real drive without a replay
 # (original.mp4 is lossy: the replay's per-frame trust decisions differ on 5-8 % of frames)
-EDGE_DEBUG = ("et_mode", "et_n_trusted", "et_turn", "filt_tier", "filt_conf", "det_tier")
+# S14y13: the side votes after this frame (count, mid flag, 1 = a vote flip set `turn` this frame); log only. Drive 225601
+# lap 3: f1180 (a strong read for the old side) cleared the votes and the mid flag, so the flip waited to f1188.
+EDGE_DEBUG = ("et_mode", "et_n_trusted", "et_turn", "filt_tier", "filt_conf", "det_tier", "et_votes", "et_mid", "et_flip")
 
 BEV_DEBUG =("ms_bev", "ctrl", "trust", "bev_ok", "bev_angle", "bev_width_change", "bev_width_err",
              "bev_lateral_err", "bev_heading_err", "bev_kappa_far")
