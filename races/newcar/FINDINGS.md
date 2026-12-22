@@ -367,3 +367,28 @@ The left drift of block 7 is gone with trim 0. Short run: a small residual (+0.6
 
 Light: no sign it caused these; the board move changed where the bottle stands (E1).
 Common pattern with 225601 f1180 (+3.42): extreme |e_far| jumps from objects off the board (E1 -5.5, E2 +6.1) start false flips / early locks.
+
+### P1a exact trim check (2026-12-22, offline, no driving change; `races/newcar/trim_half.py`, `races/newcar/yawlock.py`)
+Method: on the straights (same selector as above), d(lat)/dt against the CH1 of the wheel 3 frames earlier (r -0.78 at trim 0; lag 0 gives r ~0); the zero crossing
+is the CH1 at which the car drives straight. Bootstrap over segments. CH1 = 128 + trim + wheel offset (below the knee: 61 right / 64 left per 50 wheel points).
+
+| drive | trim | segments / frames | straight CH1 (10-90 %) | trim that drives straight | first half -> second half of the segments |
+|---|---|---|---|---|---|
+| 135411 | 0 | 4 / 227 | **129.5** (127.9-131.0) | +1.5 | 134.7 -> 125.2 |
+| 125648 | -11 | 13 / 677 | 131.6 (129.7-133.9) | +3.6 | 135.4 -> 128.5 |
+| 130923 | -11 | 11 / 557 | 133.7 (130.0-140.5) | +5.7 | 131.0 -> 135.9 |
+| 225601 (block 6) | -11 | 12 | 127.4 (125.1-130.6) | -0.6 | 124.7 -> 129.4 |
+
+- **The trim reaches the car:** with -11 and with 0 the car drives straight at the same CH1 (127-134, mean ~130.5), so the PD of the -11 drives had to add ~+14 CH1
+  (wheel ~60): the left drift. The note in `real_car.yaml` (zero open-loop drift at -11..-12) is contradicted by all four closed-loop drives.
+- **Residual drift at trim 0:** d(lat)/dt per segment +0.05 / -0.06 / +0.06 / -0.05 per s: no steady drift. 0 lies inside the 10-90 % band of the trim-0 drive; +2 would be
+  the pooled best but is within the error (2 CH1 = 1.6 wheel points).
+- **Servo hysteresis:** not settled. In 135411 the first half of each segment (all after a right bend) needs ~9 CH1 more to the right than the second half, but the -11 drives
+  give +7 / -5 / -5: no repeatable sign, so it is the bend-exit transient, not a servo effect that a trim can fix.
+- **Left lock (a cost of trim 0 as driven):** `steer_left_sat` 116 / `steer_right_sat` 107 were chosen for trim -11. At trim 0 they give full left CH1 **12** (not 1) and full
+  right 235 (not 224): 135411 drove left bend 1 with 11 units less left throw. Not measurable here: the overhead tracker (`webcam_track.py`) does not hold the car in this
+  video (67 % found, stuck on a still blob 6-11 s); the in-car yaw proxy at full left, speed 28: 150 px/s (135411, CH1 12) against 178 / 139 (125648 / 130923, CH1 1),
+  inside the spread between drives. Right at speed 28: -246 against -220 / -205.
+- **Result:** trim 0 with the per-car sats put back to the measured locks: `steer_right_sat` 96, `steer_left_sat` 127 (= CH1 224 / 1, where the circles 10.9-11.2 / 15.8-15.9 cm
+  were measured). A positive trim (+2) is not worth it: with `steer_left_sat` capped at 127 it would cost 2 CH1 of the left lock bend 1 needs, for a gain inside the error.
+  Not applied: a `real_car.yaml` change is the user's decision.
