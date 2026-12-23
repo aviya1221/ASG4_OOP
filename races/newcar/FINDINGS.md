@@ -596,3 +596,69 @@ detection this frame; any other chain stays whole. Needs the learnt board hue: n
 
 **Backlog, separate (option B, not implemented):** in `predicted_errors` read the curve only up to `far_row` and only while it does not fold. f163 -18 -> -1.6, E3's wheel at f747 42 -> 56; moves the
 wheel by > 10 points in ~2 % of the pass frames. A cleaner calculation, no protection against objects.
+
+### S14y14 latch v3: full right lock kept through a mid-U collapse of e_far (2026-12-23, offline; trial profile `s14y10b_latch3`, not driven)
+Follows "S14y14 (b)" (v1 / v2 rejected). Code `app/control/lock_guard.py`, PD keys `lock_guard` / `lg_*`, off by default. Worked on the live debug.csv logs, not on original.mp4.
+
+**Finding: the heading turned does not tell a false release from a real exit.** Estimated from the commands, false releases come 25-86 deg after the lock began, ordinary right bends
+end at 30-85 deg. What differs is how e_far falls: a real exit falls gradually, a mid-U misread collapses in 2-3 frames (E3 1.31 -> 0.58 -> -0.01). So the heading only sets the window
+and the end, the collapse is the trigger.
+
+**Rule (right lock only; the PD alone otherwise):** the guard starts on a trusted frame asking for less than full lock when the last full lock was <= 0.12 s ago, the turn is 20-100 deg, e_far
+is in -1.0..0.55 and fell >= 0.8 in the last 0.12 s. It holds wheel 100 until the turn reaches 150 deg, or 2 trusted reads <= -1.0 (untrusted frames between do not reset the count; one
+such read alone was a misread, 171110 f1335), or a stop. The heading estimate models the new car (`real_pink_new`: right 22.2 / left 15.3 deg, speed loss at lock); lat_comp keeps its old model.
+
+**Live logs, open loop (the car in the log does not react):**
+
+| false release mid-U | s14y10b: frames at lock (lowest wheel) | v1 | v2 | v3 |
+|---|---|---|---|---|
+| 135411 E3 f746-752 | 0 / 7 (42) | 7 / 7 | 7 / 7 | 6 / 7 (75) |
+| 135411 E3 f760-764 | 0 / 5 (42) | 5 / 5 | 5 / 5 | 5 / 5 |
+| 135411 E4 f950-970 | 0 / 21 (29) | 12 / 21 (22) | 12 / 21 (22) | 20 / 21 (81) |
+| 171110 f1325-1329 | 0 / 5 (56) | 5 / 5 | 5 / 5 | 5 / 5 |
+| 171110 f1335-1338 | 0 / 4 (39) | 0 / 4 (0) | 0 / 4 (0) | 4 / 4 |
+| 225601 f660-665 | 0 / 6 (36) | 6 / 6 | 2 / 6 (31) | **0 / 6 (36), not caught** |
+
+| lock exits late by > 2 frames | 225601 | 125648 | 130923 | 135411 | 171110 | all | worst (frames) |
+|---|---|---|---|---|---|---|---|
+| exits | 25 | 31 | 22 | 15 | 20 | 113 | |
+| v1 | 17 | 25 | 17 | 8 | 10 | 77 | 94 |
+| v2 | 2 | 2 | 2 | 4 | 1 | 11 | 49 |
+| v3 | 0 | 0 | 0 | 0 | 0 | **0** | 0 |
+
+- (These counts differ from the v1 / v2 table above, which replayed the lossy video.) Three drives not used to choose the thresholds (215836, 111534, 104548): 52 exits, 0 late, 2 starts, both mid-U.
+  A stricter count (any extra lock in the 30 frames after an exit) also gives 0 of 165.
+- **225601 f660 is not caught:** it comes right after a hold, at ~145 deg turned, with no e_far history. A special rule for it rested on this one case and bridged 4 of 6 frames: left out.
+- **A car 20 % faster than the model (full charge, not a weak one):** one false start at a real U exit, 225601 f1765 (est. 93 deg; none at the nominal speed or with the car slower than the
+  model). It lets go after 0.6 s on two left reads. A time limit does not help: <= 0.7 s lets go inside E3 / E4, a longer one does not shorten f1765. No limit added.
+- **Key off:** wheel, speed and e_far identical to 6a00fb7 on all 8 drives.
+
+**Sim, x_pink, `--car real_pink_new`, 90 s** (s14y10b -> s14y10b_latch3):
+
+| seeds | exits | stops | clean laps | clean lap median | guard starts | seeds with a start / identical |
+|---|---|---|---|---|---|---|
+| 200-223 | 9 -> 8 | 4 -> 2 | 101 / 113 -> 103 / 113 | 16.7 -> 17.0 s | 6 | 4 / 20 |
+| 224-247 | 5 -> 4 | 5 -> 5 | 102 / 109 -> 102 / 109 | 16.6 -> 16.6 s | 3 | 3 / 21 |
+| **48 seeds** | **14 -> 12** | **9 -> 7** | **203 / 222 -> 205 / 222** | | **9** | **7 / 41** |
+
+| seed with a start | exits | stops | clean laps | start(s) t, U | what happened |
+|---|---|---|---|---|---|
+| 200 | 1 -> 0 | 0 -> 0 | 3 / 4 -> 4 / 4 | 7.1, 82.3, top | the exit (53.0 s, bottom U) is gone long after the guard: probably chance |
+| 205 | 0 -> 0 | 1 -> 1 | 3 / 4 -> 3 / 4 | 30.5, top | the stop (16.3 s) is before the start |
+| 210 | **0 -> 1** | 0 -> 0 | 5 / 5 -> 4 / 5 | 21.2, top | **new exit** at 58.2 s in the bottom U, 36 s after the guard let go, guard off |
+| 211 | 1 -> 0 | 2 -> 0 | 2 / 4 -> 4 / 4 | 26.5, 45.3, top | S14y13 #11-13 gone |
+| 224 | 1 -> 0 | 0 -> 0 | 5 / 5 -> 5 / 5 | 85.5, top | exit at 86.6 s **prevented in the same pass**; both runs identical up to the start |
+| 227 | 1 -> 1 | 0 -> 0 | 3 / 4 -> 3 / 4 | 80.5, top | the exit (26.6 s) is before the start |
+| 237 | 0 -> 0 | 0 -> 0 | 5 / 5 -> 5 / 5 | 82.3, bottom | clean |
+
+- **Order of the test:** the first limit (no seed may get a new exit) failed on seed 210, so work stopped. 224-247 were then run on the unchanged rule with limits set before the run: exits <= s14y10b,
+  exits + stops <= s14y10b (10 -> 9), no exit or stop in a pass with a guard start. All met.
+- **Seed 210:** the changed path of the car is the likely cause (the bottom U is at the limit of the right lock, 8 of s14y10b's 9 exits on 200-223 are there); not proven. The same goes for seed 200's gain.
+- **Seed 200, passes with the wheel < 75 mid-U 0 -> 3:** none with the guard on. 82.2 s (wheel 66) is the one frame that started it; 50.8 s (70) and 88.6 s (72) are in passes without a start.
+  Over 200-223: 31 of 256 passes -> 26 of 257; over 224-247: 45 of 256 -> 44 of 256.
+
+**Limits:** only 9 starts in 48 seeds, a direct gain in two (211, 224). The 3 starts of 224-247 are in the last 10 s of their runs, so what follows them is hardly tested. Gradual falls mid-U stay as they
+were (e.g. 225601 f1106, 125648 f2161). A false start would hold full right for up to 150 deg: the main risk. Right U-turns and the new car only. No harm found is not a proven benefit:
+**the real proof is a drive.**
+- **Checks:** pytest 791 passed; debug.csv adds `lg_on` / `lg_turn` in this profile only (4 of the tools that read it give the same output with and without them); telemetry.csv unchanged.
+- **Next:** drive `s14y10b_latch3` on its own, after the trim A/B: did `lg_on` fire, was it inside a U, and how did that U end. **No tuning of the thresholds before it.**

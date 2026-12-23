@@ -98,11 +98,16 @@ class ControllerSelector:
         self._relock_left = 0
         if self.history is not None:
             self.history.reset()
+        if self.pd.guard is not None:
+            self.pd.guard.reset()
+            self.pd.guard.heading.reset()
 
     def _sent(self, cmd: Command, t: float) -> None:
         self._last = cmd
         if self.history is not None:
             self.history.push(t, cmd.wheel, cmd.speed)
+        if self.pd.guard is not None:          # S14y14: the lock guard's heading estimate
+            self.pd.guard.heading.push(t, cmd.wheel, cmd.speed)
 
     def update_trust(self, sanity: Sanity | None) -> None:
         if sanity is None or sanity.ok is None:

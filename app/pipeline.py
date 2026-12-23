@@ -74,6 +74,10 @@ class Pipeline:
             from app.sim.vehicle import CarParams, car_yaml_path
             car = CarParams.from_yaml(car_yaml_path(comp_car))
             self.selector.attach_history(CommandHistory(PredictModel.from_car(car, self.det_cfg)))
+        if self.controller.cfg.lock_guard:
+            from app.control.lock_guard import LockGuard
+            from app.sim.vehicle import CarParams, car_yaml_path
+            self.controller.guard = LockGuard(self.controller.cfg, CarParams.from_yaml(car_yaml_path(GUARD_CAR)))
 
     def reset(self) -> None:
         """Forget all history (filter, BEV pitch, controllers, selector trust), e.g. after the
@@ -111,6 +115,7 @@ class Pipeline:
             raw = {"filt_ef": et.raw_ef(fstate, self.filter.width), "det_ef": et.raw_ef(det.state, self.filter.width)}
             track.update({k: "" if v is None else v for k, v in raw.items()}, et_stale=int(et.stale_flip), et_ext=int(et.extended),
                          det_drop=int(det.chain_drop))
+        self.controller.track_mode = self.edge_track.mode if self.edge_track.cfg.enabled else "pass"   # S14y14
         t2 = time.perf_counter()
         bev = sanity = None
         if self.bev is not None:
@@ -119,13 +124,17 @@ class Pipeline:
         t3 = time.perf_counter()
         sel = self.selector.step(state, bev, sanity, t)
         t4 = time.perf_counter()
+        if track is not None and self.controller.guard is not None:
+            track.update(lg_on=int(self.controller.guard.on), lg_turn=self.controller.guard.turned)
         ms = {"det": (t1 - t0) * 1e3, "filt": (t2 - t1) * 1e3, "bev": (t3 - t2) * 1e3,
               "ctrl": (t4 - t3) * 1e3, "total": (t4 - t0) * 1e3}
         return StepResult(state, det, sel.cmd, ms, bev, sanity, sel.active, sel.trust, track)
 
     def debug_fields(self) -> tuple[str, ...]:
         """Extra debug.csv columns this pipeline writes (S14t: the edge tracker's, when it is on)."""
-        return EDGE_DEBUG if self.edge_track.cfg.enabled else ()
+        if not self.edge_track.cfg.enabled:
+            return ()
+        return EDGE_DEBUG + (GUARD_DEBUG if self.controller.guard is not None else ())
 
 
 # S14t: live tracker state, so a hold / re-lock can be read from a real drive without a replay
@@ -137,6 +146,11 @@ class Pipeline:
 # det_drop: 1 = the detector's chain_pink rule dropped this frame's dash chain (off the board).
 EDGE_DEBUG = ("et_mode", "et_n_trusted", "et_turn", "filt_tier", "filt_conf", "det_tier", "et_votes", "et_mid", "et_flip",
               "filt_ef", "det_ef", "et_stale", "et_ext", "det_drop")
+
+# S14y14 latch v3, only in a profile with the lock guard: 1 = it holds full right this frame; deg turned since the lock began (estimate)
+GUARD_DEBUG = ("lg_on", "lg_turn")
+# the car the guard's heading estimate models: the new own car, the only one the guard is for (not `comp_car`, the old car)
+GUARD_CAR = "real_pink_new"
 
 BEV_DEBUG =("ms_bev", "ctrl", "trust", "bev_ok", "bev_angle", "bev_width_change", "bev_width_err",
              "bev_lateral_err", "bev_heading_err", "bev_kappa_far")

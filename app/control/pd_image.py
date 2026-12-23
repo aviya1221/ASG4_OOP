@@ -54,6 +54,8 @@ ahead is clear (|e_far| >= gate; the S entry reads ~1.35) and `inside_settle_s` 
 that long, and `inside_max_share` keeps its pull below that share of the far term, so it can soften the turn
 into the bend but never steer away from it (rec 35.53: e_far -0.78, yet the pull 3 * 0.38 > kf * 0.78). With `lock_trusted` the lock floor is off while holding: a 1.6 s hold at full lock ran at the floor (28)
 instead of hold_v_floor (16), turned the blind car ~75 % further and nearly left the lane (lap 2).
+
+Lock guard (S14y14 latch v3, `lock_guard` = 1 with a `LockGuard` attached, off by default): app/control/lock_guard.py.
 """
 from __future__ import annotations
 
@@ -119,6 +121,16 @@ class PDImageConfig:
     # S14u: > 0 = PD reads e_far at this proc row instead of the detector's far_row (a smaller row = farther ahead:
     # the bend is felt earlier). Only the controller; the filter / edge tracker keep far_row. 0 = off
     look_row: float = 0.0
+    # S14y14 latch v3 (app/control/lock_guard.py): keep full right lock through a collapse of e_far mid-U; 0 = off
+    lock_guard: float = 0.0       # > 0 = on (needs self.guard, which the Pipeline attaches)
+    lg_ef: float = 0.55           # e_far below this ...
+    lg_drop: float = 0.8          # ... after a fall of at least this (lane widths)
+    lg_win_s: float = 0.12        # ... within this time
+    lg_lock_s: float = 0.12       # last full right lock at most this long ago
+    lg_turn_min: float = 20.0     # deg turned since the lock began (estimate): the guard may start from ...
+    lg_turn_max: float = 100.0    # ... to
+    lg_turn_end: float = 150.0    # deg: the guard ends
+    lg_out_ef: float = 1.0        # 2 trusted reads this far to the left end it
 
     @classmethod
     def from_yaml(cls, path: Path | str) -> "PDImageConfig":
@@ -166,6 +178,8 @@ class PDImageController:
         # lane width grows linearly below the vanishing row, so w(far) = w(near) * far_scale
         self.far_scale = (far_row - vp_y) / max(near_row - vp_y, 1.0)
         self.history = None        # S14c CommandHistory, shared with the selector (it pushes)
+        self.guard = None          # S14y14 LockGuard (the selector gives it the sent commands)
+        self.track_mode = "pass"   # S14y14: the edge tracker's mode this frame, for the guard
         self.reset()
         self.we_offset = 0.0       # S14w: current target-line offset (m, + = right)
         self.we_target = 0.0       # S14w: what the trigger asked for this frame (m)
@@ -183,6 +197,8 @@ class PDImageController:
         self._we_t: float | None = None
         self._trusted_t: float | None = None   # S13s: time of the last frame with conf >= conf_full
         self._untrusted_t: float | None = None  # S14k: time of the last frame with conf < conf_full
+        if self.guard is not None:
+            self.guard.reset()
 
     def reset_derivative(self) -> None:
         """Forget the error history of the D term (S14p): when the lane source switches (filter <->
@@ -227,6 +243,8 @@ class PDImageController:
         u = c.steer_gain * (p_term + c.kd * self._de + c.kf * e_far)
         wheel = float(np.clip(50.0 + compensate_deadzone(50.0 * u, c.steer_deadzone),
                               50.0 - c.max_wheel_deflection, 50.0 + c.max_wheel_deflection))
+        if c.lock_guard and self.guard is not None:
+            wheel = self.guard.step(wheel, e_far, s.confidence, self.track_mode, t)
 
         kap = float(np.max(np.abs(s.curvature_ahead))) if len(s.curvature_ahead) else 0.0
         slow = 1.0 + c.k_curv * kap + c.k_bend * abs(e_far - e) + c.k_err * abs(e)
