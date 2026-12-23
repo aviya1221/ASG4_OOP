@@ -109,7 +109,8 @@ class Pipeline:
                      "det_tier": det.state.fallback_tier if det.state is not None else "",
                      "et_votes": len(et._votes), "et_mid": int(et._mid), "et_flip": int(et.flipped)}
             raw = {"filt_ef": et.raw_ef(fstate, self.filter.width), "det_ef": et.raw_ef(det.state, self.filter.width)}
-            track.update({k: "" if v is None else v for k, v in raw.items()}, et_stale=int(et.stale_flip), et_ext=int(et.extended))
+            track.update({k: "" if v is None else v for k, v in raw.items()}, et_stale=int(et.stale_flip), et_ext=int(et.extended),
+                         det_drop=int(det.chain_drop))
         t2 = time.perf_counter()
         bev = sanity = None
         if self.bev is not None:
@@ -133,8 +134,9 @@ class Pipeline:
 # lap 3: f1180 (a strong read for the old side) cleared the votes and the mid flag, so the flip waited to f1188.
 # S14y14: the filter's and the detector's own far centre (lane widths, before the tracker and PD; `e_far` is PD's, after lat_comp /
 # wide entry) and 1 = the stale-side rule set the hold side this frame; log only, debug.csv only. et_ext: 1 = a hold past hold_s (hold_ext_s).
+# det_drop: 1 = the detector's chain_pink rule dropped this frame's dash chain (off the board).
 EDGE_DEBUG = ("et_mode", "et_n_trusted", "et_turn", "filt_tier", "filt_conf", "det_tier", "et_votes", "et_mid", "et_flip",
-              "filt_ef", "det_ef", "et_stale", "et_ext")
+              "filt_ef", "det_ef", "et_stale", "et_ext", "det_drop")
 
 BEV_DEBUG =("ms_bev", "ctrl", "trust", "bev_ok", "bev_angle", "bev_width_change", "bev_width_err",
              "bev_lateral_err", "bev_heading_err", "bev_kappa_far")

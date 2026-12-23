@@ -359,14 +359,15 @@ The left drift of block 7 is gone with trim 0. Short run: a small residual (+0.6
 
 | # | tel s | where | what | cause |
 |---|---|---|---|---|
-| E1 | 13.2-16.9 | U2 | normal full-right hold mid-U; f356 flip to LEFT (e_far -5.5, 2 votes f354-355, lane width 272 -> 316 -> 400 px), off the board into the bottle | **the bottle stood at U2's outer corner** (board moved): its base + the board edge gave left reads, a false flip. Replay did not flip (lossy video); live decides |
+| E1 | 13.2-16.9 | U2 | normal full-right hold mid-U; f356 flip to LEFT (2 votes, f354 and f356; f355 was rejected; e_far -5.5 is no read but the hold's constant after the flip, inflated by PD's lat_comp, corrected 2026-12-23; lane width 272 -> 316 -> 400 px), off the board into the bottle | **the bottle stood at U2's outer corner** (board moved): its base + the board edge gave left reads, a false flip. Replay did not flip (lossy video); live decides |
 | E2 | 19.0-21.5 (after a hand restart) | U2 entry | sudden read e_far +6.1 (f490), turn right, full-right holds f500-536: cut across U2's inner tongue straight into the bottom lane | lock on the U's other leg (the return lane) |
 | E3 | 29.4-32.5 | U1 | mid-U pass frames read e_far ~0 and release the wheel (f760 wheel 80), late full-right hold f765 (1.8 s, one-edge reads), went wide over the exit's outer line into the board's empty middle, stop f810 | **early release mid-U** = S14y13 #11-13 (sim seed 211) |
-| E4 | 37.9-40.8 | U1 | the same (f965 wheel 35), stop f1017 | same |
+| E4 | 37.9-40.8 | U1 | the same (f965 wheel 35, lowest 29 at f964), stop f1017 | **an object / scene read** (corrected 2026-12-23): the f960-967 chains = a worn piece of the outer line, a mark next to the bottle and the floor's edge, no real dash |
 | E5 | 44.5-47.3 | after U1 (no overhead) | left reads -1.5..-2.8, flip to left f1116, full-left hold 1.8 s, stop f1178 | not checked (overhead ended) |
 
 Light: no sign it caused these; the board move changed where the bottle stands (E1).
-Common pattern with 225601 f1180 (+3.42): extreme |e_far| jumps from objects off the board (E1 -5.5, E2 +6.1) start false flips / early locks.
+Common pattern with 225601 f1180 (+3.42): extreme |e_far| jumps (E1 -5.5, E2 +6.1) go with false flips / early locks. Corrected 2026-12-23: PD's calculation inflates them
+("Why PD's e_far is inflated" below); the E1 flip itself comes from the bottle, for E2 and f1180 no object was found.
 
 ### P1a exact trim check (2026-12-22, offline, no driving change; `races/newcar/trim_half.py`, `races/newcar/yawlock.py`)
 Method: on the straights (same selector as above), d(lat)/dt against the CH1 of the wheel 3 frames earlier (r -0.78 at trim 0; lag 0 gives r ~0); the zero crossing
@@ -427,7 +428,7 @@ Main risk = a late release at a lock exit (U exit into left bend 1). Every lock 
   E4 as v1.
 - **Next design (its own session):** e_far alone cannot tell a mid-U read of the U's short middle from a U exit. Try a second signal: how long the lock has
   lasted, or the heading turned since the lock started (integrated from the commands, as lat_comp does), so a U is held until it has turned ~150-180 deg; check E4
-  (f965 -> wheel 14) and the exit table above.
+  (f965 -> wheel 14 in the v1 / v2 replays; **live it was 35**, note added 2026-12-23) and the exit table above.
 
 ### Drive 20261222_171110: s14y10b, trim 0 + sats 96 / 127 (first drive with the full locks back), a step back (2026-12-22 evening)
 Run `races/newcar/20261222_171110/lap_s14y10b` (74 s, stopped by key, charge full, new car, `main` 37dfd8b, no latch code); block.json mapping: trim 0,
@@ -447,7 +448,7 @@ bottom-right corner past U2's outer line; a sign beside the right edge. Evening,
 
 | tel s | where | what | cause |
 |---|---|---|---|
-| 6.6-8.5 | U1 exit, lap 1 | f163 one read e_far -18 (full left 1 frame), then trusted left reads (-0.74..-1.19) confirmed `turn` left (f177), full-left hold f181-199 (0.8 s), the car went for the bottle | **the bottle on the board**: its base and the board's edge read as a lane |
+| 6.6-8.5 | U1 exit, lap 1 | f163 one read e_far -18 (raw -1.28; full left 1 frame; a real dash joined to a piece of U1's outer line, not the bottle, corrected 2026-12-23), then from f172 trusted left reads (-0.74..-1.19) confirmed `turn` left (f177), full-left hold f181-199 (0.8 s), the car went for the bottle | **the bottle on the board**: its base and the board's edge read as a lane |
 | 16.2-18.0 (+20.4) | U2 entry, lap 1 | `turn` still left from the bend before, e_far ~0 at the entry (f392-400), left hold f401-402, vote flip f403, 1.8 s blind full-right hold into the bag at the corner, stop; re-lock on left reads, left hold, second stop | **wrong side at the U2 entry** (as S14y14 1b) |
 | 36.7-40.9 | U2 entry, lap 2 | one right read (f915 +0.55), `turn` never right: full-LEFT hold f919-937, left reads, full-left hold, off the board by the sign, stop | wrong side at the U2 entry |
 | 53-56.6 | U1, lap 2 | lock f1307, release mid-U f1325-1329 (e_far +0.1..+0.3, lat +0.6), hold ran out, stop on the inner tongue | early release mid-U (E3 / E4, S14y13 #11-13) |
@@ -473,7 +474,7 @@ right bends and made the left bend before U2 wider, so U2 is entered at an angle
 same trim 0. Objects: the bottle caused the lap 1 U1 event; the bag stood where the car was already pointing (an effect, not the cause). Light: tier 0 83 -> 78 %, a small share.
 
 New test cases: **U2 entry with a stale side**: 171110 f392-403 and f905-919 (with 125648 f1730-1740). **Extreme |e_far| jumps from objects** (backlog guard):
-171110 f163 (e_far -18, the bottle), with 135411 E1 (-5.5), E2 (+6.1) and 225601 f1180 (+3.42).
+171110 f163 (e_far -18; not the bottle, see the correction above), with 135411 E1 (-5.5), E2 (+6.1) and 225601 f1180 (+3.42).
 
 **Next, in this order:**
 1. Next time at the board: a clean A/B, nothing on the board (weights under it or outside its edge), same light, one battery: 60 s s14y10b at trim 0 (as now), then
@@ -508,7 +509,7 @@ debug.csv `e_far` is PD's (after lat_comp / wide entry). The filter's own far ce
 - **Log:** debug.csv has `filt_ef` / `det_ef` (raw far centre of the filter / of the detector before the filter) and `et_stale` (1 = rule B set the side this frame). telemetry.csv unchanged.
 - **Next:** the trim A/B first and on its own; then a drive with `s14y10b_side`: at each U2 entry, did `et_stale` fire and to which side. The hold can still run out in U2 (P2).
 
-**Backlog: PD's e_far is inflated against the raw read (documented only, not investigated):** 171110 f163 raw -1.28 -> PD -18 (full left for 1 frame), 135411 E2 (f490) raw +2.82 -> +6.1,
+**PD's e_far is inflated against the raw read (investigated 2026-12-23, see "Why PD's e_far is inflated" below):** 171110 f163 raw -1.28 -> PD -18 (full left for 1 frame), 135411 E2 (f490) raw +2.82 -> +6.1,
 225601 f1180 raw +2.51 -> +3.42. So these jumps come partly from PD's calculation, not only from the objects seen. To check: `predicted_errors` (lat_comp) and wide entry in `pd_image.py`.
 
 ### S14y14 P2: a longer hold in U2 (2026-12-22, offline; trial profile `s14y10b_u2hold`, not driven)
@@ -549,3 +550,49 @@ taking the side to the last trusted read.
 - **Log:** debug.csv adds `et_ext` (1 = a hold past `hold_s`). telemetry.csv unchanged.
 - **Open, only a drive can tell:** whether a hold like 171110 f1647 becomes an exit instead of a stop. Drive `s14y10b_u2hold` on its own, apart from the trim A/B and from `s14y10b_side`: at each
   U2, did `et_ext` fire, and did it end in pass, stop or exit. Do not tune the thresholds before it.
+
+### S14y14: why PD's e_far is inflated, and object reads in the dash chain (2026-12-23, offline)
+PD's e_far was rebuilt from the live logs of 225601, 125648, 130923, 135411 and 171110 (median error <= 0.0005).
+
+**Cause of the inflation:** `predicted_errors` (`pd_image.py`, lat_comp) moves and turns the centre curve by the motion expected in 0.18 s and reads it at a fixed distance.
+When the curve bends against the expected turn, the read slides past `far_row` 245, where the parabola is only extrapolated. `wide_entry` adds 0.06-0.14 at most.
+
+| event | raw -> PD | expected turn | read at | wheel live / with the raw value |
+|---|---|---|---|---|
+| 171110 f163 | -1.28 -> -18.1 | +11.3 deg | the curve folds, never reaches the distance, its end point is taken | 0 / 12 |
+| 135411 E2 (f490) | +2.82 -> +6.1 | -8.9 deg | row 224 | 100 / 100 |
+| 225601 f1180 | +2.51 -> +3.42 | +1.6 deg | row 239 (mostly the way ahead) | 100 / 100 |
+
+The inflation did not decide these three events. > 1.5 lane widths in 11 of 6693 pass frames; at right U entries it mostly lowers e_far (+5 -> +3.3). Mid-U releases: E4 no
+(raw ~0; without `wide_entry` the wheel at f965 is 55, not 35), E3 partly (f747 raw +0.58 -> -0.10, wheel 42 instead of 75), 171110 f1325-1329 little (57 for 63), 225601 f660-665 no.
+
+**Four corrections to the sections above (marked there):** (1) E4's wheel 14 is the latch replay, live 35; (2) E1's -5.5 is a hold constant, the votes were f354 and f356;
+(3) 171110 f163 is not the bottle, the chains on the bottle start at f167; (4) E4 is an object / scene read too.
+
+**What separates an object read:** not lane width, confidence, number of rows or the existing paper guard, but the share of board-coloured pixels around each dash of the chain:
+floor 0.0, foot of the bottle 0.4-0.64, good frames median 1.0. Hence `chain_pink`:
+
+**Trial 1, rejected: the chain ends at its first dash under 0.7** (fewer than 2 left = no detection). Letting the detector fall back to the edge lines there gave reads of +1.9 to +5.8 at
+tier 0 in E1, built from the same specks, so a dropped chain gives no detection. Sim `real_pink_new`, seeds 200-223, 90 s: 1584 chains shortened, 6 dropped; exits 9 -> 8, stops 4 -> 8,
+clean laps 101 / 113 -> 96 / 111, **10 of 24 seeds with more exits or stops**, all exits and stops with the rule in the bottom-right U. Likely cause, not checked: shortening removes far
+dashes at the board's edge that show the bend early.
+
+**Trial 2, kept: profile `s14y10b_pink`** (detector `chain_pink` 0.7, off by default, not driven): a chain with a dash under 0.7 and fewer than 2 dashes >= 0.7 in the whole chain gives no
+detection this frame; any other chain stays whole. Needs the learnt board hue: nothing changes on white boards.
+- **Live logs fed into the tracker:** E1 no flip (the right hold runs on, stop after 2.0 s), 171110 f177 no left side, E4 no release (hold at full lock; the same in free replays from
+  3 start frames; a free replay does not reproduce the E1 flip even without the rule). Not caught: f163, E2, E3, 225601 f1180 (the dashes lie on the board).
+- **Dropped live pass frames** (of those with a chain): 225601 4 / 1322, 125648 2 / 1696, 130923 4 / 1525; not used to choose the 0.7: 215836 13 / 1016, 111534 5 / 904, 104548 0 / 933.
+  Seen in the frames: mostly floor seams, the outer line, a hand; **5 of the 7396 are clearly wrong** (real dashes at the image's border: 225601 f783, 215836 f436-437, 111534 f862-863).
+- **Possible price, a drop can keep a hold from starting over:** 225601 f666: a stop of ~0.9 s that the drive did not have (its re-lock used a read of the bottle itself). 111534: ~0.7 s more
+  stop in total. 215836 f2152: the side stays left instead of going right (that log has no votes, its feed is less reliable).
+- **Sim, 30 seeds (200-223 and new 224-229), 90 s:** exits 11 -> 11, stops 8 -> 8, clean laps 122 -> 122, 6 drops, no seed worse, 28 identical. No objects in the sim: this shows no
+  regression, not a benefit.
+- **The sim's exit** (`referee.py`) = both front or both rear wheels past the same edge line, so none is a one-wheel exit; at every exit the farthest wheel was 2.0-2.6 cm out and the second
+  front wheel <= 0.1 cm, and the car is put back at once, so whether it would have come back is unknown. One wheel out and back, seeds 200-223: 56 -> 53 times, up to 1.6 cm.
+- **Time per frame:** the rule p50 0.6 ms, p95 1.0 ms; whole frame p95 26-27 ms, 0 of 500 over 40 ms. Key off: identical to 803b2a2 on 700 frames.
+- **Log:** debug.csv adds `det_drop` (1 = chain dropped). telemetry.csv unchanged.
+- **Next:** a drive with `s14y10b_pink` and a bottle or weight near the edge, on its own, after the trim A/B: did `det_drop` fire on the object, and what did the hold do then. No tuning of the
+  0.7 before it.
+
+**Backlog, separate (option B, not implemented):** in `predicted_errors` read the curve only up to `far_row` and only while it does not fold. f163 -18 -> -1.6, E3's wheel at f747 42 -> 56; moves the
+wheel by > 10 points in ~2 % of the pass frames. A cleaner calculation, no protection against objects.

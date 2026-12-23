@@ -152,6 +152,14 @@ profiles:
     numbers: >-
       Trial variant of s14y10b (2026-12-22, not driven): edge_track hold_ext_s 2.8 etc. + pd hold_floor_s 2.8, a right hold just taken on a
       strong read lasts 2.8 s instead of 2.0 s (stops in U2). Live logs of 5 drives: 5 of 17 stops, no wrong side. Not a race profile.
+  s14y10b_pink:
+    config: app/control/config/tuned_real_comp_crawl_s14y10b_pink.yaml
+    boards: [pink]
+    match: {paper: [pink], ink: [black]}
+    chosen: 2026-12-23
+    numbers: >-
+      Trial variant of s14y10b (2026-12-23, not driven): detector chain_pink 0.7, a dash chain with fewer than 2 dashes on the
+      pink board gives no detection (objects and floor past its edge). Not a race profile.
   s14y10_hold19:
     config: app/control/config/tuned_real_comp_crawl_s14y10_hold19.yaml
     boards: [pink]

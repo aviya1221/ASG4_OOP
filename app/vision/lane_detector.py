@@ -360,6 +360,14 @@ class DetectorConfig:
                                     #   board hue +- this once a hue is learnt (fixed range before / on white boards):
                                     #   a board read at H 13-15 (salmon / warm AWB) lost blue ink (S14y3 Q1). 0 = off
 
+    chain_pink: float = 0.0         # S14y14: > 0: on a board of learnt hue (paper_guard) a dash of the chain counts as on the board
+                                    #   when at least this share of the pixels around it has the board's colour (`_board_shares`).
+                                    #   A chain with a dash off the board and fewer than 2 on it gives no detection this frame:
+                                    #   floor seams (0.0) and the foot of a bottle (0.4-0.6) past the pink board's edge turned the
+                                    #   hold side (135411 f354 / f356, 171110 f175-177). Not the edge lines then: they take the same
+                                    #   specks for the centre (135411 f351-357: +1.9 to +5.8 lane widths at tier 0). Any other
+                                    #   chain stays whole: shortening it cost stops in the sim. 0 = off
+
     @classmethod
     def from_yaml(cls, path: Path | str = DEFAULT_CONFIG) -> "DetectorConfig":
         cfg = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
@@ -407,6 +415,7 @@ class Detection:
     state: LaneState | None = None
     ms: float = 0.0
     guard_dropped: bool = False                            # S14b: paper_guard dropped this frame's state
+    chain_drop: bool = False                               # S14y14 chain_pink: dash chain off the board, no state
 
 
 @lru_cache(maxsize=64)
@@ -527,6 +536,7 @@ class LaneDetector:
         self._local_ink: np.ndarray | None = None    # S14y10 line_local_rel: extra line pixels of the scan region
         self._board_top: np.ndarray | None = None    # S14g5 board_edge: per column, row where the board ends
         self.edge_dropped = 0                        # S14g5: dash components dropped past the edge, this frame
+        self.chain_drop = False                      # S14y14 chain_pink dropped this frame's chain
         self._lat_cum: np.ndarray | None = None      # S14y2 guard_lat_win brightness cumsums (_paper_bands)
         self._vsum_cum: np.ndarray | None = None     # S14y2 guard_lat_step: cumsum of non-line V per band
         self.track_stopped = False                   # S14y2 guard_need_view "stop": set by the pipeline per frame
@@ -1681,6 +1691,9 @@ class LaneDetector:
             i = follow[i]
         if flat is not None:
             self._turn_tail = self._flat_tail(idx[-1], self._no_turn_back(idx, flat, dX, dZ), y, x, d)
+        if c.chain_pink > 0 and self._off_board(idx, y, x, model):
+            self.chain_drop, self._turn_tail = True, None
+            return []
         idx = np.array(idx)
         hu, hv = (u * h)[idx], (v * h)[idx]
         ex, ey = self.cam0.with_width_model(*model).to_image(
@@ -1688,6 +1701,37 @@ class LaneDetector:
         ok = np.isfinite(ex) & np.isfinite(ey)
         self._chain_n, self._chain_owner = len(idx), np.tile(np.arange(len(idx)), 2)[ok]   # for _fit_chain
         return list(zip(y[idx].tolist(), x[idx].tolist())) + list(zip(ey[ok].tolist(), ex[ok].tolist()))
+
+    def _off_board(self, idx: list[int], y: np.ndarray, x: np.ndarray, model) -> bool:
+        """S14y14 chain_pink: a dash of the chain (node indices) lies off the board and fewer than 2 of all its dashes on it."""
+        share = self._board_shares(y[idx], x[idx], model)
+        if share is None:
+            return False
+        on = share >= self.cfg.chain_pink
+        return bool(not on.all() and on.sum() < 2)
+
+    def _board_shares(self, y: np.ndarray, x: np.ndarray, model) -> np.ndarray | None:
+        """S14y14: per point, the share of board-coloured pixels in a window of +- 0.15 lane widths x +- 6 rows around it,
+        line pixels left out (0 when nothing else is left). Board colour = this frame's own near rows, where they have the learnt hue; None when
+        no hue is learnt (white board) or the near rows are not board (nothing to compare with)."""
+        roi = self._roi_hsv
+        if roi is None or self.board_hue is None:
+            return None
+        y0 = int(self.band_idx.min())
+        near = roi[-55::3, 40:-40:3].reshape(-1, 3).astype(np.int16)
+        d = np.abs(near[:, 0] - self.board_hue)
+        near = near[(np.minimum(d, 180 - d) <= 15) & (near[:, 1] >= self.cfg.board_hue_min_s)]
+        if len(near) < 300:
+            return None
+        h0, s0 = np.median((near[:, 0] + 90) % 180), np.median(near[:, 1])      # + 90: pink lies at the hue's wrap
+        a, wy0 = model
+        out = np.ones(len(y))
+        for i, (yi, xi) in enumerate(zip(y, x)):
+            hw, r, cx = int(max(0.15 * a * (yi - wy0), 8)), int(yi) - y0, int(xi)
+            win = slice(max(0, r - 6), r + 7), slice(max(0, cx - hw), cx + hw + 1)
+            w = roi[win][self._line_roi[win] == 0].astype(np.int16)
+            out[i] = ((w[:, 1] >= 0.5 * s0) & (np.abs((w[:, 0] + 90) % 180 - h0) <= 12)).mean() if len(w) else 0.0
+        return out
 
     @staticmethod
     def _no_turn_back(idx: list[int], flat: np.ndarray, dX: np.ndarray, dZ: np.ndarray) -> np.ndarray:
@@ -2027,9 +2071,12 @@ class LaneDetector:
             elif xs[2] is not None:
                 single[2].append((y, xs[2]))
         det.line_pts = tuple(np.array(p, float).reshape(-1, 2) for p in lines)
-        self._turn_tail = None
+        self._turn_tail, self.chain_drop = None, False
         chain = self._dash_chain(det.width_model) if (self._last_polarity == "dark_on_light"
                                                       and c.dash_chain) else []
+        det.chain_drop = self.chain_drop
+        if self.chain_drop:
+            return                                       # S14y14: only off-board dashes: no centre to trust
         if not chain and self._edge_step is not None and self._edge_step < c.blur_min_edge:
             return                                       # S14y7: blurred and no dash seen: no centre to trust
         if chain:
