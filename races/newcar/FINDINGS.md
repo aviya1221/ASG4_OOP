@@ -662,3 +662,89 @@ were (e.g. 225601 f1106, 125648 f2161). A false start would hold full right for 
 **the real proof is a drive.**
 - **Checks:** pytest 791 passed; debug.csv adds `lg_on` / `lg_turn` in this profile only (4 of the tools that read it give the same output with and without them); telemetry.csv unchanged.
 - **Next:** drive `s14y10b_latch3` on its own, after the trim A/B: did `lg_on` fire, was it inside a U, and how did that U end. **No tuning of the thresholds before it.**
+
+### Clean trim A/B: trim 0 against -11 (2026-12-23 evening, s14y10b, 62 s each, nothing on the lane, same battery, A first)
+A = `20261223_191142` (trim 0, sats 96 / 127; overhead `races/20261223_191149.mp4`), B = `20261223_192259` (trim -11, sats 107 / 116; `races/20261223_192329.mp4`).
+Lane position on trusted pass frames, + = car left of centre. The board has slightly sloped parts (user).
+
+| | A (trim 0) | B (trim -11) |
+|---|---|---|
+| stops / U2 entries on the right side | 0 / 4 of 4 | 0 / 4 of 4 |
+| long straight, lat (from the log segments) | about -0.3 | about +0.05 |
+| left bends / right bends, lat | -0.38 / +0.13 | -0.26 / +0.22 |
+| wheel crossings of 50 per s, \|e_far\| < 0.8 | 4.3 | 4.0 |
+| CH1 that drives straight (`trim_half.py`, 10-90 %) | 118.8 (117.2-120.3) | 122.4 (118.9-125.8) |
+
+- **Near tie.** -11 was better centred on the long straight and in left bends, 0 in right bends. **Decision (user, 2026-12-23): trim 0 for all trial drives.**
+- **Open, trim stays a suspect:** the CH1 that drives straight was 127-134 in the earlier drives and 119-122 today, with either trim. Cause unknown (slope, servo, battery, not checked).
+  If the drift on the straights, wide left bends or wrong-side U2 entries come back, check the trim again (`trim_half.py` on that drive) before changing the algorithm.
+- **With both trims** the car leaves U1 wide to the left, onto the outer line, in nearly every lap, and U2 in some. Worst: A lap 1, partly over the line for ~1 s after the wheel fell
+  100 -> 74 -> 65 mid-U (t 5.8-6.2 s). Seen by eye in the overhead frames, not measured.
+
+### Drive 20261223_193813: `s14y10b_side`, trim 0 (2026-12-23, 122 s, battery partly used, nothing on the lane)
+Overhead `races/20261223_193821.mp4` = telemetry + ~0.5 s. No stop by the tracker, 8 entries into U2.
+- **`et_stale` never fired.** In 3 of the 8 U2 entries (f572, f1625, f2695) the hold did start on the wrong side (left, wheel 0) for 0.1-0.2 s, until the votes turned it right; all 8 went on right.
+- **Why the rule missed them:** it counts trusted reads only. The last trusted reads were still left (filt_ef -0.44, -0.68, -0.61); the right reads (+0.5..+0.9) came only in the 3 grace
+  frames before the hold and in the hold. The same type as 171110 f401, which was known as not caught. No change made. The rule did no harm here and showed no benefit.
+- **U1 at t 75-76.5 (overhead 76.5-77.5):** one trusted misread mid-U (f1868, filter -1.01, PD -3.42) took the wheel 95 -> 0 for one frame and 40-56 for three, then full right again; the car
+  went almost wholly over the outer line and came back by itself. It looks like the case of `s14y10b_latch3`, but PD's -3.42 is outside the guard's start range (-1.0..0.55), so by its rule it
+  would probably not have started here (not replayed).
+- **Stuck after U2 at overhead ~39.5-41 (and slower at ~83-84):** the car stood ~1 s while the speed command was ~21. It was on the outer line just after U2, where the user sees a dent in
+  the board. It gets there because it leaves U2 wide.
+- Long-segment lat -0.19, straight CH1 122.7 (120.9-124.7), as in the two drives before.
+
+### Drive 20261223_195123: `s14y10b_u2hold`, trim 0 (2026-12-23, 122 s, battery partly recharged)
+Exits below are the user's, seen live; the overhead video was not in `races/` when this was written. 9 passes through U1, 8 through U2; no stop by the tracker.
+- **`et_ext` never fired:** the longest right hold was 1.88 s, the longer hold starts at 2.0 s. So the profile drove as `s14y10b`; the U1 exits are not caused by it, and it is still untested.
+- **U1, laps 1 and 2 (user: clear exits; also a slight exit in U2):** the wheel let go mid-U. Lap 1 f133-136 (wheel 30-82, filter e_far +1.3 -> +0.2), lap 2 f498-505 (54-88, +2.0 -> +0.3, gradual).
+  Then full left, with a blind left hold of 0.93 s / 0.46 s, which fits the user's "out at the top and at the bottom between the U's".
+- **U1, laps 3 and 4 (user: good):** no such release (wheel >= 87 / >= 79 up to the hold). Laps 5 and 6 have one (f1505-1508 wheel 58-64; f1853-1856 wheel 56-82); not checked against a video.
+- **Latch v3 replayed open loop on today's four logs** (replay of s14y10b against the live wheel: p95 < 0.2): it would start at f1505 and f1855 (laps 5, 6), **not in laps 1 and 2**; in 193813 at f127 and
+  f1185, not at f1868; in 192259 at f939; in 191142 never, so not in its lap 1 release either. One start outside U1, 195123 f2728-2736 (t 109.9), not explained yet.
+- **Cause of the U1 releases (camera frames f126-135, f498-505): the car's own dashes slide out at the bottom of the picture mid-U** and only the U's outer line stays in view; the reads then come from that
+  line and the last dash. No floor edge or object. The blind left holds after it (f199, f557) also start with the own dashes out of view, to the left.
+- **`chain_pink` would not have helped in laps 1 and 2:** in a replay of the recorded (lossy) video, frames 0-584, base and pink give the same wheel in all frames checked (f122-204, f490-560). Every chain there
+  lies on the board (shares mostly 0.8-1.0), and in the frames around the holds there is no chain to drop. The replay does not reproduce the lap 1 release itself (f133: wheel 99, live 30). The rule's 7 drops are at f287-307, in the lap 1 U2 hold.
+- **Why latch v3 misses them:** lap 1 f133: PD e_far -1.39, below the start limit -1.0. Lap 2: f499 e_far 0.64 (limit 0.55), f500 0.45 but 0.13 s after the last full lock (limit 0.12): two near misses.
+- **The start at t 109.9 is a false start:** the ordinary right bend after the top straight, PD e_far 1.65 -> 0.55 in 0.11 s, 23 deg turned (limit 20). It lets go after 0.6 s, on two left reads. The PD itself
+  asked for 79-94 for most of it, so the real cost is ~0.1-0.2 s of extra full right. No threshold changed.
+
+### Drive 20261223_201142: `s14y10b_latch3`, trim 0 (2026-12-23, 122 s, battery partly used)
+Overhead `races/VID-20261223-WA0028.mp4` (sent through WhatsApp, 478 x 850) = telemetry + ~0.8 s. No stop by the tracker, 8 passes through U1, 8 through U2.
+- **`lg_on` never fired**, so it drove as `s14y10b`: no benefit and no harm shown.
+- **U1: 5 good (laps 2, 4, 5, 6, 7), 3 bad (laps 1, 3, 8). The bad ones are exactly the ones where the wheel let go mid-U before the hold:**
+
+| lap | wheel just before the hold | overhead |
+|---|---|---|
+| 1 | f146-156: 84 -> 37 -> 12 -> 46 | whole car over the outer line for ~1.4 s, came back by itself: exit |
+| 3 | f915-918: 100 -> 0 -> 33-58 | most of the car over the line for ~1 s: exit |
+| 8 | f2816-2820: 82 -> 62-71 | car straddles the line for ~1 s, more than one wheel |
+| 2, 4, 5, 6, 7 | >= 93 up to the hold | inside the lane |
+
+- **Not a chance start of the U:** the good laps go from full lock straight into the hold; the bad ones have 4-11 frames in between in which a read near 0 or to the left is followed.
+- **Why the guard did not start:** lap 3, one read of -2.2, below its limit -1.0 (as 195123 lap 1 and 193813 f1868); laps 1 and 8, the fall came in steps (see the frames), not as one drop of 0.8 within 0.12 s of a full lock.
+- **U2:** all 8 passes went the right way, but the car leaves wide onto the outer line; in lap 5 it stood there for ~1.5 s or more (overhead 74.7-76.2, then the camera moved) at the spot of the dent.
+
+---
+
+## NEW TRACK (second pink board, simple loop): not the board of the sections above
+Pink board, black lines, dashed centre; clockwise loop: long straight, right corner (C1), short straight, right corner (C2), a gentle left-right S, two right corners. No U-turn. Photo `races/20261223_203451.jpg`.
+
+### Drive 20261223_203730: `s14y10b`, trim 0, 92 s (2026-12-23)
+Overhead `races/20261223_203736.mp4` = telemetry + ~1 s. Counts by eye from the overhead: C1 failed in 4 of 7 passes (t 2.9, 30.1, 43.7, 80.6), the S entry in 2 of about 6 (t 51.1, 67.5).
+
+**The run was at 14 fps, not 25:** time per frame p50 / p95 40 / 67 ms (18 / 22 ms in 201142), 1019 of 2485 decoded frames dropped, steady over the whole drive. Windows logged a power source change at
+20:34:01, 3.5 min before the drive, and battery-drain standby at 20:40: the laptop ran on battery ("Battery Optimizer" plan). Very likely the cause of the slow frames; not tested by a second run.
+
+**C1, full left off the board at a right corner:** the detector sees the corner (det_ef +1.3..+4.5, camera frames show the dashes bending right), but
+1. `turn` is still LEFT: on the long straight, small left offsets (|e_far| > 0.05) count as a left bend and nothing clears them;
+2. the jump to the right is refused by the filter for ~3 frames (grace), and the hold then starts on the old side: full left;
+3. the two votes that should flip it do not come: 0-1 votes in each case; in t 80.6 the reach guard (`reach_ef` 1.4 / `reach_lat` 0.5) refuses the reads as out of reach. Then the board is out of view.
+
+**S entry, a full right circle over the middle of the board:** the mirror case. `turn` is RIGHT from C2, the lane goes left (det -1..-4.4, filter -1.5..-3), and in a replay the reach guard refuses every such
+read (lat -0.6..-1.5, "the lane lies beyond reach"), so no vote counts. Full right for 1.6-1.8 s, stop, then it finds the lane again further back.
+
+- **Same weakness as on the first board:** a hold on a stale side (U2 entry). In 193813, at 25 fps, 3 of 8 holds started on the wrong side and the votes corrected each in 0.1-0.2 s. At 14 fps there are about
+  half the frames for that. So the slow run probably made it much worse, but the logic fault is there at 25 fps too. How much each contributes is not known without a run at 25 fps.
+- `s14y10b_side` would not have helped: replayed on this video, its rule never fires (it needs trusted reads). The replay itself is not exact (it flips at f35 and f613, live did not).
+- No code or threshold changed.

@@ -1591,6 +1591,8 @@ One place for the real-car work; each item points to its card for the full instr
    - Race 1 `s14h40`; race 2 `s14h50` only if race 1 is clean.
    - Phone landscape over the corner after the S.
 
+**Watch item, trim of the new car (user, 2026-12-23):** trim 0 is kept for all trial drives after a near-tie A/B, but it is not closed: if the drift on the straights, wide left bends or wrong-side U2 entries come back, check the trim again first (`races/newcar/FINDINGS.md`, "Clean trim A/B").
+
 **Needs something first:**
 4. S14y6: moved to the top of this queue (2026-12-13).
 5. **S14y2 real block** in a side-lit room (lighting gradient).
