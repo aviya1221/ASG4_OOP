@@ -773,6 +773,24 @@ at least 2 tier-0 reads lie there with |e_far| >= `flip_ef` (1.0), none lies on 
 - **14 fps:** all 5 firings took the right side, but 4 of the 5 passes still ended in an exit or a stop. In the two first firings (seeds 215, 223) s14y10b failed in the same pass too; the later ones have no
   counterpart. All 3 extra exits are in seed 215 (1 -> 4), two of them in a pass where the rule fired. The bottom-right U fails in about half of the entries with either profile (50 of 100, 53 of 106; at 25 fps
   10 and 11 of 126). **So 14 fps itself is the bigger problem, and the right side at the start of the hold does not save it.**
-- **Conclusion:** no harm shown at 25 fps, **no benefit proven**; the case for the rule is the live logs. Off by default. **The proof is a drive at 25 fps:** laptop on mains power (battery is the very likely,
-  untested cause of the 14 fps in 203730), and the frame rate checked right after each drive. No tuning of the thresholds before it.
+- **Conclusion:** no harm shown at 25 fps, **no benefit proven**; the case for the rule is the live logs. Off by default. **The proof is a drive at 25 fps:** laptop on mains power (battery is the very likely
+  cause of the 14 fps in 203730, see the laptop test below), and the frame rate checked right after each drive. No tuning of the thresholds before it.
 - **Checks:** pytest 831 passed; debug.csv adds `et_start` in this profile only; telemetry.csv unchanged.
+
+### Laptop speed on battery and on mains (2026-12-24, offline, no car)
+`Pipeline.step` with s14y10b on 300 recorded frames of 201142, fed at 25 fps, with and without a second thread that decodes video; 2 rounds each, so 4 runs per row. Ranges are over the runs.
+
+| | p50 ms | p95 ms | frames over 40 ms | fps reached |
+|---|---|---|---|---|
+| battery, plan "Battery Optimizer" | 40-46 | 55-66 | 53-78 % | 20.9-23.4 |
+| mains, "Battery Optimizer", first runs | 29-32 | 56-66 | 18-24 % | 24.9-25.0 |
+| mains, "Balanced" | 26-31 | 56-65 | 22-33 % | 24.8-25.0 |
+| mains, "Battery Optimizer", again right after | 25-31 | 33-66 | 0-30 % | 25.0 |
+| live 201142 (mains by the Windows log) | 18 | 22 | | about 25 |
+| live 203730 (battery) | 40 | 67 | | 14 |
+
+- **Battery halves the speed:** fed without pauses, p50 is 40-41 ms on battery and 17-20 ms on mains (CPU at 60-66 % of its base speed against 123-139 %). The battery times match 203730, and the user confirmed that the
+  laptop was not plugged in on that drive. A first test on frames of both drives gave the same times, so the new track is not slower to process.
+- **Not reproduced:** the 14 fps itself (21-23 here). The test has no car WiFi, live video or recording; that this load explains the rest is an assumption.
+- **The power plan makes no clear difference on mains.** The margin on mains is small in most runs (p95 above 40 ms) and slower than live 201142; cause unknown, maybe background programs.
+- **Rule for drives:** charger connected from before the command to the end of the drive, heavy programs closed, frame rate checked after the first drive.
