@@ -115,6 +115,8 @@ class Pipeline:
             raw = {"filt_ef": et.raw_ef(fstate, self.filter.width), "det_ef": et.raw_ef(det.state, self.filter.width)}
             track.update({k: "" if v is None else v for k, v in raw.items()}, et_stale=int(et.stale_flip), et_ext=int(et.extended),
                          det_drop=int(det.chain_drop))
+            if et.cfg.start_reads > 0:
+                track["et_start"] = int(et.start_flip)
         self.controller.track_mode = self.edge_track.mode if self.edge_track.cfg.enabled else "pass"   # S14y14
         t2 = time.perf_counter()
         bev = sanity = None
@@ -134,7 +136,8 @@ class Pipeline:
         """Extra debug.csv columns this pipeline writes (S14t: the edge tracker's, when it is on)."""
         if not self.edge_track.cfg.enabled:
             return ()
-        return EDGE_DEBUG + (GUARD_DEBUG if self.controller.guard is not None else ())
+        return (EDGE_DEBUG + (START_DEBUG if self.edge_track.cfg.start_reads > 0 else ())
+                + (GUARD_DEBUG if self.controller.guard is not None else ()))
 
 
 # S14t: live tracker state, so a hold / re-lock can be read from a real drive without a replay
@@ -147,6 +150,8 @@ class Pipeline:
 EDGE_DEBUG = ("et_mode", "et_n_trusted", "et_turn", "filt_tier", "filt_conf", "det_tier", "et_votes", "et_mid", "et_flip",
               "filt_ef", "det_ef", "et_stale", "et_ext", "det_drop")
 
+# S14y14, only in a profile with start_reads: 1 = that rule set the hold side this frame
+START_DEBUG = ("et_start",)
 # S14y14 latch v3, only in a profile with the lock guard: 1 = it holds full right this frame; deg turned since the lock began (estimate)
 GUARD_DEBUG = ("lg_on", "lg_turn")
 # the car the guard's heading estimate models: the new own car, the only one the guard is for (not `comp_car`, the old car)

@@ -748,3 +748,31 @@ read (lat -0.6..-1.5, "the lane lies beyond reach"), so no vote counts. Full rig
   half the frames for that. So the slow run probably made it much worse, but the logic fault is there at 25 fps too. How much each contributes is not known without a run at 25 fps.
 - `s14y10b_side` would not have helped: replayed on this video, its rule never fires (it needs trusted reads). The replay itself is not exact (it flips at f35 and f613, live did not).
 - No code or threshold changed.
+
+### S14y14 start reads: a hold starts on the side the detector sees (2026-12-24, offline; trial profile `s14y10b_start`, not driven)
+`edge_track.start_reads` (0 = off, 2 in the trial profile), only at the moment a hold starts: from the detector's own reads of the grace frames before it and of this frame, take the side opposite `turn` when
+at least 2 tier-0 reads lie there with |e_far| >= `flip_ef` (1.0), none lies on `turn`'s side, and this frame's read lies there too. The same for left and right; the reach guard is unchanged. It replaces the
+`stale_*` rule of `s14y10b_side` (both on = config error). Not caught: a hold that starts without a grace (one read only).
+
+- **Low frame rate alone makes the fault worse** (four logged drives thinned to 14 fps, open-loop replay): holds on the wrong side 4.6 s in total at the full rate, 21.5 / 15.2 s thinned (the two thinning
+  phases); episodes over 0.6 s: 0 -> 9 / 6.
+- **Live logs, every hold through the real tracker code:** it fires on all 6 failures of 203730 (f34, f420, f610, f715, f937, f1123); on 4 of 105 holds in the other drives of 2026-12-23 (193813 f572, f1625,
+  f2695; 195123 f2293) and 5 of 102 in the older ones (171110 f401, f919; 125648 f1740; 135411 f500; 130923 f1779). No wrong firing found. 135411 f500 is right: the dashes are on the left and the car
+  went right, over the inner tongue. In the firings whose pictures were looked at the reads come from dashes on the board, not from an object or the floor; not every firing was looked at.
+- **Key off:** the same wheel, mode and side as 5603ed7 on 5 replayed drives (difference 0.0).
+- **Sim** (`real_pink_new`, 90 s; criterion set before each run: exits, and exits + stops, not above s14y10b; no exit or stop in a pass where the rule fired):
+
+| sim | s14y10b exits / stops | s14y10b_start exits / stops | firings | result |
+|---|---|---|---|---|
+| 25 fps, seeds 200-223 | 9 / 4 | 10 / 4 | 1 | **failed** by one exit |
+| 25 fps, seeds 224-247 | 5 / 5 | 5 / 4 | 1 | passed |
+| 14 fps, seeds 200-223 (report only) | 13 / 39 | 16 / 38 | 5, in 2 seeds | the preset stop rule (a firing to the wrong side, or 2 first firings that turn a clean pass bad) not met |
+
+- **25 fps:** 23 against 23 events over the 48 seeds. Both firings (seed 205 t 13.2, seed 225 t 66.3, entry to the bottom-right U) took the right side, and the pass was clean where s14y10b stopped. The extra exit of
+  200-223 is in seed 205, 44 s after the firing with the rule not active: probably chance (the runs differ from the firing on), not proven. The second set was run after the first one failed, with the rule unchanged.
+- **14 fps:** all 5 firings took the right side, but 4 of the 5 passes still ended in an exit or a stop. In the two first firings (seeds 215, 223) s14y10b failed in the same pass too; the later ones have no
+  counterpart. All 3 extra exits are in seed 215 (1 -> 4), two of them in a pass where the rule fired. The bottom-right U fails in about half of the entries with either profile (50 of 100, 53 of 106; at 25 fps
+  10 and 11 of 126). **So 14 fps itself is the bigger problem, and the right side at the start of the hold does not save it.**
+- **Conclusion:** no harm shown at 25 fps, **no benefit proven**; the case for the rule is the live logs. Off by default. **The proof is a drive at 25 fps:** laptop on mains power (battery is the very likely,
+  untested cause of the 14 fps in 203730), and the frame rate checked right after each drive. No tuning of the thresholds before it.
+- **Checks:** pytest 831 passed; debug.csv adds `et_start` in this profile only; telemetry.csv unchanged.

@@ -168,6 +168,14 @@ profiles:
     numbers: >-
       Trial variant of s14y10b (2026-12-23, not driven): pd lock_guard, full right lock is kept through a sudden collapse of the
       far read mid-U. Live logs of 5 drives: 3 of 4 false releases, no late lock exit in 113. New own car only. Not a race profile.
+  s14y10b_start:
+    config: app/control/config/tuned_real_comp_crawl_s14y10b_start.yaml
+    boards: [pink]
+    match: {paper: [pink], ink: [black]}
+    chosen: 2026-12-24
+    numbers: >-
+      Trial variant of s14y10b (2026-12-24, not driven): edge_track start_reads 2, a hold about to start on a stale side takes the
+      side of the detector's reads since the last trusted frame (new track, C1 and the S entry). Not a race profile.
   s14y10_hold19:
     config: app/control/config/tuned_real_comp_crawl_s14y10_hold19.yaml
     boards: [pink]
