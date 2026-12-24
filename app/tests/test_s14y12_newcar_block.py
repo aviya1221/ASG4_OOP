@@ -112,8 +112,8 @@ def test_each_car_gets_its_own_mapping_by_its_wifi_name(monkeypatch, tmp_path):
     cfg = C.RealCarConfig.from_yaml()
     assert cfg.car == "WL_FPV_CAR_99477506"
     m = cfg.mapping
-    # S14y14 P1a: the new car drives straight at trim 0; full locks on CH1 1 / 224, where its turning circles were measured
-    assert m.ch1(50.0) == 128
+    # 2026-12-24: the new car's trim is -11 (FINDINGS "Trim -11 for the new car"); full locks on CH1 1 / 224, where its turning circles were measured
+    assert m.ch1(50.0) == 117
     assert (m.ch1(0.0), m.ch1(100.0)) == (1, 224)
     assert [m.ch2(v) for v in range(0, 101)] == [common.ch2(v) for v in range(0, 101)]
     monkeypatch.setattr(C, "connected_ssid", lambda: "Home")
