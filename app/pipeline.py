@@ -117,6 +117,8 @@ class Pipeline:
                          det_drop=int(det.chain_drop))
             if et.cfg.start_reads > 0:
                 track["et_start"] = int(et.start_flip)
+            if et.cfg.weak_ef > 0:
+                track.update(et_weak=int(et.weak), et_wside=1 if et.weak_flip else 2 if et.undecided else 0)
         self.controller.track_mode = self.edge_track.mode if self.edge_track.cfg.enabled else "pass"   # S14y14
         t2 = time.perf_counter()
         bev = sanity = None
@@ -137,6 +139,7 @@ class Pipeline:
         if not self.edge_track.cfg.enabled:
             return ()
         return (EDGE_DEBUG + (START_DEBUG if self.edge_track.cfg.start_reads > 0 else ())
+                + (WEAK_DEBUG if self.edge_track.cfg.weak_ef > 0 else ())
                 + (GUARD_DEBUG if self.controller.guard is not None else ()))
 
 
@@ -152,6 +155,9 @@ EDGE_DEBUG = ("et_mode", "et_n_trusted", "et_turn", "filt_tier", "filt_conf", "d
 
 # S14y14, only in a profile with start_reads: 1 = that rule set the hold side this frame
 START_DEBUG = ("et_start",)
+# S14y14, only in a profile with weak_ef: 1 = `turn` rests on small offsets only; 1 = the weak-side rule turned the hold to the other side this
+# frame, 2 = the hold knows no side and drives straight ahead
+WEAK_DEBUG = ("et_weak", "et_wside")
 # S14y14 latch v3, only in a profile with the lock guard: 1 = it holds full right this frame; deg turned since the lock began (estimate)
 GUARD_DEBUG = ("lg_on", "lg_turn")
 # the car the guard's heading estimate models: the new own car, the only one the guard is for (not `comp_car`, the old car)

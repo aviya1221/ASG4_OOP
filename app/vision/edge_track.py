@@ -121,6 +121,16 @@ filter) of the grace frames before it and of this frame: the hold starts on the 
 there with |e_far| >= `flip_ef`, no tier-0 read lies on the side of `turn`, and this frame's read (any tier) lies there too. The same for both
 sides. The reach guard is unchanged: with the right side from the start it no longer refuses the right reads. A hold without a grace has one read
 only = not caught. It replaces the stale-side rule (which counts trusted reads); both on = config error.
+
+S14y14 weak side (`weak_ef`, 0 = off): new pink track, C1: any trusted |e_far| > 0.05 for `turn_confirm` frames sets `turn`, so small left offsets on
+the long straight made it LEFT and the hold at the right corner started at full left (112930 f1128, 203730 f34 / f420 / f610 / f1123, 112618 f390 /
+f1776). `turn` is still set as before, but its side is WEAK until WEAK_N trusted frames in a row show |e_far| >= `weak_ef` there, or a rule or vote
+flip took it. Only when a hold starts on a weak side, from the detector's own reads (tier 0 or 1, |e_far| >= `flip_ef`) of its grace frames and of
+this frame: (1) at least WEAK_N on the other side, WEAK_N more than on `turn`'s, and this frame's read there too: the hold starts on that side;
+(2) at least WEAK_N there but also some on `turn`'s side (112930 f1127-1128: two stains on the board read as a dash chain to the left): no side is
+known, the hold drives straight ahead (`undecided`) and the reads go on counting until one side leads by WEAK_N with this frame's read on it, or a
+vote / a re-lock / hold_s ends it; (3) else as before. One read is not enough: single false reads turned good holds in the replays of 215836 f469
+and 130923 f312. A hold on a strong side does not change (the S entry 203730 f715 / f937 = not caught). Not with the two rules above = config error.
 """
 from __future__ import annotations
 
@@ -135,6 +145,7 @@ from app.vision.lane_detector import Detection, LaneDetector, polyfit
 from app.vision.lane_state import LaneState, describe_poly
 
 TRACK, HOLD, STOP, PASS, GRACE = "track", "hold", "stop", "pass", "grace"
+WEAK_N = 2                                                  # S14y14 weak_ef: frames / reads that make a side
 READS_N = 64                                                # S14y14: trusted reads kept (> stale_window_s at any frame rate)
 WIDTH_N, WIDTH_MIN_N, WIDTH_BAND = 60, 15, (0.75, 1.33)     # S14y10 stable_width: frames, fewest frames, kept / median
 
@@ -198,10 +209,14 @@ class EdgeTrackConfig:
     hold_ext_stop_s: float = 0.5  # ... and no STOP within this long before it
     start_reads: int = 0        # S14y14: a hold starts on the side opposite `turn` when at least this many raw detector reads (tier 0,
                                 #   |e_far| >= flip_ef) of its grace frames and its first frame lie there and none on `turn`'s (0 = off)
+    weak_ef: float = 0.0        # S14y14: `turn` is weak until 2 trusted frames in a row have |e_far| >= this on its side (lane widths at
+                                #   far_row); a hold on a weak side goes by the detector's reads (module doc, 0 = off)
 
     def __post_init__(self):
         if self.start_reads > 0 and self.stale_last_ef > 0:
             raise ValueError("edge_track: start_reads replaces stale_last_ef, set only one of them")
+        if self.weak_ef > 0 and (self.start_reads > 0 or self.stale_last_ef > 0):
+            raise ValueError("edge_track: weak_ef does not go with start_reads / stale_last_ef, set only one of them")
 
     @classmethod
     def from_yaml(cls, path: Path | str) -> "EdgeTrackConfig":
@@ -250,8 +265,13 @@ class EdgeTracker:
         self._t_stop: float | None = None      # S14y14: last frame in STOP
         self.stale_flip = False                # S14y14: the stale-side rule set `turn` this frame (debug)
         self._t_turn: float | None = None      # S14y14: when `turn` last changed
-        self._raw: list[tuple[float | None, bool]] = []   # S14y14: detector (e_far, tier 0) of the running grace's frames
+        self._raw: list[tuple[float | None, int]] = []    # S14y14: detector (e_far, tier) of the running grace's frames
         self.start_flip = False                # S14y14: the start-reads rule set `turn` this frame (debug)
+        self.weak = True                       # S14y14: `turn` rests on small offsets only (weak_ef)
+        self._raw_hold: list[tuple[float | None, int]] = []   # S14y14: _raw and the reads of the hold so far (weak_ef)
+        self._n_strong = 0                     # S14y14: trusted frames in a row with |e_far| >= weak_ef on `turn`'s side
+        self.undecided = False                 # S14y14: this hold knows no side: straight ahead
+        self.weak_flip = False                 # S14y14: the weak-side rule set `turn` this frame (debug)
         self.extended = False                  # S14y14: this frame's hold is past hold_s (hold_ext_s, debug)
         self._widths: deque = deque(maxlen=WIDTH_N)   # S14y10: lane widths at near_row (px) of trusted frames
 
@@ -283,10 +303,11 @@ class EdgeTracker:
         `switched` is set when the mode (pass / track / hold / stop) changed this frame: the error
         jumps there, so the pipeline resets PD's derivative."""
         before, side = self.mode, self.turn
-        self.stale_flip = self.extended = self.start_flip = False
+        self.stale_flip = self.extended = self.start_flip = self.weak_flip = False
         out = self._step(det, state, t, width)
         if self.turn != side:
             self._t_turn = t
+        self._strength(self.turn != side)
         if self.mode == STOP:
             self._t_stop = t
         if self.mode == GRACE:
@@ -346,8 +367,10 @@ class EdgeTracker:
                 self.t_hold = t
                 self._stale_side(t)
                 self._start_side(det, width)
+            self._weak_side(det, width)
             self.mode = HOLD
-            return self._const_state(t, self.dc.cam_x + self.turn * c.hold_e * width, width, c.hold_conf, 3)
+            aim = 0.0 if self.undecided else self.turn
+            return self._const_state(t, self.dc.cam_x + aim * c.hold_e * width, width, c.hold_conf, 3)
         self.mode = STOP
         if c.keep_side_after_stop and self.turn != 0.0:
             self.kept_side = self.turn
@@ -394,9 +417,9 @@ class EdgeTracker:
             self.turn, self.stale_flip = -self.turn, True
             self._votes, self._new_turn_n, self._mid, self._vote_turn = [], 0, False, self.turn
 
-    def _raw_read(self, det: Detection, width: float) -> tuple[float | None, bool]:
+    def _raw_read(self, det: Detection, width: float) -> tuple[float | None, int]:
         ds = det.state
-        return self.raw_ef(ds, width), ds is not None and ds.fallback_tier == 0
+        return self.raw_ef(ds, width), 3 if ds is None else ds.fallback_tier
 
     def _start_side(self, det: Detection, width: float) -> None:
         """S14y14: a hold starts now; take the other side if the detector's reads since the last trusted frame lie there (module doc)."""
@@ -406,10 +429,45 @@ class EdgeTracker:
         now = self._raw_read(det, width)
         if now[0] is None or now[0] * self.turn >= 0:
             return
-        new = [-self.turn * ef for ef, strong in self._raw + [now] if strong]     # + = opposite `turn`
+        new = [-self.turn * ef for ef, tier in self._raw + [now] if ef is not None and tier == 0]     # + = opposite `turn`
         if sum(e >= c.flip_ef for e in new) >= c.start_reads and min(new) >= 0:
             self.turn, self.start_flip = -self.turn, True
             self._votes, self._new_turn_n, self._mid, self._vote_turn = [], 0, False, self.turn
+
+    def _strength(self, changed: bool) -> None:
+        """S14y14 weak_ef, after each frame: is `turn` a bend's side, or only small offsets (module doc)?"""
+        c = self.cfg
+        if c.weak_ef <= 0:
+            return
+        if changed:
+            self.weak = not (self.flipped or self.weak_flip)
+            self._n_strong = 0
+        strong = self.mode == PASS and self.n_trusted > 0 and self.last_ef * self.turn >= c.weak_ef
+        self._n_strong = self._n_strong + 1 if strong else 0
+        if self._n_strong >= WEAK_N:
+            self.weak = False
+        if self.mode != HOLD or self.flipped:
+            self.undecided = False
+
+    def _weak_side(self, det: Detection, width: float) -> None:
+        """S14y14 weak_ef: a hold starts on a weak side, or runs without a side: go by the detector's reads (module doc)."""
+        c = self.cfg
+        starts = self.mode != HOLD
+        if self.flipped:                       # the votes decided on this very frame
+            self.undecided = False
+        if c.weak_ef <= 0 or self.kept_side != 0.0 or not (self.weak if starts else self.undecided):
+            return
+        now = self._raw_read(det, width)
+        self._raw_hold = (self._raw if starts else self._raw_hold) + [now]
+        side = [0 if ef is None or tier > 1 or abs(ef) < c.flip_ef else int(np.sign(ef) * self.turn) for ef, tier in self._raw_hold]
+        same, other = side.count(1), side.count(-1)
+        if other - same >= WEAK_N and side[-1] == -1:
+            self.turn, self.weak_flip, self.undecided = -self.turn, True, False
+            self._votes, self._new_turn_n, self._mid, self._vote_turn = [], 0, False, self.turn
+        elif starts:
+            self.undecided = other >= WEAK_N and same > 0
+        elif same - other >= WEAK_N and side[-1] == 1:
+            self.undecided = False
 
     def _extend(self, t: float) -> bool:
         """S14y14: the running hold is past hold_s but may go on to hold_ext_s (see the module doc)."""

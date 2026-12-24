@@ -176,6 +176,14 @@ profiles:
     numbers: >-
       Trial variant of s14y10b (2026-12-24, not driven): edge_track start_reads 2, a hold about to start on a stale side takes the
       side of the detector's reads since the last trusted frame (new track, C1 and the S entry). Not a race profile.
+  s14y10b_weak:
+    config: app/control/config/tuned_real_comp_crawl_s14y10b_weak.yaml
+    boards: [pink]
+    match: {paper: [pink], ink: [black]}
+    chosen: 2026-12-24
+    numbers: >-
+      Trial variant of s14y10b (2026-12-24, one drive, no exit): edge_track weak_ef 1.0, a hold side set by small offsets on a straight only is
+      weak, and a hold on it goes by the detector's reads (new track, C1). Not a race profile.
   s14y10_hold19:
     config: app/control/config/tuned_real_comp_crawl_s14y10_hold19.yaml
     boards: [pink]
