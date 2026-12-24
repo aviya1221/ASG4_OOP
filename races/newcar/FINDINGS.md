@@ -863,3 +863,45 @@ fire) and f1776 (t 71.7, C1, flipped after 0.2 s; four tier-0 reads +1.1..+2.0, 
 **What holds the speed down on straights** (pass frames, |e_far| < 0.5; the PD speed rule recomputed from the log gives 21.8 %, live 21.9 %): the curvature term is 3.9, the bend term 0.5, the offset term 0.3. Perfectly
 centred the rule would give 22.1 %, without the curvature term 25.2 %. So the small left offset does not cost speed. `kappa` there has median 0.77, p90 3.0: part is the next bend seen early, part probably noise,
 not separated. `v_max` is 30, `v_min` 19.
+
+### S14y14 weak side (2026-12-24, offline; trial profile `s14y10b_weak`, not driven)
+**Why the detector read left at 112930 f1127-1128:** two small stains on the board near C1 were linked into a dash chain and the real dashes were skipped. The saved video does not show it as it is (lossy); with
+light noise / brightness changes it comes back in 45 of 120 (f1127) and 62 of 120 tries (f1128), closest -1.33 / -1.93 against -1.24 / -1.98 live.
+
+**Where the wrong `turn` was set** (filter e_far, lane widths; peak on that side before the hold):
+
+| case | set at | e_far | peak |
+|---|---|---|---|
+| 112930 f1128 | f1088 | -0.43 | -1.04 (one frame) |
+| 112618 f390 / f1776 | f367 / f1756 | -0.15 / -0.20 | -0.15 / -0.50 |
+| 203730 f34 / f420 / f610 / f1123 | f3 / f386 / f582 / f1099 | -0.34 / -0.52 / -0.16 / -0.26 | -0.68 / -0.92 / -0.95 / -0.66 |
+| 122038 t 14.9 / 26.3 (no hold) | f361 / f642 | -0.33 / -0.28 | the same, right again within 0.3 s |
+| 203730 f715 / f937 (S entry) | f668 / f887 | +0.81 / +3.09 | +2.25 / +3.20: a real bend, another fault, not covered |
+
+**Rule** (`edge_track.weak_ef` 1.0, 0 = off): `turn` is set as before, but it is weak until 2 trusted frames in a row reach 1.0 on its side, or votes took it. A hold on a weak side goes by the detector's reads of its
+grace and first frame: 2 reads more on the other side, this frame's too -> it starts there; at least 2 there but some on `turn`'s side as well -> straight ahead until decided; else as before. debug.csv adds `et_weak` / `et_wside`.
+- A first version (simple majority) turned 3 good holds in video replays (215836 f469, 130923 f312, 225601 f237 with noise added), so the two conditions were added after seeing them.
+- **Logs through the real tracker, 17 drives, 35397 frames:** key off = the old code on every frame. Key on: the 7 cases above are right (f1128 after 2 frames straight), 215836 f1186 turns to the right side, 135411
+  f1122 / f1133 also change (car in the hand). No good hold changed.
+- **Trial profile on the videos:** the 3 holds stay good; f419, f610, f1123 (203730) and f390 are turned. f34, f1776 and f1128 do not appear as weak holds in the replay (lossy video), so they rest on the logs and unit tests.
+- **Sim** (`real_pink_new`, 90 s, seeds 200-247): 14 exits / 9 stops with both profiles, every run identical: the rule never fired (8 weak holds of 539). **No harm, and no evidence of benefit.**
+- pytest: all passed (3 speed tests failed while the sim ran in parallel and passed on a free CPU). **Next:** one 90 s drive against `20261224_122038`; if clean, the curvature term on straights.
+
+### Drive 20261224_135933: `s14y10b_weak`, no exit, the rule fired once and was right
+New pink track, trim -11, cap 30 %, 90 s, overhead `races/20261224_135949.mp4` = telemetry + ~1 s; against `20261224_122038` (`s14y10b`, the same settings).
+
+| | 122038 s14y10b | 135933 s14y10b_weak |
+|---|---|---|
+| exits; C1 / S entry failed | 0; 0 of 8 / 0 of 8 | 0; 0 of 8 / 0 of 7 |
+| fps, ms per frame p50 / p95 | 24.5, 17.3 / 24.3 | 24.8, 17.2 / 24.3 |
+| C1 to C1, mean (telemetry) | 11.5 s | 12.3 s |
+| mean speed command | 22.1 % | 22.0 % |
+| `turn` LEFT when C1 begins | 2 of 8 | 4 of 8 |
+| holds; on the wrong side; stops | 4; 0; 0 | 6; 0; 0 |
+| lat on straights | +0.04 | +0.14 |
+
+- **The rule at f1901 (t 76.6, C1):** `turn` LEFT since f1891 from small offsets (-0.35..-0.48), reads +5.1 / +3.2 / +2.7 / +4.6: the hold started at full right and the car took the corner inside the lane. Without it the hold would have
+  started at full left (`turn` was LEFT, one vote only); the filter's right reads at f1900-1901 were already refused, so it would probably have gone on as in 203730 t 80.6. The other 5 holds were right without the rule.
+- In the overhead no wheel is past the line in the 8 C1 passes (every 0.2 s); the rest of the lap was checked every 0.75 s only.
+- The lap is ~7 % slower at the same speed command; cause unknown (battery?). The car runs further left on the straights than in 122038.
+- One firing in one drive: supports the rule, does not prove it. The straight-ahead branch has not been seen live.
