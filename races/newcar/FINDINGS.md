@@ -905,3 +905,52 @@ New pink track, trim -11, cap 30 %, 90 s, overhead `races/20261224_135949.mp4` =
 - In the overhead no wheel is past the line in the 8 C1 passes (every 0.2 s); the rest of the lap was checked every 0.75 s only.
 - The lap is ~7 % slower at the same speed command; cause unknown (battery?). The car runs further left on the straights than in 122038.
 - One firing in one drive: supports the rule, does not prove it. The straight-ahead branch has not been seen live.
+
+### S14y14 curvature on the straights: noise against the next bend, and a trial that was closed (2026-12-24, offline)
+**Status: attempt closed. It failed in the sim and was not implemented: no key, profile or test of it is in the code, and it was not driven.** Drives: `20261224_122038` (`s14y10b`), `20261224_135933`
+(`s14y10b_weak`). The car's place on the board comes from the overhead videos (board corners per frame, board taken as 50 x 70 cm). Matched to the steering, overhead = telemetry + ~0.1 s (122038) / ~0.45 s
+(135933), +- 0.2 s, not the ~1 s written above.
+
+**The motor gets the speed in steps of ~4 %.** CH2 = 128 + 14 + speed x 0.24, rounded: 18.8-22.9 % is one value (147), 22.9-27.1 % the next (148). So 22 % and 19 % drive the motor the same, and an average speed command hides it.
+On the straights noise drops the car to the lower step in about 40-50 % of the time.
+
+**What the curvature is on the straights** (|kappa|, largest of the three rows; ranges over the 3 straights and both drives):
+
+| distance to the bend | median | what it is |
+|---|---|---|
+| > 20 cm | 0.14-0.33 (p90 0.7-1.0) | noise: the dashes are straight in the camera frames |
+| 12-20 cm | 0.3-4.4 (before C1 0.5-0.8) | the bend comes into view |
+| 4-12 cm | 1.2-5.4 | the bend |
+
+- **Cost, from the speed rule on the logs:** the noise takes 1-2.6 points of the command more than 20 cm from a bend, the real bend ~1.5 points in the last 14 cm. Lap time (first-order speed model, so an estimate): no curvature term
+  at all beyond 14 cm would save 3-5 %, the upper limit for any noise fix; the last 14 cm cost 1-2 %.
+
+**Why the lap of 135933 is ~7 % slower** (overhead lap 12.29 s against 11.56 s): not the command (mean CH2 step 5.49 against 5.52); the path is ~1.5 % longer; the rest is the car itself, ~1 cm/s of 15 slower at the same command and
+place. **Cause not known:** the battery voltage is not logged. Laps got longer within 135933 (12.1 -> 12.7 s) and not in 122038, which fits the battery; but the board lay on another part of the floor, and at the S exit
+122038 was the slower one (10 against 15 cm/s, in every lap), which the battery does not explain.
+
+**The trial (`s14y10b_weak` + a dead band):** |kappa| below 0.4 counts as 0, from 0.6 up in full, linear between; only the speed rule. Criteria set before the runs: no change from 0.6 up; the last slow-down at most 0.35 s later before
+C1, C2 and the S entry; sim exits <= base and exits + stops <= base.
+
+| replay of the saved videos, base -> trial | 122038 | 135933 |
+|---|---|---|
+| upper motor step on the straights (> 20 cm) | 54 % -> 74 % | 56 % -> 76 % |
+| later slow-down: C1 / C2 | 0 of 7 / 0 of 8 | 1 of 7 (0.1 s) / 0 of 7 |
+| later slow-down: S entry | **1 of 8 (0.7 s, over the limit)** | 0 of 7 |
+| later slow-down: S exit | 3 of 8 (up to 0.6 s) | 0 of 7 |
+
+- The 0.7 s is one frame (f445, kappa 0.28, command 22.5 -> 23.9 %), about +0.1-0.25 cm/s at the entry. From 0.6 up the rule itself changes nothing, but `lat_comp` uses the past commands: 49 of 2736 such frames moved, by at most 0.46 points.
+
+| sim `real_pink_new`, first pink board, variable frame timing, 90 s, seeds 200-247 | `s14y10b_weak` | trial | |
+|---|---|---|---|
+| exits | 14 | **15** | **failed** |
+| stops | 9 | 7 | |
+| exits + stops | 23 | 22 | passed |
+| clean lap, median | 16.68 s | 16.41 s | -1.6 % |
+| upper motor step on the straights (from the command; the sim has no steps) | 52 % | 63 % | |
+| speed into the top-left corner (after the long straight, like C1) | 19.0 cm/s | 21.2 cm/s | +12 % |
+| left bend 2 -> bottom-right U (like the S exit): exits / stops | 11 / 7 | 11 / 7 | |
+
+- One exit more is within the noise (7 seeds got more exits, 5 fewer): no proof of harm, and none of safety. The sim has no map of the new board.
+- **Decision (user, 2026-12-24): closed.** ~0.27 s a lap is not worth a 12 % faster entry into C1 while one exit disqualifies the lap. The full pytest was not run on the trial, because the sim failed first.
+- **For the next speed idea:** a change of the command matters only when it crosses a motor step (22.9 %, 27.1 %), and two drives differ by ~7 % on their own, so one drive cannot show a gain of 1-3 %.
