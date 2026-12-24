@@ -794,3 +794,72 @@ at least 2 tier-0 reads lie there with |e_far| >= `flip_ef` (1.0), none lies on 
 - **Not reproduced:** the 14 fps itself (21-23 here). The test has no car WiFi, live video or recording; that this load explains the rest is an assumption.
 - **The power plan makes no clear difference on mains.** The margin on mains is small in most runs (p95 above 40 ms) and slower than live 201142; cause unknown, maybe background programs.
 - **Rule for drives:** charger connected from before the command to the end of the drive, heavy programs closed, frame rate checked after the first drive.
+
+### Drives of 2026-12-24 at 25 fps: `s14y10b` clean, `s14y10b_start` one exit at C1, the rule never fired
+New pink track, new car, trim 0, cap 30 %, 90 s each, laptop on mains. A = `20261224_112618` (`s14y10b`, overhead `races/20261224_112636.mp4`), B = `20261224_112930` (`s14y10b_start`, overhead
+`races/20261224_112936.mp4`). Overhead = telemetry + ~1 s. Passes counted by eye from the overhead. B started about 3 min after A, so the car was probably not recharged (the log says `full`).
+
+| | A s14y10b | B s14y10b_start | 203730 (s14y10b, 14 fps) |
+|---|---|---|---|
+| fps (slowest 10 s) | 24.8 (24.4) | 24.6 (24.4) | 14.1 (13.5) |
+| ms per frame p50 / p95 | 17.0 / 24.5 | 17.3 / 26.9 | 40.5 / 67.0 |
+| dropped frames | 47 of 2802 (1.7 %) | 62 of 2535 (2.4 %) | 1019 of 2485 (41 %) |
+| C1 failed | 0 of 7 | 1 of 7 (one pass is the restart by hand) | 4 of 7 |
+| S entry failed | 0 of 7 | 0 of 6 | 2 of about 6 |
+| holds, started on the wrong side | 3, 2 wrong | 4, 1 wrong | |
+| `et_start` firings | not in this profile | 0 | |
+
+No wheel past the line was seen in the overhead apart from the exit itself.
+
+**The exit (B, f1128, t 45.9, C1):** the car left the board at the corner, stopped at t 47.8 and was put back by hand.
+1. `turn` was LEFT on the long straight, from small left offsets (|e_far| > 0.05); there is no left bend there.
+2. The camera frames show the dashes bending right. The detector read +2.13 / +2.49 (f1125-1126), then **two false left reads, -1.24 / -1.98 (f1127-1128)**, then +2.98 / +3.20 (f1129-1130).
+3. The start rule refused: it allows no read on `turn`'s side. The same two reads were accepted by the filter and cleared `et_mid`, and without it no vote counts: 0 votes for the rest of the hold, although the
+   filter was at +2.3..+3.5 from f1131. The reach guard may have refused some of these reads too (not logged). Full left for 1.9 s, then stop.
+
+**The other wrong holds (A, both LEFT for a lane to the right, both recovered):** f390 (t 15.7, start of the long straight, 0.4 s, the car swung left inside the lane; edge-only reads, so the start rule would not
+fire) and f1776 (t 71.7, C1, flipped after 0.2 s; four tier-0 reads +1.1..+2.0, so by its definition the start rule would have fired; not replayed).
+
+- **The frame rate was probably the main cause on 2026-12-23:** C1 failed 4 of 7 at 14 fps, 1 of 14 at 25 fps (A + B). The logic fault remains at 25 fps.
+- **No benefit of `start_reads` shown:** it never fired; it did not cause the exit either.
+- One drive of each kind: too few to compare the profiles.
+- **Cause of the two false left reads: open.**
+- **Next (decided with the user):** fix the root, `turn` must not become a bend side from small offsets on a straight. Offline first, off by default, own trial profile; one drive to check it; only then more speed (the
+  user saw room for it in A).
+- No code or threshold changed.
+
+### Trim -11 for the new car (2026-12-24; set in `real_car.yaml` with sats 107 / 116, approved by the user)
+**Open loop on the floor** (`app/tools/straight_check.py`, wheel fixed, 7 s runs there and back; mean turning rate from the car's camera, + = right). Bundles `20261224_114830` (trim 0), `20261224_120246` (-6, -11).
+
+| trim | speed | there | back | mean |
+|---|---|---|---|---|
+| 0 | 20 % | +2.6 | +4.5 | +3.6 |
+| 0 | 23 % | +2.8 | +4.6 | +3.7 |
+| 0 | 26 % | +3.7 | not driven | |
+| -6 | 23 % | +2.6 | +4.5 | +3.5 |
+| **-11** | 23 % | +1.7 | -0.4 | **+0.7** deg/s |
+
+- The car pulls right at trim 0, both ways, so it is the car; the there / back difference is probably the floor. No clear effect of speed. -6 does nothing (as 5 units on 2026-12-21): the steering seems not to
+  react to small steps. An aborted first run (`20261224_114628`) is left out, not explained.
+- Driven by hand at -11 (`races/web_manual_20261224_120813`, wheel 50 throughout): the one long clean run (9 s) turned +0.1 deg/s. No bends in it, so whether the wheel comes back to the same middle after a bend is not tested.
+
+**On the new pink track:** `20261224_122038`, `s14y10b`, trim -11, 90 s, overhead `races/20261224_122050.mp4`, against drive A (`20261224_112618`, the same but trim 0).
+
+| | A, trim 0 | trim -11 |
+|---|---|---|
+| exits; C1 / S entry failed | 0; 0 of 7 / 0 of 7 | 0; 0 of 8 / 0 of 8 |
+| lap time from the overhead, about | 13.9 s | 11.6 s |
+| fps, ms per frame p50 / p95, dropped | 24.8, 17.0 / 24.5, 1.7 % | 24.6, 17.3 / 24.3, 2.3 % |
+| holds started on the wrong side | 2 of 3 | 0 of 4 |
+| `turn` still LEFT when C1 begins (filter e_far reaches 1 after a straight of >= 1.5 s) | 6 of 6 found | 2 of 8 |
+| lat on straights (+ = left of centre), lane widths | -0.08 | +0.06 |
+| straight CH1 (`trim_half.py`, 10-90 %) | 117.9 (114.8-121.5) | 130.1 (126.6-133.2) |
+
+- Drive B (trim 0) also came to C1 with `turn` LEFT in 6 of 6. So the right pull at trim 0 probably feeds the stale side; -11 makes it rarer, it does not remove it (2 of 8).
+- **Open:** the straight CH1 moved with the trim (118 -> 130), as if -11 were too much on the board, against the open-loop result. The car runs a little left of the dashes on the short straight between C1 and C2 in
+  every lap, well inside the lane. Cause unknown (wheel return after bends?).
+- One drive; the car was charged before it, so part of the faster lap may be the battery.
+
+**What holds the speed down on straights** (pass frames, |e_far| < 0.5; the PD speed rule recomputed from the log gives 21.8 %, live 21.9 %): the curvature term is 3.9, the bend term 0.5, the offset term 0.3. Perfectly
+centred the rule would give 22.1 %, without the curvature term 25.2 %. So the small left offset does not cost speed. `kappa` there has median 0.77, p90 3.0: part is the next bend seen early, part probably noise,
+not separated. `v_max` is 30, `v_min` 19.
