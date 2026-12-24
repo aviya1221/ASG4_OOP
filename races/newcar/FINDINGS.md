@@ -954,3 +954,49 @@ C1, C2 and the S entry; sim exits <= base and exits + stops <= base.
 - One exit more is within the noise (7 seeds got more exits, 5 fewer): no proof of harm, and none of safety. The sim has no map of the new board.
 - **Decision (user, 2026-12-24): closed.** ~0.27 s a lap is not worth a 12 % faster entry into C1 while one exit disqualifies the lap. The full pytest was not run on the trial, because the sim failed first.
 - **For the next speed idea:** a change of the command matters only when it crosses a motor step (22.9 %, 27.1 %), and two drives differ by ~7 % on their own, so one drive cannot show a gain of 1-3 %.
+
+### S14y14 S entry with a strong side: diagnosis, closed without a code change (2026-12-24, offline)
+Cases: `20261223_203730` f715 and f937 (`s14y10b`, trim 0, 14 fps). S entry = C2 (right) and then the lane goes left.
+
+**What happens (live log, camera frames, replay):**
+- The side is not old: the last strong right read is 0.43 / 0.47 s before the hold. It is the real bend C2, so `weak_ef` does not cover it.
+- The lane sweeps to the left (+0.5 to -0.5 lane widths in 0.20 s, 2 frames; in the other passes of that drive 0.20-0.36 s). The filter refuses the reads (jump 1.23 / 0.81 lane widths, gate 0.4).
+- The grace keeps the last trusted centre for 3 frames (0.2-0.3 s at 14 fps), so the wheel stays right (u +0.8..+1.0 / +0.4..+0.5) while the car is still turning right. In the passes that went well the wheel was already back at the middle or left.
+- The hold starts at full right, and the reach guard then refuses every left read (lat -0.6..-1.5) until the stop.
+
+**At 25 fps:** `max jump` = the largest filter jump from 0.3 s before to 1.2 s after the entry.
+
+| | S entries | holds on the wrong side | max jump, median / p90 |
+|---|---|---|---|
+| 203730, 14 fps, live | about 8 | 2 | |
+| 112618, 112930, 122038, 135933, 25 fps, replay with `s14y10b` | 28 | 0 | 0.20 / 0.41 |
+| the same videos thinned to 14 fps with the frame times of 203730, two shifts | 56 | 0 | 0.23-0.24 / 0.36-0.37 |
+
+- The live logs of the four 25 fps drives show no hold at an S entry either.
+- **Thinning alone does not bring the fault back.** Likely the late steering at 14 fps in the closed loop, maybe with trim 0 (the car pulls right); **not proven**.
+- **On the old board the pattern does occur at 25 fps:** 5 of 134 holds on a strong side in the 10 drives at 25 fps with `det_ef` in the log (193813 f572, f1625, f2695; 195123 f2293; 163157 f1789). Each was corrected by itself in 0.13-0.27 s, no exit.
+
+**Does `s14y10b_start` cover it?**
+- Yes in both cases: it fires at f715 and f937 and takes left. After f937 the tracker is back in pass after 3 frames; after f715 the lane is almost out of the picture (last read 2 frames later), so it is open whether that would
+  have saved the pass (open-loop replay).
+- Not always: at 163157 f1789 it did not fire, because one read of +0.26 on the old side (f1786) blocks it (`min(new) >= 0`).
+- If only reads of 1.0 and more on the old side block it, the rule fires at all 7 strong cases (the 5 above, f715, f937) and at no other of the 140 strong holds in the 11 logs. Only a check on the logs: not implemented, not run in the sim.
+- It cannot be used with `weak_ef` (config error by design).
+
+**Decision (user, 2026-12-24): closed, no code change.** 0 of 28 at 25 fps. The protection is the frame rate: laptop on mains, fps checked after every drive.
+
+### Drive 20261224_163157: `s14y10b_start`, old pink board, trim -11, three stops at the same corner (2026-12-24)
+First pink board (with the U-turns), new car, 122 s, cap 30 %, logged charge `full`. 24.8 fps, 16.9 / 23.3 ms per frame (p50 / p95). First drive on this board with trim -11 and sats 107 / 116. No overhead video in `races/`, so exits and
+wheels over the line were not checked, and it is not known which U the stops belong to. The second stage of the block (a speed trial, v_max 33) was cancelled before it started; its profile was deleted.
+- **`et_start` never fired** (20 holds; f1789 above is the one it missed). No benefit and no harm shown.
+- **Three stops, all at the same right-hand corner by the background in the camera frames.** The car sees the outer line, then mostly floor:
+
+| stop | hold | what happened |
+|---|---|---|
+| t 16.1 (f400) | right from f350, 2.00 s | ran out at `hold_s`; at f398 the lane is back in the picture, on the right |
+| t 57.0 (f1414) | right from f1364, 2.00 s in all | **two false left votes (f1391 -2.03, f1395 -4.77) turned the hold to full left at t 56.3**; it ran out 0.7 s later |
+| t 113.9 (f2829) | right from f2780, 1.97 s | ran out at `hold_s`; reads of about -2 at the end, not trusted |
+
+- Four more right holds were long and ended by themselves: 1.20 s (f757), 1.80 s (f922), 1.47 s (f1904), 1.77 s (f2350).
+- The two run-outs are the known U stop ("Block 7 review", "P2"); `s14y10b_u2hold` (2.8 s) is the trial for it and has not fired in a drive yet. The false flip is another fault: the longer hold would not fix it.
+- **Next candidate:** these U stops, offline first. Not decided.
