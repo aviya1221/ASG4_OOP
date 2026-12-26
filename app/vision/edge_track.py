@@ -131,6 +131,11 @@ this frame: (1) at least WEAK_N on the other side, WEAK_N more than on `turn`'s,
 known, the hold drives straight ahead (`undecided`) and the reads go on counting until one side leads by WEAK_N with this frame's read on it, or a
 vote / a re-lock / hold_s ends it; (3) else as before. One read is not enough: single false reads turned good holds in the replays of 215836 f469
 and 130923 f312. A hold on a strong side does not change (the S entry 203730 f715 / f937 = not caught). Not with the two rules above = config error.
+
+S14y14 flip wait (`flip_wait_s`, 0 = off): two false flips in the middle of a right U (163157 f1395, 134126 f207: full left, off the board): the
+detector had read the bend on the side of `turn` 0.13 / 0.17 s before, but only a read the filter accepts clears the votes, and it had rejected
+those. A vote flip now waits while the detector's last tier-0 read with |e_far| >= `flip_ef` on `turn`'s side is at most `flip_wait_s` old,
+accepted by the filter or not. The votes stay, so a real flip comes with the next vote after it; `turn_confirm` is unchanged.
 """
 from __future__ import annotations
 
@@ -211,6 +216,8 @@ class EdgeTrackConfig:
                                 #   |e_far| >= flip_ef) of its grace frames and its first frame lie there and none on `turn`'s (0 = off)
     weak_ef: float = 0.0        # S14y14: `turn` is weak until 2 trusted frames in a row have |e_far| >= this on its side (lane widths at
                                 #   far_row); a hold on a weak side goes by the detector's reads (module doc, 0 = off)
+    flip_wait_s: float = 0.0    # S14y14: a vote flip waits while the detector's last strong tier-0 read (|e_far| >= flip_ef) on `turn`'s
+                                #   side is at most this old (s, 0 = off)
 
     def __post_init__(self):
         if self.start_reads > 0 and self.stale_last_ef > 0:
@@ -273,6 +280,8 @@ class EdgeTracker:
         self.undecided = False                 # S14y14: this hold knows no side: straight ahead
         self.weak_flip = False                 # S14y14: the weak-side rule set `turn` this frame (debug)
         self.extended = False                  # S14y14: this frame's hold is past hold_s (hold_ext_s, debug)
+        self._t_strong: dict[float, float] = {}    # S14y14: side -> time of the detector's last strong tier-0 read there (flip_wait_s)
+        self.flip_waits = False                # S14y14: a vote flip was held back this frame (debug)
         self._widths: deque = deque(maxlen=WIDTH_N)   # S14y10: lane widths at near_row (px) of trusted frames
 
     def _set_turn(self, sign: float) -> None:
@@ -303,7 +312,7 @@ class EdgeTracker:
         `switched` is set when the mode (pass / track / hold / stop) changed this frame: the error
         jumps there, so the pipeline resets PD's derivative."""
         before, side = self.mode, self.turn
-        self.stale_flip = self.extended = self.start_flip = self.weak_flip = False
+        self.stale_flip = self.extended = self.start_flip = self.weak_flip = self.flip_waits = False
         out = self._step(det, state, t, width)
         if self.turn != side:
             self._t_turn = t
@@ -329,6 +338,10 @@ class EdgeTracker:
         self.out_of_reach = self.out_of_reach or off          # no vote either
         self.n_trusted = self.n_trusted + 1 if trusted else 0
         self.flipped = False
+        if c.flip_wait_s > 0:
+            ef, tier = self._raw_read(det, width)
+            if ef is not None and tier == 0 and abs(ef) >= c.flip_ef:
+                self._t_strong[float(np.sign(ef))] = t
         if c.flip_votes > 0:
             self._vote(det, state, t, width)
         if self.n_trusted == 0:
@@ -401,6 +414,10 @@ class EdgeTracker:
             return
         self._votes = [v for v in self._votes if t - v <= c.flip_window_s] + [t]
         if len(self._votes) >= c.flip_votes:
+            t_strong = self._t_strong.get(self.turn)
+            if c.flip_wait_s > 0 and t_strong is not None and t - t_strong <= c.flip_wait_s:
+                self.flip_waits = True         # S14y14: the detector still read this bend a moment ago
+                return
             self.turn, self._votes, self._new_turn_n, self.flipped = float(np.sign(ef)), [], 0, True
             self.kept_side = 0.0
             self._mid, self._vote_turn = False, self.turn

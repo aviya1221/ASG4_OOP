@@ -184,6 +184,14 @@ profiles:
     numbers: >-
       Trial variant of s14y10b (2026-12-24, one drive, no exit): edge_track weak_ef 1.0, a hold side set by small offsets on a straight only is
       weak, and a hold on it goes by the detector's reads (new track, C1). Not a race profile.
+  s14y10b_wait:
+    config: app/control/config/tuned_real_comp_crawl_s14y10b_wait.yaml
+    boards: [pink]
+    match: {paper: [pink], ink: [black]}
+    chosen: 2026-12-25
+    numbers: >-
+      Trial variant of s14y10b (2026-12-25, not driven): edge_track flip_wait_s 0.25, a side vote does not flip the hold side while the detector
+      still read the current side strongly within the last 0.25 s (false flips mid-U, one of them an exit). Not a race profile.
   s14y10_hold19:
     config: app/control/config/tuned_real_comp_crawl_s14y10_hold19.yaml
     boards: [pink]
