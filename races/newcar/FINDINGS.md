@@ -1048,7 +1048,7 @@ the false flip by itself, so the live filter state before f1391 (2 rejects in a 
 **Decision (user, 2026-12-25):** drive `s14y10b_u2hold` on its own next, no code. Check at each long right hold: did `et_ext` fire, and did it end in a pass, a stop or an exit (overhead video needed).
 **Candidate for B, not implemented:** a key, off by default: a tier-0 detector read >= `flip_ef` for the current side clears the votes even when the filter rejected it. In the logs it would change f1395 only. **Superseded: it misses the false flip of the next drive (134126 f207); implemented in another form, see "S14y14 flip wait" below.**
 
-### Drive 20261225_134126: `s14y10b_u2hold`, old pink board, trim -11: one exit (U1) and one stop (U2), the longer hold never fired (2026-12-25)
+### Drive 20261225_134126: `s14y10b_u2hold`, pink board 3 (no sign, red "start"), trim -11: one exit (U1) and one stop (U2), the longer hold never fired (2026-12-25)
 New car, 122 s, cap 30 %, logged charge `full`, laptop on mains: 24.8 fps, 17.0 / 23.9 ms per frame (p50 / p95). Overhead `races/20261225_134137.mp4` (hand-held; about the telemetry clock, to ~0.5 s). User: an exit in the first U and a stop in the
 second U, both in lap 1; the rest fine, with a slight pull to the left in some bends.
 - **`et_ext` never fired**, so this drove as `s14y10b`: the longer hold is still untested. Eight other right holds of 0.7-1.9 s ended by themselves, the longest 1.93 s after the last trusted read (f1142-1190).
@@ -1075,7 +1075,7 @@ second U, both in lap 1; the rest fine, with a slight pull to the left in some b
 - **Why 0.25 and not 0.2:** 0.2 held 134126 f208 by 1 ms only. The value still rests on two false flips.
 - **Sim smoke test only, with 0.2** (`real_pink_new`, seeds 203-206, 90 s): the same as s14y10b (4 exits, 1 stop). No regression and no sign of a benefit. **0.25 has not been run in the sim.**
 
-### Drive 20261225_140255: `s14y10b_wait`, old pink board, trim -11: two exits in one lap, the flip wait never fired (2026-12-25)
+### Drive 20261225_140255: `s14y10b_wait`, pink board 3 (by the car camera only), trim -11: two exits in one lap, the flip wait never fired (2026-12-25)
 New car, 92 s, cap 30 %, logged charge `full`, mains: 24.8 fps, 17.1 / 23.4 ms (p50 / p95). No overhead video: from the log and the car camera only. The user reported one exit, in the first U, and blamed a person walking by.
 
 | event | what happened | fault |
@@ -1087,7 +1087,7 @@ New car, 92 s, cap 30 %, logged charge `full`, mains: 24.8 fps, 17.1 / 23.4 ms (
 - **The other nine right holds ended by themselves.** Lap about 14.5-14.9 s (U1 to U1), mean speed command 21.1 %.
 - The feed of event 2 needed the near offset of f1051 and f1052 from the replay (not logged in a hold); with it the key-off run equals the live log. `s14y10b_weak` does not change this hold.
 
-### Drive 20261225_142113: `s14y10b_sw33` (start + wait + v_max 33), old pink board, trim -11: no full exit, one stop, wide out of U2 (2026-12-25)
+### Drive 20261225_142113: `s14y10b_sw33` (start + wait + v_max 33), pink board 4 (camel sign), trim -11: no full exit, one stop, wide out of U2 (2026-12-25)
 New car, 91 s, cap 33 %, logged charge `full`, mains: 24.8 fps, 17.0 / 24.1 ms. Overhead `races/20261225_142126.mp4` (hand-held; = telemetry + ~0.3 s). Profile = `s14y10b_wait` + `start_reads` 2 + pd `v_max` 33. It had not been run in the sim.
 The block tool refused a cap above 30, so its limit `MAX_CAP` is now 33 (the default cap stays 30), and `--check` tests the cap too.
 
@@ -1098,8 +1098,59 @@ The block tool refused a cap above 30, so its limit `MAX_CAP` is now 33 (the def
 - **3 full laps in the first 60 s from the first movement**; the 4th was complete at 60.7 s. The stop cost ~3.5 s.
 - **`et_start` fired for the first time in a drive, and to the right side:** f252, U2, lap 1, the same situation as the U2 exit of 140255. The car stayed on the board, but the hold ran out at t 11.94 with the car on the outer line
   (fault A). By the video it was put back by hand: the lane came into view while the speed was 0. `et_wait` never fired.
-- **Wide out of U2:** in laps 3-6 the car runs along the outer line of the right-hand straight after U2, with both left wheels over it by the overhead frames (t 45, 58-59, 73.5, 88). More than the one wheel the user accepts, and it may
+- **Wide out of U2** (first look; **corrected by the measurement in the next section:** on the line in laps 2-5, clearly over it in lap 6 only)**:** in laps 3-6 the car runs along the outer line of the right-hand straight after U2, with both left wheels over it by the overhead frames (t 45, 58-59, 73.5, 88). More than the one wheel the user accepts, and it may
   not count in the race. The right holds there last 1.7-1.9 s, close to the 2.0 s limit.
 - **v_max 33 was hardly used:** highest command 31.0 %, 13 of 2287 frames above 28 %. The most common command is 28 % (`lock_v_floor`), mean 21.6 %. Laps 2-6 average 14.2 s against 14.5-14.9 s in 140255: a small gain, few laps.
   More speed needs the slow-down rules, not the cap.
 - **Decision (user, 2026-12-25):** first the wide exit from U2, then the slow-down rules / speed. Open besides: the U1 exit of 140255, fault A, and the full sim of `s14y10b_wait` / start + wait at 0.25.
+
+### S14y14 wide out of U2 in 20261225_142113: diagnosis, closed without a code change (2026-12-26, offline)
+Method: the overhead videos registered to the board (100 x 70 cm) and the car tracked, corrected for its height; about +-0.5 cm. Live debug.csv for the reads; the PD's parts from a replay of `original.mp4`.
+**The boards differ:** 142113 is board 4 (number 4, camel sign), 134126 is board 3 (no sign, red "start"), 140255 most likely board 3 (car camera only). U2 is nearly the same on both (outer lines at x 67 and 97 cm).
+Added for the comparison: 125648 and 130923 (board 4, cap 30, trim -11).
+
+x = across U2, 20 cm from the board's edge on the way in: left line 67, lane centre ~74; on the way out the outer line is at 97. 90 deg = along the straight. Last column: outer edge of the left wheels past the outer line.
+
+| lap | x in | angle | first strong right read t | wheel 100 at t | cm/s before / in U2 | hold s | x out | worst past the line, cm |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 73.9 | 83 | 9.83 | 10.10 | 28 / 17 | 1.83, stop | - | on the line |
+| 2 | 72.1 | 77 | 28.13 | 28.23 | 29 / 18 | 1.15 | 94.0 | +0.2 |
+| 3 | 74.4 | 88 | 41.70 | 41.90 | 27 / 17 | 1.77 | 95.7 | +0.4 |
+| 4 | 74.1 | 84 | 56.04 | 56.23 | 28 / 17 | 1.80 | 95.4 | +0.2 |
+| 5 | 72.8 | 83 | 70.33 | 70.50 | 28 / 16 | 1.90 | 94.8 | 0.0 |
+| 6 | 75.2 | 84 | 85.03 | 85.07 | 28 / 18 | 1.73 | 96.9 | +1.7 |
+
+- **Cause 1, in the U: the way in sets the way out.** Radius at full right lock 10.4-10.6 cm in every lap; the car comes out 21.5 +- 0.6 cm to the right of where it went in (11 passes of 4 drives, r 0.89). In at the lane centre = out
+  with the left wheels on the line. The wheel stayed at 100 through the whole U. Lap 2 went in 0.7-3 cm further left, because it was already closer to the inside in the left bend before U2. Lap 1: the lock started 2-3 cm later (three grace frames).
+- **Cause 2, on the right-hand straight: the PD does not bring the car back.** `wide_entry` moves the target 2 cm to the left there, and `inside_hold` then drops the near term (43-96 % of the frames; laps 2, 4, 5, 6; the replay of
+  lap 3 does not match the log). The car stays ~4 cm left of the centre at wheel 53-62. Laps 2 and 5 came out inside the line and drifted onto it; in laps 3, 4 and 6 the car was there already at the end of the U.
+- **The cap of 33 did not cause it.** Worst past the line at cap 30: +1.7 / +1.2 (130923), +1.5 / +1.2 (125648), +0.4 / +0.4 / -0.4 / +0.9 (134126). 140255 has no overhead video; its log shows the same on the straight (lat 0.51-0.66).
+  With 33 the car enters faster (28 against 18-23 cm/s) and the lock mostly starts 3-6 cm deeper, so there is less room at the top of the U.
+- **Existing profiles do not cover it** (live log and their rules): `_latch3` no release mid-U; `_u2hold` only lap 1 reached 2.0 s, with a last trusted read of +0.53 against the limit 1.4; `_pink` acts on objects read as dashes.
+- **`wide_entry` smaller or off instead of new code** (steering u without the D term, open loop, the same frames; + = right):
+
+| `we_max_off_m` | straight after U2 (laps 2, 4, 5, 6) | way into U2 (laps 2-6) |
+|---|---|---|
+| 0.02 (now) | +0.05 to +0.21 | -0.31 to -0.05 |
+| 0.01 | +0.19 to +0.39 | -0.25 to +0.06 |
+| off | +0.39 to +0.61 | -0.18 to +0.19 |
+
+- Off helps the straight but pulls the car right on the way into U2, which costs room on the way out; S14y9 had 8 exits without it and 4 with it (16 seeds, old car model). So it stays on.
+- **Not proven:** why the way into the left bend differs from lap to lap, whether speed plays a part, and that the car would come back in a closed loop.
+- **Decision (user, 2026-12-26): closed, moved to the backlog.** If it comes back: first a trial with `we_max_off_m` 0.01 (config only), sim before any drive. To ask the lecturer: do two wheels on or over the line void a lap? If so, it goes first again.
+
+### S14y14 sim of start + wait (`start_reads` 2 + `flip_wait_s` 0.25, v_max 30) against `s14y10b`: failed by one exit (2026-12-26)
+`real_pink_new` on x_pink, seeds 200-247, 90 s, 25 fps, a temporary profile (not in the repo). Criterion set before the run: exits not above s14y10b, and exits + stops not above s14y10b.
+
+| seeds | s14y10b exits / stops | start + wait exits / stops | `et_start` | `et_wait` |
+|---|---|---|---|---|
+| 200-223 | 9 / 4 | 10 / 4 | 1 | 2 |
+| 224-247 | 5 / 5 | 5 / 4 | 1 | 1 |
+| all 48 | 14 / 9 | **15 / 8** | 2 | 3 |
+
+- **Failed:** 15 exits against 14. Exits + stops are equal (23 / 23). The same totals as `start_reads` alone (2026-12-24): the wait rule changed no exit and no stop.
+- **`et_start`** (seed 205 t 13.2, seed 225 t 66.3, way into the bottom-right U): both passes clean where s14y10b stopped. Seed 205 then has an exit at t 57.8 and another stop at t 35.1, with no rule active: maybe chance, not proven.
+- **`et_wait`** (seeds 204, 210, 239, one frame each, same place): it held back a flip for one frame; no exit or stop in these runs with either profile. No sign of a benefit in the sim.
+- Clean laps 204 of 224 against 203 of 222, median 16.68 s in both.
+- s14y10b was run in the 5 seeds where a rule fired and in 200-202. In the other seeds it is taken as equal: without a firing the rules change nothing (200-202 identical in every field), and its totals match the runs of 2026-12-24.
+- **Status:** start + wait stays a trial, not a default. No threshold was tuned. Decision (user, 2026-12-26): on to the slow-down rules with s14y10b as the base; `start_reads` is checked again on top of them later.
