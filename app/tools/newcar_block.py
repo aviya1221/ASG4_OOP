@@ -34,7 +34,7 @@ import time
 from pathlib import Path
 
 from app.telemetry.recorder import RaceRecorder
-from app.tools.pink_block import Block, BlockUI, SimLive, make_pipe
+from app.tools.pink_block import MAX_CAP, Block, BlockUI, SimLive, make_pipe
 from app.training import sysid as S
 from app.training.sysid import Abort
 
@@ -218,6 +218,8 @@ def main(argv: list[str] | None = None) -> int:
     stages = tuple(x.strip() for x in a.stages.split(",") if x.strip())
     if not stages or set(stages) - set(STAGES + EXTRA):
         ap.error(f"--stages must be from {','.join(STAGES + EXTRA)}")
+    if not 0 < a.cap <= MAX_CAP:           # before --check: a refused cap must not show up only on the car's WiFi
+        ap.error(f"--cap must be in (0, {MAX_CAP:.0f}]")
     if a.check:
         print("profile ok:", *(make_pipe(p)[1] for p in a.profile.split(",")))
         return 0

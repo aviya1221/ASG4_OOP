@@ -192,6 +192,14 @@ profiles:
     numbers: >-
       Trial variant of s14y10b (2026-12-25, not driven): edge_track flip_wait_s 0.25, a side vote does not flip the hold side while the detector
       still read the current side strongly within the last 0.25 s (false flips mid-U, one of them an exit). Not a race profile.
+  s14y10b_sw33:
+    config: app/control/config/tuned_real_comp_crawl_s14y10b_sw33.yaml
+    boards: [pink]
+    match: {paper: [pink], ink: [black]}
+    chosen: 2026-12-25
+    numbers: >-
+      Speed trial (2026-12-25, not driven, not run in the sim): s14y10b_wait + edge_track start_reads 2 + pd v_max 33 instead of 30 (the block
+      needs --cap 33). Not a race profile.
   s14y10_hold19:
     config: app/control/config/tuned_real_comp_crawl_s14y10_hold19.yaml
     boards: [pink]

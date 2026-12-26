@@ -37,7 +37,7 @@ from app.training import yaw as Y
 from app.training.sysid import UI, Abort
 
 MAX_SPEED = 25.0                       # % : this is a measurement at crawl speed, never a fast drive
-MAX_CAP = 30.0                         # % : the lap's highest speed cap (first drives on this board)
+MAX_CAP = 33.0                         # % : the lap's highest speed cap (30 on the first drives; 33 = S14y14 speed trial, 2026-12-25)
 VIDEO_LOST_S = 0.6                     # no new frame for this long while driving -> stop
 STILL_S = 1.5                          # the picture must be still this long before the wheels turn
 STILL_MAX = 0.5                        # motion of the lowest third of the picture (the board, not the people behind it):

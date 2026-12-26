@@ -127,12 +127,13 @@ def test_not_together_with_the_stale_side_rule(tmp_path):
         EdgeTrackConfig.from_yaml(f)
 
 
-def test_off_by_default_and_only_in_the_trial_profile():
+def test_off_by_default_and_only_in_the_trial_profiles():
     assert EdgeTrackConfig().start_reads == 0 and OFF.start_reads == 0
     a, b = (yaml.safe_load(Path(p).read_text(encoding="utf-8")) for p in (Y10B, START))
     assert b["edge_track"].pop("start_reads") == 2 and a == b
     assert DetectorConfig.overrides(Y10B) == DetectorConfig.overrides(START)
-    others = [p for p in Path(START).parent.glob("tuned*.yaml") if p.name != Path(START).name]
+    speed_trial = Path(_CFG.format("s14y10b_sw33")).name      # start + wait + v_max 33, checked in test_s14y14_flip_wait
+    others = [p for p in Path(START).parent.glob("tuned*.yaml") if p.name not in (Path(START).name, speed_trial)]
     assert others and not any("start_reads" in p.read_text(encoding="utf-8") for p in others)
     prof = yaml.safe_load(Path("app/control/config/profiles.yaml").read_text(encoding="utf-8"))
     assert prof["default"] == "race_default" and prof["profiles"]["s14y10b_start"]["config"] == START

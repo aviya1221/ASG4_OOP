@@ -20,6 +20,7 @@ from app.vision.lane_detector import DetectorConfig, LaneDetector
 from app.vision.lane_state import LaneState
 
 Y10B, WAIT = _CFG.format("s14y10b"), _CFG.format("s14y10b_wait")
+SW33 = _CFG.format("s14y10b_sw33")      # speed trial: start + wait + v_max 33
 OFF, ON = EdgeTrackConfig.from_yaml(Y10B), EdgeTrackConfig.from_yaml(WAIT)
 
 CASES = defaultdict(list)
@@ -106,15 +107,23 @@ def test_both_sides_and_the_time(side):
     assert tr.turn == -side
 
 
-def test_off_by_default_and_only_in_the_trial_profile():
+def test_off_by_default_and_only_in_the_trial_profiles():
     assert EdgeTrackConfig().flip_wait_s == 0 and OFF.flip_wait_s == 0
     a, b = (yaml.safe_load(Path(p).read_text(encoding="utf-8")) for p in (Y10B, WAIT))
     assert b["edge_track"].pop("flip_wait_s") == 0.25 and a == b
     assert DetectorConfig.overrides(Y10B) == DetectorConfig.overrides(WAIT)
-    others = [p for p in Path(WAIT).parent.glob("tuned*.yaml") if p.name != Path(WAIT).name]
+    others = [p for p in Path(WAIT).parent.glob("tuned*.yaml") if p.name not in (Path(WAIT).name, Path(SW33).name)]
     assert others and not any("flip_wait_s" in p.read_text(encoding="utf-8") for p in others)
     prof = yaml.safe_load(Path("app/control/config/profiles.yaml").read_text(encoding="utf-8"))
     assert prof["default"] == "race_default" and prof["profiles"]["s14y10b_wait"]["config"] == WAIT
+
+
+def test_speed_trial_is_wait_plus_start_plus_v_max():
+    a, b = (yaml.safe_load(Path(p).read_text(encoding="utf-8")) for p in (WAIT, SW33))
+    assert b["edge_track"].pop("start_reads") == 2 and (a["pd"].pop("v_max"), b["pd"].pop("v_max")) == (30.0, 33.0) and a == b
+    assert DetectorConfig.overrides(WAIT) == DetectorConfig.overrides(SW33)
+    prof = yaml.safe_load(Path("app/control/config/profiles.yaml").read_text(encoding="utf-8"))
+    assert prof["profiles"]["s14y10b_sw33"]["config"] == SW33
 
 
 def test_log_column_in_this_profile_only():
