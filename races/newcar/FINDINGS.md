@@ -1000,3 +1000,106 @@ wheels over the line were not checked, and it is not known which U the stops bel
 - Four more right holds were long and ended by themselves: 1.20 s (f757), 1.80 s (f922), 1.47 s (f1904), 1.77 s (f2350).
 - The two run-outs are the known U stop ("Block 7 review", "P2"); `s14y10b_u2hold` (2.8 s) is the trial for it and has not fired in a drive yet. The false flip is another fault: the longer hold would not fix it.
 - **Next candidate:** these U stops, offline first. Not decided.
+
+### S14y14 the three stops of 20261224_163157: two faults (2026-12-25, offline, no code change)
+Method: the live debug.csv fed through the real tracker (as in `test_s14y14_u2_hold.py`), replays of original.mp4 with `_start`, `_u2hold`, `_pink`, `_latch3`, and the camera frames. The replay is lossy: it does not reproduce
+the false flip by itself, so the live filter state before f1391 (2 rejects in a row, confidence 0.18, `et_mid` 1) was put into it.
+
+| stop | cause | covered by an existing profile |
+|---|---|---|
+| t 16.1 (f400) | A: right hold ran out at 2.0 s | yes, `s14y10b_u2hold`; good chance |
+| t 57.0 (f1414) | B: false flip to the left at f1395 | **no**; without the flip the hold would also have run out at t 57.0, unless `_u2hold` is on |
+| t 113.9 (f2829) | A: right hold ran out at 2.0 s | yes, `s14y10b_u2hold`; borderline, risk of an exit |
+
+**A. The run-outs against `s14y10b_u2hold` (live log):**
+
+| condition | f400 | f2829 |
+|---|---|---|
+| side right | yes | yes |
+| last trusted read >= 1.4 | +4.21 | +6.69 |
+| side age <= 0.75 s | 0.53 (taken f335) | 0 (taken by a vote flip at f2779) |
+| no STOP within 0.5 s before | yes | yes |
+| hold goes on to | t 16.80 (f400-419) | t 114.73 (f2830-2848) |
+
+- The four long right holds that ended by themselves (f757, f922, f1904, f2350) do not change, and no hold of the ten other drives of 2026-12-23 / 24 goes on.
+- Video replay: `et_ext` fires at f400-419, **not at f2829**: the two trusted reads of the entry (f2776, f2779) are missing in the lossy video. The rule rests on one or two reads there.
+- **Pose against the outer line** (ground points of the scan rows, width model; camera's distance inside the line, lw = lane widths; the car turns 50-80 deg/s). The holds that ended by themselves pass through the same poses:
+
+| hold | pose at the stop, or at the same angle | from there to the re-lock |
+|---|---|---|
+| f400, stopped | 45 deg, 0.18 lw | - (0.73 s more with the profile) |
+| f2350 at 43-53 deg | 0.19-0.26 lw | 0.2-0.4 s |
+| f2829, stopped | 66 deg, 0.31 lw | - (0.8 s more with the profile) |
+| f2350 / f922 / f1904 at 65-67 deg | 0.44 / 0.43-0.45 / 0.49 lw | 0.8 / 0.5-0.7 / 0.4 s |
+
+- f400 would probably have re-locked. f2829 is ~0.1-0.2 lw further out than the good holds and may need all of the 0.8 s: a wheel over the line or an exit is possible.
+- **Not proven:** the car stands after the stop, so neither the log nor the video shows what it would have seen. Only a drive can.
+
+**B. The false flip (f1391 -2.03, f1395 -4.77):**
+- **What was read:** at f1391 the board's OUTER line was taken as the centre line, from three points only (rows 329-351); the "left edge" was mostly shades of the floor. The fitted curve folds to the left and is read far beyond
+  its points, at row 245. An edge line, not a dash chain. f1395 is not reproduced by the replay.
+- **Why the votes passed:** f1391 was the filter's forced re-lock (third reject in a row) at confidence 0.301, `flip_conf` is 0.30; `et_mid` was still set from f1368 (+0.86, 0.93 s before); 0.17 s between the votes (window 0.6 s).
+- **Why the reach guard let them:** it needs the near centre >= 0.2 lw on the left too; at f1391 it was 0.14 in the replay (the live value is not logged). At f2819-2828 (stop A) the reads of about -2 cast no vote.
+- **Why the right reads did not clear them:** only a read the filter accepts clears votes. f1392 (+3.09) was rejected, because the filter had just locked to the left. The right reads from f1368 to f1391 were one-edge reads or rejected.
+- **Existing profiles:** with the live filter state put in, the flip happens with `_pink`, `_latch3` and `_u2hold` as well (at f1392). `chain_pink` acts on dash chains only, the lock guard does not touch the side.
+- **Other drives:** 63 flips in the 15 logs with vote columns. In 52 of them the detector's own read is logged, and f1395 is the only one with a strong tier-0 read for the current side between the votes. Votes in a hold older than
+  0.4 s: only here and at E1 (135411 f356, the bottle, also false; its detector reads are not logged). The four logs of 2026-12-21 have no vote columns.
+
+**Decision (user, 2026-12-25):** drive `s14y10b_u2hold` on its own next, no code. Check at each long right hold: did `et_ext` fire, and did it end in a pass, a stop or an exit (overhead video needed).
+**Candidate for B, not implemented:** a key, off by default: a tier-0 detector read >= `flip_ef` for the current side clears the votes even when the filter rejected it. In the logs it would change f1395 only. **Superseded: it misses the false flip of the next drive (134126 f207); implemented in another form, see "S14y14 flip wait" below.**
+
+### Drive 20261225_134126: `s14y10b_u2hold`, old pink board, trim -11: one exit (U1) and one stop (U2), the longer hold never fired (2026-12-25)
+New car, 122 s, cap 30 %, logged charge `full`, laptop on mains: 24.8 fps, 17.0 / 23.9 ms per frame (p50 / p95). Overhead `races/20261225_134137.mp4` (hand-held; about the telemetry clock, to ~0.5 s). User: an exit in the first U and a stop in the
+second U, both in lap 1; the rest fine, with a slight pull to the left in some bends.
+- **`et_ext` never fired**, so this drove as `s14y10b`: the longer hold is still untested. Eight other right holds of 0.7-1.9 s ended by themselves, the longest 1.93 s after the last trusted read (f1142-1190).
+
+| event | what happened | fault |
+|---|---|---|
+| exit, U1, t 8.4 (f207) | mid-U, two false left votes (f205 -1.34, f207 -1.56) flipped `turn` from right to left; full left from there, blind left hold f212-257, stop f258 on the floor | **B, the false flip**, here in pass and not in a hold |
+| stop, U2, t 23.3 (f578) | the hold started LEFT (old side), a vote turned it right one frame later (f532); it ran out at 2.03 s | **A, the run-out, not covered by `hold_ext`** |
+
+- **B again, and the candidate of the section above would not have caught it:** between the two votes there was only a one-edge right read (f206 +1.04), no tier-0 one. The strong tier-0 right read came just before the first vote (f203 +4.00,
+  rejected by the filter). The filter's lane width was 457 px there, against a median of 253: the reads were wrong from about f187 on. The replay does not reproduce the flip.
+- **Better separator, all 56 flips of the 12 logs with detector reads:** a tier-0 detector read >= 1.0 for the current side at most 0.2 s before the flip, accepted by the filter or not. It holds for both false flips (0.13 s, 0.17 s)
+  and for one good one (193813 f247, 0.16 s: there `turn_confirm` takes the side one frame later anyway). At 0.15 s it misses f207, at 0.25 s it also delays three more good flips: **the margin is thin and rests on two cases.** E1 cannot be checked (no detector reads in its log).
+- **Existing profiles on f207, by their rules:** `_start`, `_side` and `_weak` act at the start of a hold and would see left reads or a side taken by votes; the lock guard of `_latch3` lets go after two left reads. `_pink` not known (no dash chain in the replay).
+- **Why `hold_ext` did not fire at f578:** it looks at the last trusted read in PASS, f527 +0.25 (limit 1.4). The strong reads came inside the hold (f531 +4.86, f532 +2.98, f533 +2.05; two trusted frames, three are needed to end a hold) and do not count.
+- **It would probably have helped there:** the car stood inside the lane, 74 deg from the outer line and 0.7 lane widths from it. f1142-1190 passed through the same pose (77 deg, 0.75) and re-locked 0.6 s later; the longer hold gives 0.8 s.
+- **Candidate for A, not implemented:** a hold whose side was taken by a vote flip during that hold counts as taken on a strong read. In the logs it adds this stop and 171110 f447 (U2 too; whether the car was still on the lane there is not checked).
+- **Pull to the left (after lap 1):** lat +0.30 on the straights and +0.32 in right bends (+ = car left of the centre); 163157 +0.25 / +0.40, block 7 +0.28 / +0.38 on the straights. The known picture at trim -11, not new.
+- **At the time:** both candidates needed code (keys off by default, own trial profile). B was then approved and implemented (next section); A is still open.
+
+### S14y14 flip wait: a false vote flip mid-U is held back (2026-12-25; trial profile `s14y10b_wait`)
+`edge_track.flip_wait_s` (0 = off, 0.25 in the trial profile): a vote flip waits while the detector's last tier-0 read >= `flip_ef` on the current side is at most this old, accepted by the filter or not. debug.csv adds `et_wait` in profiles with the key only.
+- **Live logs:** both false flips are held back (163157 f1395, 134126 f207). Four good flips come one frame later (193813 f247, 191142 f287, 201142 f1417 and f2561). Key off = the live drive.
+- **Why 0.25 and not 0.2:** 0.2 held 134126 f208 by 1 ms only. The value still rests on two false flips.
+- **Sim smoke test only, with 0.2** (`real_pink_new`, seeds 203-206, 90 s): the same as s14y10b (4 exits, 1 stop). No regression and no sign of a benefit. **0.25 has not been run in the sim.**
+
+### Drive 20261225_140255: `s14y10b_wait`, old pink board, trim -11: two exits in one lap, the flip wait never fired (2026-12-25)
+New car, 92 s, cap 30 %, logged charge `full`, mains: 24.8 fps, 17.1 / 23.4 ms (p50 / p95). No overhead video: from the log and the car camera only. The user reported one exit, in the first U, and blamed a person walking by.
+
+| event | what happened | fault |
+|---|---|---|
+| exit, U1, t 36 | the wheel eased mid-U (mean 61 over the last 13 frames before the hold, 78-93 in the four good passes) as the read fell to 0; then f891-894 read left (-1.3 to -1.9) and the wheel went to full left for two frames. Over the outer line, still on the board, stopped at t 37.9 and re-locked by itself | the outer line read as the centre line, in pass; the side did not flip, so `flip_wait_s` does not cover it. **No fix yet** |
+| exit, U2, t 42.2 (f1052) | the hold started LEFT, the side of the bend before, although four detector reads in a row were right (+2.7 to +5.9); full left off the board, stopped on the floor, put back by hand | stale side. Fed through the tracker, `start_reads` 2 starts this hold on the right |
+
+- **The person is probably not the cause:** they enter the picture at f906, about half a second after the false reads, and the reads lie on the outer line. A shadow cannot be ruled out.
+- **The other nine right holds ended by themselves.** Lap about 14.5-14.9 s (U1 to U1), mean speed command 21.1 %.
+- The feed of event 2 needed the near offset of f1051 and f1052 from the replay (not logged in a hold); with it the key-off run equals the live log. `s14y10b_weak` does not change this hold.
+
+### Drive 20261225_142113: `s14y10b_sw33` (start + wait + v_max 33), old pink board, trim -11: no full exit, one stop, wide out of U2 (2026-12-25)
+New car, 91 s, cap 33 %, logged charge `full`, mains: 24.8 fps, 17.0 / 24.1 ms. Overhead `races/20261225_142126.mp4` (hand-held; = telemetry + ~0.3 s). Profile = `s14y10b_wait` + `start_reads` 2 + pd `v_max` 33. It had not been run in the sim.
+The block tool refused a cap above 30, so its limit `MAX_CAP` is now 33 (the default cap stays 30), and `--check` tests the cap too.
+
+| lap (overhead, start point to start point) | 1 (with the stop) | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| s | 18.7 | 13.6 | 14.1 | 14.3 | 14.8 | 14.3 |
+
+- **3 full laps in the first 60 s from the first movement**; the 4th was complete at 60.7 s. The stop cost ~3.5 s.
+- **`et_start` fired for the first time in a drive, and to the right side:** f252, U2, lap 1, the same situation as the U2 exit of 140255. The car stayed on the board, but the hold ran out at t 11.94 with the car on the outer line
+  (fault A). By the video it was put back by hand: the lane came into view while the speed was 0. `et_wait` never fired.
+- **Wide out of U2:** in laps 3-6 the car runs along the outer line of the right-hand straight after U2, with both left wheels over it by the overhead frames (t 45, 58-59, 73.5, 88). More than the one wheel the user accepts, and it may
+  not count in the race. The right holds there last 1.7-1.9 s, close to the 2.0 s limit.
+- **v_max 33 was hardly used:** highest command 31.0 %, 13 of 2287 frames above 28 %. The most common command is 28 % (`lock_v_floor`), mean 21.6 %. Laps 2-6 average 14.2 s against 14.5-14.9 s in 140255: a small gain, few laps.
+  More speed needs the slow-down rules, not the cap.
+- **Decision (user, 2026-12-25):** first the wide exit from U2, then the slow-down rules / speed. Open besides: the U1 exit of 140255, fault A, and the full sim of `s14y10b_wait` / start + wait at 0.25.
