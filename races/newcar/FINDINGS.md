@@ -1154,3 +1154,70 @@ x = across U2, 20 cm from the board's edge on the way in: left line 67, lane cen
 - Clean laps 204 of 224 against 203 of 222, median 16.68 s in both.
 - s14y10b was run in the 5 seeds where a rule fired and in 200-202. In the other seeds it is taken as equal: without a firing the rules change nothing (200-202 identical in every field), and its totals match the runs of 2026-12-24.
 - **Status:** start + wait stays a trial, not a default. No threshold was tuned. Decision (user, 2026-12-26): on to the slow-down rules with s14y10b as the base; `start_reads` is checked again on top of them later.
+
+### S14y14 slow-down rules: what takes the speed, and a trial of `hold_v_floor` 19 that failed on lap time (2026-12-26, offline, no code or profile change)
+Drives: 142113, 130923, 125648 (board 4), 134126, 140255 (board 3). PD's inputs were rebuilt from debug.csv, with the sent commands as the history: |rule - live speed| is 0.05 points at p95 in all five drives, so no
+video replay is needed. Place and speed come from the overhead tracks (140255 has none). Seconds saved are from a first-order speed model along the same path: an estimate, not a measurement.
+
+**Points taken off the command** (trusted frames, share of each term by Shapley, range over the four drives with an overhead video; `v_max` 33 in 142113, 30 in the others):
+
+| part of the lap | kappa | abs(e_far - e) | abs(e) | the lock floor gives back |
+|---|---|---|---|---|
+| straights | 4.2-5.4 | 2.5-3.3 | 1.4-2.2 | 1.2-1.8 |
+| C1, C2 (right corners) | 2.6-4.9 | 3.0-4.1 | 1.8-3.2 | 1.7-5.5 |
+| S1, S2 (left bends) | 2.4-3.9 | 3.0-5.7 | 1.7-3.3 | 3.3-5.8 |
+| U1 | 2.1-3.9 | 3.4-5.6 | 2.2-3.0 | 5.1-6.7 |
+| U2 | 2.1-3.7 | 3.7-4.2 | 2.2-4.6 | 4.8-6.6 |
+
+- **Holds:** 11-15 % of the moving frames, at 16 % where the rule alone gives ~20.5 %. Outside holds and grace the confidence takes nothing. The shift of `wide_entry` hardly changes the speed.
+
+**Time per part of the lap** (142113; the last column is the gain if every moving frame were at 28 %, range over the four drives without the crawl below):
+
+| part | s | command | cm/s | upper limit, s |
+|---|---|---|---|---|
+| bottom straight | 2.90 | 22.7 | 24 | 0.7-1.2 |
+| U2 | 1.93 | 17.4 | 16.5 | 0.6-0.9 |
+| right straight | 1.85 | 23.0 | 22 | 0.3-0.7 |
+| middle straight | 1.57 | 22.9 | 20 | 0.3-0.5 |
+| left straight | 1.56 | 23.6 | 25 | 0.4-0.9 |
+| U1 | 1.18 | 24.5 | 20.5 | 0.3-0.7 |
+| C1 + C2 | 1.15 | 26.1 | 21 | 0.3-0.5 |
+
+- **Why the cap of 33 hardly matters:** the next motor step starts at 31.25 %, the highest command was 31.0 %: it was never used. The rules leave about a quarter of what the cap adds (3 points of cap = ~0.5 point of command).
+  Against `v_max` 30, 33 lifts 8-10 % of the trusted frames by a motor step, 38 lifts 23-32 %.
+- **The fast way into U2 in 142113 is the car, not the cap:** the command before U2 was 22.1 % against 22.6-23.7 % in the others, but at the same place and the same motor step the car was ~30 % faster. Cause not known; the battery voltage is not logged.
+  The lock also began 2-6 cm deeper at C1 and C2, hardly at U1. U1 and U2 have no room left: the car already gets to the outer line there.
+- **Slow-down on the straights = noise in kappa, not the constant offset.** More than 20 cm from a bend 27-41 % of the frames are on the upper motor step; without the constant offset 0-3 points more, without kappa 92-96 %.
+  At most 0.6-1.1 s a lap, and that is what the closed dead band tried. In the last 12 cm the bend is real.
+- **134126 lost 2-4 s in every lap to something else:** a crawl at 3.9 cm/s at the same spot (x 46, y 40, middle straight). The other drives pass there at 15-19 cm/s with a similar command and wheel. Suspected: the board or the floor under it; not proven.
+- **Not chosen:** `v_max` 38 (0.6-1.4 s by the model) lifts the motor step in 10-53 % of the frames before C1 and 7-25 % before U1, the same kind of faster entry with which the dead band failed.
+
+**Trial: s14y10b + `hold_v_floor` 16 -> 19** (one motor step up, only in holds and grace; a temporary profile, not in the repo). `real_pink_new` on x_pink, 90 s, 25 fps. Criteria set before the run:
+
+| seeds 200-247 | s14y10b | hold 19 | criterion | |
+|---|---|---|---|---|
+| exits (of them in the bottom-right U, U2) | 14 (11) | 14 (14) | <= 14 | passed, on the limit |
+| stops | 9 | 1 | - | |
+| exits + stops | 23 | 15 | <= 23 | passed |
+| clean lap, median | 16.68 s | 16.87 s | <= 16.4 s | **failed** |
+| clean laps / laps | 203 / 222 | 215 / 228 | - | |
+
+- **Failed as a speed change.** The first lap, clean in both runs of a seed, is 0.20 +- 0.06 s faster on average (42 seeds), about 1 %; the median over all clean laps also holds more laps, from other seeds.
+- **The forecast (0.3-0.8 s) was wrong:** it took a faster hold to end sooner. In the sim the time in holds stays the same (2.10 -> 2.06 s a lap).
+- **Exits:** 6 seeds have one more, 6 one fewer. **Stops:** fewer in 5 seeds, more in none. There was no criterion for stops, so these seeds cannot approve the change for that.
+- The sim has no motor steps: 16 -> 19 % at steady lock is x1.8 there, against x1.5 measured on the car.
+- s14y10b is the saved run of the same day; seeds 200 and 216 were run again and are identical.
+
+**Second trial, against the stops only: failed on exits, closed** (new seeds 248-295, both profiles run, same sim; both criteria set by the user before the run):
+
+| seeds 248-295 | s14y10b | hold 19 | criterion | |
+|---|---|---|---|---|
+| exits | 15 | 20 | <= 15 | **failed** |
+| of them in the bottom-right U (U2) | 14 | 19 | reported apart | |
+| stops (all in U2) | 10 | 3 | <= 5 | passed |
+| clean laps / laps | 203 / 225 | 213 / 235 | - | |
+| clean lap, median | 16.41 s | 16.27 s | - | |
+
+- **The drop in stops repeats:** 19 -> 4 over all 96 seeds. In the 12 seeds whose first event with s14y10b was a stop, hold 19 passes that place clean in all 12.
+- **The price is in the same U:** exits in U2 25 -> 33 over the 96 seeds, all exits 29 -> 34. More exits are not proven (12 seeds have more, 10 fewer; bootstrap 95 % of the difference -5 to +16), and neither is safety.
+- **Decision rule:** one exit disqualifies the lap, a stop costs ~3.5 s, so `hold_v_floor` stays 16. No profile was added to the repo.
