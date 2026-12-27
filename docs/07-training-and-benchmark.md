@@ -89,7 +89,7 @@ Real FPV video is used three ways: to **measure** the camera and lane geometry, 
 
 ### Recalibration on the race day (planned, S13)
 
-The race mat's layout may differ from the practice mat. The plan is a **30-second recalibration**: drive the real car manually from the phone web app for about 30 s on the race mat while recording a bundle, then re-estimate the VP row, the lane-width prior and the polarity from that recording and write them to `real.yaml`. The same recording is replayed through `real_guard` with the tuned controller, and its manual `wheel` / `speed` commands give the operator's reference steering on that mat. This step is **not built yet** (TODO Step 7, second item); it depends on the real car (S13).
+The race mat's layout may differ from the practice mat. The plan is a **30-second recalibration**: drive the real car manually from the website for about 30 s on the race mat while recording a bundle, then re-estimate the VP row, the lane-width prior and the polarity from that recording and write them to `real.yaml`. The same recording is replayed through `real_guard` with the tuned controller, and its manual `wheel` / `speed` commands give the operator's reference steering on that mat. This step is **not built yet** (TODO Step 7, second item); it depends on the real car (S13).
 
 ## Sim-to-Real Transfer
 
@@ -99,7 +99,7 @@ The race mat's layout may differ from the practice mat. The plan is a **30-secon
 | Units: lane widths (lane 0.35 m guess) | Hand-drawn lane ~30 cm, varying | Controllers work in lane-width units, so an unknown physical width does not change the steering law |
 | `latency_s` 0.1 s, FIFO latency in the vehicle model | Camera + WiFi + servo delay | Controller predicts ahead by `latency_s`; value re-measured on the car (S13) |
 | Steering deadzone in `car.yaml` | Servo deadband around `wheel` = 50 % | `compensate_deadzone` (3 %) adds the deadband outside the controller |
-| Speed curve and coast-down | `speed` % → real speed, forward only | Measured on the car (S13); `car.yaml` ranges narrowed around it |
+| Speed curve and coast-down | `speed` % → real speed | Measured on the car (S13); `car.yaml` ranges narrowed around it |
 | Re-lock after lost lines | Servo hit by a large step | `selector.relock_frames: 2` ramps the wheel over 2 frames after a held run |
 | Frame gaps 5–87 ms in noise model | Real VFR gaps up to ~230 ms (R-16) | Controllers use frame timestamps, not a fixed dt |
 

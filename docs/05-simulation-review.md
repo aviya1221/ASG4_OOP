@@ -32,7 +32,7 @@ record ADR-1..n under `## Decisions`, and document Sim-to-Real risks (`R-1..n`).
 
 ## Evaluation Criteria
 
-Each candidate is scored against what the physical car gives us: a low FPV camera, a `<wheel %, speed %>` control link with no reverse, and a race on a track we have not seen.
+Each candidate is scored against what the physical car gives us: a low FPV camera, a `<wheel %, speed %>` control link, and a race on a track we have not seen.
 
 | ID | Criterion | How it is judged | Target |
 |---|---|---|---|
@@ -86,7 +86,7 @@ Scores: ++ strong, + adequate, - weak, -- missing or very costly. DonkeyCar, CAR
 
 **Status.** Accepted (S8, closed in S8c).
 
-**Context.** The simulator has to look like the real car's camera: a low FPV view of a dark mat with white edge lines, a dashed centre line and red/white curbs (the sample videos; the race mat was later confirmed as a white mat with black lines, `R-14`), at a variable frame rate, with lens blur and sensor noise. It has to take the real control interface, `<wheel %, speed %>` with no reverse, through about 100 ms of latency. It also has to generate new tracks for the hold-out set (`R-3`, `R-11`), and run fast enough to tune controllers on thousands of runs (`R-7`).
+**Context.** The simulator has to look like the real car's camera: a low FPV view of a dark mat with white edge lines, a dashed centre line and red/white curbs (the sample videos; the race mat was later confirmed as a white mat with black lines, `R-14`), at a variable frame rate, with lens blur and sensor noise. It has to take the real control interface, `<wheel %, speed %>`, through about 100 ms of latency. It also has to generate new tracks for the hold-out set (`R-3`, `R-11`), and run fast enough to tune controllers on thousands of runs (`R-7`).
 
 **Decision.** We built our own two-mode simulator in Python, sharing code with the real pipeline:
 
@@ -123,17 +123,17 @@ Scores: ++ strong, + adequate, - weak, -- missing or very costly. DonkeyCar, CAR
 
 **Consequences.** Detector 6.7 ms per frame (S8c). The FOV and lens distortion are guesses until the camera is calibrated (`R-1`). Colour thresholds depend on the mat (`R-4`, `R-14`).
 
-### ADR-3: KISS Smartphone Web Application and Telemetry Recording Stack
+### ADR-3: KISS Website and Telemetry Recording Stack
 
 **Status.** Accepted (S5, S11).
 
-**Context.** The phone must drive the car, start a 60 s race, stop it within 200 ms (`NFR-05`) and download the race bundle, with no app install.
+**Context.** The website must drive the car, start a 60 s race, stop it within 200 ms (`NFR-05`) and download the race bundle, with no app install.
 
-**Decision.** FastAPI on the laptop serves one touch page; video goes to the phone as MJPEG, joystick and commands come back over a WebSocket. The recorder writes `original.mp4`, `overlay.mp4` and `telemetry.csv` (`time,frame,wheel,speed`, one row per source frame).
+**Decision.** FastAPI on the laptop serves one page for mouse, keyboard and touch; video goes to the browser as MJPEG, joystick and commands come back over a WebSocket. The recorder writes `original.mp4`, `overlay.mp4` and `telemetry.csv` (`time,frame,wheel,speed`, one row per source frame).
 
 **Alternatives rejected.** A native phone app (install and build cost); WebRTC video (more setup for one local link); polling HTTP for commands (higher latency for the kill button).
 
-**Consequences.** Kill reaches the car loop in under 1 ms server-side. The car's WiFi allows one link, so the phone reaches the laptop over USB tethering. There is no authentication; the API is for a local link only.
+**Consequences.** Kill reaches the car loop in under 1 ms server-side. The car's WiFi allows one link, so a phone, when one is used, reaches the laptop over USB tethering. There is no authentication; the API is for a local link only.
 
 ### ADR-4: Controllers: Pure Pursuit with PD Fallback
 

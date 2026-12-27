@@ -38,7 +38,7 @@ Cover:
 
 | Actor | Kind | Role |
 |-------|------|------|
-| Race operator (student) | Primary, person | Drives the car from the phone, starts and stops races, records races |
+| Race operator (student) | Primary, person | Drives the car from the website, starts and stops races, records races |
 | Developer (student) | Primary, person | Runs the pipeline on recorded video, runs the simulation, calibrates, tunes and benchmarks |
 | Lecturer / evaluator | Secondary, person | Accepts the Gate and the race; reads the race bundles |
 | Race timer | Primary, system | Ends an autonomous race 60 s after it starts |
@@ -60,7 +60,7 @@ flowchart LR
 
     subgraph SYS[Ex4 autonomous racing system]
         UC01((UC-01 Run autonomous 1-minute race))
-        UC02((UC-02 Drive car manually from phone))
+        UC02((UC-02 Drive car manually from website))
         UC03((UC-03 Record race bundle))
         UC04((UC-04 Run Gate overlay on recorded video))
         UC05((UC-05 Run closed-loop drive in simulation))
@@ -89,7 +89,7 @@ flowchart LR
 ### UC-01: Run autonomous 1-minute race
 
 - **Actor:** Race operator (starts the race); Race timer (ends it).
-- **Preconditions:** The car is on the track and powered; the laptop receives camera frames; the web app is open on the phone; the car is calibrated.
+- **Preconditions:** The car is on the track and powered; the laptop receives camera frames; the web app is open in a browser; the car is calibrated.
 - **Main success flow:**
   1. The operator presses Start race in the web app.
   2. The system starts the 60 s race timer, starts recording (UC-03) and switches to autonomous mode.
@@ -105,14 +105,14 @@ flowchart LR
   - 3d. The operator presses the emergency stop: the system sets `speed` to 0% within 200 ms, ends the race and saves the bundle recorded so far.
   - 3e. The operator presses Stop: the flow continues at step 6.
 - **Postconditions:** The car is stopped (`speed` 0%); the race bundle is saved under `races/`.
-- **Covered requirements:** REQ-01, REQ-03, REQ-04, REQ-05, REQ-06, REQ-07, REQ-11, REQ-20, REQ-21, REQ-22, REQ-23, REQ-24, REQ-25, REQ-26, REQ-60, REQ-62, REQ-63, REQ-64, REQ-65, REQ-68, REQ-69, NFR-01, NFR-04, NFR-05, NFR-08, NFR-09.
+- **Covered requirements:** REQ-01, REQ-03, REQ-04, REQ-05, REQ-07, REQ-11, REQ-20, REQ-21, REQ-22, REQ-23, REQ-24, REQ-25, REQ-26, REQ-60, REQ-62, REQ-63, REQ-64, REQ-65, REQ-68, REQ-69, NFR-01, NFR-04, NFR-05, NFR-08, NFR-09.
 
-### UC-02: Drive and play with RC car manually from smartphone web app
+### UC-02: Drive and play with RC car manually from the website
 
 - **Actor:** Race operator.
-- **Preconditions:** The car is powered; the phone is on the same local network as the laptop.
+- **Preconditions:** The car is powered; the browser runs on the laptop or on a device on the same local network.
 - **Main success flow:**
-  1. The operator opens the web app address in the phone browser.
+  1. The operator opens the web app address in a web browser.
   2. The system shows the manual drive screen with the live camera view and the emergency stop.
   3. The operator moves the on-screen `wheel` and `speed` controls.
   4. The system sends each new `<wheel, speed>` to the car.
@@ -121,10 +121,10 @@ flowchart LR
 - **Alternative flows:**
   - 1a. The laptop server is not reachable: the browser shows a connection error; nothing is sent to the car.
   - 3a. The operator presses Record: the system records the session (UC-03) while driving continues.
-  - 4a. The connection to the phone drops for 500 ms: the system sets `speed` to 0%.
+  - 4a. The connection to the browser drops for 500 ms: the system sets `speed` to 0%.
   - 4b. The operator presses the emergency stop: the system sets `speed` to 0% within 200 ms.
 - **Postconditions:** The car is stopped; if recording was on, the bundle is saved.
-- **Covered requirements:** REQ-04, REQ-06, REQ-60, REQ-61, REQ-64, REQ-65, NFR-05.
+- **Covered requirements:** REQ-04, REQ-60, REQ-61, REQ-64, REQ-65, NFR-05.
 
 ### UC-03: Record race video, overlay, and frame-synchronized CSV
 
@@ -253,8 +253,8 @@ flowchart TD
    - **Given** the car is moving in any mode
    - **When** I press the emergency stop
    - **Then** the car receives `speed` 0% within 200 ms
-3. **As a** race operator, **I want** to drive the car from my phone **so that** I can test the car and the track before a race.
-   - **Given** the phone is on the laptop's network
+3. **As a** race operator, **I want** to drive the car from the website **so that** I can test the car and the track before a race.
+   - **Given** the web app is open in my browser
    - **When** I move the on-screen controls
    - **Then** the car steers and moves forward as commanded, and stops when I release them
 4. **As a** lecturer, **I want** every race recorded as a bundle **so that** I can check the commands against the video frame by frame.

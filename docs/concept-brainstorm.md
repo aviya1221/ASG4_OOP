@@ -24,7 +24,7 @@ This record keeps the first technical concept for the project and how it was rev
 | Track variability | The track is fixed in the early stage. In the final race it may be different or have small obstacles, and it may change before then too. |
 | Available input | A real FPV sample video recorded from the RC car on the track. |
 | Runtime hardware | A Windows 11 laptop (CPU + integrated GPU, no dedicated GPU). High FPS and low end-to-end latency are critical, so heavy neural networks are out. |
-| Vehicle | A fixed, known RC car. The control interface is `wheel` % (50% = straight) and `speed` % **forward only, no reverse**. The connection details (camera link, command channel) are still to be confirmed with the lecturer. |
+| Vehicle | A fixed, known RC car. The control interface is `wheel` % (50% = straight) and `speed` % (0–100%). The connection details (camera link, command channel) are still to be confirmed with the lecturer. |
 | Architecture | Driving logic must be fully decoupled from hardware I/O. |
 
 ## 3. Initial Concept
@@ -73,7 +73,7 @@ This record keeps the first technical concept for the project and how it was rev
 | PID in image space | **Modify** | It is the first deliverable (Preliminary Gate 2a) and stays as the fallback. Pure Pursuit on bird's-eye-view points comes later, with a physical speed profile (`v_max = sqrt(a_lat / κ)`). |
 | `gym-donkeycar` as the main simulator | **Modify** | Its own lightweight simulator becomes the main one. It has a fast mode that skips rendering for tuning and a full-render mode for validation. `gym-donkeycar` stays as a secondary check. |
 | Automatic tuning (Optuna) | **Keep, refined** | At most 8 parameters. The objective is distance driven until the first lane exit, capped at 60 s, taken at the 10th percentile across random tracks and seeds. |
-| Active braking pulse | **Drop** | The assignment forbids reverse. Slowing down is coasting only, so coast-down is measured and modelled. |
+| Active braking pulse | **Drop** | The assignment does not need reverse, and the `speed` command starts at 0%. Slowing down is coasting only, so coast-down is measured and modelled. |
 | Apex shifting, lap-1 track memory | **Defer** | Only after the real car's latency and dynamics are measured, and with a timebox. |
 | Small neural model | **Drop for now** | Classical OpenCV + a filter is enough and easier to justify. |
 | Latency compensation, newest-frame capture | **Keep** | Built in from the start, and turned on once latency is measured on the car. |

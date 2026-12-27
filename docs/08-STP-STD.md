@@ -60,7 +60,7 @@ The tests cover every requirement of [03-SRS.md](03-SRS.md) (`REQ-01`..`REQ-69`,
 | Video Overlay & Telemetry Recorder (`SDD §2.3`, `EDD-Telemetry`) | `app/telemetry/`, `app/run_video.py` | `draw_overlay`, `RaceRecorder` (race bundle, `telemetry.csv`) |
 | FPV Simulation (`SDD §2.4`, `EDD-Sim`) | `app/sim/` | track generator, vehicle model, renderer, referee, perception bypass, `SimCar` |
 | Training & Benchmark (`SDD §2.5`, `EDD-Sim`) | `app/training/`, `app/tools/` | benchmark runner, Optuna tuner, hold-out report, real-video guard, labelling tools |
-| Smartphone Web App & Hardware Adapter (`SDD §2.6`, `EDD-WebApp`) | `app/web/`, `app/car_interface.py` | `DriveSession`, `Status`, FastAPI endpoints, `CarInterface`, `VideoFileCar` (`RealCar` is planned for S13) |
+| Website & Hardware Adapter (`SDD §2.6`, `EDD-WebApp`) | `app/web/`, `app/car_interface.py` | `DriveSession`, `Status`, FastAPI endpoints, `CarInterface`, `VideoFileCar` (`RealCar` is planned for S13) |
 
 Out of scope for this plan: the car's own firmware and the RC transmitter hardware (tested only through `RealCar` once it exists).
 
@@ -109,7 +109,7 @@ Every class of the `classDiagram` in [06-control-and-overlay-design.md](06-contr
 - **FastAPI `TestClient`** for the HTTP and WebSocket endpoints.
 - **CSV contract check**: the recorder tests and `check_docs.py` read the `telemetry.csv` header `time,frame,wheel,speed`.
 - **Simulator benchmark** (bypass and full render) with fixed seeds, so system tests are reproducible.
-- **Manual checks** for what cannot run in pytest: the phone browser (360 px wide), the offline run, the physical car.
+- **Manual checks** for what cannot run in pytest: the web page in a browser, the offline run, the physical car.
 
 ### Environment and Test Data
 
@@ -121,7 +121,7 @@ Every class of the `classDiagram` in [06-control-and-overlay-design.md](06-contr
 | `data/frames/` (hand-labelled frames of the sample video; PNGs gitignored, `test_detector_gt.py` skips without them) | `NFR-03`, `REQ-52` |
 | `data/newData/4-8.mp4` (5 paper-mat clips, white mat with black lines; clip 8 = hold-out) and `data/frames_paper/labels.json` | paper-mat accuracy |
 | Simulator tracks `video`, `oval`, `s_bend`, `chicane`, `holdout`, `rand<seed>`; randomised cars (training seeds 1000+, hold-out cars 100–139) | Gate 2b, benchmark, `NFR-07` |
-| Phone browser over USB tethering, or `localhost` | web app manual checks |
+| Web browser on `localhost`, or on another device on the local network | web app manual checks |
 | Home practice mat and classroom race track (hand-drawn white mat, black lines) | acceptance (after the car arrives) |
 
 ### Entry and Exit Criteria
@@ -132,7 +132,7 @@ Every class of the `classDiagram` in [06-control-and-overlay-design.md](06-contr
 | Preliminary Gate 2a (video) | Pipeline runs on the sample video | TC-001, TC-008, TC-009, TC-010, TC-018, TC-019 pass |
 | Preliminary Gate 2b (simulation) | Simulator renders FPV and accepts `<wheel, speed>` | TC-021..TC-026 and TC-031 pass (0 exits on the gate tracks) |
 | Receiving the RC car (Preliminary Gate) | Gate 2a and 2b passed | All automated TCs pass |
-| Final class race demo | `RealCar` built (S13), web app opened from the phone | **All TCs pass**, including the physical-track TCs TC-007, TC-042, TC-043, TC-044 (`D-7`) |
+| Final class race demo | `RealCar` built (S13), web app open in a browser | **All TCs pass**, including the physical-track TCs TC-007, TC-042, TC-043, TC-044 (`D-7`) |
 
 A TC "passes" when every automated test it lists passes and every manual step gives the expected result. A failed TC blocks the milestone until it is fixed or the requirement is changed in the SRS.
 
@@ -243,9 +243,9 @@ Each test case lists the automated tests (`file::test`, all in `app/tests/`) or 
 - **Expected result:** p95 of frame-input-to-command time ≤ 50 ms.
 - **Result:** Pass (sim/video): video p95 15–18 ms; web race p50/p95 9.2/14.7 ms. Real-car run in S13.
 
-### TC-011: Wheel and speed commands in range, forward only
+### TC-011: Wheel and speed commands in range
 
-- **Verifies:** REQ-20, REQ-21, REQ-06, UC-01, UC-05
+- **Verifies:** REQ-20, REQ-21, UC-01, UC-05
 - **Preconditions:** none.
 - **Steps:** run `test_pd_image.py::test_bounds`, `::test_max_deflection_respected`, `::test_centred_straight_drives_straight`, `::test_steers_towards_centre`, `::test_mirror_symmetry`, `::test_speed_never_negative_with_extreme_slowdown`, `test_pure_pursuit.py::test_bounds`, `::test_straight_ahead`, `::test_symmetric`, `::test_centre_to_the_right_steers_right`, `test_recorder.py::test_telemetry_contract`.
 - **Input data:** lane states with offsets up to ±3 lane widths, bends, extreme slow-down gains.
@@ -432,14 +432,14 @@ Each test case lists the automated tests (`file::test`, all in `app/tests/`) or 
 - **Expected result:** 0 lane exits on every run; laps counted; the real `Pipeline` drives through the rendered FPV frames.
 - **Result:** Pass (Gate 2b, S8; S9 gate sweep 0 exits, PP 79.1 m / 24 laps; S9b `races/eval_sim/s9b_ramp2`: 0/50 exits).
 
-### TC-032: Web app served to a phone browser, one screen with KILL and Start race
+### TC-032: Web app served to a web browser, one screen with KILL and Start race
 
 - **Verifies:** REQ-60, REQ-64, NFR-08, UC-01, UC-02
-- **Preconditions:** `python -m app.web.server --source sim`; phone on USB tethering (or `localhost`).
-- **Steps:** (1) run `test_web.py::test_http_and_websocket` (`GET /` returns the page) and `::test_page_has_desktop_layout_keyboard_and_dead_man`; (2) manual: open `http://<laptop-ip>:8000` in the phone browser with no app installed, at 360 px width; (3) count the taps from the home screen to a running race; (4) set the phone's screen timeout to at least 5 minutes (operating rule: the phone is the main KILL button), then lock the screen and send the browser to the background during a race and during manual driving.
-- **Input data:** phone browser; the phone checklist in `.claude/sessions/ROADMAP.md` (card "TC-032 phone check").
-- **Expected result:** the page loads with no page scroll at 360 px; the KILL button is visible on the page's only screen; Start race is one tap from the home screen (≤ 2 taps); a locked screen or background tab stops manual driving (`speed` 0 %) and kills it after 1 s, while a race continues to its 60 s end with "phone link lost".
-- **Result:** Pass (automated part; headless Edge at 360×740 and 1440×900: no page scroll, KILL in view; S11 live check on the laptop browser). The real-phone check over USB tethering is open (checklist ready, before S13a).
+- **Preconditions:** `python -m app.web.server --source sim`; a web browser on `localhost` or on a device on the local network.
+- **Steps:** (1) run `test_web.py::test_http_and_websocket` (`GET /` returns the page) and `::test_page_has_desktop_layout_keyboard_and_dead_man`; (2) manual: open `http://localhost:8000` in the browser with no app installed; (3) count the clicks from the home screen to a running race.
+- **Input data:** none.
+- **Expected result:** the page loads; the KILL button is visible on the page's only screen; Start race is one click from the home screen (≤ 2 clicks or taps).
+- **Result:** Pass (automated part; headless Edge at 360×740 and 1440×900: no page scroll, KILL in view; S11 live check on the laptop browser).
 
 ### TC-033: Manual driving with on-screen controls and a dead man
 
@@ -463,7 +463,7 @@ Each test case lists the automated tests (`file::test`, all in `app/tests/`) or 
 
 - **Verifies:** REQ-04, NFR-05, UC-01, UC-02
 - **Preconditions:** web session with a fake car driving at 80 %.
-- **Steps:** (1) run `test_web.py::test_kill_sends_zero_speed_within_200ms_and_latches` , `::test_http_and_websocket` (`POST /api/kill`), `::test_stale_control_send_after_kill_is_forced_neutral`, `::test_kill_race_with_running_control_thread_never_leaves_speed` and `::test_slow_websocket_command_does_not_block_http_kill`; (2) on the real car, wheels off the ground: press KILL on the phone and measure the time to wheel stop on video.
+- **Steps:** (1) run `test_web.py::test_kill_sends_zero_speed_within_200ms_and_latches` , `::test_http_and_websocket` (`POST /api/kill`), `::test_stale_control_send_after_kill_is_forced_neutral`, `::test_kill_race_with_running_control_thread_never_leaves_speed` and `::test_slow_websocket_command_does_not_block_http_kill`; (2) on the real car, wheels off the ground: press KILL on the page and measure the time to wheel stop on video.
 - **Input data:** `kill()` while `speed` 80 %; joystick messages after the kill.
 - **Expected result:** `speed` 0 % reaches the car < 200 ms after the request; no non-zero command reaches the car after `kill()` returns, even from a control step already in flight; joystick, Manual and Start race are ignored until Arm; a WebSocket command that blocks does not delay `POST /api/kill`.
 - **Result:** Pass (session: 0.01–0.03 ms server side, ~1 ms WebSocket round trip). Real-car measurement not run (S13).
@@ -525,8 +525,8 @@ Each test case lists the automated tests (`file::test`, all in `app/tests/`) or 
 ### TC-042: One-minute autonomous race on the physical track
 
 - **Verifies:** NFR-04, REQ-07, UC-01
-- **Preconditions:** `RealCar` (S13); car calibrated (S14); race mat; web app on the phone.
-- **Steps:** (1) place the car on the start line; (2) press Start race; (3) do not touch the phone until the race ends; (4) count loops and lane exits from `overlay.mp4`.
+- **Preconditions:** `RealCar` (S13); car calibrated (S14); race mat; web app open in a browser.
+- **Steps:** (1) place the car on the start line; (2) press Start race; (3) do not touch the controls until the race ends; (4) count loops and lane exits from `overlay.mp4`.
 - **Input data:** the classroom race track (hand-drawn white mat, black lines).
 - **Expected result:** at least 1 full loop in 60 s with 0 lane exits; the car stops by itself at 60 s.
 - **Result:** Not run (needs the car, S15).
@@ -534,8 +534,8 @@ Each test case lists the automated tests (`file::test`, all in `app/tests/`) or 
 ### TC-043: Full race with no internet connection
 
 - **Verifies:** NFR-09, UC-01
-- **Preconditions:** Windows laptop with Python 3.12 and `.venv`; internet disconnected (WiFi only to the car, phone on USB tethering with mobile data off).
-- **Steps:** (1) start `python -m app.web.server`; (2) run a 60 s race from the phone; (3) download the bundle.
+- **Preconditions:** Windows laptop with Python 3.12 and `.venv`; internet disconnected (WiFi only to the car).
+- **Steps:** (1) start `python -m app.web.server`; (2) run a 60 s race from the web page; (3) download the bundle.
 - **Input data:** sim source now; the real car later.
 - **Expected result:** the page, the race and the bundle work with no internet access.
 - **Result:** Not run (planned for the S15 rehearsal).

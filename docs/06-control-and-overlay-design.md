@@ -58,7 +58,7 @@ The system is one Python process on the control laptop. It takes FPV frames from
 
 | Actor / external system | Role | Link to the system |
 |-------------------------|------|--------------------|
-| Race Operator (student on a smartphone) | Drives manually, starts / stops a 1-minute race, presses the emergency stop, records a race bundle | Phone browser → laptop web server (HTTP + WebSocket) |
+| Race Operator (student in a web browser) | Drives manually, starts / stops a 1-minute race, presses the emergency stop, records a race bundle | Web browser → laptop web server (HTTP + WebSocket) |
 | Race Operator at the laptop | Laptop-local kill (k / space / Enter) and arm (a) in the server console | Keyboard |
 | Developer | Runs recorded-video, simulation, benchmark and labelling tools from the command line | CLI (`python -m app....`) |
 | Recorded FPV video (`data/raw/*.mp4`) | Frame source in video mode; commands are computed and recorded but drive nothing | File read by `VideoFileCar` |
@@ -74,7 +74,7 @@ Packages `app/vision/`. Turns one FPV frame into a `LaneState`: lane middle line
 
 ### 2.2 Autonomous Control Loop Component (`SDD §2.2`)
 
-Packages `app/control/` and `app/pipeline.py`. `Pipeline.step(frame, t)` runs detect → filter → BEV → controller and returns the `wheel` (0–100 %, 50 % straight) and forward-only `speed` (0–100 %) for that frame. Two controllers: `PDImageController` (image space, always available) and `PurePursuit` (BEV, used while the BEV sanity check is trusted); `ControllerSelector` switches between them. The same `Pipeline` runs in every mode (`REQ-02`). Detailed in `EDD-Control`.
+Packages `app/control/` and `app/pipeline.py`. `Pipeline.step(frame, t)` runs detect → filter → BEV → controller and returns the `wheel` (0–100 %, 50 % straight) and `speed` (0–100 %) for that frame. Two controllers: `PDImageController` (image space, always available) and `PurePursuit` (BEV, used while the BEV sanity check is trusted); `ControllerSelector` switches between them. The same `Pipeline` runs in every mode (`REQ-02`). Detailed in `EDD-Control`.
 
 ### 2.3 Video Overlay & Telemetry Recorder Component (`SDD §2.3`)
 
@@ -88,9 +88,9 @@ Package `app/sim/`. Generates tracks from a seed (`track_gen`), moves a bicycle-
 
 Packages `app/training/` and `app/tools/`. `benchmark.py` runs a controller configuration over tracks × seeds (bypass or full render, several workers) and writes one `BenchmarkResult` JSON per run plus an aggregate with the p10 distance; `eval_detector` scores the detector against hand labels (`label_frames`); `eval_sim` scores perception against simulator truth. Parameter tuning and the real-video calibration guard are designed in [07-training-and-benchmark.md](07-training-and-benchmark.md). The harness side is detailed in `EDD-Sim`.
 
-### 2.6 KISS Smartphone Web Application & Hardware Adapter (`SDD §2.6`)
+### 2.6 KISS Website & Hardware Adapter (`SDD §2.6`)
 
-Package `app/web/` and `app/car_interface.py`. `DriveSession` owns the active car and three threads (control, output, watchdog) and the race modes `idle`, `manual`, `race`, `killed`; the FastAPI server exposes it to the phone (page, MJPEG overlay stream, WebSocket joystick and status, commands, bundle download). The hardware adapter is the `CarInterface` protocol (`get_frame`, `set_control`, `stop`) with `VideoFileCar` and `SimCar` today and `RealCar` **planned (S13)**. Detailed in `EDD-WebApp`.
+Package `app/web/` and `app/car_interface.py`. `DriveSession` owns the active car and three threads (control, output, watchdog) and the race modes `idle`, `manual`, `race`, `killed`; the FastAPI server exposes it to the browser (page, MJPEG overlay stream, WebSocket joystick and status, commands, bundle download). The hardware adapter is the `CarInterface` protocol (`get_frame`, `set_control`, `stop`) with `VideoFileCar` and `SimCar` today and `RealCar` **planned (S13)**. Detailed in `EDD-WebApp`.
 
 ## Interfaces
 
@@ -105,7 +105,7 @@ flowchart LR
         SIM["SDD §2.4 Simulation (SimCar)"]
         TRN["SDD §2.5 Benchmark / tools"]
     end
-    PHONE["Phone browser"] -- "HTTP GET /, /video.mjpg, /api/*; WebSocket /ws" --> WEB
+    PHONE["Web browser"] -- "HTTP GET /, /video.mjpg, /api/*; WebSocket /ws" --> WEB
     WEB -- "get_frame / set_control" --> CI
     CI -.implemented by.-> SIM
     CI -.implemented by.-> VF["VideoFileCar (recorded mp4)"]
@@ -121,12 +121,12 @@ flowchart LR
 | Interface | Provider → consumer | Contract |
 |-----------|--------------------|----------|
 | `CarInterface.get_frame()` | car → loop | Returns `(frame BGR, t seconds, frame index)` or `None` at end of stream (`REQ-10`) |
-| `CarInterface.set_control(wheel, speed)` | loop → car | `wheel`, `speed` in 0–100 %; speed is clamped to ≥ 0 before the call (`REQ-06`, `REQ-41`); must not block long |
+| `CarInterface.set_control(wheel, speed)` | loop → car | `wheel`, `speed` in 0–100 %; speed is clamped to ≥ 0 before the call (`REQ-21`, `REQ-41`); must not block long |
 | `CarInterface.stop()` | loop → car | Speed 0 %, release the source |
 | `Pipeline.step(frame, t)` → `StepResult` | Control → loop | `wheel`, `speed`, `LaneState`, raw detection, active controller, stage times in ms |
 | `LaneState` | Vision → Control, Telemetry | Image space (proc px of a 640×360 frame) or BEV (lane widths); `lateral_err` in lane widths, + = centre to the right; `confidence` 0–1; `tier` |
 | `RaceRecorder.write(frame_idx, t, wheel, speed, ...)` | loop → Telemetry | One call per source frame, in order |
-| HTTP / WebSocket API | Web server → phone | See "Testing and Rollout Plan" |
+| HTTP / WebSocket API | Web server → browser | See "Testing and Rollout Plan" |
 | Config files (YAML) | files → all | `real.yaml` (camera, colour thresholds), controller config (`app/control/config/*.yaml`), `car.yaml`, `noise.yaml`, `bypass_calib.yaml` |
 
 ## Data
@@ -169,7 +169,7 @@ The car's AP accepts one link, so the laptop owns it and the phone reaches the l
 - **One process, one loop, one `CarInterface`:** the same `Pipeline` runs on recorded video, simulation and the real car (`REQ-02`), so Gate 2a and Gate 2b results carry over to the race. Simple to test and to debug (`ADR-1`, `ADR-3`).
 - **Own two-mode simulator** (bypass for speed, full render for perception) instead of an external simulator such as DonkeyCar (`ADR-1`).
 - **Classical OpenCV vision** instead of a segmentation network: ≤ 15 ms per 1080p frame on a laptop CPU, no training data needed, every stage inspectable (`ADR-2`).
-- **FastAPI + MJPEG + WebSocket** web app: no app install on the phone, one Python stack (`ADR-3`).
+- **FastAPI + MJPEG + WebSocket** web app: no app install, one Python stack (`ADR-3`).
 - **Pure Pursuit with PD fallback** behind a trust-based selector (`ADR-4`); latency compensation built into the controller (`ADR-6`); no lap memory (`ADR-7`).
 - **Slow work off the control thread:** overlay drawing, JPEG and MP4 encoding run on the output thread, so the control step stays ~10 ms (S5 measured 14/20 ms p50/p95 with inline encoding, S11 9.2/14.7 ms without).
 
@@ -178,11 +178,11 @@ The car's AP accepts one link, so the laptop owns it and the phone reaches the l
 | Component | Design Section | Detailed EDD | Allocated Requirements |
 |-----------|----------------|--------------|------------------------|
 | Video & Lane Detection | `SDD §2.1` | `EDD-Vision` | REQ-10, REQ-12, REQ-13, REQ-14, REQ-15, REQ-16, REQ-17, NFR-02, NFR-03 |
-| Autonomous Control Loop | `SDD §2.2` | `EDD-Control` | REQ-02, REQ-06, REQ-07, REQ-20, REQ-21, REQ-22, REQ-23, REQ-24, REQ-25, REQ-26, REQ-27, NFR-01, NFR-04 |
+| Autonomous Control Loop | `SDD §2.2` | `EDD-Control` | REQ-02, REQ-07, REQ-20, REQ-21, REQ-22, REQ-23, REQ-24, REQ-25, REQ-26, REQ-27, NFR-01, NFR-04 |
 | Video Overlay & Telemetry Recorder | `SDD §2.3` | `EDD-Telemetry` | REQ-30, REQ-31, REQ-32, REQ-33, REQ-34, REQ-35, REQ-36, REQ-37, REQ-38, NFR-06 |
 | FPV Car Simulation | `SDD §2.4` | `EDD-Sim` | REQ-40, REQ-41, REQ-42, REQ-43, REQ-44, REQ-45, REQ-46, REQ-47 |
 | Training & Benchmark | `SDD §2.5` | `EDD-Sim` | REQ-50, REQ-51, REQ-52, REQ-53, REQ-54, REQ-55, REQ-56, NFR-07 |
-| Smartphone Web App & Hardware Adapter | `SDD §2.6` | `EDD-WebApp` | REQ-01, REQ-03, REQ-04, REQ-05, REQ-11, REQ-60, REQ-61, REQ-62, REQ-63, REQ-64, REQ-65, REQ-66, REQ-67, REQ-68, REQ-69, NFR-05, NFR-08, NFR-09 |
+| Website & Hardware Adapter | `SDD §2.6` | `EDD-WebApp` | REQ-01, REQ-03, REQ-04, REQ-05, REQ-11, REQ-60, REQ-61, REQ-62, REQ-63, REQ-64, REQ-65, REQ-66, REQ-67, REQ-68, REQ-69, NFR-05, NFR-08, NFR-09 |
 
 ---
 
@@ -237,7 +237,7 @@ The car's AP accepts one link, so the laptop owns it and the phone reaches the l
 | `training/benchmark.py` | `BenchmarkResult`, `RunSpec` | Runs tracks × seeds × car draws, mode bypass / full / both, worker pool; JSON per run + aggregate |
 | `training/real_guard.py` | `GuardResult` | Check of a configuration on the real videos (design in doc 07) |
 
-### EDD-WebApp: KISS Smartphone Web Server and API
+### EDD-WebApp: KISS Website Server and API
 
 | Module | Class | Responsibility |
 |--------|-------|----------------|
@@ -388,7 +388,7 @@ Method names in the diagram are simplified (`update`, `select`, `image_to_ground
 
 **(1b) White paper mat with black lines (race track, S9c / S9d).** *Polarity auto-detection:* with `polarity: auto` the detector decides once at start-up, and again after every `reset()` (also called by `Pipeline.reset`), never per frame: it takes the median V of the scan bands over the first 5 frames (dark mat ≤ 100, paper 143–233) with hysteresis 100 / 125, so feet or off-mat frames cannot flip it. In `dark_on_light` the masks are relative to the paper level (p75 band V): line paint = dark and low saturation, road = bright and low saturation, instead of the hue-based asphalt range. Edges and dashes are typed by connected components of the line mask (an edge is one long component, dashes are short ones), not by absolute dash length. The lane-width slope is not a fixed constant (paper clips measure k 1.3–1.9 vs 2.47 on the dark mat): the filter's width is fed back as a prior when the per-frame vote fails. *Ground-plane dash chaining* (`dash_chain: true`): each dash component is measured on the ground through this frame's camera (in the image a dash is foreshortened below its stroke width, so image axes are useless); `_dash_chain` links dashes from near to far when the gap is ≤ `dash_link` 1.2 lane widths and the direction agrees within 35°, starting nearest the prior in the near half of the rows; the chain's points (centroid and both ends) replace the centre points and edge-derived centre points are dropped. Measured on 5 paper clips: filtered label error median 1.8 %, p95 9.3 % (hold-out 1.2 / 6.3 %), held frames 2.9–11.5 %; `auto` picks the right polarity on all 8 videos; the dark-mat path is bit-identical (golden test, Gate 2a). Cost: detector **median 10.5 ms, p95 13.0 ms per frame on the paper mat** (848×478 clips, resize included; vs 6.7–8.4 ms on the dark mat). The two worst filtered rows (`7_0500@290` 17 %, `4_0330@290` 13 %) are filter lag on fast hairpin transitions (the detector alone is 11 % / 3 % on those frames), not a detector miss.
 
-**(2) Overlay (`EDD-Vision`, `EDD-Telemetry`).** On a copy of the source frame: the fitted centre line in yellow (scaled from proc px to source px), edge lines thinner, and a HUD with `wheel` (e.g. "W 55 %", 50 % = straight, > 50 % = right) as a bar around a centre mark and `speed` (0–100 %, no reverse) as a bar (`REQ-30`..`REQ-32`). The demo layer adds detected points, the active controller and trust bar, sanity result and, in the simulator, true CTE / speed / exits / laps.
+**(2) Overlay (`EDD-Vision`, `EDD-Telemetry`).** On a copy of the source frame: the fitted centre line in yellow (scaled from proc px to source px), edge lines thinner, and a HUD with `wheel` (e.g. "W 55 %", 50 % = straight, > 50 % = right) as a bar around a centre mark and `speed` (0–100 %) as a bar (`REQ-30`..`REQ-32`). The demo layer adds detected points, the active controller and trust bar, sanity result and, in the simulator, true CTE / speed / exits / laps.
 
 **(2b) Race HUD on the page (`EDD-WebApp`, S15b).** Drawn only in the browser (SVG in `web/static/index.html`) from the 10 Hz status message; nothing is added to the overlay frame, the MJPEG stream, `telemetry.csv` or the recorded overlay video, so the control thread's per-frame time does not change (sim race, median `proc_ms` over 3 runs of 12 s: 9.1–9.4 ms with the HUD code, 9.4–9.6 ms without; S15f with the mini-map / pose and a 10 Hz status reader: 8.5–10.6 ms vs. 8.8–9.9 ms before, within noise). *Speed dial:* the `speed` command as a percentage of the car's 100 % on a 270° arc (there is no measured speed). Colours (S15f): blue = the current command, rising and falling with it; white mark = the page's speed cap (keys `1`–`0`); red = from the cap to 100 %, moving with the cap. The cap value is in a box at the bottom of the dial. *Steering wheel:* turns with the `wheel` command (drawn ±90° at full lock); the caption gives the front-wheel angle `(wheel − 50) / 50 · max_steer_deg` and the command, e.g. "R 12.3° · 83 %". `max_steer_deg` and the saturation knee come from configuration in the status (`Status.max_steer_deg`, `Status.steer_knee`): real car and its videos = 18.7° from `car_real.yaml` and the CH1 saturation knee from `real_car.yaml`; simulator = the simulated car's lock, no knee. The rim turns amber past the knee and red at full lock; two thin amber arcs on the outer ring (S15f) mark where that zone starts on each side, so the operator sees how much steering is left before the rim changes colour (no arcs without a knee, e.g. the simulator). *Mini-map (S15f):* simulator = the running track's centre line (`GET /api/track_shape`) with the car's true position and heading (`pose` in the status, read in the 10 Hz status push, not on the control thread); real car / recorded video = the map image picked in the setup card (`tracks/`, S13m format), without a car marker until the real-car localisation of S13m feeds the page; no map picked = an empty tile. Between status messages both dials ease toward the last command with `requestAnimationFrame` (time constant 45 ms); the numbers show the exact last command. KILL stays above the HUD on every layout. *Layout (S15g):* the deck under the video has three panels: race clock and laps on the left, the speed dial, wheel and mini-map in the centre, and the four telemetry tiles (fps, step ms, exits, CTE) on the right; on a phone the centre panel spans the width with the two data panels under it. The setup card shows the selected profile in parts: its name with a running / not-running tag, the boards it is good on, a one-line summary, the config file, the date, and the full notes folded; the running profile is also in the card header. The race library has one link only: a large card at the bottom of the control panel (pinned there on a laptop, last on a phone) with the number of recordings and the latest one. Page-only change: no new status fields, no per-frame work.
 
@@ -400,7 +400,7 @@ Method names in the diagram are simplified (`update`, `select`, `image_to_ground
 - *PD (image space):* `u = kp·e_near + kd·ė + kf·e_far`; `wheel = clamp(50 + 50·u, 0, 100)`. Speed: `v = v_min + (v_max − v_min) / (1 + k_curv·|κ| + k_bend·|e_far − e_near| + k_err·|e|)`, multiplied by a confidence governor (`REQ-22`, `REQ-23`). No lane estimate → `wheel` 50 %, `speed` 0 % (`REQ-24`).
 - *Pure Pursuit (BEV):* look-ahead `L_d = L0 + k_v·v` from the rear axle; the car pose is first predicted forward by `latency_s` (`REQ-26`, `ADR-6`); `δ = atan(wheelbase · 2X / L_d²)`; speed = min over curvature samples ahead of `sqrt(v_curve² + 2·a_coast·d)` with `v_curve = sqrt(a_lat / κ)`, then error slow-down and confidence governor.
 - *Selector:* trust = EMA of BEV sanity passes over tested frames; PP becomes active above 0.7 and is left below 0.5; switching PD → PP crossfades over 0.15 s and PD stays at least 0.5 s; a failing check switches to PD immediately (the BEV sanity fallback from the SoW).
-- *Safety clamp:* every command is clamped to `0 ≤ speed ≤ 100`, `0 ≤ wheel ≤ 100` before `set_control` (`REQ-06`, `REQ-20`, `REQ-21`).
+- *Safety clamp:* every command is clamped to `0 ≤ speed ≤ 100`, `0 ≤ wheel ≤ 100` before `set_control` (`REQ-20`, `REQ-21`).
 - Gains and thresholds come from YAML (`REQ-27`); the tuned set (≤ 8 parameters) is in `app/control/config/tuned.yaml` (doc 07).
 
 **Planned, stretch:** a Pure Pursuit side offset to pass small obstacles (`REQ-44` obstacles exist in the simulator; steering around them waits for the lecturer's answer on R-10).
@@ -414,7 +414,7 @@ Method names in the diagram are simplified (`update`, `select`, `image_to_ground
 | `time` | float, s | Capture time of this source frame, from the first frame of the race (per-frame timestamps, so variable-frame-rate sources keep their own timing) |
 | `frame` | int | Source frame index, 0, 1, 2, … with no gaps |
 | `wheel` | float, % | 0–100, 50 = straight, < 50 left, > 50 right |
-| `speed` | float, % | 0–100, forward only |
+| `speed` | float, % | 0–100 |
 
 One row per source frame, header exactly `time,frame,wheel,speed`. In live mode (planned S13), frames dropped by the newest-frame rule still get a row with the command active at that time.
 
@@ -579,11 +579,11 @@ Main configuration knobs: `real.yaml` (camera, thresholds, `polarity: auto`, `da
 
 ## Testing and Rollout Plan
 
-**Web app API (smartphone):**
+**Web app API:**
 
 | Method | Path | Purpose | Requirements |
 |--------|------|---------|--------------|
-| GET | `/` | Phone page (`index.html`) | REQ-60, REQ-64 |
+| GET | `/` | Drive page (`index.html`) | REQ-60, REQ-64 |
 | GET | `/api/status` | `Status` snapshot: mode, `t`, `frame`, `wheel`, `speed`, `race_left_s`, `laps`, `lap_counting`, `recording`, watchdog, `client_ok`, `last_kill_ms`, `errors`, `fps`, `proc_ms` | REQ-68, REQ-69 |
 | POST | `/api/manual` | Enter manual driving | REQ-61 |
 | POST | `/api/idle` | Leave manual / stop a race (speed 0 %) | REQ-63 |
@@ -606,4 +606,4 @@ The lap count on the phone (`REQ-69`): `DriveSession` takes an optional `lap_cou
 
 **Testing:** pytest unit and integration tests per component (`app/tests/`, 231 tests after the hardening pass): detector golden output and hand-label accuracy (image and BEV), filter and selector rules, controllers, recorder CSV format, simulator (tracks, vehicle, referee, bypass), web session (kill latency, watchdogs, race timer, lap count, reconnect and command storms, corrupt frames, pipeline errors, clean shutdown, page layout and keyboard safety). Test cases `TC-001`..`TC-044` for every REQ and NFR are in [08-STP-STD.md](08-STP-STD.md).
 
-**Rollout:** (1) recorded video → Gate 2a (done, S5); (2) simulator → Gate 2b (done, S8); (3) tuning on the simulator (S9); (4) web app on the simulator (done, S11), then from a real phone over USB tethering; (5) `RealCar` with wheels off the ground, kill test first (S13); (6) slow laps on the mat, then speed up with the tuned parameters; (7) race.
+**Rollout:** (1) recorded video → Gate 2a (done, S5); (2) simulator → Gate 2b (done, S8); (3) tuning on the simulator (S9); (4) web app on the simulator (done, S11), then on the real car; (5) `RealCar` with wheels off the ground, kill test first (S13); (6) slow laps on the mat, then speed up with the tuned parameters; (7) race.

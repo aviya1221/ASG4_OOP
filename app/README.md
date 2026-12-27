@@ -24,11 +24,11 @@ This directory contains the executable implementation of **Ex4: The Amazing Race
 ## Submodules
 
 - `vision/` — Real-time FPV lane boundary & middle-line detector and yellow centerline + Wheel % / Speed % HUD overlay renderer (Preliminary Gate 2a, To Do #6).
-- `control/` — Closed-loop autonomous steering (`wheel` %) and forward-only throttle (`speed` %) controller, manual smartphone teleoperation controller, and hardware adapter for the RC car (To Do #5, Guideline 4).
+- `control/` — Closed-loop autonomous steering (`wheel` %) and throttle (`speed` %) controller, manual teleoperation controller, and hardware adapter for the RC car (To Do #5, Guideline 4).
 - `sim/` — FPV car simulator and prerecorded video replay harness matching the physical mini RC car camera and control dynamics (Preliminary Gate 2b, To Do #4).
 - `telemetry/` — Frame-synchronized race recorder writing `original.mp4`, `overlay.mp4`, and `telemetry.csv` (`<time, frame, wheel, speed>`) at the original video frame rate into `races/<race_id>/` (To Do #9).
 - `training/` — Parameter calibration, training, and automated benchmark runner for simulation and real videos (To Do #7).
-- `web/` — KISS smartphone web application for manual driving/play from the phone, 1-minute autonomous race start/stop/kill-switch, live FPV overlay streaming, and race recording/downloading (Requirement #2, To Do #9).
+- `web/` — KISS website for manual driving/play from a browser, 1-minute autonomous race start/stop/kill-switch, live FPV overlay streaming, and race recording/downloading (Requirement #2, To Do #9).
 - `tests/` — Automated unit and integration tests corresponding to [../docs/08-STP-STD.md](../docs/08-STP-STD.md) (To Do #8).
 
 ## Reused Code and Attribution

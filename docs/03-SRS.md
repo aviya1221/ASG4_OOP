@@ -47,7 +47,7 @@ Each requirement row cites the SoW deliverable it comes from (D-n) and its MoSCo
 
 **Purpose.** This document states what the Ex4 system shall do, as testable requirements. It is written for the developer, the tester and the lecturer, and it is the source for the design (`docs/06-control-and-overlay-design.md`) and the tests (`docs/08-STP-STD.md`).
 
-**Scope.** The system turns the FPV video of a mini RC car into `wheel` (%) and `speed` (%) commands and drives the car autonomously, forward only, for a 1-minute race. It also overlays the lane middle line and the commands on the video, records every race, runs the same controller in an FPV simulation, tunes and benchmarks the controller, and offers a smartphone web app for manual driving and race control. The scope and its limits follow the deliverables `D-1`..`D-7` in [02-SoW.md](02-SoW.md).
+**Scope.** The system turns the FPV video of a mini RC car into `wheel` (%) and `speed` (%) commands and drives the car autonomously for a 1-minute race. It also overlays the lane middle line and the commands on the video, records every race, runs the same controller in an FPV simulation, tunes and benchmarks the controller, and offers a website for manual driving and race control. The scope and its limits follow the deliverables `D-1`..`D-7` in [02-SoW.md](02-SoW.md).
 
 **Definitions.**
 
@@ -74,15 +74,14 @@ Each requirement row cites the SoW deliverable it comes from (D-n) and its MoSCo
 
 | User class | Goal | Frequency |
 |------------|------|-----------|
-| Student / race operator | Drives the car from a phone, starts and stops autonomous races, records races | Every session |
+| Student / race operator | Drives the car from the website, starts and stops autonomous races, records races | Every session |
 | Lecturer / evaluator | Accepts the Preliminary Gate and watches the class race; reads race bundles | At the Gate and the demo |
 | Developer | Calibrates the camera and car, tunes the controller, runs the benchmark | During development |
 
-**Operating environment.** A Windows laptop with Python 3.12 running the pipeline and the web server; a smartphone browser on the same local network; the FPV receiver and the RC transmitter adapter connected to the laptop (details pending the physical car, see `R-2`).
+**Operating environment.** A Windows laptop with Python 3.12 running the pipeline and the web server; a web browser on the laptop or on another device on the same local network; the FPV receiver and the RC transmitter adapter connected to the laptop (details pending the physical car, see `R-2`).
 
 **Constraints.**
 
-- Forward only: `speed` is 0–100%, and the system never drives in reverse.
 - A race lasts 60 s; the minimum pass is 1 full loop in 60 s or less with 0 lane exits.
 - During an autonomous race the computer performs 100% of steering and throttle (no human in the loop).
 - No internet service or cloud GPU during a live race; everything runs on the laptop and the local network.
@@ -107,7 +106,6 @@ Each requirement row cites the SoW deliverable it comes from (D-n) and its MoSCo
 | REQ-03 | D-3 | Must | The system shall set `speed` to 0% when 60 s have passed since the start of an autonomous race. |
 | REQ-04 | D-6 | Must | The system shall set `speed` to 0% when the operator presses the emergency stop. |
 | REQ-05 | D-3 | Must | The system shall set `speed` to 0% when no new camera frame has arrived for 500 ms. |
-| REQ-06 | D-3 | Must | The system shall never send a `speed` command below 0% (no reverse). |
 | REQ-07 | D-3 | Must | The system shall generate every `wheel` command and every `speed` command of an autonomous race without operator input. |
 
 #### F1: FPV Video Acquisition and Real-Time Lane Detection (`REQ-10` .. `REQ-19`)
@@ -175,11 +173,11 @@ Each requirement row cites the SoW deliverable it comes from (D-n) and its MoSCo
 | REQ-55 | D-5 | Should | The system shall save each benchmark result as a JSON file that includes a hash of the configuration used. |
 | REQ-56 | D-5 | Could | The system shall let the developer mark lane points by hand on extracted video frames. |
 
-#### F6: KISS Smartphone Web Application (`REQ-60` .. `REQ-69`)
+#### F6: KISS Website (`REQ-60` .. `REQ-69`)
 
 | ID | Deliverable | Priority | Requirement |
 |----|-------------|----------|-------------|
-| REQ-60 | D-6 | Must | The system shall serve the web app to a smartphone browser on the local network without installing an app. |
+| REQ-60 | D-6 | Must | The system shall serve the web app to a web browser on the local network without installing an app. |
 | REQ-61 | D-6 | Must | The system shall let the operator drive the car manually with on-screen `wheel` and `speed` controls. |
 | REQ-62 | D-6 | Must | The system shall start a 1-minute autonomous race when the operator presses Start race. |
 | REQ-63 | D-6 | Must | The system shall stop a running race when the operator presses Stop. |
@@ -192,10 +190,10 @@ Each requirement row cites the SoW deliverable it comes from (D-n) and its MoSCo
 
 ### External Interfaces
 
-- **User interface.** A web page sized for a phone screen: manual drive controls, Start race, Stop, Record, the emergency stop on every screen, the live overlay view, and the race timer (`F6`). A command-line entry point runs the pipeline on a recorded video (`python -m app.run_video <video> --out races/<id>`).
+- **User interface.** A web page: manual drive controls, Start race, Stop, Record, the emergency stop on every screen, the live overlay view, and the race timer (`F6`). A command-line entry point runs the pipeline on a recorded video (`python -m app.run_video <video> --out races/<id>`).
 - **Hardware interfaces.** The FPV video receiver delivers camera frames to the laptop. The RC transmitter adapter (based on `naomital/my-car-control`) receives `<wheel, speed>` in percent. The exact connection (USB capture or phone relay) is open until the car is delivered (`R-2`).
 - **Software interfaces.** The FPV simulation exchanges frames and `<wheel, speed>` commands with the pipeline through the same interface as the real car. Configuration files hold the camera geometry, colour thresholds and controller gains. Race bundles are written to the `races/` folder.
-- **Communication interfaces.** HTTP between the phone and the laptop for pages and commands, with a push channel (WebSocket) for the live video and race state, on the local network only.
+- **Communication interfaces.** HTTP between the browser and the laptop for pages and commands, with a push channel (WebSocket) for the live video and race state, on the local network only.
 
 ### Non-Functional Requirements
 
@@ -208,7 +206,7 @@ Each requirement row cites the SoW deliverable it comes from (D-n) and its MoSCo
 | NFR-05 | Safety | D-6 | Must | After the emergency stop is pressed, the car shall receive `speed` 0% within 200 ms. |
 | NFR-06 | Recording integrity | D-4 | Must | 100% of source frames of a recorded race shall have exactly one row in `telemetry.csv`, with frame indices in order and no gaps. |
 | NFR-07 | Generalisation | D-5 | Should | In the simulation, at least 90% of 20 or more hold-out tracks shall be completed for 1 loop with 0 lane exits. |
-| NFR-08 | Usability | D-6 | Should | From the web app home screen, an autonomous race shall start in at most 2 taps on a phone screen 360 px wide. |
+| NFR-08 | Usability | D-6 | Should | From the web app home screen, an autonomous race shall start in at most 2 clicks or taps. |
 | NFR-09 | Portability | D-7 | Must | The system shall run a full race with no internet connection, on Windows with Python 3.12. |
 
 ## Appendices
@@ -224,7 +222,7 @@ Detailed use cases, actors, use-case diagram, activity diagrams, and user storie
 | `time` | float, seconds | Timestamp of a source frame, measured from the first frame of the race; uneven steps are allowed (VFR) |
 | `frame` | int, from 0 | Index of the source frame in the race video |
 | `wheel` | float, 0–100 % | Steering command: 50% straight, above 50% right, below 50% left |
-| `speed` | float, 0–100 % | Throttle command, forward only: 0% stop, 100% full speed |
+| `speed` | float, 0–100 % | Throttle command: 0% stop, 100% full speed |
 | Lane middle line | curve in image pixels | Estimated road centre line for one frame, drawn in yellow |
 | Lane width | float, pixels | Width of one lane (centre line to edge) at a given image row |
 | CTE | float, lane widths | Lateral offset of the car from the lane middle line; positive when the line is to the right |
@@ -245,7 +243,6 @@ Design references point to the components (`SDD §2.n`) and detailed designs (`E
 | REQ-03 | D-3 | UC-01 | SDD §2.6, EDD-WebApp | TC-017, TC-040 | Done |
 | REQ-04 | D-6 | UC-01, UC-02 | SDD §2.6, EDD-WebApp | TC-035, TC-040 | Done (web app, laptop key); real-car check S13 |
 | REQ-05 | D-3 | UC-01 | SDD §2.6, EDD-WebApp | TC-036, TC-040 | Done |
-| REQ-06 | D-3 | UC-01, UC-02 | SDD §2.2, EDD-Control | TC-011 | Done |
 | REQ-07 | D-3 | UC-01 | SDD §2.2, EDD-Control | TC-017, TC-042 | Done in sim; real track S15 |
 | REQ-10 | D-2 | UC-04 | SDD §2.1, EDD-Vision | TC-002 | Done |
 | REQ-11 | D-3 | UC-01 | SDD §2.6, EDD-WebApp | TC-007 | Planned (`RealCar`, S13) |
@@ -287,7 +284,7 @@ Design references point to the components (`SDD §2.n`) and detailed designs (`E
 | REQ-54 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TC-028 | Done |
 | REQ-55 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TC-027 | Done |
 | REQ-56 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TC-029 | Done |
-| REQ-60 | D-6 | UC-01, UC-02 | SDD §2.6, EDD-WebApp | TC-032 | Done (laptop browser); phone over USB tethering open |
+| REQ-60 | D-6 | UC-01, UC-02 | SDD §2.6, EDD-WebApp | TC-032 | Done |
 | REQ-61 | D-6 | UC-02 | SDD §2.6, EDD-WebApp | TC-033 | Done |
 | REQ-62 | D-6 | UC-01 | SDD §2.6, EDD-WebApp | TC-034 | Done |
 | REQ-63 | D-6 | UC-01 | SDD §2.6, EDD-WebApp | TC-034, TC-040 | Done |
@@ -304,5 +301,5 @@ Design references point to the components (`SDD §2.n`) and detailed designs (`E
 | NFR-05 | D-6 | UC-01, UC-02 | SDD §2.6, EDD-WebApp | TC-035 | Met in the web session (< 1 ms); real car S13 |
 | NFR-06 | D-4 | UC-03 | SDD §2.3, EDD-Telemetry | TC-018, TC-044 | Met (712/712 rows; web bundles) |
 | NFR-07 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TC-030 | Not run as specified (20 hold-out tracks, S14) |
-| NFR-08 | D-6 | UC-01 | SDD §2.6, EDD-WebApp | TC-032 | Met (Start race = 1 tap); phone check open |
+| NFR-08 | D-6 | UC-01 | SDD §2.6, EDD-WebApp | TC-032 | Met (Start race = 1 click) |
 | NFR-09 | D-7 | UC-01 | SDD §2.6, EDD-WebApp | TC-043 | Not run (offline rehearsal, S15) |
