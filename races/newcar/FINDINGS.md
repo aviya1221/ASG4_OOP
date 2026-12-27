@@ -1312,3 +1312,85 @@ Check set before the run: the median axle in U2 between -1.9 and -1.1 cm (car -1
   sim numbers belong to the old calibration.
   `test_s14y14_lock_guard.py` had 22.2 written in it and now has 22.65. All 886 tests pass.
 - **This is the base for the next trials** on `real_pink_new`: compare on seeds 296-391. Sim counts of `real_pink_new` from before 2026-12-27 are not comparable with it. Start + wait and `hold_v_floor` 19 stay closed.
+
+### S14y15 the wheel lets go mid-U: cause tested, one trial proposed (2026-12-27, offline, no code, profile or calibration change)
+Question: is the mid-U wheel release the cause of 4 of the 5 U2 exits left in the new base, and what sets it off? Base: s14y10b, seeds 296-391 (section above).
+Heading: 90 = driving into the U, 0 = along its bottom. "Same pass" = the run is identical to the base up to the release. All sim tests were made in memory only.
+
+**1. The 88 "shallow" releases are mostly something else.** 77 of them are at the way in (heading above 60, median 88), where the wheel is still settling. Only the middle of the U (heading 60 to -45) compares:
+
+| lowest wheel, mid-U only | passes | exits |
+|---|---|---|
+| below 50 (330, 352, 374, 382) | 4 | 4 |
+| 65-90 | 11 | 0 |
+| 90 and more | 459 | 1 (350, the hold ran out) |
+
+**2. What the detector reads there.** The car's own dashes leave the picture at the bottom right, and the far end of the centre curve then rests on the outer line:
+- 330, 374: 3 points on the last dash, the rest computed from the outer line. They lie to the left of the dash, the parabola through both folds back, and the far row reads +0.34 / +0.10 (tier 0) with the U still turning right. 352: the same with 1 dash point (+0.48, tier 1).
+- 382: no dash in view, the outer line itself is taken for the centre line (-0.13).
+- PD makes it worse: its prediction turns the filter's +0.27 into -0.99 in 374 (wheel 41).
+- **Why only these 4:** normally the hold (full lock) has started by then, at heading 23 in the median; at heading 10 to 0 only 63 of 473 passes are still without one. Low reads during a hold do nothing. In the 4 the low read was accepted
+  before the hold, and the grace then kept that read for up to 3 more frames. Of the other accepted low reads, 355 had a good read on the next frame (wheel 65 for one frame) and in 335 the wheel stayed at 100.
+
+**3. The release causes the exit (tested both ways).**
+
+| same pass | 330 | 352 | 374 | 382 |
+|---|---|---|---|---|
+| base | exit | exit | exit | exit |
+| wheel kept at lock until the hold | **no exit**, axle -0.45 | **no exit**, -2.04 | **no exit**, -2.21 | **no exit**, -1.65 |
+| wheel not below 65 | exit | no exit, -0.22 | no exit, -0.03 | exit |
+
+A 5-frame release put into the first U2 pass of 16 other seeds, at heading 15 (the first 16 seeds whose first pass was clean):
+
+| 16 passes | exits | stops | axle, median |
+|---|---|---|---|
+| as they were | 0 | 0 | -1.73 cm |
+| wheel down to 71 | 6 | 1 | -0.30 |
+| wheel down to 41 | **14** | 1 | -0.10 |
+
+- So "60-90 is harmless" was wrong: a shallow release in the middle of the U also costs more than 1 cm. The 88 were harmless because of where they were.
+
+**4. The car: the same fault in 201142 and 135411, another one in 111534.** Live logs, and a replay of the (lossy) video for the points:
+
+| release | what is read | same as the sim? |
+|---|---|---|
+| 201142 lap 1 f146, 135411 f746-747, f950 | a 10 px piece of the outer line is taken for a third dash; the curve folds back | same picture, another way in the code |
+| 201142 lap 1 f150, lap 8 f2811-2812 | last dash + points computed from the outer line | yes |
+| 201142 lap 8 f2816-2817, 135411 f961-964 | no own dash in view | as 382 |
+| 201142 lap 3 f915 | -0.48 accepted after 3 refused reads; the replay does not show it | not known |
+| 111534 f548 | the camera sees the floor beyond the outer line; a floor seam is read as the centre line and ends the hold | **no** |
+
+**5. `s14y10b_latch3` starts in 1 of the 4 (330, exit gone).** What blocks it:
+
+| case | blocked by |
+|---|---|
+| 352 | e_far fell 0.76 (limit 0.8) |
+| 374 | last full lock 0.13 s ago (limit 0.12); on the two frames before, e_far was still above 0.55 |
+| 382 | estimated turn 106 deg (limit 100) |
+| 201142 lap 1 | fall 0.796 (limit 0.8), then the last lock was too long ago |
+| 201142 lap 3 | e_far -2.23 (limit -1.0), and wheel 0 resets the guard |
+| 201142 lap 8 | e_far 0.69 (limit 0.55) and fall 0.77 |
+| 111534 | e_far -1.20; no e_far history after a hold; estimated turn 451 deg after 5 s at lock |
+| 135411 E3, E4 | not blocked, starts at f747 and f951 |
+
+**6. Tried in memory and not recommended:**
+- **Looser limits for latch v3** (fall 0.7, windows 0.2 s, turn up to 120): all 4 sim exits gone, but on the 21 car logs it starts on 6 of the 15 known false releases (now 5) and holds back **39 real bend exits (now 2)**, most for 2-5 s.
+- **Full lock during the grace only:** 330 still goes out; on the car logs 41 of 115 such graces would delay a wheel that really was leaving the lock (1-3 frames).
+- **"The curve folds back" as the sign:** 4 of 9 false releases against 100 of 236 other lock exits: no use.
+
+**Not proven:** how often this decides an exit on the car (no closed-loop test there); 201142 f915; what the proposed rule does to real bend exits. The sim is optimistic in U2 (from the same entry the car ends ~1 cm wider) and never enters on the wrong side.
+The 15 known false releases come from the earlier sections, and "real bend exit" means here that the live wheel did not go back to lock.
+
+**Recommendation (step 1 approved by the user 2026-12-27): one trial, "the far end needs the car's own dashes"** (trial profile, off by default, s14y10b untouched). Only within 0.2 s of a full lock: with 3 or more points on the near dashes, points beyond them that come from the outer line
+do not enter the fit; with fewer, the read is not trusted. On the bad frames the near dashes alone read +1.9 (330) and +3.2 (374) instead of +0.34 / +0.10, and +2.3 to +3.5 on the 6 car frames of 201142 and 135411 that have enough of them.
+It does not cover 111534, and probably not 382. Criterion, set now:
+1. **Car videos first** (corrected 2026-12-27, before any run): a replay of s14y10b with the rule against a replay without it, on the same 21 videos. Only the known false releases (of the 15) that also appear in the replay without the rule
+   count: the videos are lossy, and in some of the 15 the replay stays at lock even without the rule, so the first version ("at least 8 of the 15 stay at lock") could count a success where the rule did nothing. The gate passes if all of:
+   - at least 6 of the 15 appear in the replay without the rule (fewer = undecided, not passed);
+   - the rule keeps more than half of those at lock;
+   - no real bend exit is late by more than 2 frames against the replay without the rule.
+
+   All limits of the rule are set before the run and not changed after it. If the gate fails: stop and report, no sim. The two parts of the rule (outer-line points left out of the fit; read not trusted) are also reported separately.
+   The 15 (live frames): 135411 f746-752, f760-764, f950-970; 171110 f1325-1329, f1335-1338; 225601 f660-665; 195123 f133-136, f498-505, f1505-1508, f1853-1856; 201142 f146-156, f915-918, f2811-2820; 111534 f548-551; 193813 f1868-1871.
+2. **Sim, seeds 296-391, all of:** deep mid-U releases <= 1 (base 4; 9 % by chance alone), exits <= 6 and none in a pass where the rule acted, stops <= 19, clean median <= 16.6 s (16.42), U2 axle median -1.3 cm or better (-1.48).
+3. Passing both only allows a drive; it does not show that U2 is safe.
