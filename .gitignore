@@ -34,6 +34,8 @@ races/*.zip
 # A web run that is cited as evidence is un-ignored by name (S11 live check).
 races/web_*/
 !races/web_race_20261202_141657/
+!races/web_race_20261227_185222/
+!races/web_manual_20261208_164301/
 
 # S6 benchmark outputs (regenerate with python -m app.training.benchmark)
 data/bench/

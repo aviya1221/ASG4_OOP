@@ -37,7 +37,7 @@ Track progress across the 11 assignment steps. Tick each checkbox in the **same 
 
 ## Step 9: Perform & Record Races (Original Video, Overlay Video, CSV)
 - [x] Implement synchronized frame-rate recorder in `app/telemetry/` producing `original.mp4`, `overlay.mp4`, and `telemetry.csv` (`<time, frame, wheel, speed>`)
-- [ ] Execute and record simulation and physical RC car races under `races/<race_id>/` and index them in `races/README.md`
+- [x] Execute and record simulation and physical RC car races under `races/<race_id>/` and index them in `races/README.md`
 
 ## Step 10: Live Class Demo
 - [ ] Complete 10-minute live class demo script, preliminary gate verification, rehearsal log, and backup plan in `docs/10-demo-plan.md`

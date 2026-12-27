@@ -37,3 +37,16 @@ The `.mp4` files are not committed (they show people in the room and are 60+ MB 
 | `eval_sim/s8b_after` | Same evaluation after the S8b perception fixes (before/after table: `eval_sim/s8b_before_after.md`) | 5 tracks x 5 seeds | 60 per run | n/a | 4 (`s_bend` s2 PD; `video` s0, `chicane` s0/s2 PP) | per-run JSON, `summary.json` |
 | `eval_sim/s9_tuned` | Same evaluation with the S9 tuned controllers (`app/control/config/tuned.yaml`, `--config`) | 5 tracks x 5 seeds | 60 per run | n/a | 0 | per-run JSON, `summary.json` |
 | `sim_s9_tuning` | S9 Optuna report: hold-out track with unseen randomised cars, bypass and full render, plus the nominal-car 5-track sweep (`app/training/holdout_report.py`) | `holdout` + 5 tracks | 60 per run | see `report.md` | see `report.md` | `report.md`, `report.json` |
+| `eval_sim/tc030_rand20` | Hold-out evaluation for TC-030 (`app/tools/eval_sim.py`): Pure Pursuit with PD fallback, `tuned.yaml`, 100 ms latency | 20 unseen tracks (`rand9001`–`rand9020`) | 60 per run | n/a | 1 (`rand9010`) | per-run JSON, `summary.json` |
+
+### Real car
+
+Loops and exits were counted from the videos. The race videos are not in git; one-minute versions of some drives are in `docs/assets/videos/`.
+
+| Race ID | Mode | Source | Duration (s) | Loops | Off-Lane Exits | Artifacts |
+|---------|------|--------|--------------|-------|----------------|-----------|
+| `web_race_20261227_185222` | **One-minute autonomous race from the web page**, profile `s14y10b` | Real car, pink board (simple loop) | 60.03 | 4 | 0 | `original.mp4`, `overlay.mp4` (not in git), `telemetry.csv`, `debug.csv`, `summary.json` |
+| `newcar/20261224_122038/lap_s14y10b` | Autonomous drive, profile `s14y10b` | Real car, pink board (simple loop) | 92.00 | 7 | 0 | `original.mp4` (not in git), `telemetry.csv`, `summary.json` |
+| `s14y6/20261214_205429/lap` | Autonomous drive, profile `s14y10` | Second real car, pink board (two U-turns) | 77.03 | 5 | 0 (one wheel on the outer line at times) | `original.mp4` (not in git), `telemetry.csv`, `debug.csv`, `summary.json` |
+| `web_manual_20261208_164301` | Autonomous drive, recorded from the web page | Real car, white home board | 65 | 3 | 0 | `original.mp4`, `overlay.mp4` (not in git), `telemetry.csv`, `summary.json` |
+| `newcar/20261227_134451/lap_s14y10b_u2hold` | Autonomous trial drive, profile `s14y10b_u2hold` | Real car, pink board (two U-turns) | 192 | 9 | 1 (and 1 stop) | `original.mp4` (not in git), `telemetry.csv`, `summary.json` |

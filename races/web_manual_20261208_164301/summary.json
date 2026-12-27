@@ -1,0 +1,17 @@
+{
+  "frames": 1615,
+  "duration_s": 64.732,
+  "fps": 24.949,
+  "proc_ms_p50": 18.29,
+  "proc_ms_p95": 25.56,
+  "tier_counts": {
+    "centre": 1357,
+    "edges": 3,
+    "one_row": 0,
+    "held": 141,
+    "none": 114
+  },
+  "mode": "web_manual",
+  "source": "RealCar",
+  "controller": "manual"
+}

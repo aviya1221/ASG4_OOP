@@ -1,0 +1,20 @@
+{
+  "frames": 1486,
+  "duration_s": 60.033,
+  "fps": 24.753,
+  "proc_ms_p50": 28.22,
+  "proc_ms_p95": 36.2,
+  "tier_counts": {
+    "centre": 1407,
+    "edges": 0,
+    "one_row": 61,
+    "held": 18,
+    "none": 0
+  },
+  "mode": "web_race",
+  "source": "RealCar",
+  "controller": "pipeline",
+  "profile": "s14y10b",
+  "config": "C:/Users/Hod Cohen/Desktop/year2/SW/intro SW asg4/app/control/config/tuned_real_comp_crawl_s14y10b.yaml",
+  "config_sha256": "7d4897553de0e674"
+}
