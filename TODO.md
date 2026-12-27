@@ -44,4 +44,5 @@ Track progress across the 11 assignment steps. Tick each checkbox in the **same 
 - [ ] Create the `demo-v1` tag, hold two timed rehearsals and fill in the rehearsal log in `docs/10-demo-plan.md`
 
 ## Step 11: Conclusion & Framework Results
-- [ ] Summarize final framework benchmark & race results, Plan vs. Actual against `02-SoW.md`, and retrospective in `docs/11-conclusion.md`
+- [x] Summarize final framework benchmark & race results, Plan vs. Actual against `02-SoW.md`, and retrospective in `docs/11-conclusion.md`
+- [ ] Add the result of the live class demo to `docs/11-conclusion.md`
