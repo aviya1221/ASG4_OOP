@@ -1607,3 +1607,72 @@ Axle = the second wheel of an axle past the outer line, > 0 = exit; from the ove
 **The block script after this drive:** it asks for the car to be switched on only after all its checks, shows the length of the drive before Enter and the time left during it, and beeps when the drive ends by itself.
 The on-screen count of U2 passes is gone (it said 13, the video has 9: a slow lap has three long right locks). Space on the summary was read again on the last screen, so this `block.json` says "aborted" although the trial ended normally; fixed.
 Checked on the laptop (window, sound, WiFi list) and in the sim, not yet with the car.
+
+### S14y17 speed on the pink board: where the lap time goes and what limits it (2026-12-27, offline, no code, profile or calibration change)
+Car: overhead tracks + logs of 12 drives. Sim: the saved `s14y10b` runs, seeds 296-487 (192 seeds, 817 laps without a stop). Nothing new was simulated, and seeds 488-583 were not touched.
+
+**1. Where the lap goes** (median of the laps without a stop; seconds, real cm/s)
+
+| part | 134451 (7 laps) | 142113 (5) | 193813 (7) | sim |
+|---|---|---|---|---|
+| long straight | 3.84 / 17.9 | 2.76 / 24.4 | 2.92 / 22.4 | 3.25 / 20.8 |
+| the other five straights | 8.76 / 16.7 | 6.92 / 21.5 | 7.20 / 20.8 | 8.53 / 17.2 |
+| C1 + C2 | 1.32 / 15.9 | 1.16 / 21.4 | (0.36, tracking gaps) | 0.87 / 18.4 |
+| S bends | 0.68 / 17.2 | 0.36 / 25.2 | 0.68 / 21.0 | 0.82 / 18.0 |
+| U1 | 1.76 / 14.7 | 1.20 / 20.6 | 1.04 / 22.4 | 1.39 / 17.8 |
+| U2 | 2.44 / 11.9 | 1.88 / 17.3 | 1.48 / 17.7 | 1.45 / 17.4 |
+| **lap** | **18.8** | **14.2** | **14.0** | **16.3** |
+| of it in hold + grace (mean) | 4.4 | 2.6 | 3.1 | 2.2 |
+
+- About 70 % of the lap is on straights, in the car and in the sim. U1 + U2 are 18-22 %. A lap with a stop, an exit or the hand costs 3.9 s more in the sim (80 of 897 laps).
+
+**2. Why 134451 was slow: the car itself, in every part of the lap.** Speed at the same place, motor step and wheel, % against the mean of the drives (fit, R2 0.51; 95 % about +-3 to 6):
+
+| drive, in order | battery (user's label) | trim | board | speed | at full lock, from the car's camera, cm/s |
+|---|---|---|---|---|---|
+| 21.12 215836 / 225601 | full / full | -11 | - | -16 / -4 | 9.2 / 10.0 |
+| 22.12 125648 / 130923 | full / full | -11 | 4 | -7 / -4 | 12.6 / 11.7 |
+| 23.12 191142 / 192259 / 193813 | full / used / used more | 0 / -11 / 0 | 2 | +8 / +5 / **+20** | 14.4 / 14.5 / 17.4 |
+| 23.12 195123 / 201142 | partly recharged / used | 0 | 2 | no overhead / +13 | 17.6 / 16.5 |
+| 24.12 163157 | full | -11 | - | no overhead | 10.0 |
+| 25.12 134126 / 140255 / 142113 | full / full / full | -11 | 3 / 3 / 4 | -14 / no overhead / **+21** | 11.2 / 15.9 / 16.7 |
+| 27.12 134451 | "relatively full" | -11 | 4 | **-9** | 10.4 |
+
+- The ratio 1.21 / 0.91 = 1.33 explains the whole difference: a car x1.3 faster at the same commands gives 4.3 s a lap in the model, 4.6-4.8 s were measured.
+- **Not the floor's slope:** 134451 is 5-7 % slow in all four directions tested, 142113 18-24 % fast in all four.
+- **Not the board:** board 4 has -9, -7, -4 and +21. **Not the trim:** -11 has -16 to +21.
+- **Not simply "less charge = slower":** on 23.12 the third drive without a charge was the fastest, and a partial recharge after it changed nothing (17.4 -> 17.6). But 125648 and 134451 slow down in their last 30-60 s (-1 to -17 %, -1 to -13 %), as a falling battery would do.
+- **A hint, not proven:** the first drive of a session is slow in 5 of 6 sessions, the later ones are mostly fast (exceptions 225601, 130923). It could be a cold motor or gears; found after looking.
+- **Cannot be known from the logs:** the battery voltage (the car sends none), motor temperature, wheel grip and dirt, and whether "full" was full. It is the same car in all of these.
+
+**3. What limits the speed today, seconds per lap** (first-order speed model along the driven path: an estimate. It was too optimistic before, for `hold_v_floor` 19)
+
+| if changed | 134451 | 142113 | 193813 | sim |
+|---|---|---|---|---|
+| **real speed for the command:** car x1.1 / x1.2 / x1.3 | 1.7 / 3.1 / 4.3 | 1.3 / 2.3 / 3.2 | 1.1 / 2.0 / 2.8 | 1.8 / 3.2 / - |
+| **slow-down rules:** all off, an upper limit that cannot be driven | 3.0 | 3.0 | 1.7 | 4.3 |
+| of it on straights, more than 20 cm before a bend | 1.4 | 1.4 | 0.8 | 1.8 |
+| **hold speed:** 16 -> 19 | 1.0 | 0.3 | 0.5 | 0.2 |
+| **cap:** 30 -> 33 / 38 | 0.2 / 0.7 | (33 already) / 0.6 | 0.1 / 0.4 | 0.5 / 1.2 |
+
+- The curvature term is the largest of the rules (0.5-1.6 s), then bend (0.1-0.5) and offset (0.1-0.3). The parts do not add up exactly.
+- So the biggest item is the car's real speed: 4.6 s between a slow and a fast drive, and the controller does not know which one it has.
+
+**4. Is a faster car less safe?**
+- **Sim, by the drawn `speed_scale`:** below 1: 24 stops and 6 exits in 440 laps, U2 axle -1.59, 5.4 % of the passes nearer than -0.5 cm. 1 and above: 12 stops, 5 exits in 478 laps, -1.41, 4.9 %. Slow cars stop twice as often; the margin of the fast ones is 0.18 cm thinner.
+- **Car, U2:** 30 passes in slow drives: axle -1.60, 3 over the line, 7 stops. 30 in fast drives: -1.39, 3 over the line, 1 stop.
+- **Car, U1: not cleared.** Over the line 4 of 29 in slow drives, 3 of 8 in fast ones. Few passes, and 2 of the 3 are the wheel releases of 201142.
+
+**5. The car can measure its own speed.** At full right lock the turning rate from the car's camera (`app/training/yaw.py`) times the lock radius gives the speed: against the overhead in 136 locks the error is 3 % in the median, 10 % at p90 (r 0.79). The scale was set on the same locks.
+The first two locks of a drive can be off by 15-40 %, so several are needed: the correction would start after about 1.5-2 laps.
+
+**Recommendation: one trial, "speed match".** Measure the speed at lock; if the median of the last 4 locks is below normal, add **one motor step (4.2 points) on trusted frames only**, never more than one, and never for a normal or fast car.
+Holds stay at 16 % (`hold_v_floor` is not reopened) and the slow-down rules stay as they are. Off by default, in a profile of its own; `s14y10b` unchanged.
+- **Expected in the sim,** from the existing seeds: bringing the cars below 1.05 up to 1.05 moves the clean median from 16.5 to 15.6 s. It will be less, because holds and the first laps get nothing. On a drive like 134451 about 2.5 s a lap by the model.
+- **Where it can fail:** the U2 margin. The shift should be 0.05-0.1 cm and the limit is 0.1.
+- **The sim makes no camera images,** so there the measured speed would be the true one plus the error found above. This has to be written in the result.
+- **Not proven:** that a slow car with a higher command behaves like a normal car, and U1.
+- **Not recommended:** a higher cap or weaker rules on the straights: they also speed up the fast cars, and a faster entry into the bends is how the dead band failed.
+- **Criterion:** the user's, in the card S14y17, seeds 488-583, not changed after the result.
+
+Scripts and tables: `s14y17_speed` next to the memory folder.
