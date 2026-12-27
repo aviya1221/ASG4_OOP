@@ -5,6 +5,8 @@ Track progress across the 11 assignment steps. Tick each checkbox in the **same 
 ## Step 1: Repository, Problem Statement & Scope
 - [x] Adapt `lecturer-doc-check` skill and create Ex4 documentation & folder skeleton
 - [x] Fill in `README.md` Problem Statement, Scope summary, and Preliminary Gate overview
+- [x] Add the real-car clip, the web app picture and the remaining sections (Quick Start to License and Contact) to `README.md`
+- [x] Add the five one-minute videos (two pink tracks and the simulator) to `docs/assets/videos/`, linked from `README.md`
 - [x] Fill in formal Scope of Work in `docs/02-SoW.md` (Objectives, Deliverables `D-1..D-7`, In/Out of Scope, Milestones `M1..M3`, Acceptance Criteria, Risks & Roles)
 
 ## Step 2: Software Requirements Specification (SRS) & Use Cases
@@ -17,11 +19,11 @@ Track progress across the 11 assignment steps. Tick each checkbox in the **same 
 - [x] Record comparison table, Architecture Decision Records (`ADR-1`..`ADR-n`), and Sim-to-Real risks in `docs/05-simulation-review.md`
 - [x] Implement/configure the optimal FPV car simulation under `app/sim/` matching the real FPV video and `<wheel, speed>` control nature (Preliminary Gate 2b)
 
-## Steps 5 & 6: Control Loop Framework, Video Overlay & Smartphone Web App
+## Steps 5 & 6: Control Loop Framework, Video Overlay & Website
 - [x] Complete Part A (SDD) and Part B (EDD) in `docs/06-control-and-overlay-design.md` (Component, Deployment, Class, Sequence, and State Machine diagrams)
 - [x] Implement real-time lane center detection and yellow centerline + Wheel % / Speed % HUD overlay in `app/vision/` (Preliminary Gate 2a)
-- [ ] Implement autonomous real-time control loop (`wheel` %, forward-only `speed` %, no reverse) in `app/control/`
-- [x] Implement KISS smartphone web application in `app/web/` supporting both manual smartphone driving/play, autonomous 1-minute race control, live FPV overlay viewing, and full race recording
+- [ ] Implement autonomous real-time control loop (`wheel` %, `speed` %) in `app/control/`
+- [x] Implement KISS website in `app/web/` supporting manual driving/play, autonomous 1-minute race control, live FPV overlay viewing, and full race recording
 - [ ] Build a top-down (bird's-eye) map of each driven track from an overhead photo, and show live lap progress, lap count and lap times on the overlay for the real car and the simulator (ROADMAP S13m)
 
 ## Step 7: Training Mechanism & Benchmark

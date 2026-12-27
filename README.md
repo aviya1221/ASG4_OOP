@@ -29,11 +29,33 @@ Sections 4-7 are updated as the app and simulation are implemented.
 
 # Ex4: The Amazing Race — Real-Time Autonomous Control of RC Cars
 
-End-to-end real-time autonomous driving, FPV simulation, video overlay, and KISS smartphone web control & race-recording framework for a mini RC car.
+End-to-end real-time autonomous driving, FPV simulation, video overlay, and a simple website to drive, race and record, for a mini RC car.
+
+<p align="center">
+  <img src="docs/assets/readme/real_car_lap.gif" width="904" alt="One autonomous lap: the car camera with the yellow middle line, wheel and speed on the left, the same lap from above on the right">
+</p>
+<p align="center"><b>One autonomous lap on the real car, 13.4 seconds.</b> Left: what the car sees, with the lane middle line and the <code>wheel</code> / <code>speed</code> commands.<br>Right: the same lap from above.</p>
+
+<p align="center">
+  <img src="docs/assets/readme/web_app_simulator.png" width="904" alt="The web app during a simulated race: live view with the dashed middle line, both lane edges and the overlay, next to the race controls, speed dial, steering wheel, track map and telemetry">
+</p>
+<p align="center"><b>Our web app during a simulated race, on the same pink board.</b> The yellow line follows the dashed middle line, and the green and blue dots mark the lane edges.<br>Below: time left, speed, steering, the car's place on the track, and live telemetry.</p>
+
+**How it works:** camera frame → lane detection → middle line → PD controller → `wheel` % and `speed` % → car. Every race is recorded as video and CSV.
+
+**Try it:** [Quick Start](#quick-start) runs the simulator in your browser, no car needed.
+
+**Full videos, one minute each:**
+
+- **Pink track with two U-turns, real car:** [car view with overlay](docs/assets/videos/track2_car_view_overlay.mp4) · [top view](docs/assets/videos/track2_top_view.mp4)
+- **Second pink track, real car:** [car view with overlay](docs/assets/videos/track1_car_view_overlay.mp4) · [top view](docs/assets/videos/track1_top_view.mp4)
+- **Simulator, the track with two U-turns:** [car view with overlay](docs/assets/videos/simulator_pink_pd_overlay.mp4)
+
+<sub>Clip and first pair of videos: drive of 2026-12-14; second track: drive of 2026-12-24. Wheel and speed are the commands sent during the drive; the lines are recomputed from the recorded video, and the room is blurred for privacy. In the sharpest turns the lane leaves the camera's view, so the yellow line disappears and the car holds its last steering. After the lower U-turn the car rides on the outer line for a moment.</sub>
 
 ## Problem Statement
 
-A mini RC car streams first-person (FPV) video from a front camera. From that video alone, the system must compute, in real time, the middle line of the lane and the two controls the car accepts: `wheel` (%) and `speed` (%). The goal of a race is to drive autonomously, forward only and with no human help, and complete as many track loops as possible in 1 minute without leaving the lane. At least 1 full loop in under 1 minute is the minimum.
+A mini RC car streams first-person (FPV) video from a front camera. From that video alone, the system must compute, in real time, the middle line of the lane and the two controls the car accepts: `wheel` (%) and `speed` (%). The goal of a race is to drive autonomously, with no human help, and complete as many track loops as possible in 1 minute without leaving the lane. At least 1 full loop in under 1 minute is the minimum.
 
 Three facts shape the solution:
 
@@ -41,13 +63,13 @@ Three facts shape the solution:
 - **The track is not fixed.** The final competition may use a different track or add small obstacles, so nothing may be tuned to the track in the sample video. The race track is a hand-drawn white mat with black lines (confirmed by the lecturer), while the sample videos show light lines on a dark mat, so the detector handles both.
 - **The video is imperfect.** The sample recordings have a variable frame rate (about 25 fps on average, frame gaps of 33–188 ms). Both lane edges are visible in only about half of the frames, and no lines at all in 11–14% of them. The detector must therefore work from a single line and hold its last estimate.
 
-Students also need a simple way to drive the car by hand from a smartphone and to record every race as an original video, an overlay video and a `time,frame,wheel,speed` CSV.
+Students also need a simple website to drive the car by hand and to record every race as an original video, an overlay video and a `time,frame,wheel,speed` CSV.
 
 ## Scope
 
-**In scope:** lane detection and the yellow middle-line overlay with a `wheel` / `speed` display; an FPV car simulation that matches the real camera and the `<wheel, speed>` controls; an autonomous control loop (forward only, no reverse); a calibration, training and benchmark workflow on simulated and real video; a race recorder (`original.mp4`, `overlay.mp4`, `telemetry.csv`); a KISS smartphone web app for manual driving, starting and stopping 1-minute autonomous races, and recording; and a verification suite, recorded race bundles, a live class demo and a final report.
+**In scope:** lane detection and the yellow middle-line overlay with a `wheel` / `speed` display; an FPV car simulation that matches the real camera and the `<wheel, speed>` controls; an autonomous control loop; a calibration, training and benchmark workflow on simulated and real video; a race recorder (`original.mp4`, `overlay.mp4`, `telemetry.csv`); a KISS website for manual driving, starting and stopping 1-minute autonomous races, and recording; and a verification suite, recorded race bundles, a live class demo and a final report.
 
-**Out of scope:** reverse driving, racing against or avoiding other cars, native app-store apps, cloud GPUs or any internet service during a live race, tuning to one specific track, and lap memory (stretch goal only).
+**Out of scope:** racing against or avoiding other cars, native app-store apps, cloud GPUs or any internet service during a live race, tuning to one specific track, and lap memory (stretch goal only).
 
 The deliverables (`D-1`..`D-7`), milestones and acceptance criteria are defined in [docs/02-SoW.md](docs/02-SoW.md).
 
@@ -68,32 +90,68 @@ Detector speed-up: the detector now takes 6.7 ms per frame instead of 10.9 ms, 1
 
 ## Quick Start
 
-_TODO: Fill in once the application and simulation exist (KISS commands for a common student)._
+You need Python 3.12 and git. No car is needed: this drives the simulated car on the pink board. On Windows, in PowerShell:
+
+```powershell
+git clone https://github.com/aviya1221/ASG4_OOP.git
+cd ASG4_OOP
+py -3.12 -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python -m app.web.server --source sim --track x_pink --profile s14y10b
+```
+
+Open <http://localhost:8000> and press **Race 60s**. The car drives by itself for one minute, and the race is saved under `races/`. If you pressed **KILL**, press **ARM** before the next race.
 
 ## Usage Example
 
-_TODO: Show how to launch Autonomous 1-Minute Race Mode, Smartphone Manual Play & Recording Mode, and Simulation/Video Replay Mode._
+| I want to... | Do this |
+|---|---|
+| Race for 1 minute in the simulator | Start the app as in Quick Start, press **Race 60s** |
+| Drive by hand | Open the page, press **Manual**, and **Rec** to record. Another device can open `http://<laptop-ip>:8000` |
+| Stop the car now | Press **KILL** on the page, or Space in the laptop's console |
+| Drive the real car | Join the car's WiFi on the laptop, then `python -m app.web.server --source real --profile s14y10b` |
+| Draw the overlay on a recorded video | `python -m app.run_video <video.mp4> --out races/<race_id>` |
+| Record a simulator race without the web page | `python -m app.run_sim --track video --out races/<race_id>` |
+
+Every race folder holds `original.mp4`, `overlay.mp4` and `telemetry.csv` (`time,frame,wheel,speed`). `wheel` 50 % is straight, 0 % is full left and 100 % is full right. `speed` is 0–100 %.
 
 ## Configuration and Environment
 
-_TODO: List Python/web dependencies, camera/RC car connection settings, and environment variables._
+- **Dependencies:** all versions are pinned in [requirements.txt](requirements.txt) (OpenCV, NumPy, PyAV, FastAPI, Uvicorn, Optuna, pytest).
+- **Driving profiles:** [app/control/config/profiles.yaml](app/control/config/profiles.yaml). `--profile race_default` is the default race setup; `s14y10` and `s14y10b` are the ones used on the pink boards.
+- **Car connection and calibration:** [app/real/config/real_car.yaml](app/real/config/real_car.yaml) holds the ports, the steering trim and the throttle range.
+- **Network:** the car accepts one WiFi link and the laptop uses it, so another device, such as a phone, reaches the laptop another way, for example over USB tethering. Allow port 8000 in the laptop's firewall.
+- **Environment variables:** the app needs none, and it uses no API keys.
 
 ## Running the Tests
 
-_TODO: Commands to run automated unit, simulation, and document verification tests._
+```powershell
+python -m pytest
+python .claude/skills/lecturer-doc-check/scripts/check_docs.py
+```
+
+The first command runs the unit and simulation tests in `app/tests/`. Close heavy programs first, because a few tests measure speed. The second checks the documents. The test plan is in [docs/08-STP-STD.md](docs/08-STP-STD.md).
 
 ## Repository Structure
 
 - [README.md](README.md) — Project overview, problem statement, scope, preliminary gate, and quick start
 - [TODO.md](TODO.md) — Assignment task checklist mapped to commits
 - [docs/](docs/README.md) — Software engineering documentation chain (SoW, SRS, Use Cases, Simulation Review, Control & Overlay Design, Training & Benchmark, STP/STD, Demo Plan, Conclusion)
-- [app/](app/README.md) — Vision overlay engine, autonomous control loop, FPV simulator, telemetry/CSV recorder, training benchmark suite, and KISS smartphone web app
+- [app/](app/README.md) — Vision overlay engine, autonomous control loop, FPV simulator, telemetry/CSV recorder, training benchmark suite, and KISS website
 - [races/](races/README.md) — Recorded race artifact bundles (`original.mp4`, `overlay.mp4`, `telemetry.csv`)
 
 ## How to Contribute
 
-_TODO: Workflow for branches, running `check_docs.py`, and small graded commits._
+1. Pick an open item in [TODO.md](TODO.md).
+2. Make one small change, and update its document and test with it.
+3. Run both commands from [Running the Tests](#running-the-tests). The document check must show 0 errors.
+4. Commit that one change with a clear message, and tick its `TODO.md` box in the same commit.
+
+Raw race videos stay out of git: they are large and show people. Share them through Drive. The short videos in `docs/assets/videos/` are compressed, and the room in the car views is blurred.
 
 ## License and Contact
 
-_TODO: License and team contact details._
+This is a course project. No license has been chosen yet, so ask the team before you reuse the code. Reused sources are listed in [app/README.md](app/README.md#reused-code-and-attribution).
+
+For questions, open an [issue](https://github.com/aviya1221/ASG4_OOP/issues) in this repository.
