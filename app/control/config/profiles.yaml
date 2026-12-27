@@ -150,8 +150,9 @@ profiles:
     match: {paper: [pink], ink: [black]}
     chosen: 2026-12-22
     numbers: >-
-      Trial variant of s14y10b (2026-12-22, not driven): edge_track hold_ext_s 2.8 etc. + pd hold_floor_s 2.8, a right hold just taken on a
-      strong read lasts 2.8 s instead of 2.0 s (stops in U2). Live logs of 5 drives: 5 of 17 stops, no wrong side. Not a race profile.
+      Trial variant of s14y10b (values of 2026-12-27, not driven): edge_track hold_ext_s 3.2, hold_ext_age_s 1.2 etc. + pd hold_floor_s 3.2, a
+      right hold just taken on a strong read lasts 3.2 s instead of 2.0 s (stops in U2). Sim, seeds 296-391: 16 of 18 stops finish the U, no
+      exit. The first values (2.8 s, age 0.75) never fired in 2 drives. Not a race profile.
   s14y10b_pink:
     config: app/control/config/tuned_real_comp_crawl_s14y10b_pink.yaml
     boards: [pink]

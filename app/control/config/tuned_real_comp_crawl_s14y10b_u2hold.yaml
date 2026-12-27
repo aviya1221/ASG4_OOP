@@ -1,7 +1,8 @@
-# S14y10b_u2hold TRIAL (2026-12-22, not driven): = _crawl_s14y10b.yaml + edge_track hold_ext_s 2.8 (with hold_ext_side 1 = right only, hold_ext_ef
-# 1.4, hold_ext_age_s 0.75, hold_ext_stop_s 0.5) and pd hold_floor_s 2.0 -> 2.8 (else the car stands at 2.0 s anyway): a RIGHT hold that runs out
-# at 2.0 s goes on to 2.8 s if its side was taken just before it on a strong read (the second right U). Chosen on five drives: 5 of their 17 stops,
-# no wrong-side hold. Risk: 171110 f1647 already stood on the outer line at 2.0 s. For a board whose U-turns are to the right.
+# S14y10b_u2hold TRIAL (values of 2026-12-27, not driven): = _crawl_s14y10b.yaml + edge_track hold_ext_s 3.2 (with hold_ext_side 1 = right only,
+# hold_ext_ef 1.4, hold_ext_age_s 1.2, hold_ext_stop_s 0.5) and pd hold_floor_s 2.0 -> 3.2 (else the car stands at 2.0 s anyway): a RIGHT hold that
+# runs out at 2.0 s goes on to 3.2 s if its side was taken just before it on a strong read (the second right U). S14y16: chosen on the 18 U2 stops of
+# the sim, seeds 296-391 (16 of 18 finish the U, no exit); the first values (2.8 s, age 0.75) were driven in 195123 and 134126 and never fired.
+# Risk: 171110 f1647 already stood on the outer line at 2.0 s. For a board whose U-turns are to the right.
 # To undo: profile s14y10b. See races/newcar/FINDINGS.md.
 # Below: the S14y10b file.
 # S14y10b TRIAL (2026-12-22, overnight, not driven): = _crawl_s14y10.yaml (exactly as driven in block 6, 225601) + edge_track
@@ -127,7 +128,7 @@ pd:
   v_min: 19.0
   lat_comp: 1
   hold_v_floor: 16.0
-  hold_floor_s: 2.8
+  hold_floor_s: 3.2
   inside_cap: 0.03
   k_inside: 3.0
   lock_v_floor: 28.0
@@ -156,10 +157,10 @@ edge_track:
   hold_reach_lat: 0.2
   hold_reach_s: 0.4
   hold_width_ratio: 1.33
-  hold_ext_s: 2.8
+  hold_ext_s: 3.2
   hold_ext_side: 1
   hold_ext_ef: 1.4
-  hold_ext_age_s: 0.75
+  hold_ext_age_s: 1.2
   hold_ext_stop_s: 0.5
 detector:
   dash_solid_guard: true

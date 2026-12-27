@@ -1532,3 +1532,33 @@ A stop shifts the car, so it was also moved outward by 0.5 and 1.0 cm at that fr
    "The same passes" (made exact before the run): only the first pass with a longer hold in each seed, against that pass of s14y10b, since the two runs are the same up to there and not after it. Later ones are reported apart.
 
 Passing allows a drive only (overhead video, every U2 with `et_ext` looked at); one exit in a longer hold there closes it. Scripts and results: `s14y16_u2stops` next to the memory folder.
+
+#### S14y16 trial, seeds 392-487: failed on exits (6 against 5), promoted to a trial drive by the user (2026-12-27)
+`s14y10b_u2hold` with side age 1.2 and 3.2 s against `s14y10b`, `real_pink_new`, 96 new seeds, 90 s. `s14y10b`, code and calibration unchanged.
+
+| condition (set before the run) | `s14y10b` | `s14y10b_u2hold` | limit | result |
+|---|---|---|---|---|
+| 1a. exits, all | 5 | **6** | 5 | **failed** |
+| 1b. exits in a U pass with a longer hold | - | 0 of 38 | 0 | passed |
+| 2. stops in U2 | 16 | **1** | 5.3 | passed |
+| 3. clean lap, median | 16.55 s | 16.63 s | +0.2 s | passed |
+| 4a. U2 axle, median of all passes | -1.47 cm | -1.46 cm | -1.3 | passed |
+| 4b. U2 axle, first longer-hold pass of each seed (23) | -0.93 cm | -1.21 cm | +0.1 | passed |
+
+- **All conditions had to hold, so the trial failed.** Clean laps: 437 of 458 -> 452 of 459.
+- **The extra exit:** seed 428, t 78.6, in U2, 49 s after the last longer hold of that run and in a pass without one. The wheel command fell from 100 to 30 in the middle of the U, as in the fault of S14y15.
+  Probably chance, not proven: that the release caused this exit was not tested. The other 5 exits are the same in both profiles.
+- **Condition 1a was badly chosen:** one exit more or less in 96 seeds cannot tell harm from chance. The limit was not changed after the result was seen.
+- **0 of 38 does not show that the longer hold is safe:** it still fits a risk of up to ~8 % per longer hold (95 %), in the sim only. The car stops earlier in the U (heading -33 against -58 at 2.0 s), so it has more of the U left to drive at full lock.
+- 4b means "not worse", not "better": the median difference inside the pairs is 0.00. The 15 later longer holds, apart: median -0.93, the worst -0.12 cm, so the margin can be thin.
+- 4 of the 38 longer holds still ran out at 3.2 s; one of them came to rest (435, t 69.6), the other three found the lane again while rolling.
+- **How it was run:** the base on all 96 seeds. The two profiles can only differ more than 2.0 s after a trusted read; this happened in 25 seeds, and the trial ran on these and on 8 others as a check (all 8 identical to the base, frame by frame).
+  In the other 63 the base run was copied. Seed 302 of the old base was reproduced exactly first. Data and scripts: `s14y16_trial392` next to the memory folder.
+
+**Decision (user, 2026-12-27):** no further sim seeds; `s14y10b_u2hold` goes to a trial drive in spite of 1a, because only a drive can show whether the car itself stays inside. **For the trial drive only:** not a default and not a race profile, `s14y10b` stays the profile to go back to.
+
+**Trial drive, rules set before it:**
+- Pink board, profile `s14y10b_u2hold`, full battery, blocks of 6 minutes at most, nothing else changed in the same block. Overhead video of the whole block, else the axle margin cannot be measured.
+- **Exit** = a whole axle past the outer line. One wheel slightly past it is noted apart.
+- **Stop the block after any exit in U2** and look at `et_ext` in `debug.csv`: during the drive nobody can see whether the longer hold was on. **One exit in a longer hold closes the rule.**
+- **If the longer hold never fires, the drive decides nothing** (as in 195123 and 134126 with the first values). By the car logs it should fire about once in 9 U2 passes (6 of 53), so aim for about 25 passes.

@@ -1,8 +1,9 @@
 """S14y14 longer hold (hold_ext_s, trial profile s14y10b_u2hold): a right hold that runs out at 2.0 s just after its side was taken on a
-strong read (the second right U) goes on to 2.8 s; a hold on the wrong or an old side still stops at 2.0 s.
+strong read (the second right U) goes on to 3.2 s (S14y16; 2.8 s before); a hold on the wrong or an old side still stops at 2.0 s.
 
 The cases are cut from the live debug.csv logs (data/s14y14_u2_hold.csv) and fed frame by frame as in test_s14y14_stale_side. In the live
-drive the car stood after the 2.0 s, so the frames after a stop show only that the hold goes on, not what the car would have seen."""
+drive the car stood after the 2.0 s, so the frames after a stop show only that the hold goes on, not what the car would have seen. They end
+about 3.0 s after the last trusted frame: the stop at 3.2 s is checked on the made-up runs only."""
 import csv
 from collections import defaultdict
 from dataclasses import replace
@@ -22,7 +23,7 @@ from app.vision.lane_state import LaneState
 
 Y10B, U2 = _CFG.format("s14y10b"), _CFG.format("s14y10b_u2hold")
 OFF, ON = EdgeTrackConfig.from_yaml(Y10B), EdgeTrackConfig.from_yaml(U2)
-KEYS = {"hold_ext_s": 2.8, "hold_ext_side": 1, "hold_ext_ef": 1.4, "hold_ext_age_s": 0.75, "hold_ext_stop_s": 0.5}
+KEYS = {"hold_ext_s": 3.2, "hold_ext_side": 1, "hold_ext_ef": 1.4, "hold_ext_age_s": 1.2, "hold_ext_stop_s": 0.5}
 
 CASES = defaultdict(list)
 for _r in csv.DictReader(open(Path(__file__).parent / "data" / "s14y14_u2_hold.csv")):
@@ -40,7 +41,7 @@ def test_key_off_is_the_live_drive(case):
 
 
 @pytest.mark.parametrize("case", sorted(GOOD))
-def test_u2_stop_goes_on_to_2_8_s(case):
+def test_u2_stop_goes_on_past_2_s(case):
     rows, stop = CASES[case], GOOD[case]
     on, off = feed(rows, ON), feed(rows, OFF)
     t = {int(r["frame"]): float(r["time"]) for r in rows}
@@ -51,7 +52,7 @@ def test_u2_stop_goes_on_to_2_8_s(case):
     after = [f for f in on if stop <= f < first_pass]
     assert len(after) >= 5
     for f in after:
-        assert on[f][:2] == (("hold", 1.0) if t[f] - seen <= 2.8 else ("stop", 1.0)), f
+        assert on[f][:2] == (("hold", 1.0) if t[f] - seen <= 3.2 else ("stop", 1.0)), f
 
 
 @pytest.mark.parametrize("case, stops", [
@@ -67,7 +68,7 @@ def test_other_holds_still_stop_at_2_s(case, stops):
     assert on == off and all(on[f][0] == "stop" and on[f - 1][0] == "hold" for f in stops)
 
 
-def run(cfg, side=1.0, ef=3.0, new=5, old_ef=-2.0, t_lost=3.0):
+def run(cfg, side=1.0, ef=3.0, new=5, old_ef=-2.0, t_lost=4.0):
     """40 trusted frames on the other side, `new` on `side` (far centre `ef`), then nothing trusted; [(s since the last trusted, mode)]."""
     det = LaneDetector(DC)
     det._last_polarity = "dark_on_light"
@@ -96,17 +97,19 @@ def last_hold(cfg, **kw):
     ({"hold_ext_side": -1.0}, {"side": -1.0}, True),
     ({}, {"ef": 1.3}, False),                                      # a weak last read ...
     ({"hold_ext_ef": 1.0}, {"ef": 1.3}, True),
-    ({}, {"new": 30}, False),                                      # a side taken long before ...
-    ({"hold_ext_age_s": 5.0}, {"new": 30}, True),
+    ({}, {"new": 28}, True),                                       # a side taken ~1 s before: inside 1.2 s, outside the old 0.75 s
+    ({"hold_ext_age_s": 0.75}, {"new": 28}, False),
+    ({}, {"new": 40}, False),                                      # a side taken long before ...
+    ({"hold_ext_age_s": 5.0}, {"new": 40}, True),
 ])
 def test_each_condition(change, kw, longer):
     assert last_hold(OFF, **kw) == pytest.approx(2.0, abs=0.041)
-    assert last_hold(replace(ON, **change), **kw) == pytest.approx(2.8 if longer else 2.0, abs=0.041)
+    assert last_hold(replace(ON, **change), **kw) == pytest.approx(3.2 if longer else 2.0, abs=0.041)
 
 
 def test_extended_flag_marks_only_the_frames_past_hold_s():
-    out = [(t, m, e) for t, m, e in run(ON) if min(abs(t - 2.0), abs(t - 2.8)) > 0.01]      # not the frames on the limits (rounding)
-    assert all(e == (2.0 < t < 2.8) and (m == "hold" or not e) for t, m, e in out) and any(e for *_, e in out)
+    out = [(t, m, e) for t, m, e in run(ON) if min(abs(t - 2.0), abs(t - 3.2)) > 0.01]      # not the frames on the limits (rounding)
+    assert all(e == (2.0 < t < 3.2) and (m == "hold" or not e) for t, m, e in out) and any(e for *_, e in out)
     assert not any(e for *_, e in run(OFF))
 
 
@@ -119,15 +122,15 @@ def test_the_car_keeps_the_hold_speed_only_with_the_trial_profile():
         c.step(far(0.0, 0.9), 0.0)
         return c.step(far(420.0, OFF.hold_conf), t).speed
     assert speed(U2, 1.9) == speed(Y10B, 1.9) == pytest.approx(16.0)
-    assert speed(U2, 2.7) == pytest.approx(16.0) and speed(Y10B, 2.7) < 10.0
-    assert speed(U2, 2.9) < 10.0
+    assert speed(U2, 3.1) == pytest.approx(16.0) and speed(Y10B, 3.1) < 10.0
+    assert speed(U2, 3.3) < 10.0
 
 
 def test_off_by_default_and_only_in_the_trial_profile():
     assert EdgeTrackConfig().hold_ext_s == 0.0
     a, b = (yaml.safe_load(open(p, encoding="utf-8")) for p in (Y10B, U2))
     assert {k: b["edge_track"].pop(k) for k in KEYS} == KEYS
-    assert (a["pd"].pop("hold_floor_s"), b["pd"].pop("hold_floor_s")) == (2.0, 2.8)
+    assert (a["pd"].pop("hold_floor_s"), b["pd"].pop("hold_floor_s")) == (2.0, 3.2)
     assert a == b and DetectorConfig.overrides(Y10B) == DetectorConfig.overrides(U2)
     others = [p for p in Path(U2).parent.glob("tuned*.yaml") if p.name != Path(U2).name]
     assert others and not any("hold_ext" in p.read_text(encoding="utf-8") for p in others)
