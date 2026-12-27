@@ -1431,3 +1431,104 @@ grace or a hold did not count, or the rule would keep itself going). Part 1: row
 of step 2 (at most 1 deep release). Not opened.
 
 **Not proven:** why the chain skips a clear dash (a detector question of its own); what the 9 releases that the replay does not show would have done. The mid-U release stays an open fault of s14y10b: 4 of 474 U2 passes in the sim, all 4 exits.
+
+### S14y16 the stops in U2: cause tested, one trial proposed (2026-12-27, offline, no code, profile or calibration change)
+Question: why does the car stop in U2 in 18 places of the base (s14y10b, seeds 296-391), is it the car's own stop, and would a longer hold finish the U or put the car out?
+Heading: 90 = driving into the U, 0 = along its bottom, -90 = the U is done. Axle = second wheel of an axle past the outer line, cm; above 0 = exit. All sim tests in memory only.
+
+**1. The 18 stops.** In all of them the wheel is at full right lock and the car still rolls (5-7 cm/s) when the 2.0 s end.
+
+| seed, t | trust lost at heading | last read e_far | at 2.0 s: heading | axle | centre dashes in view | `hold_ext` of `_u2hold` | longer hold: trusted again at |
+|---|---|---|---|---|---|---|---|
+| 297, 27 | 87 | +3.89 | -31 | -3.11 | no | fires | 3.03 s |
+| 302, 28 | 94 | +4.81 | -53 | -2.20 | yes | fires | 2.50 |
+| 308, 30 | 84 | +4.73 | -57 | -1.13 | yes | fires | 2.52 |
+| 319, 13 | 87 | +0.08 | +14 | -1.99 | no | no: last read | 4.0, rolling |
+| 321, 16 | 25 | +1.77 | -59 | -0.92 | yes | no: side age 0.97 | 2.64 |
+| 327, 33 | 56 | +4.39 | -61 | -1.13 | yes | fires | 2.64 |
+| 334, 17 | 72 | +2.95 | -33 | -2.08 | at the edge | fires | 3.66 |
+| 336, 66 | 71 | +2.99 | -63 | -1.33 | yes | fires | 2.34 |
+| 345, 65 | 76 | +5.34 | -40 | -1.66 | at the edge | fires | 3.19 |
+| 345, 87 | 73 | +3.60 | -43 | -2.03 | at the edge | fires | 3.09 |
+| 347, 16 | 34 | +4.13 | -64 | -1.01 | yes | no: side age 0.85 | 2.35 |
+| 347, 57 | 58 | +4.21 | -34 | -2.32 | at the edge | fires | 3.29 |
+| 362, 14 | 59 | +4.50 | -56 | -1.28 | yes | fires | 2.69 |
+| 371, 57 | 34 | +1.53 | -78 | -0.87 | yes | no: side age 0.88 | 2.38 |
+| 373, 16 | 36 | +2.02 | -62 | -0.79 | yes | no: side age 0.80 | 2.47 |
+| 378, 39 | 33 | +4.78 | -60 | -1.50 | yes | no: side age 0.99 | 2.43 |
+| 378, 64 | 32 | +3.53 | -61 | -1.36 | yes | no: side age 0.98 | 2.45 |
+| 381, 56 | 47 | +1.98 | -61 | -0.74 | yes | fires | 2.62 |
+
+- **What the camera sees at 2.0 s** (one picture per case, by eye): floor, the board on the right, and the outer line at the bottom of the picture. The detector takes the outer line for the centre line, still bending right.
+  Last second: 70 % tier 0, 20 % tier 1, 10 % nothing; filter confidence at most 0.31-0.47, under `conf_trust` 0.5. The own dashes are clear in 12 pictures, further right.
+- **39 right holds ran out in U2, not 18** (474 passes): 18 came to rest, 20 found the lane again while still rolling, 1 rolled out (350, an exit).
+
+**2. Cause: the clock starts at the last trusted read, wherever that is, and does not know how much of the U is left.** A hold that ends by itself ends at heading -79 in the median (10-90 %: -85 to -74; 437 holds).
+
+| trust lost at heading | holds | ran out | slow half of the cars | fast half |
+|---|---|---|---|---|
+| above 60 (before the U really starts) | 35 | 13 | 5 of 6 | 8 of 29 |
+| 25 to 60 | 280 | 24 | 21 of 141 | 3 of 139 |
+| below 25 | 160 | 1 | 1 of 88 | 0 of 72 |
+
+(The 39th is 319: its hold began to the left and was turned by the votes.) So two things add up: trust lost early, and a car drawn slow.
+- **The stop itself pushes the car out.** On the stop command the wheel goes from 100 to near the middle (57 in the sim; 29-61 in three car stops) while the car rolls on: 0.49 s / 2.0 cm in the sim, 0.28 s on the car.
+
+**3. The car: the same kind of stop, earlier in the U.** Live logs and overhead video, 9 stops in 53 passes to the right (17 %; sim 8 % run out, 4 % come to rest). Medians:
+
+| | sim, 18 stops | car, 9 stops |
+|---|---|---|
+| trust lost at heading 69 or more | 8 of 18 | 8 of 9 |
+| heading at 2.0 s | -58 | -33 |
+| axle at 2.0 s | -1.35 | -2.40 |
+| speed at 2.0 s, cm/s | 5-7 | 8.8 (4.2-12.1) |
+| last second: tier 0 / 1 / none | 70 / 20 / 10 % | 22 / 42 / 36 % |
+| weak last read, side turned to the right only inside the hold | 1 | 3 (171110 f447, 134126 f578, 142113 f298) |
+
+- Same: right side, full lock, still rolling, the outer line in view and nothing trusted. Different: on the car trust is nearly always lost at the way in, so more of the U is left, and there is more often nothing to read.
+- The car's own holds end by themselves at -63 in the median (10-90 %: -87 to -32; 39 holds). From the 6 stops the rule covers, the car needs 0-1.1 s more to -63 and 0.3-1.5 s to -79 at its speed at 2.0 s:
+  2.8 s is enough for 5 of 6 and 1 of 6, 3.2 s for 6 of 6 and 5 of 6.
+
+**4. Why `hold_ext` never fired on the car.** 195123: no right hold reached 2.0 s (longest 1.9 s). 134126 f578: the last trusted read in pass was +0.25 (limit 1.4); the strong reads came inside the hold and do not count.
+- **In the sim it would fire in 11 of the 18:** 6 are blocked by the side age (0.80-0.99 s, limit 0.75), 1 by the last read (319, the same as f578). Of the 11, 8 finish the U and 3 still stop: 2.8 s is too short for 334, 345 and 347.
+
+**5. Test of the cause, same pass.** At the frame where the hold runs out the whole run was copied and driven on with another limit (with 2.0 s the copy equals the base in every pass). ok = the U done and 1 s after it, no stop, no exit.
+A stop shifts the car, so it was also moved outward by 0.5 and 1.0 cm at that frame (from the same entry the real car ends ~1 cm wider than the sim).
+
+| the 18 stops | ok | stop | exit |
+|---|---|---|---|
+| as it is, 2.0 s | 0 | 18 | 0 |
+| 2.8 s | 14 | 4 | 0 |
+| 3.2 s | 16 | 2 | 0 |
+| 4.0 s | **18** | 0 | **0** |
+| moved out 0.5 cm: 2.0 s / 4.0 s | 0 / 18 | 16 / 0 | 2 / 0 |
+| moved out 1.0 cm: 2.0 s / 4.0 s | 0 / 15 | 10 / 0 | 8 / 3 |
+
+- **The longer hold finishes the U in all 18, and never made an exit that the stop did not make too** (all 41 run-outs, U1 included, all three positions). The 3 exits at 1.0 cm come within 0.1 s, the axle was at the line already.
+- In the 21 other U2 run-outs no stop or exit is added, and the exit of 350 does not happen (axle -0.38).
+- Worst axle of the pass, median of the 18: -1.10 with 4.0 s, -0.97 with the stop. The U ends 2.8 s earlier than with the stop (the sim's hand waits 2.5 s).
+
+| rule (side right, last read >= 1.4) | fires in | ok | stop | exits, all U2 run-outs |
+|---|---|---|---|---|
+| side age 0.75, 2.8 s (`s14y10b_u2hold` now) | 11 of 18 | 8 | 10 | 0 |
+| side age 1.2, 2.8 s | 17 | 14 | 4 | 0 |
+| side age 0.75, 3.2 s | 11 | 10 | 8 | 0 |
+| **side age 1.2, 3.2 s** | **17** | **16** | **2** | **0** |
+
+- **On the car logs** (22 drives, by the logged values, not fed through the tracker) side age 1.2 adds one hold: 104548 f1468 (0.90 s, a real U2 stop). The next right run-out with a strong last read is 2.63 s old. No left hold is touched.
+
+**Not proven:**
+- **That the car does not go out.** A circle at R 10.78 from the pose at 2.0 s keeps the axle inside in all 6 covered stops, but in 125648 f755 by 0.14 only (-1.15 to +1.04 for a heading +-7 deg and R 10.43-11.06).
+  In 171110 f447 it ends +0.78 outside: do not open the rule to weak last reads whose side was turned inside the hold.
+- What the camera would see after 2.0 s on the car; the sim's detector reads the outer line much more often there.
+- The rest of the run after the U; 1.2 and 3.2 were chosen on these seeds, so these seeds cannot approve them. Why the confidence falls under 0.5 at the way in was not studied.
+- Lap time: a stop is in ~4 % of the laps, so the clean median will not get faster. The gain is ~3 s per stop.
+
+**Recommendation: one trial, config only.** `s14y10b_u2hold` with `hold_ext_age_s` 0.75 -> 1.2, `hold_ext_s` 2.8 -> 3.2 and pd `hold_floor_s` 2.8 -> 3.2; `s14y10b` untouched. Sim on **new seeds 392-487**, both profiles, 90 s. Criterion, set now, all of:
+1. **Exits:** not more than s14y10b on the same seeds, and none in a U pass in which the longer hold acted.
+2. **Stops in U2:** at most a third of s14y10b's. If s14y10b has fewer than 9 there: undecided, not passed.
+3. **Clean lap, median:** at most 0.2 s slower than s14y10b.
+4. **U2 axle, median:** -1.3 cm or better over all passes (-1.48 now); in the passes with a longer hold at most 0.1 cm worse than the same passes of s14y10b.
+   "The same passes" (made exact before the run): only the first pass with a longer hold in each seed, against that pass of s14y10b, since the two runs are the same up to there and not after it. Later ones are reported apart.
+
+Passing allows a drive only (overhead video, every U2 with `et_ext` looked at); one exit in a longer hold there closes it. Scripts and results: `s14y16_u2stops` next to the memory folder.
