@@ -1562,3 +1562,48 @@ Passing allows a drive only (overhead video, every U2 with `et_ext` looked at); 
 - **Exit** = a whole axle past the outer line. One wheel slightly past it is noted apart.
 - **Stop the block after any exit in U2** and look at `et_ext` in `debug.csv`: during the drive nobody can see whether the longer hold was on. **One exit in a longer hold closes the rule.**
 - **If the longer hold never fires, the drive decides nothing** (as in 195123 and 134126 with the first values). By the car logs it should fire about once in 9 U2 passes (6 of 53), so aim for about 25 passes.
+
+#### S14y16 trial drive `20261227_134451`: 7 of 7 longer holds finished U2; one stop and one exit without it; slow (2026-12-27)
+Block 8 (`newcar_block.ps1 -Block8`), `s14y10b_u2hold`, new car, board 4 (camel sign), trim -11, cap 30 %, one drive of 192 s, ended by Space. Overhead `races/20261227_134502.mp4` (= telemetry + ~1.4 s).
+Battery: "relatively full" (user), but the car had been switched on for ~3 min before the drive. The "full" in `block.json` is only the script's default.
+
+| longer hold starts, t | runs on past 2.0 s for | axle in this U2 pass, cm | outer wheel, cm |
+|---|---|---|---|
+| 16.0 | one frame | -0.8 | +1.4 |
+| 34.0 | 0.63 s | -1.8 | +0.6 |
+| 52.9 | 0.56 s | -0.8 | +1.4 |
+| 93.2 | 0.24 s | -2.3 | +0.2 |
+| 130.3 | 0.80 s | -1.4 | +0.8 |
+| 149.9 | 0.80 s | -0.6 | +1.8 |
+| 172.3 | 0.40 s | -0.6 | +0.9 |
+
+Axle = the second wheel of an axle past the outer line, > 0 = exit; from the overhead video, about +-0.5 cm.
+- **9 U2 passes; the longer hold was on in 7, and all 7 finished the U. No exit in U2.** Axle: median -0.8, worst -0.6 cm. One wheel was slightly past the line in all 7, which is allowed.
+- One of the 7 lasted a single frame, so six really tested the rule. That one had a side age of 1.04 s: with the old limit (0.75 s) it would not have started. The other six: 0.04-0.63 s.
+- **The stop in U2 (t 70.7) was without the longer hold:** last trusted read +0.57 (the rule needs 1.4), and the side turned 0.17 s after it, inside the hold. The rule leaves this case out on purpose. The car was put back by hand. The ninth pass (t 109) ended by itself, axle -0.9.
+- **The exit was in U1 (t 160-163, axle +4.8 cm), also without the longer hold.** The car came back by itself. Not studied yet; in the other U1 passes the axle was at -3.8 to -4.3 cm.
+- **The rule stays open:** 9 of the ~25 planned passes, and 0 exits in 7 longer holds still fits a risk of up to ~35 % per longer hold (95 %).
+- At t ~185 the user picked the car up because nothing showed how long the drive would still take, not because of an exit.
+
+**Slow, and not because of the profile.** Laps 18.6, 18.7, 18.9, 21.6 (stop), 18.3, 18.6, 19.3, 19.9, 22.2 (U1 exit); median without a stop 18.7 s, 3.2 a minute. Against `20261223_193813` (14.0 s), from the overhead videos:
+
+| part of the lap | 134451: s / cm/s / command % | 193813: s / cm/s / command % |
+|---|---|---|
+| long straight + corners | 6.56 / 18.1 / 23.0 | 4.52 / 22.4 / 23.1 |
+| into U1 | 1.72 / 17.7 / 23.9 | 1.20 / 24.0 / 24.0 |
+| U1 | 3.28 / 13.0 / 23.0 | 1.94 / 21.0 / 20.3 |
+| middle | 2.76 / 18.4 / 22.7 | 2.52 / 21.7 / 23.7 |
+| U2 | 3.88 / 12.8 / 18.2 | 2.98 / 17.0 / 19.4 |
+| after U2 | 0.64 / 20.8 / 21.8 | 0.92 / 18.1 / 21.5 |
+
+- **The commands were the same, the real speed was not:** mean 22 % and 90th percentile 28 % in both, but 18 against 22 cm/s on the long straight. Only 0.9 of the 4.7 s more per lap are in U2, the only place where the longer hold was on.
+- **The cause is open.** These two drives differ in board (4 against 2), trim (-11 against 0) and battery. On board 4 with trim -11 there are fast and slow drives: 142113 made 14.3 s a lap (mean command 22.7 %); 125648 and 130923 made 17.4 and 19.4 s without the standing time (22 %; one lap each, from the log, U2 stop to U2 stop).
+  So neither the board nor the trim alone explains it. The battery is a candidate, but its charge was not measured in any drive. The same was seen in 142113 ("S14y14 slow-down rules": ~30 % faster at the same place and motor step, cause not known).
+- 4-5 s a lap at almost the same commands is more than any change of the slow-down rules promised so far (1.4 s at most, by the model). So the speed stage starts here.
+
+**Decision (user, 2026-12-27):** no track is available for now, so no more live blocks. `s14y10b_u2hold` stays a trial profile and the rest of the ~25 passes waits for a track; one exit in a longer hold still closes the rule.
+**Next: an offline stage to raise the speed**, in a trial profile of its own, `s14y10b` unchanged. First the diagnosis: where the lap time goes (straights against bends and U-turns) and what limits the speed today. The criterion for exits, stops and the U2 margin is set before any run.
+
+**The block script after this drive:** it asks for the car to be switched on only after all its checks, shows the length of the drive before Enter and the time left during it, and beeps when the drive ends by itself.
+The on-screen count of U2 passes is gone (it said 13, the video has 9: a slow lap has three long right locks). Space on the summary was read again on the last screen, so this `block.json` says "aborted" although the trial ended normally; fixed.
+Checked on the laptop (window, sound, WiFi list) and in the sim, not yet with the car.

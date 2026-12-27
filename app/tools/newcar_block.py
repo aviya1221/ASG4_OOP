@@ -21,6 +21,12 @@ Block 3 (`-Block3`; block 2: 5 units did nothing, 10 only a third): `trim` with 
 Block 4 (`-Block4`; block 3: trim about -11, the car stopped in the second U-turn because a hold at 16 % crawls):
 one lap stage per profile, s14y10 then s14y10_hold19 (hold at 19 %), with this car's own mapping (`cars:`).
 Block 5 (`-Block5`; block 4 left the board twice at the end of a U-turn hold): one 150 s drive, s14y10 with the two hold rules.
+Block 8 (`-Block8`, S14y16): the trial drive of `s14y10b_u2hold` (a right hold that runs out in U2 goes on to 3.2 s), 270 s of
+driving at most and the whole block under 6 min. Space right after an exit in U2: the car stops, the log is read at once and the
+screen says whether the longer hold was on just before (during the drive nobody can see it). One exit in a longer hold closes the rule.
+Count the U2 passes on the video: the log cannot tell them (a slow lap has three long right locks, not two; 2026-12-27).
+`--wait-car` (newcar_block.ps1, after all its checks and before the WiFi hop): the screen says to switch the car on only now, and
+goes on by itself once the car's network is in range. The battery must not run while the computer checks.
 The trim stage counts from the middle of the mapping in use.
 The screen says in Hebrew what to do and what is being checked; nothing goes on until Enter. Space / Esc = stop now (ends the block).
 Bundles in races/newcar/<time>/<stage>/; offline: `python -m app.tools.newcar_report races/newcar/<time>`.
@@ -28,13 +34,17 @@ Bundles in races/newcar/<time>/<stage>/; offline: `python -m app.tools.newcar_re
 from __future__ import annotations
 
 import argparse
+import csv
 import json
+import re
+import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
 from app.telemetry.recorder import RaceRecorder
-from app.tools.pink_block import MAX_CAP, Block, BlockUI, SimLive, make_pipe
+from app.tools.pink_block import MAX_CAP, Block, BlockUI, SimLive, make_pipe, mmss
 from app.training import sysid as S
 from app.training.sysid import Abort
 
@@ -47,10 +57,104 @@ RAMP = (10, 26, 0.4)                   # start stage: from, to (%), seconds per 
 TRIMS = (0, -5, -10)                   # CH1 units added to the middle, - = left (block 1: ~5 deg/s right, about 6 units)
 TRIM_SPEED, TRIM_S = 22.0, 4.0
 STAGES = ("board", "start", "straight", "circles")
-EXTRA = ("trim", "circles22", "lap")    # blocks 2 and 3
+EXTRA = ("trim", "circles22", "lap", "u2trial")    # blocks 2, 3 and 8
 BLOCK2 = ("trim", "circles22")
 LAP_S, LAP_CAP, LAP_PROFILE = 60.0, 30.0, "s14y10"
+TRIAL_BLOCK_S = 345.0                  # block 8: no driving later than this after the block began (the 6 min of a battery)
+TRIAL_MIN_S = 20.0                     # less driving time than this left: not worth another start
+TRIAL_NEAR_S = 10.0                    # a longer hold this long before the stop key belongs to the same U (a lap takes ~15 s)
+WAIT_CAR_S = 600.0                     # --wait-car: the car's network did not show up for this long -> no hop, no drive
+SCAN_S = 4.0                           # a WiFi scan takes Windows up to 4 s; the list from before it can be minutes old
 FILM = "הטלפון מצלם וידאו מלמעלה, כל הלוח בתמונה."
+
+
+def networks() -> list[str]:
+    """Names of the WiFi networks in range as Windows lists them ([] also when it may not list them)."""
+    try:
+        out = subprocess.run(["netsh", "wlan", "show", "networks"], capture_output=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return re.findall(r"^SSID \d+ : (\S.*?)\s*$", out.decode("utf-8", "replace"), re.M)
+
+
+def wifi_scan() -> None:
+    """Ask Windows for a fresh WiFi scan; returns at once. Best effort: without it the list is only older."""
+    if sys.platform != "win32":
+        return
+    import ctypes
+    from ctypes import wintypes
+    try:
+        wlan = ctypes.WinDLL("wlanapi")
+    except OSError:
+        return
+    handle, version, found = wintypes.HANDLE(), wintypes.DWORD(), ctypes.c_void_p()
+    if wlan.WlanOpenHandle(2, None, ctypes.byref(version), ctypes.byref(handle)):
+        return
+    try:
+        if wlan.WlanEnumInterfaces(handle, None, ctypes.byref(found)):
+            return
+        for i in range(wintypes.DWORD.from_address(found.value).value):      # 8 bytes, then 532 per interface, its GUID first
+            wlan.WlanScan(handle, ctypes.c_void_p(found.value + 8 + 532 * i), None, None, None)
+        wlan.WlanFreeMemory(found)
+    finally:
+        wlan.WlanCloseHandle(handle, None)
+
+
+def wait_car(ui, name: str, drive_s: float = 0.0, listed=networks, scan=wifi_scan) -> int:
+    """All checks are done: the operator switches the car on now. 0 = a network that starts with `name` is in range, or Enter
+    (go on anyway); 1 = the stop key, or nothing for `WAIT_CAR_S`: no WiFi change, no drive."""
+    drive = f"הנסיעה עצמה: עד {mmss(drive_s)} דקות.\n" if drive_s > 0 else ""
+    ui.show("עכשיו להדליק את הרכב", f"הבדיקות במחשב נגמרו.\nהמחשב יתחבר לרכב לבד, תוך כחצי דקה.\n{drive}"
+            "הרכב דלוק כבר דקה ולא קורה כלום? ללחוץ Enter", "Switch on the car now.")
+    ui.poll_enter()                                            # forget an Enter from before this screen
+    found, over = threading.Event(), threading.Event()
+
+    def look():                                                # in a thread: a WiFi service that does not answer must not hold up the keys
+        k = 0
+        while not over.is_set():
+            if k % 8 == 0:
+                scan()
+            if k >= 4 and any(n.startswith(name) for n in listed()):
+                found.set()
+                return
+            k += 1
+            over.wait(SCAN_S / 4)
+    threading.Thread(target=look, daemon=True).start()
+    end = time.perf_counter() + WAIT_CAR_S
+    try:
+        while time.perf_counter() < end:
+            if ui.poll_abort():
+                ui.show("נעצר", "לא הייתה נסיעה. לכבות את הרכב.", "Stopped.")
+                return 1
+            if found.is_set() or ui.poll_enter():
+                ui.show("מתחברים לרכב", "בערך 20 שניות. להניח את הרכב על המסלול.", "Connecting.")
+                return 0
+            time.sleep(0.05)
+        ui.show("הרכב לא נמצא", "לא הייתה נסיעה. לכבות את הרכב.", "No car.")
+        return 1
+    finally:
+        over.set()
+
+
+def long_holds(bundle: Path) -> dict:
+    """What the longer hold (`et_ext`) did in one recorded drive: `holds` = [{t0, t1, past, to, before_end}] (`to`: pass = the
+    lane was found, stop = it ran out too, cut = the drive ended in it), `run_outs` = times of the right holds that stopped at
+    2.0 s without it."""
+    with open(bundle / "debug.csv", newline="", encoding="utf-8") as f:
+        rows = [(float(r["time"]), r["et_mode"], float(r["et_turn"] or 0), float(r.get("et_ext") or 0) > 0)
+                for r in csv.DictReader(f) if r.get("et_mode")]
+    end = rows[-1][0] if rows else 0.0
+    holds, outs = [], []
+    for i, (t, mode, turn, ext) in enumerate(rows):
+        if ext and not (i and rows[i - 1][3]):
+            j = i
+            while j + 1 < len(rows) and rows[j + 1][3]:
+                j += 1
+            holds.append({"t0": round(t, 2), "t1": round(rows[j][0], 2), "past": round(rows[j][0] - t, 2),
+                          "to": rows[j + 1][1] if j + 1 < len(rows) else "cut", "before_end": round(end - rows[j][0], 1)})
+        if i and mode == "stop" and rows[i - 1][1] == "hold" and rows[i - 1][2] > 0 and not rows[i - 1][3]:
+            outs.append(round(t, 2))
+    return {"seconds": round(end, 1), "holds": holds, "run_outs": outs}
 
 
 class NewCarBlock(Block):
@@ -70,6 +174,7 @@ class NewCarBlock(Block):
         self.straights, self.circles, self.straight_s = tuple(straights), tuple(circles), float(straight_s)
         self.start_onset: int | None = None
         self.trim_s = float(trim_s)
+        self.trial: dict | None = None                         # block 8: what the longer hold did, for block.json
 
     def record(self, name: str, dur: float, wheel: float = 50.0, speed: float = 0.0, on_frame=None) -> str:
         """As Block.record, plus the wall clock of the start: matches the stage to the phone video."""
@@ -150,6 +255,91 @@ class NewCarBlock(Block):
                    f"להניח את הרכב 15 ס\"מ {where} לאמצע הלוח, פונה לאורך הלוח.\n" + FILM,
                    f"{side.capitalize()} circles, {v:.0f} percent.", self.lead)
 
+    def u2_trial(self, dur: float) -> None:
+        """Block 8: drive for `dur` s in all. After every stop key the log of that drive says whether the longer hold was on just
+        before; the operator, who saw the car, goes on (Enter) or ends (Space)."""
+        self.LAP_TEXT = ("להניח בנתיב של הצד הארוך הישר, נוסעים עם כיוון השעון.\n" + FILM + "\n"
+                         "יצא ב-U2 (שני גלגלים קדמיים או אחוריים)? מיד רווח.\n"
+                         "נעצר 5 שניות? להחזיר לתחילת הצד הארוך.\nידיים ורגליים מחוץ לתמונה.")
+        self.DRIVE_TEXT = "לצפות בפנייה U2\nיצא שם מהמסלול? מיד רווח, ואז המסך יגיד אם ההארכה פעלה."
+        profile, self.pipe = self.laps[0]
+        t0, left, k = time.perf_counter(), float(dur), 0
+        segs: list[dict] = []
+        self.trial = {"segments": segs, "end": "time"}
+
+        def time_left() -> float:
+            return max(0.0, min(left, TRIAL_BLOCK_S - (time.perf_counter() - t0)))
+        while True:
+            k += 1
+            name = f"lap_{profile}" + (f"_{k}" if k > 1 else "")
+            res = self.lap(time_left, name)
+            if res == "skipped":
+                self.trial["end"] = "no_enter"
+                break
+            seg = {"stage": name, "result": res}
+            try:
+                seg.update(long_holds(self.dir / name))
+            except (OSError, ValueError, KeyError) as e:       # no log = the longer hold may have been on: ask as if it was
+                seg.update(seconds=self.stages[-1]["seconds"], holds=[], run_outs=[], log_error=f"{type(e).__name__}: {e}")
+            segs.append(seg)
+            left -= seg["seconds"]
+            if res == "done":
+                break
+            if res.startswith("error"):
+                self.trial["end"] = res
+                break
+            near = [h for h in seg["holds"] if h["before_end"] <= TRIAL_NEAR_S]
+            go_on = time_left() >= TRIAL_MIN_S
+            why = "הווידאו נקטע. " if res == "video_lost" else ""
+            if near or "log_error" in seg:
+                title = "ההארכה פעלה ממש לפני העצירה" if near else "הלוג לא נקרא: אולי ההארכה פעלה"
+                text = ((f"{why}היא נגמרה {near[-1]['before_end']:.0f} שניות לפני העצירה.\n" if near else why)
+                        + "הרכב יצא ב-U2? ללחוץ רווח ולסיים.\nלא בטוח? גם אז רווח. הווידאו יכריע.\n"
+                        + ("בטוח שלא יצא? אפשר להמשיך." if go_on else "הזמן נגמר."))
+            else:
+                title = "ההארכה לא פעלה לפני העצירה"
+                text = (f"{why}אם הייתה יציאה, היא לא בגלל ההארכה.\n"
+                        + ("אפשר להמשיך לנסוע. לסיום: רווח." if go_on else "הזמן נגמר."))
+            near = bool(near) or "log_error" in seg
+            seg["near_stop"] = near
+            try:
+                if not self.wait(title, text, "Longer hold was on." if near else "Longer hold was not on.", self.lead):
+                    self.trial["end"] = "no_enter"
+                    break
+            except Abort:
+                self.trial["end"] = "ended_after_longer_hold" if near else "ended_by_operator"
+                self.pump_quiet(1.0)
+                break
+            if not go_on:
+                break
+        self.trial_summary()
+
+    def pump_quiet(self, dur: float) -> None:
+        """Stand still for `dur` s and forget the keys pressed: one press must not also end the next screen."""
+        end = time.perf_counter() + dur
+        while time.perf_counter() < end:
+            self._set(50.0, 0.0)
+            self.ui.poll_abort()
+            time.sleep(0.05)
+
+    def trial_summary(self) -> None:
+        segs = self.trial["segments"]
+        holds = [h for s in segs for h in s["holds"]]
+        back = sum(h["to"] == "pass" for h in holds)
+        self.trial.update(longer_holds=len(holds), back_in_lane=back, ran_out_too=sum(h["to"] == "stop" for h in holds),
+                          run_outs_without_it=sum(len(s["run_outs"]) for s in segs))
+        if self.trial["end"] == "ended_after_longer_hold":
+            title = "הנסיעה נעצרה אחרי הארכה"
+        else:
+            title = f"ההארכה פעלה {len(holds)} פעמים" if holds else "ההארכה לא פעלה: אין הכרעה"
+        text = (f"חזר לנתיב אחרי הארכה: {back}\nנעצר למרות ההארכה: {self.trial['ran_out_too']}\n"
+                f"עצירות ימינה בלי הארכה: {self.trial['run_outs_without_it']}\n"
+                "את מעברי ה-U2 סופרים בווידאו.\nלעצור עכשיו את צילום הווידאו.")
+        try:
+            self.wait(title, text, "Trial over.", 1.0)
+        except Abort:                                          # Space here only closes the summary: it must not also reach
+            self.pump_quiet(1.0)                               # the next screen (2026-12-27: a full trial logged "aborted")
+
     def run(self, still_s: float = 15.0, lead: float = 25.0, stages: tuple[str, ...] = STAGES,
             lap_s: float = LAP_S) -> dict:
         t0 = time.perf_counter()
@@ -184,6 +374,8 @@ class NewCarBlock(Block):
             if "lap" in stages:
                 for profile, self.pipe in self.laps:
                     self.lap(lap_s, f"lap_{profile}")
+            if "u2trial" in stages:
+                self.u2_trial(lap_s)
             self.ui.show("סיימנו. תודה!", "אפשר לכבות את הרכב ולהטעין.", "Done.")
             self.pump(2.0)
         except Abort:
@@ -196,6 +388,8 @@ class NewCarBlock(Block):
             self.car.set_control(50.0, 0.0)
         meta.update(seconds=round(time.perf_counter() - t0, 1), noise=round(self.noise, 3),
                     start_onset=self.start_onset, stages=self.stages)
+        if self.trial is not None:
+            meta["trial"] = self.trial
         return meta
 
 
@@ -212,6 +406,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--cap", type=float, default=LAP_CAP, help="speed cap of the lap, %%")
     ap.add_argument("--profile", default=LAP_PROFILE, help="config profile(s) of the lap, comma list: one lap stage each")
     ap.add_argument("--check", action="store_true", help="only build the lap's pipeline and exit (before the WiFi hop)")
+    ap.add_argument("--wait-car", metavar="NAME", help="only tell the operator to switch the car on and wait until a WiFi "
+                    "network that starts with NAME is in range (after --check, before the WiFi hop)")
     ap.add_argument("--lead", type=float, default=25.0, help="--no-ui only: seconds to wait instead of Enter")
     ap.add_argument("--no-ui", action="store_true", help="no window and no voice (dry run only)")
     a = ap.parse_args(argv)
@@ -220,16 +416,30 @@ def main(argv: list[str] | None = None) -> int:
         ap.error(f"--stages must be from {','.join(STAGES + EXTRA)}")
     if not 0 < a.cap <= MAX_CAP:           # before --check: a refused cap must not show up only on the car's WiFi
         ap.error(f"--cap must be in (0, {MAX_CAP:.0f}]")
+    if "u2trial" in stages:                # the wrong profile would drive a whole block without the rule under test
+        from app.control.profiles import load_profiles
+        from app.vision.edge_track import EdgeTrackConfig
+        known = load_profiles()[0]
+        ext = {p: EdgeTrackConfig.from_yaml(known[p].config).hold_ext_s if p in known else 0.0 for p in a.profile.split(",")}
+        if len(ext) != 1 or min(ext.values()) <= 0.0:
+            ap.error(f"u2trial needs one profile with the longer hold (hold_ext_s > 0), got {ext}")
+        print("longer hold, s:", ext)
     if a.check:
         print("profile ok:", *(make_pipe(p)[1] for p in a.profile.split(",")))
         return 0
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if a.wait_car:
+        ui = BlockUI()
+        try:
+            return wait_car(ui, a.wait_car, a.lap_s if {"lap", "u2trial"} & set(stages) else 0.0)
+        finally:
+            ui.close()
     if not a.sim and not a.car_ip:
         ap.error("car_ip is required without --sim")
     if a.no_ui and not a.sim:
         ap.error("--no-ui leaves no stop key: only with --sim")
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    laps = [(p, make_pipe(p)[0]) for p in a.profile.split(",")] if "lap" in stages else []
+    laps = [(p, make_pipe(p)[0]) for p in a.profile.split(",")] if {"lap", "u2trial"} & set(stages) else []
     used = None
     if a.sim:
         car = SimLive()

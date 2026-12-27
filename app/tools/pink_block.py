@@ -26,6 +26,7 @@ import argparse
 import json
 import math
 import sys
+import threading
 import time
 from collections import deque
 from pathlib import Path
@@ -48,12 +49,17 @@ FONT = "C:/Windows/Fonts/arialbd.ttf"
 VK_STOP, VK_ENTER = (0x20, 0x1B), 0x0D
 
 
+def mmss(s: float) -> str:
+    return f"{int(s) // 60}:{int(s) % 60:02d}"
+
+
 class BlockUI(UI):
     """sysid's voice + window, and Space / Esc / Enter read system-wide: the stop must not need the focus."""
 
     def __init__(self, enabled: bool = True):
         super().__init__(enabled)
         self._key = None
+        self._img: np.ndarray | None = None                    # the screen shown now; clock() draws on it
         if enabled and sys.platform == "win32":
             import ctypes
             self._key = ctypes.windll.user32.GetAsyncKeyState
@@ -72,8 +78,34 @@ class BlockUI(UI):
                 self.voice.stdin.flush()
             except OSError:
                 pass
-        self.cv2.imshow("sysid", self.draw(title, sub, car))
+        self._img = self.draw(title, sub, car)
+        self.cv2.imshow("sysid", self._img)
         self.cv2.waitKey(1)
+
+    def clock(self, left: float) -> None:
+        """The time left of the drive, big, bottom left of the screen shown now. For the drive loop: digits only and no
+        waitKey (the next poll_abort paints it), about 1 ms."""
+        if not self.enabled or self._img is None:
+            return
+        cv2, img, h = self.cv2, self._img, self._img.shape[0]
+        img[h - 170:h - 15, 20:470] = img[0, 0]
+        cv2.putText(img, mmss(left), (30, h - 40), cv2.FONT_HERSHEY_SIMPLEX, 4.5, (255, 255, 255), 12)
+        cv2.imshow("sysid", img)
+
+    def beep(self, n: int = 3) -> None:
+        """The drive is over. In a thread of its own: the loop that keeps the car stopped goes on."""
+        if not self.enabled or sys.platform != "win32":
+            return
+        import winsound
+
+        def play():
+            for _ in range(n):
+                try:
+                    winsound.Beep(1500, 350)
+                except RuntimeError:                           # no sound device
+                    return
+                time.sleep(0.15)
+        threading.Thread(target=play, daemon=True).start()
 
     def draw(self, title: str, sub: str, car: bool) -> np.ndarray:
         cv2, w, h = self.cv2, 1400, 620
@@ -104,6 +136,7 @@ class BlockUI(UI):
 class Block:
     LAP_TEXT = ("להניח את הרכב בתוך נתיב, בכיוון הנסיעה, ולהתרחק.\n"
                 "אין מה לעשות בזמן הנסיעה. ירד מהלוח?\nלהחזיר אותו לנתיב, או ללחוץ רווח לסיום ההקפה.")
+    DRIVE_TEXT = "לא צריך לעשות כלום.\nרווח = סיום ההקפה."
 
     def __init__(self, car, ui, out_dir: Path, speed: float = 16.0, drive_s: float = 20.0,
                  pipe=None, cap: float = 20.0):
@@ -198,12 +231,35 @@ class Block:
                                 "seconds": round(time.perf_counter() - t0, 1)})
         return res
 
-    def lap(self, dur: float, name: str = "lap") -> str:
-        """The car drives itself from where it stands. Never raises for a stop key or a pipeline error: the car is
-        stopped, the bundle closed and the block goes on."""
-        if not self.ready(name, "הקפה: הרכב ייסע לבד", self.LAP_TEXT, "Lap. Put the car in its lane.", self.lead):
+    def _countdown(self, dur: float):
+        """pump() hook of a drive of `dur` s: puts the whole seconds left on the screen when they change. pump() calls it after
+        the command went out and the frame was recorded: drawing never delays that frame's command."""
+        show, end, last = getattr(self.ui, "clock", None), time.perf_counter() + dur, None
+
+        def tick(_score) -> None:
+            nonlocal last
+            left = max(0, math.ceil(end - time.perf_counter()))
+            if show is not None and left != last:
+                last = left
+                show(left)
+        return tick
+
+    def _sound(self) -> None:
+        beep = getattr(self.ui, "beep", None)
+        if beep is not None:
+            beep()
+
+    def lap(self, dur, name: str = "lap") -> str:
+        """The car drives itself from where it stands for `dur` s (or `dur()` s, asked when it starts to drive). The operator
+        sees the length before Enter and the time left during the drive, and hears its end unless a stop key ended it. Never
+        raises for a stop key or a pipeline error: the car is stopped, the bundle closed and the block goes on."""
+        ask = dur if callable(dur) else lambda: dur
+        if not self.ready(name, f"הרכב ייסע לבד, עד {mmss(ask())} דקות", self.LAP_TEXT, "Lap. Put the car in its lane.",
+                          self.lead):
             return "skipped"
-        self.ui.show("הרכב נוסע לבד על המסלול", f"במשך {dur:.0f} שניות. לא צריך לעשות כלום.\nרווח = סיום ההקפה.", car=True)
+        dur = ask()
+        self.ui.show("הרכב נוסע לבד על המסלול", f"{self.DRIVE_TEXT}\nהנסיעה תיגמר לבד, עם צליל.\nהשעון למטה: הזמן שנשאר.",
+                     car=True)
         self.pipe.reset()
         extra = tuple(self.pipe.debug_fields())
         self.rec = RaceRecorder(self.dir / name, 25.0, self._size, write_overlay=False, debug_extra=extra)
@@ -212,14 +268,17 @@ class Block:
             self.auto = "look"                                 # paper colour / polarity start-up, standing
             self.pump(1.0)
             self.auto = "go"
-            res = self.pump(dur)
+            res = self.pump(dur, self._countdown(dur))
             self.auto = None
             self._set(50.0, 0.0)
+            self._sound()
             self.pump(1.0)
         except Abort:
             res = "stopped_by_key"
         except Exception as e:  # noqa: BLE001  any pipeline fault: stop the car, keep the recording
             res = f"error: {type(e).__name__}: {e}"
+            self._set(50.0, 0.0)
+            self._sound()
         finally:
             self.auto = None
             self._set(50.0, 0.0)
@@ -227,7 +286,7 @@ class Block:
             rec.close({"stage": name, "result": res, "cap": self.cap})
             self.stages.append({"stage": name, "result": res, "frames": rec.frames, "cap": self.cap, "clock": clock,
                                 "seconds": round(time.perf_counter() - t0, 1)})
-        self.ui.show("ההקפה הסתיימה", "", "Lap over.")
+        self.ui.show("הנסיעה נגמרה", "אפשר לגשת לרכב.", "Lap over.")
         end = time.perf_counter() + 1.0
         while time.perf_counter() < end:                       # the same key press must not also end the block
             self._set(50.0, 0.0)
