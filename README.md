@@ -34,7 +34,7 @@ End-to-end real-time autonomous driving, FPV simulation, video overlay, and a si
 <p align="center">
   <img src="docs/assets/readme/real_car_lap.gif" width="904" alt="One autonomous lap: the car camera with the yellow middle line, wheel and speed on the left, the same lap from above on the right">
 </p>
-<p align="center"><b>One autonomous lap on the real car, 13.4 seconds.</b> Left: what the car sees, with the lane middle line and the <code>wheel</code> / <code>speed</code> commands.<br>Right: the same lap from above.</p>
+<p align="center"><b>One autonomous lap on the real car, 13.4 seconds.</b> Left: what the car sees, with the lane middle line in yellow and the <code>wheel</code> / <code>speed</code> commands. Dots mark what the detector found: green and blue on the lane edges, white on the dashed middle line.<br>Right: the same lap from above.</p>
 
 <p align="center">
   <img src="docs/assets/readme/web_app_simulator.png" width="904" alt="The web app during a simulated race: live view with the dashed middle line, both lane edges and the overlay, next to the race controls, speed dial, steering wheel, track map and telemetry">
