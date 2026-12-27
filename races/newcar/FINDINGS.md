@@ -1261,7 +1261,7 @@ In the sim the 12 seeds with an exit were run again with a log per frame (identi
   and t 16 after a short start to the wrong side). Seen on the video frames too, except 171110 t 16. 3 of 53 is about the sim's rate (21 exits without a stop in 447 laps): 2-15 % against 3-7 %.
 - What decides it on the car is the place it goes in (r 0.76 with the axle), not the radius (r 0.0). It goes in 1.1 further left than the sim, but spreads more than twice as much (sd 0.97 against 0.41).
 - **Other kinds, none among the sim's 25:** the wrong side (125648 t 70 on video; 171110 t 37, 140255 t 42 and 215836 t 87 from the logs), a side flipped mid-U by a bottle (135411 t 13), a release mid-U (111534 t 17: wheel 50 at t 22.0, then over the line).
-- With a tight radius (10.27-10.83) the sim's median axle is -1.7, the car's -1.5; with a wide one -0.4. So the measured radius also gives the right margin, but the sim's spread stays too small (sd 0.56 against 1.33).
+- With a tight radius (10.27-10.83) the sim's median axle is -1.7, the car's -1.5; with a wide one -0.4. So the measured radius also gives the right margin (partly luck, see the next section), but the sim's spread stays too small (sd 0.56 against 1.33).
 
 **Cause:** the sim draws right locks wider than any drive showed, and those cars make 22 of the 25 exits. An exit count in U2 on these draws mostly counts how many wide cars the seeds hold.
 
@@ -1284,12 +1284,27 @@ Check set before the run: the median axle in U2 between -1.9 and -1.1 cm (car -1
 | old calibration, 200-295 | 29 (25) | 19 (17) | 447, 406 | 16.55 / 13.52 s | not logged for all seeds |
 
 - **Passed:** -1.48, 95 % -1.61 to -1.35 (bootstrap over seeds). Drawn radii at the middle of the body: mean 10.76, 5-95 % 10.41-11.11, 10.29-11.23 (car 10.78, 10.43-11.06).
+- **The match of -1.48 with the car's -1.5 is partly luck (second review, 2026-12-27).** The sim goes into U2 1.1 cm further right than the car (X at Y 20: 74.35 against 73.25). In the sim 1 cm of entry place moves the axle by 1.0 cm and 1 cm of radius by 1.8,
+  so the car's own entries at R 10.78 should give -2.5; measured -1.48 (53 passes, 12 drives). From the same entry the real car ends ~1 cm wider than the sim; the two errors cancel, and the check was weaker than it looked.
+  The corrected radius stands, it was measured directly. Limits: most real entries lie left of the sim's range (extrapolated), and heading (80 against 89 deg) and speed (21.5 against 16.4 cm/s) are not in the fit. Cause unknown.
 - The seeds differ from the old base, so the lines are not paired. The lap time moves by 0.4 s between the two halves of the new base, so 16.42 against 16.55 is no difference.
 - **Four of the 5 exits left in U2 are not the old kind** (a full lock that is too wide): in 330, 352, 374 and 382 e_far collapses mid-U (to between -0.3 and +0.3), the wheel command drops below 90 for 0.12-0.24 s (down to 27-42), the hold brings it back
   too late and the car goes over the outer line; a circle at the drawn radius would have stayed inside by 0.5-2.5 cm. In the fifth (350) the hold ran out at 2.08 s and the car rolled over the line, as in 4 of the old 25.
   The car has the same release: 111534 in U2 and the three bad U1 passes of 201142. That it alone decides these four was not tested.
-- **Release and stop are two faults.** 474 U2 passes (with the 14 that a hand ended): wheel below 90 for 3 frames or more in the first three quarters of the U in 24 of them, 4 exits (17 %); the other 450 have 1 exit (0.2 %).
-  Of the 38 passes in which the tracker stopped, 36 had no such release.
+- **How far the wheel lets go separates the exits, not that it lets go (second review, 2026-12-27).** 474 U2 passes (with the 14 that a hand ended), lowest wheel command in the first three quarters of the U:
+
+| lowest wheel | passes | exits |
+|---|---|---|
+| below 50 (seeds 330, 352, 374, 382) | 4 | **4** |
+| 50-60 | 0 | 0 |
+| 60-90 | 88 | **0** |
+| 90 and more | 382 | 1 (350, the hold ran out) |
+
+- Only 4 cases, split after looking at the data; that the release causes the exit was not tested. By length alone (3 frames or more below 90) it is 24 passes with 4 exits, which hides the split.
+- **Release and stop are two faults:** of the 38 passes in which the tracker stopped, none had a deep release.
+- **Exits alone are too weak a criterion for a trial on this:** 4 -> 0 on 96 seeds can be chance. Count the deep releases too, judge the same pass, and check on the live logs of the car.
+- **What the sim does not show:** a U2 entry to the wrong side, 4 recorded cases on the car (125648 t 70, 171110 t 37, 140255 t 42, 215836 t 87), as many as the recorded releases there (111534 in U2, three U1 passes of 201142).
+  Fixing the release alone does not clear the way for more speed.
 - The sixth exit is in U1 (360, t 7.4), not looked at.
 - **Still wrong in the sim:** the axle spreads too little (sd 0.59 against the car's 1.33) and the sim's car enters U2 at 16.4 cm/s, the real one at 21.5. A whole axle over the line without a stop: 4 of 460 passes, on the car 3 of 53.
   So few exits here do not show that U2 is safe: every trial also reports the U2 axle margin.
