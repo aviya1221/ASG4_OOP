@@ -1381,7 +1381,7 @@ A 5-frame release put into the first U2 pass of 16 other seeds, at heading 15 (t
 **Not proven:** how often this decides an exit on the car (no closed-loop test there); 201142 f915; what the proposed rule does to real bend exits. The sim is optimistic in U2 (from the same entry the car ends ~1 cm wider) and never enters on the wrong side.
 The 15 known false releases come from the earlier sections, and "real bend exit" means here that the live wheel did not go back to lock.
 
-**Recommendation (step 1 approved by the user 2026-12-27): one trial, "the far end needs the car's own dashes"** (trial profile, off by default, s14y10b untouched). Only within 0.2 s of a full lock: with 3 or more points on the near dashes, points beyond them that come from the outer line
+**Recommendation (step 1 run 2026-12-27: failed, the rule is closed, see the next section): one trial, "the far end needs the car's own dashes"** (trial profile, off by default, s14y10b untouched). Only within 0.2 s of a full lock: with 3 or more points on the near dashes, points beyond them that come from the outer line
 do not enter the fit; with fewer, the read is not trusted. On the bad frames the near dashes alone read +1.9 (330) and +3.2 (374) instead of +0.34 / +0.10, and +2.3 to +3.5 on the 6 car frames of 201142 and 135411 that have enough of them.
 It does not cover 111534, and probably not 382. Criterion, set now:
 1. **Car videos first** (corrected 2026-12-27, before any run): a replay of s14y10b with the rule against a replay without it, on the same 21 videos. Only the known false releases (of the 15) that also appear in the replay without the rule
@@ -1394,3 +1394,40 @@ It does not cover 111534, and probably not 382. Criterion, set now:
    The 15 (live frames): 135411 f746-752, f760-764, f950-970; 171110 f1325-1329, f1335-1338; 225601 f660-665; 195123 f133-136, f498-505, f1505-1508, f1853-1856; 201142 f146-156, f915-918, f2811-2820; 111534 f548-551; 193813 f1868-1871.
 2. **Sim, seeds 296-391, all of:** deep mid-U releases <= 1 (base 4; 9 % by chance alone), exits <= 6 and none in a pass where the rule acted, stops <= 19, clean median <= 16.6 s (16.42), U2 axle median -1.3 cm or better (-1.48).
 3. Passing both only allows a drive; it does not show that U2 is safe.
+
+### S14y15 step 1: "the far end needs the car's own dashes" failed on the car videos, closed (2026-12-27; no sim, code not committed)
+47 057 frames of the 21 drives, replayed open loop with s14y10b without the rule, with it, and with each part alone. All limits and the counting script were fixed before the run. With the rule off every frame was
+identical to the committed code. The rule, its trial profile and its tests were removed from the working tree; nothing about the driving changed.
+
+**The rule as run:** near dashes = direct centre points from the nearest one on, up to a gap of more than 30 image rows, at least 3 points over at least 15 rows. It acted for 0.2 s after a full lock that a trusted read asked for (a lock kept by a
+grace or a hold did not count, or the rule would keep itself going). Part 1: rows computed from the outer line, and every direct point past the gap, stay out of the fit. Part 2: with too few near points the read is not trusted.
+
+| criterion | result | |
+|---|---|---|
+| at least 6 of the 15 false releases appear without the rule | 6 (the minimum) | passed |
+| the rule keeps more than half of them at lock | 5 of 6 (not 135411 f950) | passed |
+| no real bend exit late by more than 2 frames | **23 of 605 late** | **failed** |
+
+| part | kept at lock | exits late by > 2 frames | late by 1-2 | hold frames (6269 without the rule) |
+|---|---|---|---|---|
+| both | 5 of 6 | 23 | 52 | 6863 |
+| part 1 only (points left out) | 5 of 6 | 17 | 39 | 6653 |
+| part 2 only (read not trusted) | 1 of 6 | 7 | 19 | 6474 |
+
+- **Part 1 does nearly all of the good and most of the harm; part 2 hardly helps.**
+- The 6 that appear: 135411 f746, f950; 195123 f498, f1853; 201142 f146, f2811. The other 9 stay at lock in the replay without the rule.
+- Late, frames (* = no such exit in the live log): 171110 f1604* 43; 201142 f2087* 26; 130923 f281, f1859 and 140255 f1179* 7; 112930 f1291, 122038 f2069, 135411 f802*, 195123 f1912* 6; 112930 f94, 130923 f1220 5;
+  134126 f364, 135933 f693, 193813 f1731, f2824 4; 112618 f1811, 112930 f1391, f1654, 122038 f1220, 134126 f1930*, 171110 f855, 195123 f2401, 225601 f579 3.
+- **The failure does not rest on the 6 marked ones:** 17 are left without them. In most the wheel differs little (80-90 against 100); in 5 it was below 70 without the rule (134126 f1930, 135411 f802, 171110 f1604, 201142 f2087, 225601 f579).
+- The rule also made a release that was not there without it: 135411 f760, wheel 35 instead of 100.
+
+**The 30-row gap does not tell the outer line from the car's own dashes** (looked at after the run, one picture per case, by eye):
+- In 12 of the 17 exits that part 1 delayed it left points out around the exit (23 frames), always direct points past the gap. In 7 of the 12 pictures they lie on **the car's own next dashes** (112930 f93, f1292, f1653; 122038 f1219, f2068; 135933 f694;
+  225601 f578): the chain had skipped a clearly visible dash in between, and that made the gap. In the other 5 they lie on the outer line, on the floor past the board or on bare board.
+- In all 6 releases they lie on the outer line. So the gap finds the false points, but it throws away real far dashes too, and those show that the bend ends. Other limits would not repair that, and tuning them on these 21 drives would only fit these drives.
+- In the other 5 delayed exits part 1 did nothing around the exit; the delay comes from earlier frames, not looked at.
+
+**Left without the gap:** only the rows computed from the outer line, whose origin is known for sure. That can reach at most 330 and 374 of the 4 sim releases; 352 (1 dash point) and 382 (no own dash in view) stay, so it could not reach the limit
+of step 2 (at most 1 deep release). Not opened.
+
+**Not proven:** why the chain skips a clear dash (a detector question of its own); what the 9 releases that the replay does not show would have done. The mid-U release stays an open fault of s14y10b: 4 of 474 U2 passes in the sim, all 4 exits.
