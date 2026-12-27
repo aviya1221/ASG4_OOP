@@ -40,7 +40,8 @@ Track progress across the 11 assignment steps. Tick each checkbox in the **same 
 - [x] Execute and record simulation and physical RC car races under `races/<race_id>/` and index them in `races/README.md`
 
 ## Step 10: Live Class Demo
-- [ ] Complete 10-minute live class demo script, preliminary gate verification, rehearsal log, and backup plan in `docs/10-demo-plan.md`
+- [x] Write the 10-minute live class demo script, preliminary gate verification, release checklist, and backup plan in `docs/10-demo-plan.md`
+- [ ] Create the `demo-v1` tag, hold two timed rehearsals and fill in the rehearsal log in `docs/10-demo-plan.md`
 
 ## Step 11: Conclusion & Framework Results
 - [ ] Summarize final framework benchmark & race results, Plan vs. Actual against `02-SoW.md`, and retrospective in `docs/11-conclusion.md`
