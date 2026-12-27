@@ -5,6 +5,9 @@
 # left 15.8-15.9 / right 10.9-11.2 cm, and block 6 on the board (225601, trim -11 = the same CH1 at lock, races/newcar/FINDINGS.md)
 # left 15.8-16.9 / right 10.7-11.3 cm. Middle R 16.2 / 11.0 cm -> rear axle 16.05 / 10.78 cm (wheelbase 4.4 cm) -> 15.3 / 22.2 deg;
 # ranges from the measured spread (left 14.7-15.7, right 21.65-22.8). The old car: 19.8 / 20.3 deg (R 12.4 / 12.1).
+# Right side corrected 2026-12-27 (S14y14, FINDINGS "U2 exits in the sim"): 46 U2 passes in 10 drives with overhead video give
+# middle R 10.78 cm (drives 10.51-11.01, passes 5-95 % 10.43-11.06) -> 22.65 deg, range 22.4-22.9; with the drawn wheelbase and
+# bias that is 10.77 cm, 5-95 % 10.42-11.14. Before: 22.2 [21.65, 22.8], which drew cars up to R 11.53. Left side unchanged.
 # Not modelled: the CH1 knee (real_car.yaml steer_ext_knee 0.9: the last 10 % of the wheel ramps CH1 to the lock); the sim maps the
 # wheel linearly to the angle. How this car's angle depends on CH1 between the knee and the lock was not measured.
 #
@@ -22,7 +25,7 @@
 wheelbase_m:      {nominal: 0.044, range: [0.043, 0.045]}
 track_m:          {nominal: 0.027, range: [0.026, 0.028]}
 max_steer_deg:       15.3                                     # R_min for the referee's segment classes only (the wider side)
-max_steer_right_deg: {nominal: 22.2, range: [21.65, 22.8]}
+max_steer_right_deg: {nominal: 22.65, range: [22.4, 22.9]}
 max_steer_left_deg:  {nominal: 15.3, range: [14.7, 15.7]}
 steer_rate_dps:   {nominal: 500.0, range: [300.0, 900.0]}
 steer_deadzone:   {nominal: 2.0, range: [0.0, 4.0]}

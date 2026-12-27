@@ -164,7 +164,7 @@ def test_off_by_default_and_only_in_the_trial_profile():
 
 def test_guard_models_the_new_car_not_the_old_one():
     p = Pipeline(**controller_cfgs(Path(V3), "pd"))
-    assert p.controller.guard.heading.car == NEW_CAR and NEW_CAR.max_steer_right_deg == 22.2
+    assert p.controller.guard.heading.car == NEW_CAR and NEW_CAR.max_steer_right_deg == 22.65
     assert p.selector.history.m.max_steer_deg == 18.7          # lat_comp keeps its own model
 
 

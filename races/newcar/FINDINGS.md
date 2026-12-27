@@ -1221,3 +1221,79 @@ video replay is needed. Place and speed come from the overhead tracks (140255 ha
 - **The drop in stops repeats:** 19 -> 4 over all 96 seeds. In the 12 seeds whose first event with s14y10b was a stop, hold 19 passes that place clean in all 12.
 - **The price is in the same U:** exits in U2 25 -> 33 over the 96 seeds, all exits 29 -> 34. More exits are not proven (12 seeds have more, 10 fewer; bootstrap 95 % of the difference -5 to +16), and neither is safety.
 - **Decision rule:** one exit disqualifies the lap, a stop costs ~3.5 s, so `hold_v_floor` stays 16. No profile was added to the repo.
+
+### S14y14 U2 exits in the sim: the lock radius, measured again on the car (2026-12-26, offline, no code, profile or calibration change)
+Question: 25 of the 29 exits of s14y10b (`real_pink_new`, seeds 200-295) are in the bottom-right U (U2). Is that the car or the sim?
+Method: 13 drives on the U-board with an overhead video, each registered to the sim's own board lines (local scale 0.99-1.00, 0.96 in 125648, removed); the car's middle at a height of 1.5 cm; circle fits while the wheel is at full right.
+In the sim the 12 seeds with an exit were run again with a log per frame (identical to the saved runs). All lengths in cm. "Axle past the line" = the second wheel of an axle, the sim's exit rule.
+
+**1. The two radii were not the same point.** The overhead follows the middle of the body, 2.0 ahead of the point that does not slide sideways; the sim's 10.27-11.28 is the rear axle, without `steer_bias_deg`. Both at the middle:
+
+| lock radius to the right, middle of the body | mean | range |
+|---|---|---|
+| car, U2, 46 passes in 10 drives | **10.78** (+-0.06, and about +-0.15 for height, scale and settling) | drives 10.51-11.01, passes 5-95 % 10.43-11.06 |
+| sim draws, seeds 200-295 | 11.01 | 10.27-11.53 |
+| car, U1 (short arcs) | 11.0 | +-0.3 per pass, too noisy to use |
+
+- The method itself, run on sim paths with a known radius, is off by +0.04 in U2. The 10.4-10.6 of the section "wide out of U2" was 142113 only.
+
+**2. Between drives, speed, trim:**
+- **Trim: no difference.** On the same day (2026-12-23) -11 gave 10.57 and 0 gave 10.51-10.76 (3 drives). Expected: both settings send CH1 224 at full right.
+- **Speed: none seen.** Inside a drive -0.03 +- 0.02 per cm/s; the fastest drive (142113) has one of the smallest radii, 10.61.
+- **Between days, maybe:** 10.96-11.01 in four drives of 2026-12-21/22, 10.51-10.76 in the six of 23-25, but the one good pass of 111534 (the 21st) is 10.76. Found after looking; the board or the registration is not ruled out.
+- **Inside a pass** the first half is wider than the second, 11.2 against 10.6 (sim: 0.1). A slower way to the lock or the falling speed: not separated.
+
+**3. The 25 exits are one kind: right side, wheel at full lock, the circle too wide by a few mm.** No wrong side, no release mid-U (three of them have 1-4 frames at wheel 75-80); in 4 the hold ran out first and the car rolled over the line.
+- A circle from the point where the wheels reach the lock gives the axle +0.1 past the line in the exits (10-90 %: -0.15 to +0.35) and -0.6 in the other 32 passes of the same cars (AUC 0.94). The same 25 entries at radius 10.75: all inside, by 0.2-1.6.
+- **Same car, exit against no exit:** the car goes into U2 0.48 +- 0.12 further right. Lock command 1.2 +- 0.6 deeper (not proven). Heading, speed and hold length: no difference.
+- 1 cm of radius moves the car 1.9 outward, 1 cm of entry place 1.0.
+- **Test of the cause (in memory only):** the 24 widest and the 24 tightest cars traded radii, everything else of each seed as drawn:
+
+| 24 seeds each | U2 exits as drawn | radii traded |
+|---|---|---|
+| wide cars (11.21-11.53), given the tight radii | 21 in 9 seeds | **1 in 1** |
+| tight cars (10.27-10.83), given the wide radii | 0 | **24 in 9** |
+
+- 22 of the 25 exits come from the 30 seeds above 11.16; the 65 seeds between 10.43 and 11.16 have 3 exits in 301 laps.
+
+**4. The real car fails in the same way, but for another reason.** 55 U2 passes on video, 53 to the right side:
+- **The sim's kind** (right side, full lock, a whole axle past the line, +-0.5): 3 passes that drove on (193813 t 37, 201142 t 71, 225601 t 33) and 4 that stopped on the line when the hold ran out (125648 t 28, 142113 t 10, 171110 t 65,
+  and t 16 after a short start to the wrong side). Seen on the video frames too, except 171110 t 16. 3 of 53 is about the sim's rate (21 exits without a stop in 447 laps): 2-15 % against 3-7 %.
+- What decides it on the car is the place it goes in (r 0.76 with the axle), not the radius (r 0.0). It goes in 1.1 further left than the sim, but spreads more than twice as much (sd 0.97 against 0.41).
+- **Other kinds, none among the sim's 25:** the wrong side (125648 t 70 on video; 171110 t 37, 140255 t 42 and 215836 t 87 from the logs), a side flipped mid-U by a bottle (135411 t 13), a release mid-U (111534 t 17: wheel 50 at t 22.0, then over the line).
+- With a tight radius (10.27-10.83) the sim's median axle is -1.7, the car's -1.5; with a wide one -0.4. So the measured radius also gives the right margin, but the sim's spread stays too small (sd 0.56 against 1.33).
+
+**Cause:** the sim draws right locks wider than any drive showed, and those cars make 22 of the 25 exits. An exit count in U2 on these draws mostly counts how many wide cars the seeds hold.
+
+**Not proven:** why the real entry spreads so much; whether the car's radius really changed between the days; the radius off the pink board. Also seen, not studied: the sim goes into U2 slower than the car at about the same command (16 against 21.5 cm/s); its speed curve is the old car's.
+
+**Recommendation (approved and done 2026-12-27, next section): correct the calibration.** `max_steer_right_deg` in `car_real_pink_new.yaml` from 22.2 [21.65, 22.8] to **22.65 [22.4, 22.9]**. With the drawn wheelbase and bias this gives 10.77, 5-95 % 10.42-11.14, which is the measured spread. It is set from the drives, not from the exits.
+- Then a new base for s14y10b on seeds 296-391. Check set now: the median axle in U2 between -1.9 and -1.1 (car -1.5). The exit count is reported, not judged.
+- **Warning:** there will be few exits in U2, fewer than on the car, because the sim's entries spread too little. After it, a trial must also report the axle margin per pass; "no exits in the sim" does not show U2 is safe.
+- Decisions already taken (start + wait, `hold_v_floor` 19) are not reopened by this.
+
+### S14y14 right lock corrected in the sim, new `s14y10b` base (2026-12-27, seeds 296-391; no profile or driving change)
+Approved by the user. `max_steer_right_deg` in `car_real_pink_new.yaml`: 22.2 [21.65, 22.8] -> **22.65 [22.4, 22.9]**, nothing else. x_pink, 96 seeds, 90 s, 25 fps.
+Check set before the run: the median axle in U2 between -1.9 and -1.1 cm (car -1.5; same measure as in the section above). Exits are reported, not judged.
+
+| s14y10b | exits (U2) | stops (U2) | laps, clean | clean lap median / best | U2 axle, median |
+|---|---|---|---|---|---|
+| **new base, 296-391** | **6 (5)** | **19 (18)** | 460, 436 | **16.42 / 13.57 s** | **-1.48 cm** (460 passes) |
+| 296-343 | 1 (1) | 8 (8) | 227, 218 | 16.62 / 13.57 s | -1.46 |
+| 344-391 | 5 (4) | 11 (10) | 233, 218 | 16.21 / 13.71 s | -1.50 |
+| old calibration, 200-295 | 29 (25) | 19 (17) | 447, 406 | 16.55 / 13.52 s | not logged for all seeds |
+
+- **Passed:** -1.48, 95 % -1.61 to -1.35 (bootstrap over seeds). Drawn radii at the middle of the body: mean 10.76, 5-95 % 10.41-11.11, 10.29-11.23 (car 10.78, 10.43-11.06).
+- The seeds differ from the old base, so the lines are not paired. The lap time moves by 0.4 s between the two halves of the new base, so 16.42 against 16.55 is no difference.
+- **Four of the 5 exits left in U2 are not the old kind** (a full lock that is too wide): in 330, 352, 374 and 382 e_far collapses mid-U (to between -0.3 and +0.3), the wheel command drops below 90 for 0.12-0.24 s (down to 27-42), the hold brings it back
+  too late and the car goes over the outer line; a circle at the drawn radius would have stayed inside by 0.5-2.5 cm. In the fifth (350) the hold ran out at 2.08 s and the car rolled over the line, as in 4 of the old 25.
+  The car has the same release: 111534 in U2 and the three bad U1 passes of 201142. That it alone decides these four was not tested.
+- **Release and stop are two faults.** 474 U2 passes (with the 14 that a hand ended): wheel below 90 for 3 frames or more in the first three quarters of the U in 24 of them, 4 exits (17 %); the other 450 have 1 exit (0.2 %).
+  Of the 38 passes in which the tracker stopped, 36 had no such release.
+- The sixth exit is in U1 (360, t 7.4), not looked at.
+- **Still wrong in the sim:** the axle spreads too little (sd 0.59 against the car's 1.33) and the sim's car enters U2 at 16.4 cm/s, the real one at 21.5. A whole axle over the line without a stop: 4 of 460 passes, on the car 3 of 53.
+  So few exits here do not show that U2 is safe: every trial also reports the U2 axle margin.
+- **Side effect:** the lock guard of the trial profile `s14y10b_latch3` (off by default; driven once, 201142, where the guard never fired) takes its car model from the same file, so its model moved too; the old latch v3
+  sim numbers belong to the old calibration.
+  `test_s14y14_lock_guard.py` had 22.2 written in it and now has 22.65. All 886 tests pass.
+- **This is the base for the next trials** on `real_pink_new`: compare on seeds 296-391. Sim counts of `real_pink_new` from before 2026-12-27 are not comparable with it. Start + wait and `hold_v_floor` 19 stay closed.
