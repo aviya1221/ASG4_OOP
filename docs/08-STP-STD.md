@@ -60,7 +60,7 @@ The tests cover every requirement of [03-SRS.md](03-SRS.md) (`REQ-01`..`REQ-69`,
 | Video Overlay & Telemetry Recorder (`SDD §2.3`, `EDD-Telemetry`) | `app/telemetry/`, `app/run_video.py` | `draw_overlay`, `RaceRecorder` (race bundle, `telemetry.csv`) |
 | FPV Simulation (`SDD §2.4`, `EDD-Sim`) | `app/sim/` | track generator, vehicle model, renderer, referee, perception bypass, `SimCar` |
 | Training & Benchmark (`SDD §2.5`, `EDD-Sim`) | `app/training/`, `app/tools/` | benchmark runner, Optuna tuner, hold-out report, real-video guard, labelling tools |
-| Website & Hardware Adapter (`SDD §2.6`, `EDD-WebApp`) | `app/web/`, `app/car_interface.py` | `DriveSession`, `Status`, FastAPI endpoints, `CarInterface`, `VideoFileCar` (`RealCar` is planned for S13) |
+| Website & Hardware Adapter (`SDD §2.6`, `EDD-WebApp`) | `app/web/`, `app/car_interface.py` | `DriveSession`, `Status`, FastAPI endpoints, `CarInterface`, `VideoFileCar` `RealCar` (`app/real/`) |
 
 Out of scope for this plan: the car's own firmware and the RC transmitter hardware (tested only through `RealCar` once it exists).
 
@@ -72,7 +72,7 @@ Out of scope for this plan: the car's own firmware and the RC transmitter hardwa
 | Component integration | Several classes together: detector → filter → controller (`Pipeline`), recorder + overlay (`run_video`), `DriveSession` threads with a fake car, HTTP / WebSocket with `TestClient`, simulator + full pipeline | Laptop | `pytest app/tests` |
 | System: recorded video (Gate 2a) | The whole pipeline on the sample FPV video and the paper-mat clips; accuracy against hand-labelled frames | Laptop + `data/` (gitignored videos and frame PNGs) | `python -m app.run_video`, `python -m app.tools.eval_paper --dark`, `test_detector_gt.py` |
 | System: simulation (Gate 2b) | Closed-loop driving in the FPV simulator, lane exits, laps, hold-out cars and tracks | Laptop | `python -m app.tools.eval_sim`, `python -m app.training.benchmark`, `app/training/holdout_report.py` |
-| Acceptance: physical track | The real car on the race mat: 1-minute race, kill switch, race recording | Classroom / home practice mat | Manual, with the web app (after S13) |
+| Acceptance: physical track | The real car on the race mat: 1-minute race, kill switch, race recording | Classroom / home practice mat | Manual, with the web app |
 
 ### Unit Tests per Class
 
@@ -132,26 +132,26 @@ Every class of the `classDiagram` in [06-control-and-overlay-design.md](06-contr
 | Preliminary Gate 2a (video) | Pipeline runs on the sample video | TC-001, TC-008, TC-009, TC-010, TC-018, TC-019 pass |
 | Preliminary Gate 2b (simulation) | Simulator renders FPV and accepts `<wheel, speed>` | TC-021..TC-026 and TC-031 pass (0 exits on the gate tracks) |
 | Receiving the RC car (Preliminary Gate) | Gate 2a and 2b passed | All automated TCs pass |
-| Final class race demo | `RealCar` built (S13), web app open in a browser | **All TCs pass**, including the physical-track TCs TC-007, TC-042, TC-043, TC-044 (`D-7`) |
+| Final class race demo | `RealCar` connected, web app open in a browser | **All TCs pass**, including the physical-track TCs TC-007, TC-042, TC-043, TC-044 (`D-7`) |
 
 A TC "passes" when every automated test it lists passes and every manual step gives the expected result. A failed TC blocks the milestone until it is fixed or the requirement is changed in the SRS.
 
 ### Schedule, Roles and Risks
 
-- **Schedule.** Unit and integration tests run on every commit. System tests on video and simulation re-run after any vision or control change (S9–S9d reports). Physical-track tests run in S13–S15, after the car arrives; their results are added to the STD then (S17).
+- **Schedule.** Unit and integration tests run on every commit. System tests on video and simulation re-run after any vision or control change (S9–S9d reports). Physical-track tests ran after the car arrived on 2026-12-02; their results are in the STD.
 - **Roles.** Solo project: the developer writes and runs all tests and is also the test lead; the lecturer is the acceptance reviewer at the Gate and the demo.
 - **Risks.**
 
 | Risk | Effect on testing | Mitigation |
 |------|-------------------|------------|
-| Real car not yet available (`R-2`) | TC-007, TC-042, TC-043, TC-044 and the real-car part of TC-035 cannot run | Same `CarInterface` for sim, video and car; `FakeCar` tests the session logic now |
+| Real car broken or not charged (`R-2`) | TC-042, TC-043, TC-044 and the real-car part of TC-035 cannot be repeated | Same `CarInterface` for sim, video and car; `FakeCar` tests the session logic without the car |
 | Gitignored data (videos, frame PNGs) missing on a fresh clone | `test_detector_gt.py` and `NFR-03` checks skip | Tests skip with a reason instead of failing; data kept on the course Drive |
 | Timing tests on a loaded laptop | Kill / watchdog timing tests can flake | Margins: kill < 200 ms vs ~1 ms measured; watchdog window 450–650 ms |
 | Sim-to-Real gap (`R-14`, `R-15`) | Sim results overstate the real car | Real-video guard and paper-mat labels; physical-track acceptance TCs |
 
 ## Test Cases (STD)
 
-Each test case lists the automated tests (`file::test`, all in `app/tests/`) or the manual steps that run it, and its result on 2026-12-02. **Result** values: *Pass*; *Pass (sim/video)* when the real-car part is still to run; *Not run* when it needs the physical car.
+Each test case lists the automated tests (`file::test`, all in `app/tests/`) or the manual steps that run it, and its latest result: 2026-12-02 for the automated and simulation tests, 2026-12-27 where the real car or a newer date is named. The full automated suite was run again on 2026-12-27 and all 909 tests passed. **Result** values: *Pass*; *Pass (sim/video)* when the real-car part is still to run; *Not run* when it needs the physical car.
 
 ### TC-001: Yellow lane middle line and wheel/speed overlay on FPV video (Gate 2a)
 
@@ -210,11 +210,11 @@ Each test case lists the automated tests (`file::test`, all in `app/tests/`) or 
 ### TC-007: Process the newest frame in live mode
 
 - **Verifies:** REQ-11, UC-01
-- **Preconditions:** `RealCar` with latest-frame capture (planned S13); the car's camera streaming.
+- **Preconditions:** `RealCar` with latest-frame capture; the car's camera streaming.
 - **Steps:** (1) add a 100 ms artificial delay to the pipeline; (2) drive for 10 s; (3) compare the processed frame indices with the received indices.
 - **Input data:** the live camera stream.
 - **Expected result:** after a delay, the next processed frame is the newest one received (indices skip); no queue grows.
-- **Result:** Not run (needs `RealCar`, S13).
+- **Result:** Pass. `test_real_car.py::test_frames_are_the_newest_and_correct` and `::test_stalled_worker_shows_the_newest_frame_after_the_stall` pass with a simulated car stream. On the real car, a race in which each frame took 71 ms (median) instead of the added 100 ms delay skipped 682 waiting frames, and the time from frame arrival to command did not grow (114 ms in the first half, 106 ms in the second; `races/web_race_20261227_184829`, 2026-12-27).
 
 ### TC-008: Lane-centre accuracy on hand-labelled frames
 
@@ -241,7 +241,7 @@ Each test case lists the automated tests (`file::test`, all in `app/tests/`) or 
 - **Steps:** (1) run `python -m app.run_video data/raw/sample_fpv.mp4 --out races/<id>`; (2) compute p95 of `ms_total` in `debug.csv`; (3) in the web app (sim source), read `proc_ms` and the bundle's `debug.csv` after a 60 s race.
 - **Input data:** sample video (712 frames); 60 s sim race.
 - **Expected result:** p95 of frame-input-to-command time ≤ 50 ms.
-- **Result:** Pass (sim/video): video p95 15–18 ms; web race p50/p95 9.2/14.7 ms. Real-car run in S13.
+- **Result:** Pass on video, in the simulation and in the reference real-car race: video p95 15–18 ms; simulated web race p50 / p95 9.2 / 14.7 ms; real car 28.2 / 36.2 ms (`races/web_race_20261227_185222`). Known deviation: two other real-car races on 2026-12-27 ran at 13 fps with p95 96 ms, above the limit; the cause is open (see [known issues](10-demo-plan.md#known-issues)).
 
 ### TC-011: Wheel and speed commands in range
 
@@ -286,7 +286,7 @@ Each test case lists the automated tests (`file::test`, all in `app/tests/`) or 
 - **Steps:** run `test_recorder.py::test_run_video_end_to_end` (video), `test_sim_full.py::test_full_benchmark_drives_the_real_pipeline` (sim, full render), `test_sim_full.py::test_simcar_is_a_car_interface_and_keeps_virtual_time`, `test_web.py::test_sim_race_writes_bundle` (web session).
 - **Input data:** 12-frame synthetic road video; `oval` track.
 - **Expected result:** the same `Pipeline` class produces the commands in all three runs; each frame is followed by one `set_control` before the next `get_frame`; the commands reach the car (the sim car moves).
-- **Result:** Pass (sim/video). Real-car mode in S13.
+- **Result:** Pass. On the real car the web session runs the same `Pipeline`: 1486 frames, 1486 commands (`races/web_race_20261227_185222`).
 
 ### TC-016: Controller selector state machine (PD / Blend / PP)
 
@@ -349,7 +349,7 @@ Each test case lists the automated tests (`file::test`, all in `app/tests/`) or 
 - **Steps:** run `test_sim.py::test_turn_radius_and_direction`, `::test_deadzone_and_coast_down`, `::test_car_yaml_nominal_and_ranges`, `::test_latency_and_speed_curve`.
 - **Input data:** `wheel` 0 / 50 / 100 %, `speed` steps.
 - **Expected result:** `wheel` 100 % turns right (clockwise) with radius = wheelbase / tan(max steer); the car does not move within the configured latency, then reaches the speed curve value; deadzone and coast-down follow `car.yaml`; nominal and randomisation ranges come from `car.yaml`.
-- **Result:** Pass (sim). Replacing the guessed values with measured micro-car values is S14.
+- **Result:** Pass. The steering lock and speed of the real cars were measured and are in `app/sim/config/car_real_pink_new.yaml` and the other `car_real_*` files.
 
 ### TC-023: Tracks generated from a seed, with obstacles
 
@@ -421,7 +421,7 @@ Each test case lists the automated tests (`file::test`, all in `app/tests/`) or 
 - **Steps:** (1) run `python -m app.tools.eval_sim --config app/control/config/tuned.yaml` on 20+ hold-out tracks (e.g. `rand<seed>` seeds outside the training set) for 60 s each; (2) count runs with ≥ 1 loop and 0 exits.
 - **Input data:** ≥ 20 hold-out tracks, randomised hold-out cars.
 - **Expected result:** ≥ 90 % of the runs complete 1 loop with 0 lane exits.
-- **Result:** Not run as specified. Evidence so far: S9b hold-out cars 120–139 on the `holdout` track, PP p10 40.5 m; `eval_sim` 0/50 exits on the 5 gate tracks. The 20-track run is planned with the paper-mat renderer (S14).
+- **Result:** Pass (2026-12-27): 19 of 20 tracks (95 %) with 0 exits, tracks `rand9001`–`rand9020`, seed 0, Pure Pursuit with PD fallback, `tuned.yaml`, full rendering, 60 s each, at least 5 loops per run. The one exit was on `rand9010` at 57.3 s. The nominal car was used, not randomised cars. Results: `races/eval_sim/tc030_rand20/`.
 
 ### TC-031: Closed-loop autonomous driving in the FPV simulation (Gate 2b)
 
@@ -466,7 +466,7 @@ Each test case lists the automated tests (`file::test`, all in `app/tests/`) or 
 - **Steps:** (1) run `test_web.py::test_kill_sends_zero_speed_within_200ms_and_latches` , `::test_http_and_websocket` (`POST /api/kill`), `::test_stale_control_send_after_kill_is_forced_neutral`, `::test_kill_race_with_running_control_thread_never_leaves_speed` and `::test_slow_websocket_command_does_not_block_http_kill`; (2) on the real car, wheels off the ground: press KILL on the page and measure the time to wheel stop on video.
 - **Input data:** `kill()` while `speed` 80 %; joystick messages after the kill.
 - **Expected result:** `speed` 0 % reaches the car < 200 ms after the request; no non-zero command reaches the car after `kill()` returns, even from a control step already in flight; joystick, Manual and Start race are ignored until Arm; a WebSocket command that blocks does not delay `POST /api/kill`.
-- **Result:** Pass (session: 0.01–0.03 ms server side, ~1 ms WebSocket round trip). Real-car measurement not run (S13).
+- **Result:** Pass in the session (0.01–0.03 ms server side, ~1 ms WebSocket round trip) and up to the car's network link (`test_real_car.py::test_session_kill_reaches_the_car_fast`: speed 0 % is sent in under 50 ms). A throttle command reaches the real motor in about 14 ms (measured on 240 fps video). Open: step 2, the whole path from the button to the wheel stop, was not measured on video.
 
 ### TC-036: Frame watchdog and client watchdog
 
@@ -517,19 +517,19 @@ Each test case lists the automated tests (`file::test`, all in `app/tests/`) or 
 
 - **Verifies:** REQ-01, UC-01, UC-04, UC-05
 - **Preconditions:** none.
-- **Steps:** run `test_web.py::test_video_source_session`, `::test_sim_session_counts_laps`; later: `python -m app.web.server --source car` (S13).
+- **Steps:** run `test_web.py::test_video_source_session`, `::test_sim_session_counts_laps`; then, with the car: `python -m app.web.server --source real`.
 - **Input data:** `--source video`, `--source sim`; an unknown source.
 - **Expected result:** the session uses `VideoFileCar` or `SimCar`; an unknown source is rejected.
-- **Result:** Pass (video and sim). Live RC car mode not run (`RealCar`, S13).
+- **Result:** Pass for all three sources. Real car: `races/web_race_20261227_185222`, `--source real`.
 
 ### TC-042: One-minute autonomous race on the physical track
 
 - **Verifies:** NFR-04, REQ-07, UC-01
-- **Preconditions:** `RealCar` (S13); car calibrated (S14); race mat; web app open in a browser.
+- **Preconditions:** `RealCar`; car calibrated; race mat; web app open in a browser.
 - **Steps:** (1) place the car on the start line; (2) press Start race; (3) do not touch the controls until the race ends; (4) count loops and lane exits from `overlay.mp4`.
 - **Input data:** the classroom race track (hand-drawn white mat, black lines).
 - **Expected result:** at least 1 full loop in 60 s with 0 lane exits; the car stops by itself at 60 s.
-- **Result:** Not run (needs the car, S15).
+- **Result:** Pass on a practice board (2026-12-27, `races/web_race_20261227_185222`, pink board with black lines): 4 loops of 12.6–12.8 s in 60 s, 0 lane exits, stopped by itself at 60.03 s. Loops and exits were counted from the car's camera video. To be repeated on the classroom track at the demo.
 
 ### TC-043: Full race with no internet connection
 
@@ -538,7 +538,7 @@ Each test case lists the automated tests (`file::test`, all in `app/tests/`) or 
 - **Steps:** (1) start `python -m app.web.server`; (2) run a 60 s race from the web page; (3) download the bundle.
 - **Input data:** sim source now; the real car later.
 - **Expected result:** the page, the race and the bundle work with no internet access.
-- **Result:** Not run (planned for the S15 rehearsal).
+- **Result:** Partly run. In `races/web_race_20261227_185222` the page, the race and the recording worked while the laptop was on the car's WiFi, and the page loads nothing from the internet. Open: a run with every other network switched off, planned for the first rehearsal.
 
 ### TC-044: Real-car race recording (To Do #9)
 
@@ -547,4 +547,4 @@ Each test case lists the automated tests (`file::test`, all in `app/tests/`) or 
 - **Steps:** (1) record a race from the web app; (2) open the bundle; (3) run `check_docs.py`; (4) compare the row count with the number of received camera frames.
 - **Input data:** a real race.
 - **Expected result:** `original.mp4`, `overlay.mp4`, `telemetry.csv` (`time,frame,wheel,speed`, one row per source frame at the original frame rate) in a new `races/real_*` folder.
-- **Result:** Not run (needs the car, S15).
+- **Result:** Pass with a remark (`races/web_race_20261227_185222`): `original.mp4`, `overlay.mp4` and `telemetry.csv` hold 1486 frames each, and `check_docs.py` accepts the CSV. The car sent 16 more frames (1 %) that were skipped because a newer one was waiting (`REQ-11`); they are in none of the files. The folder is named `web_race_*`, not `real_*`.

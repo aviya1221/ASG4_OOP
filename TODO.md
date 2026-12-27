@@ -22,13 +22,13 @@ Track progress across the 11 assignment steps. Tick each checkbox in the **same 
 ## Steps 5 & 6: Control Loop Framework, Video Overlay & Website
 - [x] Complete Part A (SDD) and Part B (EDD) in `docs/06-control-and-overlay-design.md` (Component, Deployment, Class, Sequence, and State Machine diagrams)
 - [x] Implement real-time lane center detection and yellow centerline + Wheel % / Speed % HUD overlay in `app/vision/` (Preliminary Gate 2a)
-- [ ] Implement autonomous real-time control loop (`wheel` %, `speed` %) in `app/control/`
+- [x] Implement autonomous real-time control loop (`wheel` %, `speed` %) in `app/control/`
 - [x] Implement KISS website in `app/web/` supporting manual driving/play, autonomous 1-minute race control, live FPV overlay viewing, and full race recording
 - [ ] Build a top-down (bird's-eye) map of each driven track from an overhead photo, and show live lap progress, lap count and lap times on the overlay for the real car and the simulator (ROADMAP S13m)
 
 ## Step 7: Training Mechanism & Benchmark
 - [x] Define simulation training mechanism, real FPV video calibration mechanism, Sim-to-Real transfer, and benchmark metrics in `docs/07-training-and-benchmark.md`
-- [ ] Implement calibration/training and automated benchmark runner in `app/training/`
+- [x] Implement calibration/training and automated benchmark runner in `app/training/`
 
 ## Step 8: Testing Strategy (STP / STD)
 - [x] Define Software Test Plan (STP) including unit-test coverage for every design class in `docs/08-STP-STD.md`

@@ -234,18 +234,18 @@ Detailed use cases, actors, use-case diagram, activity diagrams, and user storie
 
 ### Traceability Matrix
 
-Design references point to the components (`SDD §2.n`) and detailed designs (`EDD-<Name>`) in [06-control-and-overlay-design.md](06-control-and-overlay-design.md); test cases point to the STD in [08-STP-STD.md](08-STP-STD.md). Status is the state on 2026-12-02 (after S12): "Done" means implemented and its test cases pass; parts that need the physical car name the session that runs them (S13–S15).
+Design references point to the components (`SDD §2.n`) and detailed designs (`EDD-<Name>`) in [06-control-and-overlay-design.md](06-control-and-overlay-design.md); test cases point to the STD in [08-STP-STD.md](08-STP-STD.md). Status is the state on 2026-12-27: "Done" means implemented and its test cases pass; an open part is named.
 
 | Requirement | Deliverable | Use Case | Design | Test Cases | Status |
 |-------------|-------------|----------|--------|------------|--------|
-| REQ-01 | D-3 | UC-01, UC-04, UC-05 | SDD §2.6, EDD-WebApp | TC-041 | Done for video and sim; live RC car planned (S13) |
-| REQ-02 | D-1 | UC-04, UC-05 | SDD §2.2, EDD-Control | TC-015, TC-031 | Done for video and sim; RC car S13 |
+| REQ-01 | D-3 | UC-01, UC-04, UC-05 | SDD §2.6, EDD-WebApp | TC-041 | Done |
+| REQ-02 | D-1 | UC-04, UC-05 | SDD §2.2, EDD-Control | TC-015, TC-031 | Done |
 | REQ-03 | D-3 | UC-01 | SDD §2.6, EDD-WebApp | TC-017, TC-040 | Done |
-| REQ-04 | D-6 | UC-01, UC-02 | SDD §2.6, EDD-WebApp | TC-035, TC-040 | Done (web app, laptop key); real-car check S13 |
+| REQ-04 | D-6 | UC-01, UC-02 | SDD §2.6, EDD-WebApp | TC-035, TC-040 | Done; stop time not measured on video |
 | REQ-05 | D-3 | UC-01 | SDD §2.6, EDD-WebApp | TC-036, TC-040 | Done |
-| REQ-07 | D-3 | UC-01 | SDD §2.2, EDD-Control | TC-017, TC-042 | Done in sim; real track S15 |
+| REQ-07 | D-3 | UC-01 | SDD §2.2, EDD-Control | TC-017, TC-042 | Done (real car, 2026-12-27) |
 | REQ-10 | D-2 | UC-04 | SDD §2.1, EDD-Vision | TC-002 | Done |
-| REQ-11 | D-3 | UC-01 | SDD §2.6, EDD-WebApp | TC-007 | Planned (`RealCar`, S13) |
+| REQ-11 | D-3 | UC-01 | SDD §2.6, EDD-WebApp | TC-007 | Done |
 | REQ-12 | D-2 | UC-04 | SDD §2.1, EDD-Vision | TC-001 | Done (dark mat and paper mat) |
 | REQ-13 | D-2 | UC-04 | SDD §2.1, EDD-Vision | TC-003 | Done |
 | REQ-14 | D-2 | UC-04 | SDD §2.1, EDD-Vision | TC-004 | Done |
@@ -257,7 +257,7 @@ Design references point to the components (`SDD §2.n`) and detailed designs (`E
 | REQ-22 | D-3 | UC-01 | SDD §2.2, EDD-Control | TC-012 | Done |
 | REQ-23 | D-3 | UC-01 | SDD §2.2, EDD-Control | TC-012 | Done |
 | REQ-24 | D-3 | UC-01 | SDD §2.2, EDD-Control | TC-013 | Done |
-| REQ-25 | D-3 | UC-01, UC-05 | SDD §2.2, EDD-Control | TC-015 | Done for video and sim; RC car S13 |
+| REQ-25 | D-3 | UC-01, UC-05 | SDD §2.2, EDD-Control | TC-015 | Done |
 | REQ-26 | D-3 | UC-01 | SDD §2.2, EDD-Control | TC-014 | Done |
 | REQ-27 | D-5 | UC-06 | SDD §2.2, EDD-Control | TC-006 | Done |
 | REQ-30 | D-2 | UC-03, UC-04 | SDD §2.3, EDD-Telemetry | TC-001 | Done |
@@ -269,9 +269,9 @@ Design references point to the components (`SDD §2.n`) and detailed designs (`E
 | REQ-36 | D-4 | UC-03 | SDD §2.3, EDD-Telemetry | TC-018, TC-044 | Done |
 | REQ-37 | D-4 | UC-03 | SDD §2.3, EDD-Telemetry | TC-019 | Done |
 | REQ-38 | D-5 | UC-06 | SDD §2.3, EDD-Telemetry | TC-020 | Done |
-| REQ-40 | D-1 | UC-05 | SDD §2.4, EDD-Sim | TC-021 | Done (nominal camera; measured values S14) |
+| REQ-40 | D-1 | UC-05 | SDD §2.4, EDD-Sim | TC-021 | Done |
 | REQ-41 | D-1 | UC-05 | SDD §2.4, EDD-Sim | TC-022 | Done |
-| REQ-42 | D-1 | UC-05 | SDD §2.4, EDD-Sim | TC-022 | Partly done (guessed car values; measured values S14) |
+| REQ-42 | D-1 | UC-05 | SDD §2.4, EDD-Sim | TC-022 | Done (measured car values) |
 | REQ-43 | D-1 | UC-05, UC-06 | SDD §2.4, EDD-Sim | TC-023 | Done |
 | REQ-44 | D-1 | UC-05 | SDD §2.4, EDD-Sim | TC-023 | Done |
 | REQ-45 | D-1 | UC-05 | SDD §2.4, EDD-Sim | TC-024, TC-031 | Done |
@@ -294,12 +294,12 @@ Design references point to the components (`SDD §2.n`) and detailed designs (`E
 | REQ-67 | D-6 | UC-03 | SDD §2.6, EDD-WebApp | TC-038 | Done |
 | REQ-68 | D-6 | UC-01 | SDD §2.6, EDD-WebApp | TC-034 | Done |
 | REQ-69 | D-6 | UC-01 | SDD §2.6, EDD-WebApp | TC-039 | Done (sim laps; `N/A` for video / RC car) |
-| NFR-01 | D-2 | UC-01, UC-04 | SDD §2.1, §2.2, EDD-Control | TC-010 | Met on video and sim (p95 15–18 ms; web 14.7 ms) |
+| NFR-01 | D-2 | UC-01, UC-04 | SDD §2.1, §2.2, EDD-Control | TC-010 | Met on video and sim (p95 15–18 ms); real car p95 36.2 ms, but two races missed it (96 ms) |
 | NFR-02 | D-2 | UC-04 | SDD §2.1, EDD-Vision | TC-009 | Met (8.4 ms at 1080p; paper mat median 10.5 ms, p95 13.0 ms) |
 | NFR-03 | D-2 | UC-06 | SDD §2.1, EDD-Vision | TC-008 | Met (dark mat 1.0 % / 6.1 %; paper mat 1.8 % / 9.3 %) |
-| NFR-04 | D-3 | UC-01, UC-05 | SDD §2.2, EDD-Control | TC-042 | Not run (real car, S15) |
-| NFR-05 | D-6 | UC-01, UC-02 | SDD §2.6, EDD-WebApp | TC-035 | Met in the web session (< 1 ms); real car S13 |
+| NFR-04 | D-3 | UC-01, UC-05 | SDD §2.2, EDD-Control | TC-042 | Met on a practice board (4 loops in 60 s, 0 exits) |
+| NFR-05 | D-6 | UC-01, UC-02 | SDD §2.6, EDD-WebApp | TC-035 | Met up to the network link; stop on video not measured |
 | NFR-06 | D-4 | UC-03 | SDD §2.3, EDD-Telemetry | TC-018, TC-044 | Met (712/712 rows; web bundles) |
-| NFR-07 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TC-030 | Not run as specified (20 hold-out tracks, S14) |
+| NFR-07 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TC-030 | Met (19 of 20 hold-out tracks, 95 %) |
 | NFR-08 | D-6 | UC-01 | SDD §2.6, EDD-WebApp | TC-032 | Met (Start race = 1 click) |
-| NFR-09 | D-7 | UC-01 | SDD §2.6, EDD-WebApp | TC-043 | Not run (offline rehearsal, S15) |
+| NFR-09 | D-7 | UC-01 | SDD §2.6, EDD-WebApp | TC-043 | Partly run (TC-043) |

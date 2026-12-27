@@ -170,4 +170,6 @@ Targets were median ≤ 2 %, p95 ≤ 10 %, held ≤ 15 % on every clip, one conf
 
 **Throughput:** web app in sim, 60 s race: 24.8–25.6 FPS, pipeline p50 / p95 9.2 / 14.7 ms, 4 laps, 0 exits (`races/web_race_20261202_141657`).
 
-**Not yet measured (S13–S14):** laps and exits on the real car, `bypass_vs_full_gap` on the paper-mat renderer, and the comparison of the calibrated candidate `tuned_calibrated.yaml` (selector trust and bend-sanity gains; 0 exits and 48 → 1.2 switches per minute on the nominal car, but fresh-car PP p10 41 → 7 m when the camera is wrong), which waits for the measured camera.
+**Real car:** laps and exits are in [11-conclusion.md](11-conclusion.md).
+
+**Not measured:** `bypass_vs_full_gap` on the paper-mat renderer, and the comparison of the calibrated candidate `tuned_calibrated.yaml` (selector trust and bend-sanity gains; 0 exits and 48 → 1.2 switches per minute on the nominal car, but fresh-car PP p10 41 → 7 m when the camera is wrong).
