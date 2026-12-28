@@ -7,8 +7,9 @@
 <title>Amazing Race</title>
 <style>
   /* One page, two layouts.
-     Phone: one column (video, status, KILL, modes, telemetry, thumb pads, recordings, setup); it scrolls
+     Phone: one column (video, status, KILL, modes, telemetry, recordings, setup); it scrolls
      (S15f: the setup card was cut off) and the KILL row sticks to the top while it does.
+     Phone in Manual (.driving): one fixed screen with a pad for each thumb, see the last two media blocks.
      Desktop >= 900 px: cockpit. Left: video + telemetry deck. Right: 420 px control panel with
      KILL / Arm, a 2x2 mode grid, the keyboard drive card and the recordings card (latest one + a link to the race library page, S15c). */
   :root { --bg:#0a0c0f; --panel:#13171d; --panel2:#181d25; --line:#252d38; --line2:#323c4a;
@@ -209,8 +210,9 @@
   .pinfo summary { cursor:pointer; color:#93c5fd; font-size:13px; }
   .pinfo details p { margin:5px 0 0; overflow-wrap:anywhere; -webkit-user-select:text; user-select:text; }
 
-  /* ---------- desktop / laptop cockpit ---------- */
-  @media (min-width: 900px) {
+  /* ---------- desktop / laptop cockpit ----------
+     Not on a big phone held sideways (>= 900 px wide but <= 500 px high, touch): that one gets the phone layout below. */
+  @media (min-width: 900px) and (min-height: 501px), (min-width: 900px) and (pointer: fine) {
     html,body { font-size:15px; }
     .app { display:grid; grid-template-columns:minmax(0,1fr) 420px; grid-template-rows:minmax(0,1fr); gap:0; padding:0;
            overflow:hidden; }
@@ -306,11 +308,11 @@
     .cluster { grid-template-columns:repeat(3,54px); grid-template-rows:repeat(2,52px); gap:6px; }
   }
   @media (min-width: 900px) and (pointer: coarse) {
-    .app #pads { display:flex; }
-    #b-pads { display:none; }
+    #b-pads { display:none; }          /* touch: the pads come up by themselves in Manual */
   }
   /* Laptop with a short screen (1366x768 and below): tighter vertical rhythm. */
-  @media (min-width: 900px) and (max-height: 800px) {
+  @media (min-width: 900px) and (min-height: 501px) and (max-height: 800px),
+         (min-width: 900px) and (max-height: 800px) and (pointer: fine) {
     .side { gap:8px; padding:10px; }
     #kill { padding:12px; font-size:27px; }
     .cmds button { padding:10px 14px; }
@@ -321,14 +323,15 @@
     .dial svg { width:98px; height:98px; }
   }
   /* Phone: the setup card shrinks with the screen, so the page never scrolls sideways (TC-032). */
-  @media (max-width: 899px) {
+  @media (max-width: 899px), (pointer: coarse) {
     .prof { min-width:0; grid-template-columns:minmax(0,1fr); }
     .prof > *, .pinfo > * { min-width:0; }
     #boardrow { flex-wrap:wrap; }
     .phead { flex-wrap:wrap; } .prof .now { overflow-wrap:anywhere; }
   }
   /* Phone held sideways: the same two columns with a narrower side panel. */
-  @media (max-width: 899px) and (orientation: landscape) and (max-height: 500px) {
+  @media (max-width: 899px) and (orientation: landscape) and (max-height: 500px),
+         (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
     .app { display:grid; grid-template-columns:minmax(0,1fr) 300px; grid-template-rows:minmax(0,1fr); gap:0; padding:0;
            overflow:hidden; }
     .app > *, .left > *, .side > * { margin-inline:0; order:0; }
@@ -342,6 +345,42 @@
     .hud { padding:4px 6px; } .dials { gap:8px; } .big { font-size:18px; } #pads { order:0; }
     .dial svg { width:46px; height:46px; } .dial .dcap { font-size:10px; }
     #kill { padding:8px; font-size:18px; } button { padding:8px 2px; }
+  }
+  /* Manual driving on a phone / tablet (.driving = mode "manual"): one fixed screen, no scrolling. Only what the
+     driver needs stays: video, status, KILL, the mode buttons and the two pads, one under each thumb. */
+  @media (max-width: 899px), (pointer: coarse) {
+    .app:not(.driving) #pads { display:none; }        /* the pads drive only in Manual */
+    .app.driving { display:flex; flex-direction:column; gap:6px; overflow:hidden;
+                   padding:0 env(safe-area-inset-right) max(6px, env(safe-area-inset-bottom)) env(safe-area-inset-left); }
+    .app.driving .left, .app.driving .side { display:contents; }
+    .app.driving .deck, .app.driving .drive, .app.driving .prof, .app.driving .recs,
+    .app.driving #killinfo { display:none; }
+    .app.driving .view { order:1; flex:0 0 auto; }
+    .app.driving #video { width:100%; height:auto; aspect-ratio:16/9; max-height:38dvh; }
+    .app.driving .status { order:2; margin-inline:6px; }
+    .app.driving .killrow { order:3; position:static; margin-inline:6px; padding-block:0; }
+    .app.driving .cmds { order:4; grid-template-columns:repeat(4,1fr); gap:6px; margin-inline:6px; }
+    .app.driving .cmds button { display:block; padding:10px 2px; font-size:15px; text-align:center; }
+    .app.driving button kbd { display:none; }
+    .app.driving #kill { padding:12px 8px; font-size:24px; }
+    .app.driving #pads { order:6; display:flex; flex:1 1 0; height:auto; min-height:0; margin-inline:6px; }
+  }
+  /* Held sideways: steering under the left thumb, speed under the right one, the video between them. */
+  @media (max-width: 899px) and (orientation: landscape), (pointer: coarse) and (orientation: landscape) {
+    .app.driving { display:grid; gap:6px; padding-top:6px;
+                   grid-template-columns:clamp(140px,25vw,300px) minmax(0,1fr) clamp(140px,25vw,300px);
+                   grid-template-rows:auto auto minmax(0,1fr) auto;
+                   grid-template-areas:"steer kill speed" "steer status speed" "steer view speed" "steer cmds speed"; }
+    .app.driving #pads { display:contents; }
+    .app.driving #steerpad { grid-area:steer; margin-left:6px; }
+    .app.driving #speedpad { grid-area:speed; margin-right:6px; }
+    .app.driving .killrow { grid-area:kill; margin-inline:0; }
+    .app.driving .status { grid-area:status; margin-inline:0; }
+    .app.driving .cmds { grid-area:cmds; margin-inline:0; }
+    .app.driving .view { grid-area:view; min-height:0; display:block; }
+    .app.driving #video { height:100%; aspect-ratio:auto; max-height:none; }
+    .app.driving #kill { padding:8px; font-size:20px; }
+    .app.driving .cmds button { padding:8px 2px; }
   }
 </style>
 </head>
@@ -687,7 +726,13 @@ setInterval(() => { stepKeys(); sendJoy(); showLink(); }, TICK_MS);
 addEventListener("blur", releaseAll);
 addEventListener("pagehide", releaseAll);
 // A context menu (right click, Menu key, long press) swallows the throttle keyup: release now.
-addEventListener("contextmenu", e => { releaseAll(); if (e.target.closest && e.target.closest(".pad, .view")) e.preventDefault(); });
+// Not for a finger resting on a pad: a phone reports a long press as a context menu, but the finger is still down,
+// and lifting it (pointerup / pointercancel) releases the pad anyway.
+addEventListener("contextmenu", e => {
+  if (e.pointerType === "touch" && e.target.closest && e.target.closest(".pad")) { e.preventDefault(); return; }
+  releaseAll(); if (e.target.closest && e.target.closest(".pad, .view")) e.preventDefault();
+});
+addEventListener("orientationchange", releaseAll);  // the pads move under the thumbs: press again to drive
 document.addEventListener("visibilitychange", () => { if (document.hidden) releaseAll(); else keepAwake(); });
 
 const DRIVE = {KeyW: "up", ArrowUp: "up", KeyS: "down", ArrowDown: "down",
@@ -780,7 +825,11 @@ $("b-pads").addEventListener("click", () => {
 // ---------- status ----------
 const MODE_TEXT = {idle: "ARMED · IDLE", manual: "MANUAL", race: "RACE", killed: "KILLED"};
 function show(m) {
-  const was = st.recording; st = m;
+  const was = st.recording, drove = st.mode === "manual"; st = m;
+  if (drove !== (m.mode === "manual")) {            // phone: the driving screen (two pads) only in Manual
+    $("app").classList.toggle("driving", !drove); $("app").scrollTop = 0;
+    if (drove) releaseAll();                        // the pads disappear: a finger still on one must not stay "pressed"
+  }
   const killed = m.mode === "killed";
   $("mode").textContent = MODE_TEXT[m.mode] || (m.mode || "–").toUpperCase(); $("mode").className = "badge " + m.mode;
   $("wd").hidden = !m.watchdog;

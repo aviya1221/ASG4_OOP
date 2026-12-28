@@ -174,6 +174,31 @@ sp.fire("pointercancel", { pointerId: 1 });
 assert.strictEqual(lastJoy().speed, 0, "pointercancel releases");
 ok("pad_pointercancel");
 
+// phone: a thumb resting on a pad (long press = touch context menu) keeps driving; a right click still releases
+let prevented = 0;
+sp.fire("pointerdown", { preventDefault() {}, pointerId: 1, clientX: 50, clientY: 40 });
+win.fire("contextmenu", { pointerType: "touch", target: sp, preventDefault() { prevented++; } }); tick(3);
+assert.strictEqual(lastJoy().speed, 60, "long press on the speed pad keeps the speed");
+assert.strictEqual(prevented, 1, "and no menu opens");
+win.fire("contextmenu", { pointerType: "mouse", target: sp, preventDefault() {} });
+assert.strictEqual(lastJoy().speed, 0, "right click on the pad releases");
+ok("pad_long_press");
+
+// phone: the driving screen (two pads) only in Manual; leaving it, or turning the phone, lets go of a held pad
+assert.ok(els["app"].classList.contains("driving"), "manual -> driving screen");
+for (const leave of ["killed", "idle", "race"]) {
+  sp.fire("pointerdown", { preventDefault() {}, pointerId: 1, clientX: 50, clientY: 40 });
+  assert.strictEqual(lastJoy().speed, 60);
+  run("show")(status(leave));
+  assert.ok(!els["app"].classList.contains("driving"), leave + " -> normal screen");
+  run("show")(status("manual")); tick(3);
+  assert.strictEqual(lastJoy().speed, 0, leave + " and back: the old thumb does not drive");
+}
+sp.fire("pointerdown", { preventDefault() {}, pointerId: 1, clientX: 50, clientY: 40 });
+win.fire("orientationchange", {});
+assert.strictEqual(lastJoy().speed, 0, "turning the phone releases");
+ok("driving_screen");
+
 // not in manual mode: only pings go out, never a joystick command
 run("show")(status("killed"));
 const n = sent.length;

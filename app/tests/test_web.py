@@ -501,6 +501,13 @@ def test_page_has_desktop_layout_keyboard_and_dead_man():
     assert '"visibilitychange"' in page and '"/api/kill"' in page
 
 
+def test_page_phone_driving_screen_has_a_pad_on_each_side():
+    """REQ-61 on a phone held sideways: steering in the left column, speed in the right one, video between."""
+    page = PAGE.read_text(encoding="utf-8")
+    assert '"steer kill speed" "steer status speed" "steer view speed" "steer cmds speed"' in page
+    assert "#steerpad { grid-area:steer;" in page and "#speedpad { grid-area:speed;" in page
+
+
 def test_page_script_parses():
     import re
     import shutil
@@ -630,7 +637,7 @@ def test_page_dead_man_kill_and_cap_behaviour():
     """Runs the page script under Node with a stub DOM (web_page_harness.js): throttle ramp and
     release, key auto-repeat, one WS + one HTTP kill per Space press, dead man on context menu,
     blur, hidden tab and Cmd, speed cap 1-9 / 0 with a lower cap applied at once, pad
-    pointercancel, no joystick command outside manual mode."""
+    pointercancel, long press on a pad, the phone driving screen, no joystick command outside manual mode."""
     import shutil
     import subprocess
     node = shutil.which("node")
@@ -639,7 +646,7 @@ def test_page_dead_man_kill_and_cap_behaviour():
     harness = Path(__file__).with_name("web_page_harness.js")
     r = subprocess.run([node, str(harness), str(PAGE)], text=True, capture_output=True, timeout=30)
     assert r.returncode == 0, r.stdout + r.stderr
-    assert r.stdout.count("ok ") == 15
+    assert r.stdout.count("ok ") == 17
 
 
 def test_hud_steer_values_in_status(tmp_path):
