@@ -502,10 +502,12 @@ def test_page_has_desktop_layout_keyboard_and_dead_man():
 
 
 def test_page_phone_driving_screen_has_a_pad_on_each_side():
-    """REQ-61 on a phone held sideways: steering in the left column, speed in the right one, video between."""
+    """REQ-61 on a phone held sideways: steering in the left column, speed in the right one,
+    both on top of the full-screen video."""
     page = PAGE.read_text(encoding="utf-8")
-    assert '"steer kill speed" "steer status speed" "steer view speed" "steer cmds speed"' in page
+    assert '"steer kill cmds speed" "steer status status speed" "steer . . speed"' in page
     assert "#steerpad { grid-area:steer;" in page and "#speedpad { grid-area:speed;" in page
+    assert ".app.driving .view { position:absolute; inset:0;" in page
 
 
 def test_page_script_parses():

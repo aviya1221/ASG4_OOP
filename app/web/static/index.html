@@ -62,6 +62,7 @@
   kbd { font:600 11px/1 var(--mono); padding:3px 6px; border:1px solid #4a5566; border-bottom-width:2px;
         border-radius:5px; background:#141920; color:var(--fg); white-space:nowrap; }
   button kbd { display:none; }
+  #b-full { display:none; }            /* only on the sideways driving screen */
 
   .killrow { display:flex; gap:6px; position:sticky; top:0; z-index:5; background:var(--bg); padding-block:3px; }
   #kill { flex:1; background:var(--red); border:1px solid #ff8080; color:#fff; font-weight:900; font-size:24px;
@@ -365,22 +366,31 @@
     .app.driving #kill { padding:12px 8px; font-size:24px; }
     .app.driving #pads { order:6; display:flex; flex:1 1 0; height:auto; min-height:0; margin-inline:6px; }
   }
-  /* Held sideways: steering under the left thumb, speed under the right one, the video between them. */
+  /* Held sideways: the video fills the whole screen and the controls lie see-through on top of it: steering under
+     the left thumb, speed under the right one, one row of buttons over the sky. Manual / Race / ARM are left out here:
+     Stop or KILL brings back the normal screen, which has them. */
   @media (max-width: 899px) and (orientation: landscape), (pointer: coarse) and (orientation: landscape) {
-    .app.driving { display:grid; gap:6px; padding-top:6px;
-                   grid-template-columns:clamp(140px,25vw,300px) minmax(0,1fr) clamp(140px,25vw,300px);
-                   grid-template-rows:auto auto minmax(0,1fr) auto;
-                   grid-template-areas:"steer kill speed" "steer status speed" "steer view speed" "steer cmds speed"; }
+    .app.driving { display:grid; gap:4px 6px; position:relative; padding-top:6px;
+                   grid-template-columns:clamp(140px,25vw,300px) minmax(0,3fr) minmax(0,2fr) clamp(140px,25vw,300px);
+                   grid-template-rows:42px auto minmax(0,1fr);
+                   grid-template-areas:"steer kill cmds speed" "steer status status speed" "steer . . speed"; }
+    .app.driving .view { position:absolute; inset:0; margin:0; }
+    .app.driving #video { width:100%; height:100%; aspect-ratio:auto; max-height:none; }
+    .app.driving .killrow, .app.driving .cmds, .app.driving .status, .app.driving .pad { z-index:2; }
     .app.driving #pads { display:contents; }
+    .app.driving .pad { background:#0a0c0f40; border-color:#ffffff40; }
+    .app.driving .pad .lbl { color:#fff; text-shadow:0 0 4px #000; }
+    .app.driving .pad .knob { opacity:.7; }
     .app.driving #steerpad { grid-area:steer; margin-left:6px; }
     .app.driving #speedpad { grid-area:speed; margin-right:6px; }
-    .app.driving .killrow { grid-area:kill; margin-inline:0; }
-    .app.driving .status { grid-area:status; margin-inline:0; }
-    .app.driving .cmds { grid-area:cmds; margin-inline:0; }
-    .app.driving .view { grid-area:view; min-height:0; display:block; }
-    .app.driving #video { height:100%; aspect-ratio:auto; max-height:none; }
-    .app.driving #kill { padding:8px; font-size:20px; }
-    .app.driving .cmds button { padding:8px 2px; }
+    .app.driving .killrow { grid-area:kill; position:relative; margin-inline:0; background:none; }
+    .app.driving #kill { padding:0 8px; font-size:20px; }
+    .app.driving .cmds { grid-area:cmds; position:relative; display:flex; margin-inline:0; }
+    .app.driving .cmds button { flex:1; min-width:0; padding:0 2px; }
+    .app.driving #b-arm, .app.driving #b-manual, .app.driving #b-race, .app.driving #mode { display:none; }
+    .app.driving #b-full { display:block; }
+    .app.driving .status { grid-area:status; position:relative; margin-inline:0; }
+    .app.driving .chip:not(.bad):not(.warn):not(.rec) { background:#0a0c0f99; }
   }
 </style>
 </head>
@@ -472,6 +482,7 @@
       <button type="button" data-cmd="race" id="b-race" aria-pressed="false" title="Start the 60 s autonomous race (R)">Race 60s<kbd>R</kbd></button>
       <button type="button" data-cmd="idle" id="b-stop" title="Stop race / manual (X)">Stop<kbd>X</kbd></button>
       <button type="button" id="b-rec" aria-pressed="false" title="Record a bundle (C)">Rec<kbd>C</kbd></button>
+      <button type="button" id="b-full" aria-label="Full screen on / off" title="Hide the browser's address bar">⛶</button>
     </div>
 
     <section class="drive card" aria-label="Keyboard driving">
@@ -816,6 +827,11 @@ $("kill").addEventListener("pointerdown", e => { e.preventDefault(); kill(); });
 $("kill").addEventListener("keydown", e => { if (e.key === "Enter") kill(); });
 document.querySelectorAll("button[data-cmd]").forEach(b => b.addEventListener("click", () => { cmd(b.dataset.cmd); b.blur(); }));
 $("b-rec").addEventListener("click", () => { toggleRec(); $("b-rec").blur(); });
+if (!document.fullscreenEnabled) $("b-full").hidden = true;       // e.g. Safari on an iPhone
+$("b-full").addEventListener("click", () => {
+  Promise.resolve(document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())
+    .catch(() => toast("Full screen refused by the browser"));
+});
 function toggleRec() { cmd(st.recording ? "stop_record" : "record"); }
 $("b-pads").addEventListener("click", () => {
   const on = $("app").classList.toggle("pads-on");
