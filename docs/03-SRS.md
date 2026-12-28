@@ -284,7 +284,7 @@ Design references point to the components (`SDD §2.n`) and detailed designs (`E
 | REQ-54 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TC-028 | Done |
 | REQ-55 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TC-027 | Done |
 | REQ-56 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TC-029 | Done |
-| REQ-60 | D-6 | UC-01, UC-02 | SDD §2.6, EDD-WebApp | TC-032 | Done (emulated phone); full check on a real phone open |
+| REQ-60 | D-6 | UC-01, UC-02 | SDD §2.6, EDD-WebApp | TC-032 | Done (emulated phone and a real phone) |
 | REQ-61 | D-6 | UC-02 | SDD §2.6, EDD-WebApp | TC-033 | Done |
 | REQ-62 | D-6 | UC-01 | SDD §2.6, EDD-WebApp | TC-034 | Done |
 | REQ-63 | D-6 | UC-01 | SDD §2.6, EDD-WebApp | TC-034, TC-040 | Done |
@@ -301,5 +301,5 @@ Design references point to the components (`SDD §2.n`) and detailed designs (`E
 | NFR-05 | D-6 | UC-01, UC-02 | SDD §2.6, EDD-WebApp | TC-035 | Met up to the network link; stop on video not measured |
 | NFR-06 | D-4 | UC-03 | SDD §2.3, EDD-Telemetry | TC-018, TC-044 | Met (712/712 rows; web bundles) |
 | NFR-07 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TC-030 | Met (19 of 20 hold-out tracks, 95 %) |
-| NFR-08 | D-6 | UC-01 | SDD §2.6, EDD-WebApp | TC-032 | Met on an emulated phone (Start race = 1 tap); real phone open |
+| NFR-08 | D-6 | UC-01 | SDD §2.6, EDD-WebApp | TC-032 | Met (Start race = 1 tap; emulated phone and a real phone) |
 | NFR-09 | D-7 | UC-01 | SDD §2.6, EDD-WebApp | TC-043 | Partly run (TC-043) |

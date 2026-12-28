@@ -62,8 +62,8 @@ These are selected drives, and the last row is there because it was not clean. O
 | `D-3` Control loop | 1 loop in 60 s with 0 exits | 4 loops in 60 s with 0 exits on the real car | Done; tight U-turns are not reliable |
 | `D-4` Recorder | Two videos and the CSV, frame by frame | Works for video, simulation and the real car | Done |
 | `D-5` Training and benchmark | CTE, frame rate, lane keeping and loops on simulated and real video | All measures in the simulation. On real video: detection error and frame rate only, because a recording cannot be driven | Done, with that limit |
-| `D-6` Website | Drive, race, watch and record from a phone browser | Works on the laptop and in a phone-size browser over the local network, and also has a library of recorded races | Done; the full check on a real phone is open |
-| `D-7` Tests, races, demo and report | All test cases pass, races recorded, demo held | Races recorded and report written. Three test cases still have an open part (TC-032 on a real phone, TC-035 and TC-043 on the car) | Open until the class demo |
+| `D-6` Website | Drive, race, watch and record from a phone browser | Works on the laptop and on a real phone over the local network, and also has a library of recorded races | Done |
+| `D-7` Tests, races, demo and report | All test cases pass, races recorded, demo held | Races recorded and report written. Two test cases still have an open part (TC-035 and TC-043 on the car) | Open until the class demo |
 
 | Milestone | Actual |
 |-----------|--------|
