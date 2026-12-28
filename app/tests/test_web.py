@@ -819,12 +819,16 @@ def _fake_switch(tmp_path, cars=(), source="real", link_s=0.5):
     return SourceSwitch(old, _fake_builder(tmp_path, list(cars), calls), link_s=link_s), old, old_car, calls
 
 
-def test_source_switch_sim_to_video_and_back(tmp_path):
+def test_source_switch_sim_to_video_and_back(tmp_path, monkeypatch):
     """S15i: sim -> a recorded video -> sim on another track from the page, one server: the old session's threads
     and car are closed before the new one starts, and the status follows (source, video / track, steer limits and
     knee, lap counting, the sim mini-map)."""
     from fastapi.testclient import TestClient
     from app.web.server import SourceSwitch, source_builder
+    raw = tmp_path / "raw"                      # the sample videos are not in git: a clone has none
+    raw.mkdir()
+    _mp4(raw / "sample.mp4")
+    monkeypatch.setattr("app.web.server.RAW_VIDEOS", raw)
     (tmp_path / "web_manual_20261210_000000").mkdir()
     _mp4(tmp_path / "web_manual_20261210_000000" / "original.mp4", n=40)
     cfg = SessionConfig(require_client=False, realtime=False, races_dir=tmp_path)

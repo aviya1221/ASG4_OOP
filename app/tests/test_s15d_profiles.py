@@ -133,9 +133,20 @@ def test_recording_meta_names_the_profile(tmp_path):
 
 
 # ---------------- web endpoints ----------------
+def _clip(tmp_path) -> Path:
+    """A 3-frame video, so these tests also run in a clone without the sample video (it is not in git)."""
+    import cv2
+    p = tmp_path / "clip.mp4"
+    w = cv2.VideoWriter(str(p), cv2.VideoWriter_fourcc(*"mp4v"), 25.0, (64, 36))
+    for _ in range(3):
+        w.write(np.zeros((36, 64, 3), np.uint8))
+    w.release()
+    return p
+
+
 def test_profile_endpoints(tmp_path):
     profs, default = load_profiles()
-    s = build_session("video", video=Path("data/raw/sample_fpv.mp4"),
+    s = build_session("video", video=_clip(tmp_path),
                       cfg=SessionConfig(require_client=False, races_dir=tmp_path),
                       config=profs["s14o2"].config, profiles=profs, default_profile=default)
     assert s.status.profile == "s14o2"                # --config matching a profile is shown by its name
@@ -151,10 +162,10 @@ def test_profile_endpoints(tmp_path):
 def test_start_on_profile_and_plain_config(tmp_path):
     profs, default = load_profiles()
     cfg = SessionConfig(require_client=False, races_dir=tmp_path)
-    s = build_session("video", video=Path("data/raw/sample_fpv.mp4"), cfg=cfg, profile="race_default",
+    s = build_session("video", video=_clip(tmp_path), cfg=cfg, profile="race_default",
                       profiles=profs, default_profile=default)
     assert s.status.profile == "race_default" and s.pipe.det_cfg.line_hue_delta == 30
-    s2 = build_session("video", video=Path("data/raw/sample_fpv.mp4"), cfg=cfg,
+    s2 = build_session("video", video=_clip(tmp_path), cfg=cfg,
                        config=Path("app/control/config/tuned_real_comp_crawl_s14z.yaml"))
     assert s2.status.profile == "file:tuned_real_comp_crawl_s14z" and s2.make_pipe is None
     assert not s2.set_profile("race_default")[0]
