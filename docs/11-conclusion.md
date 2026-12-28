@@ -51,7 +51,7 @@ These are selected drives, and the last row is there because it was not clean. O
 
 **Recording.** In the 4-loop race `original.mp4`, `overlay.mp4` and `telemetry.csv` each hold 1486 frames, one row per recorded frame. The car sent 16 more frames that were skipped because a newer one was already waiting.
 
-**Tests.** All 910 automated tests passed on 2026-12-28. The results of each test case are in [08-STP-STD.md](08-STP-STD.md).
+**Tests.** All 911 automated tests passed on 2026-12-28. In a fresh clone 14 of them are skipped, because they need camera frames that are not in git. The results of each test case are in [08-STP-STD.md](08-STP-STD.md).
 
 ## Plan vs. Actual
 
