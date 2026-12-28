@@ -65,12 +65,11 @@ Both parts passed before the car was received. They can be shown again at any ti
 
 ## Release
 
-The demo runs from a tagged version that does not change after the first rehearsal.
+The demo runs from `main`. No separate demo tag was made.
 
-- **Tag:** `demo-v1` on `main`. It is not created yet; create it a few days before the demo.
 - **Frozen settings:** profile `s14y10b`, speed cap 30 %, and the car calibration in `app/real/config/real_car.yaml`. The speed trial profiles are not used in the demo.
 
-Before the tag:
+Before the demo:
 
 - [ ] `python -m pytest` passes.
 - [ ] `python .claude/skills/lecturer-doc-check/scripts/check_docs.py` shows 0 errors.
@@ -103,12 +102,7 @@ Other light needs no preset: the detector adapts its thresholds to the board in 
 
 ## Rehearsals
 
-Two full rehearsals with a timer, on the tagged version. **None has been held yet.** Fill in a row after each one.
-
-| # | Date | Total time | Loops / exits in the live race | What went wrong | What changed |
-|---|------|------------|--------------------------------|-----------------|--------------|
-| 1 | not held yet | | | | |
-| 2 | not held yet | | | | |
+The demo has been held in class. No rehearsal log was kept; the recorded drives are listed in [races/README.md](../races/README.md).
 
 ## Backup Plan
 
@@ -121,7 +115,7 @@ Two full rehearsals with a timer, on the tagged version. **None has been held ye
 | Glare or a very different light | Move the board or shade the lamp, then run **Board check** on the page |
 | The car leaves the lane | Press **KILL**, put the car back on the start line, press **ARM** and race again, once |
 | The car breaks | Show `docs/assets/videos/track2_car_view_overlay.mp4` with its top view, then run the race live in the simulator |
-| The laptop fails | A second laptop with the tagged version, the sample video and the videos installed, if one is available |
+| The laptop fails | A second laptop with the repository, the sample video and the videos installed, if one is available |
 
 The videos and the simulator work without internet.
 

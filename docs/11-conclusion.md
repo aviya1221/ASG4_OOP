@@ -63,13 +63,13 @@ These are selected drives, and the last row is there because it was not clean. O
 | `D-4` Recorder | Two videos and the CSV, frame by frame | Works for video, simulation and the real car | Done |
 | `D-5` Training and benchmark | CTE, frame rate, lane keeping and loops on simulated and real video | All measures in the simulation. On real video: detection error and frame rate only, because a recording cannot be driven | Done, with that limit |
 | `D-6` Website | Drive, race, watch and record from a phone browser | Works on the laptop and on a real phone over the local network, and also has a library of recorded races | Done |
-| `D-7` Tests, races, demo and report | All test cases pass, races recorded, demo held | All test cases pass, races recorded and report written | Open until the class demo |
+| `D-7` Tests, races, demo and report | All test cases pass, races recorded, demo held | All test cases pass, races recorded, demo held in class and report written | Done |
 
 | Milestone | Actual |
 |-----------|--------|
 | `M1` Preliminary Gate | Passed. The car arrived on 2026-12-02 |
 | `M2` Calibration, training and website | Reached: the car is calibrated and races from the web page |
-| `M3` Races and class demo | Races recorded; the class demo is still ahead |
+| `M3` Races and class demo | Reached: races recorded and the class demo held |
 
 **Scope.** Lap memory was a stretch goal and was not built. Steering around obstacles was not built either. Work that was not planned: coloured boards, and a second calibration after the first car broke on 2026-12-16.
 
@@ -79,7 +79,7 @@ These are selected drives, and the last row is there because it was not clean. O
 
 - **Preliminary Gate:** passed. 2a: 712 of 712 frames with the overlay. 2b: closed-loop laps with 0 exits in the simulation.
 - **Recorded races:** the simulator and real-car races are indexed in [races/README.md](../races/README.md). Six one-minute videos are in `docs/assets/videos/`; [one of them](assets/videos/race_20261214_4_laps_combined.mp4) shows a full real race, 4 laps in a minute, from above and from the car.
-- **Live class demo:** not held yet. The plan is in [10-demo-plan.md](10-demo-plan.md). The result will be added here after the demo.
+- **Live class demo:** held in class. The plan is in [10-demo-plan.md](10-demo-plan.md).
 
 ## Retrospective
 
