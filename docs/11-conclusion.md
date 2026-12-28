@@ -97,7 +97,6 @@ These are selected drives, and the last row is there because it was not clean. O
 **Start**
 
 - Driving on the real board earlier, and measuring the battery before every drive.
-- Logging working hours, so that the plan can be compared with reality.
 - Checking the laptop's charger and frame rate before each drive. One bad drive was very likely caused only by slow processing.
 
 ## Future Work
