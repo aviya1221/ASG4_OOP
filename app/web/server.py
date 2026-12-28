@@ -50,6 +50,7 @@ import argparse
 import asyncio
 import json
 import re
+import socket
 import sys
 import threading
 import time
@@ -698,6 +699,18 @@ def _sim_truth(car) -> dict:
             "sim_exits": t["sim_exits"], "sim_laps": t["sim_laps"]}
 
 
+def lan_address() -> str | None:
+    """This laptop's address on the network it uses now, for a phone on the same network (None = no network).
+    `connect` on a UDP socket only picks the outgoing interface; nothing is sent."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        try:
+            s.connect(("192.0.2.1", 9))
+            ip = s.getsockname()[0]
+        except OSError:
+            return None
+    return None if ip.startswith(("127.", "0.")) else ip
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--source", choices=("sim", "video", "real"), default="sim",
@@ -735,7 +748,10 @@ def main() -> None:
                                                  default_profile=default, track=a.track, track_map=a.map))
     print(f"profile: {session.status.profile}  (picker: {', '.join(profiles)})", flush=True)
     local_kill_thread(session)
-    print(f"web app on http://{a.host}:{a.port}  (console: k/space/Enter = kill, a = arm)", flush=True)
+    print(f"web app on http://localhost:{a.port}  (console: k/space/Enter = kill, a = arm)", flush=True)
+    ip = lan_address() if a.host == "0.0.0.0" else None
+    if ip:
+        print(f"phone on the same network: http://{ip}:{a.port}", flush=True)
     import uvicorn
     try:
         uvicorn.run(create_app(session), host=a.host, port=a.port, log_level="warning")

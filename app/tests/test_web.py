@@ -1139,3 +1139,28 @@ def test_library_page_script_parses():
     r = subprocess.run([node, "--check", "--input-type=commonjs", "-"], input=script, text=True, encoding="utf-8",
                        capture_output=True, timeout=30)
     assert r.returncode == 0, r.stderr
+
+
+def test_lan_address_is_an_address_a_phone_can_use(monkeypatch):
+    """Printed at start-up for a phone on the same network; never localhost, and no network is not an error."""
+    import socket
+
+    from app.web import server
+
+    class Sock:
+        ip = "192.168.1.139"
+
+        def __init__(self, *a): pass
+        def __enter__(self): return self
+        def __exit__(self, *a): pass
+        def getsockname(self): return (self.ip, 1)
+
+        def connect(self, addr):
+            if self.ip is None:
+                raise OSError("network is unreachable")
+
+    monkeypatch.setattr(socket, "socket", Sock)
+    assert server.lan_address() == "192.168.1.139"
+    for ip in ("127.0.0.1", "0.0.0.0", None):
+        Sock.ip = ip
+        assert server.lan_address() is None
