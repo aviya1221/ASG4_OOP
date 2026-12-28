@@ -45,13 +45,15 @@ End-to-end real-time autonomous driving, FPV simulation, video overlay, and a si
 
 **Try it:** [Quick Start](#quick-start) runs the simulator in your browser, no car needed.
 
-**Full videos, one minute each:**
+**Full race, 4 laps in one minute:** [watch the combined video](docs/assets/videos/race_20261214_4_laps_combined.mp4) (track from above, car view with overlay, timer, lap counter and the `wheel` / `speed` graph). The same drive as separate files: [original video](races/s14y6/20261214_205429/lap/original_blurred.mp4) · [CSV](races/s14y6/20261214_205429/lap/telemetry.csv)
+
+**More videos, one minute each:**
 
 - **Pink track with two U-turns, real car:** [car view with overlay](docs/assets/videos/track2_car_view_overlay.mp4) · [top view](docs/assets/videos/track2_top_view.mp4)
 - **Second pink track, real car:** [car view with overlay](docs/assets/videos/track1_car_view_overlay.mp4) · [top view](docs/assets/videos/track1_top_view.mp4)
 - **Simulator, the track with two U-turns:** [car view with overlay](docs/assets/videos/simulator_pink_pd_overlay.mp4)
 
-<sub>Clip and first pair of videos: drive of 2026-12-14; second track: drive of 2026-12-24. Wheel and speed are the commands sent during the drive; the lines are recomputed from the recorded video, and the room is blurred for privacy. In the sharpest turns the lane leaves the camera's view, so the yellow line disappears and the car holds its last steering. After the lower U-turn the car rides on the outer line for a moment.</sub>
+<sub>Clip, full race and first pair of videos: drive of 2026-12-14; second track: drive of 2026-12-24. Wheel and speed are the commands sent during the drive; the lines are recomputed from the recorded video, and the room is blurred for privacy. In the sharpest turns the lane leaves the camera's view, so the yellow line disappears and the car holds its last steering. After the lower U-turn the car rides on the outer line for a moment.</sub>
 
 ## Problem Statement
 
@@ -149,7 +151,7 @@ The first command runs the unit and simulation tests in `app/tests/`. Close heav
 3. Run both commands from [Running the Tests](#running-the-tests). The document check must show 0 errors.
 4. Commit that one change with a clear message, and tick its `TODO.md` box in the same commit.
 
-Raw race videos stay out of git: they are large and show people. The short videos in `docs/assets/videos/` are compressed, and the room in the car views is blurred.
+Raw race videos stay out of git: they are large and show people. The videos in `docs/assets/videos/` and the `original_blurred.mp4` files in `races/` are compressed, and the room in the car views is blurred.
 
 ## License and Contact
 

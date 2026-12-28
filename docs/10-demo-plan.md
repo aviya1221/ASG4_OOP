@@ -95,7 +95,8 @@ Command for the live part: `python -m app.web.server --source real --profile s14
 | Sample FPV video | `data/raw/sample_fpv.mp4` (not in git) | Gate 2a |
 | Simulated pink board | `--track x_pink`, profile `s14y10b` | Gate 2b |
 | Recorded real race, 60 s, 4 loops | `races/web_race_20261227_185222/` | Evidence, and backup for the recording segment |
-| Five one-minute videos | `docs/assets/videos/` | Backup for the live race and for the simulation |
+| Real race with top view, 4 laps in one minute | `docs/assets/videos/race_20261214_4_laps_combined.mp4` | Evidence, and first backup for the live race |
+| Five more one-minute videos | `docs/assets/videos/` | Backup for the live race and for the simulation |
 | Results | [11-conclusion.md](11-conclusion.md) | Evidence segment |
 
 Other light needs no preset: the detector adapts its thresholds to the board in the picture.

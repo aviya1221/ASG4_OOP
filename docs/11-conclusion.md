@@ -78,7 +78,7 @@ These are selected drives, and the last row is there because it was not clean. O
 ## Demo Results
 
 - **Preliminary Gate:** passed. 2a: 712 of 712 frames with the overlay. 2b: closed-loop laps with 0 exits in the simulation.
-- **Recorded races:** the simulator and real-car races are indexed in [races/README.md](../races/README.md). Five one-minute videos are in `docs/assets/videos/`.
+- **Recorded races:** the simulator and real-car races are indexed in [races/README.md](../races/README.md). Six one-minute videos are in `docs/assets/videos/`; [one of them](assets/videos/race_20261214_4_laps_combined.mp4) shows a full real race, 4 laps in a minute, from above and from the car.
 - **Live class demo:** not held yet. The plan is in [10-demo-plan.md](10-demo-plan.md). The result will be added here after the demo.
 
 ## Retrospective

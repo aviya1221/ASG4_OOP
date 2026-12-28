@@ -7,6 +7,7 @@ Track progress across the 11 assignment steps. Tick each checkbox in the **same 
 - [x] Fill in `README.md` Problem Statement, Scope summary, and Preliminary Gate overview
 - [x] Add the real-car clip, the web app picture and the remaining sections (Quick Start to License and Contact) to `README.md`
 - [x] Add the five one-minute videos (two pink tracks and the simulator) to `docs/assets/videos/`, linked from `README.md`
+- [x] Publish one full real race: blurred original video, combined overlay + top view video (4 laps in one minute) and CSV
 - [x] Fill in formal Scope of Work in `docs/02-SoW.md` (Objectives, Deliverables `D-1..D-7`, In/Out of Scope, Milestones `M1..M3`, Acceptance Criteria, Risks & Roles)
 
 ## Step 2: Software Requirements Specification (SRS) & Use Cases

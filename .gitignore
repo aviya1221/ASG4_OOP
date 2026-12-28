@@ -28,6 +28,8 @@ data/frames/*.png
 # Race videos show people in the room and are 60+ MB: shared via Drive with data/raw.
 # The CSVs and summary.json in races/<id>/ stay tracked.
 races/**/*.mp4
+# Compressed copies with the room blurred may be published.
+!races/**/original_blurred.mp4
 races/*.zip
 
 # Ad-hoc web app bundles (python -m app.web.server: Record / Start race) stay local.

@@ -18,7 +18,7 @@ Every race run (whether initiated in **Autonomous 1-Minute Race Mode** or **Manu
 4. `summary.json` — Metadata and benchmark summary (mode, track name, duration, FPS, completed loops, off-lane count, mean CTE).
 5. `debug.csv` — Optional per-frame diagnostics (stage timings in ms, lateral error, curvature, confidence, fallback tier). It is not part of the To Do #9 contract.
 
-The `.mp4` files are not committed (they show people in the room and are 60+ MB each). They stay on the laptop; five compressed one-minute videos, with the room blurred in the car views, are in `docs/assets/videos/`. Regenerate a video-file race with `python -m app.run_video <video> --out races/<race_id>` and a simulator race with `python -m app.run_sim --track <track> --out races/<race_id>`.
+The `.mp4` files are not committed (they show people in the room and are 60+ MB each). They stay on the laptop; six compressed one-minute videos, with the room blurred in the car views, are in `docs/assets/videos/`. `original_blurred.mp4` is a compressed copy of a race's `original.mp4` with the room blurred; it has the same frames, so it matches `telemetry.csv` row by row. Regenerate a video-file race with `python -m app.run_video <video> --out races/<race_id>` and a simulator race with `python -m app.run_sim --track <track> --out races/<race_id>`.
 
 ## Recorded Race Index
 
@@ -41,12 +41,12 @@ The `.mp4` files are not committed (they show people in the room and are 60+ MB 
 
 ### Real car
 
-Loops and exits were counted from the videos. The race videos are not in git; one-minute versions of some drives are in `docs/assets/videos/`.
+Loops and exits were counted from the videos. The raw race videos are not in git; one-minute versions of some drives are in `docs/assets/videos/`. The drive with a full set in git (original, overlay with top view, CSV) is `s14y6/20261214_205429/lap`: 4 laps in 54.6 s, tag `best-run-20261214-2054`.
 
 | Race ID | Mode | Source | Duration (s) | Loops | Off-Lane Exits | Artifacts |
 |---------|------|--------|--------------|-------|----------------|-----------|
 | `web_race_20261227_185222` | **One-minute autonomous race from the web page**, profile `s14y10b` | Real car, pink board (simple loop) | 60.03 | 4 | 0 | `original.mp4`, `overlay.mp4` (not in git), `telemetry.csv`, `debug.csv`, `summary.json` |
 | `newcar/20261224_122038/lap_s14y10b` | Autonomous drive, profile `s14y10b` | Real car, pink board (simple loop) | 92.00 | 7 | 0 | `original.mp4` (not in git), `telemetry.csv`, `summary.json` |
-| `s14y6/20261214_205429/lap` | Autonomous drive, profile `s14y10` | Second real car, pink board (two U-turns) | 77.03 | 5 | 0 (one wheel on the outer line at times) | `original.mp4` (not in git), `telemetry.csv`, `debug.csv`, `summary.json` |
+| `s14y6/20261214_205429/lap` | Autonomous drive, profile `s14y10` | Second real car, pink board (two U-turns) | 77.03 | 5 | 0 (one wheel on the outer line at times) | `original_blurred.mp4`, [combined video](../docs/assets/videos/race_20261214_4_laps_combined.mp4) (first 60 s; lines and dots recomputed from the recording), `telemetry.csv`, `debug.csv`, `summary.json`; `original.mp4` (not in git) |
 | `web_manual_20261208_164301` | Autonomous drive, recorded from the web page | Real car, white home board | 65 | 3 | 0 | `original.mp4`, `overlay.mp4` (not in git), `telemetry.csv`, `summary.json` |
 | `newcar/20261227_134451/lap_s14y10b_u2hold` | Autonomous trial drive, profile `s14y10b_u2hold` | Real car, pink board (two U-turns) | 192 | 9 | 1 (and 1 stop) | `original.mp4` (not in git), `telemetry.csv`, `summary.json` |

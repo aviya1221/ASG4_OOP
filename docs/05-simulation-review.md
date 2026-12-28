@@ -187,9 +187,9 @@ Scores: ++ strong, + adequate, - weak, -- missing or very costly. DonkeyCar, CAR
 
 **Context.** A race bundle has two videos of about 60 MB each (`R-9`).
 
-**Decision.** `.mp4` files are ignored by git and stay on the laptop; compressed one-minute videos are in `docs/assets/videos/`; `telemetry.csv` and reports stay in `races/`. Extracted frames that show people stay local.
+**Decision.** `.mp4` files are ignored by git and stay on the laptop; compressed videos with the room blurred are in `docs/assets/videos/`, and one race has its `original_blurred.mp4` next to its CSV; `telemetry.csv` and reports stay in `races/`. Extracted frames that show people stay local.
 
-**Consequences.** A clone has the telemetry but not the videos; the Drive link is the source for the videos.
+**Consequences.** A clone has the telemetry and the compressed videos, but not the raw ones; those stay on the laptop.
 
 ## Sim-to-Real Risks
 
