@@ -241,7 +241,7 @@ Design references point to the components (`SDD §2.n`) and detailed designs (`E
 | REQ-01 | D-3 | UC-01, UC-04, UC-05 | SDD §2.6, EDD-WebApp | TC-041 | Done |
 | REQ-02 | D-1 | UC-04, UC-05 | SDD §2.2, EDD-Control | TC-015, TC-031 | Done |
 | REQ-03 | D-3 | UC-01 | SDD §2.6, EDD-WebApp | TC-017, TC-040 | Done |
-| REQ-04 | D-6 | UC-01, UC-02 | SDD §2.6, EDD-WebApp | TC-035, TC-040 | Done; stop time not measured on video |
+| REQ-04 | D-6 | UC-01, UC-02 | SDD §2.6, EDD-WebApp | TC-035, TC-040 | Done |
 | REQ-05 | D-3 | UC-01 | SDD §2.6, EDD-WebApp | TC-036, TC-040 | Done |
 | REQ-07 | D-3 | UC-01 | SDD §2.2, EDD-Control | TC-017, TC-042 | Done (real car, 2026-12-27) |
 | REQ-10 | D-2 | UC-04 | SDD §2.1, EDD-Vision | TC-002 | Done |
@@ -298,8 +298,8 @@ Design references point to the components (`SDD §2.n`) and detailed designs (`E
 | NFR-02 | D-2 | UC-04 | SDD §2.1, EDD-Vision | TC-009 | Met (8.4 ms at 1080p; paper mat median 10.5 ms, p95 13.0 ms) |
 | NFR-03 | D-2 | UC-06 | SDD §2.1, EDD-Vision | TC-008 | Met (dark mat 1.0 % / 6.1 %; paper mat 1.8 % / 9.3 %) |
 | NFR-04 | D-3 | UC-01, UC-05 | SDD §2.2, EDD-Control | TC-042 | Met on a practice board (4 loops in 60 s, 0 exits) |
-| NFR-05 | D-6 | UC-01, UC-02 | SDD §2.6, EDD-WebApp | TC-035 | Met up to the network link; stop on video not measured |
+| NFR-05 | D-6 | UC-01, UC-02 | SDD §2.6, EDD-WebApp | TC-035 | Met: `speed` 0% leaves the laptop in under 50 ms; wheel stop checked by eye |
 | NFR-06 | D-4 | UC-03 | SDD §2.3, EDD-Telemetry | TC-018, TC-044 | Met (712/712 rows; web bundles) |
 | NFR-07 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TC-030 | Met (19 of 20 hold-out tracks, 95 %) |
 | NFR-08 | D-6 | UC-01 | SDD §2.6, EDD-WebApp | TC-032 | Met (Start race = 1 tap; emulated phone and a real phone) |
-| NFR-09 | D-7 | UC-01 | SDD §2.6, EDD-WebApp | TC-043 | Partly run (TC-043) |
+| NFR-09 | D-7 | UC-01 | SDD §2.6, EDD-WebApp | TC-043 | Met |

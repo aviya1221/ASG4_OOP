@@ -110,8 +110,6 @@ Two full rehearsals with a timer, on the tagged version. **None has been held ye
 | 1 | not held yet | | | | |
 | 2 | not held yet | | | | |
 
-The first rehearsal also runs one race with every other network on the laptop switched off, to finish TC-043.
-
 ## Backup Plan
 
 | Problem | What we do |

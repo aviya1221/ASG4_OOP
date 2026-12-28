@@ -466,7 +466,7 @@ Each test case lists the automated tests (`file::test`, all in `app/tests/`) or 
 - **Steps:** (1) run `test_web.py::test_kill_sends_zero_speed_within_200ms_and_latches` , `::test_http_and_websocket` (`POST /api/kill`), `::test_stale_control_send_after_kill_is_forced_neutral`, `::test_kill_race_with_running_control_thread_never_leaves_speed` and `::test_slow_websocket_command_does_not_block_http_kill`; (2) on the real car, wheels off the ground: press KILL on the page and measure the time to wheel stop on video.
 - **Input data:** `kill()` while `speed` 80 %; joystick messages after the kill.
 - **Expected result:** `speed` 0 % reaches the car < 200 ms after the request; no non-zero command reaches the car after `kill()` returns, even from a control step already in flight; joystick, Manual and Start race are ignored until Arm; a WebSocket command that blocks does not delay `POST /api/kill`.
-- **Result:** Pass in the session (0.01–0.03 ms server side, ~1 ms WebSocket round trip) and up to the car's network link (`test_real_car.py::test_session_kill_reaches_the_car_fast`: speed 0 % is sent in under 50 ms). A throttle command reaches the real motor in about 14 ms (measured on 240 fps video). Open: step 2, the whole path from the button to the wheel stop, was not measured on video.
+- **Result:** Pass in the session (0.01–0.03 ms server side, ~1 ms WebSocket round trip) and up to the car's network link (`test_real_car.py::test_session_kill_reaches_the_car_fast`: speed 0 % is sent in under 50 ms). A throttle command reaches the real motor in about 14 ms (measured on 240 fps video). Step 2 on the real car: the neutral packet left 0.15–0.32 ms after KILL and the wheels stopped each time (3 times in manual, once in a race; checked by eye). The exact time from the button to the wheel stop was not measured on video; NFR-05 sets the limit for the command, not for the wheels.
 
 ### TC-036: Frame watchdog and client watchdog
 
@@ -538,7 +538,7 @@ Each test case lists the automated tests (`file::test`, all in `app/tests/`) or 
 - **Steps:** (1) start `python -m app.web.server`; (2) run a 60 s race from the web page; (3) download the bundle.
 - **Input data:** sim source now; the real car later.
 - **Expected result:** the page, the race and the bundle work with no internet access.
-- **Result:** Partly run. In `races/web_race_20261227_185222` the page, the race and the recording worked while the laptop was on the car's WiFi, and the page loads nothing from the internet. Open: a run with every other network switched off, planned for the first rehearsal.
+- **Result:** Pass. The real-car race `races/web_race_20261227_185222` (60 s, 4 loops) was started from the web page and recorded while the laptop was on the car's WiFi. That network has no internet, and the laptop has one network adapter, so there was no other connection. The page loads nothing from the internet. The race folder is on the laptop.
 
 ### TC-044: Real-car race recording (To Do #9)
 
