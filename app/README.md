@@ -28,7 +28,7 @@ This directory contains the executable implementation of **Ex4: The Amazing Race
 - `sim/` — FPV car simulator and prerecorded video replay harness matching the physical mini RC car camera and control dynamics (Preliminary Gate 2b, To Do #4).
 - `telemetry/` — Frame-synchronized race recorder writing `original.mp4`, `overlay.mp4`, and `telemetry.csv` (`<time, frame, wheel, speed>`) at the original video frame rate into `races/<race_id>/` (To Do #9).
 - `training/` — Parameter calibration, training, and automated benchmark runner for simulation and real videos (To Do #7).
-- `web/` — KISS website for manual driving/play from a browser, 1-minute autonomous race start/stop/kill-switch, live FPV overlay streaming, and race recording/downloading (Requirement #2, To Do #9).
+- `web/` — KISS website for manual driving/play from a phone or laptop browser, 1-minute autonomous race start/stop/kill-switch, live FPV overlay streaming, and race recording/downloading (Requirement #2, To Do #9).
 - `tests/` — Automated unit and integration tests corresponding to [../docs/08-STP-STD.md](../docs/08-STP-STD.md) (To Do #8).
 
 ## Reused Code and Attribution

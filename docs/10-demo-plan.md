@@ -46,7 +46,7 @@ The slot is 10 minutes: 9 minutes of demo, then questions. One person presents a
 | 00:00 | Context | Slides or README | The problem, the user and the goal: camera video in, `wheel` and `speed` out, as many loops as possible in 60 s. The real-car clip at the top of the README plays | REQ-07, UC-01 |
 | 01:15 | Gate 2a: video overlay | Recorded video | The sample FPV video with the yellow middle line and the `wheel` / `speed` values | UC-04, REQ-12, REQ-30, REQ-31, REQ-32 |
 | 02:00 | Gate 2b: simulation | Simulation | A race on the simulated pink board, started from the web page. It drives by itself and counts its loops | UC-05, REQ-40, REQ-41, REQ-47 |
-| 03:00 | Manual drive and emergency stop | Live RC car | The operator drives the car from the page, then presses **KILL**. The car stops and ignores the controls until **ARM** | UC-02, REQ-04, REQ-61, REQ-64 |
+| 03:00 | Manual drive and emergency stop | Live RC car | The operator opens the website on the phone, drives the car from it, then presses **KILL**. The car stops and ignores the controls until **ARM** | UC-02, REQ-04, REQ-61, REQ-64 |
 | 04:00 | One-minute race | Live RC car | The car is on the start line. The operator presses **Race 60s** and steps back. The car drives with no human help and stops by itself after 60 s. The audience counts the loops | UC-01, REQ-03, REQ-07, REQ-62, REQ-68, NFR-04 |
 | 05:45 | The recording | Live RC car | The race folder just created: `original.mp4`, `overlay.mp4` and `telemetry.csv`, with the header and a few rows open | UC-03, REQ-33, REQ-34, REQ-35, REQ-36 |
 | 06:45 | Evidence | Results table | Loops, exits, frame rate and simulation results from [11-conclusion.md](11-conclusion.md), and the test results from [08-STP-STD.md](08-STP-STD.md) | UC-06, REQ-51, NFR-01, NFR-07 |
@@ -81,6 +81,7 @@ On the day, before the class starts:
 - [ ] The car battery is full, and a second charged battery or car is ready if one is available.
 - [ ] The laptop is connected to its charger and heavy programs are closed. On battery it processes frames about half as fast.
 - [ ] The laptop is on the car's WiFi, and the page shows live video.
+- [ ] The phone and the laptop share a network, and the phone shows the page at the address that the server printed. Set the phone's screen timeout to 5 minutes or more.
 - [ ] The board is flat and clean, with no objects or feet on it.
 - [ ] One short test race. Its `summary.json` shows about 25 fps.
 - [ ] **KILL** stops the car, and **ARM** releases it.
@@ -117,6 +118,7 @@ The first rehearsal also runs one race with every other network on the laptop sw
 | No video from the car, or the WiFi link drops | The software stops the car after 500 ms without a frame. Reconnect to the car's WiFi and restart the server once. If it fails again, show the recorded race |
 | Car battery is weak (the car is slow) | Change the battery or the car. If there is no spare, race anyway: at least 1 loop is the minimum |
 | The page shows about 13 fps instead of 25 | Check the charger, close other programs, restart the server |
+| The phone cannot open the page | Check that both devices are on the same network and that the firewall allows Python. If it still fails, run everything from the laptop's browser at `http://localhost:8000` |
 | Glare or a very different light | Move the board or shade the lamp, then run **Board check** on the page |
 | The car leaves the lane | Press **KILL**, put the car back on the start line, press **ARM** and race again, once |
 | The car breaks | Show `docs/assets/videos/track2_car_view_overlay.mp4` with its top view, then run the race live in the simulator |
@@ -131,4 +133,5 @@ The videos and the simulator work without internet.
 - **Slow frames.** Two of the three web races on 2026-12-27 ran at 13 fps. The cause was not found. An earlier test showed that running on battery halves the processing speed.
 - **Obstacles.** The detector tolerates hidden lines, but the car does not steer around an obstacle.
 - **Black boards with white lines.** They need a separate setting that has not been driven on the car yet.
+- **Phone during a real race.** The car's own WiFi accepts one device only, so in a real race the laptop has to be on the car's WiFi and on the phone's network at the same time (a second WiFi adapter); with one adapter, the page is used in the laptop's browser.
 - **Loop count on the real car.** The page counts loops in the simulator. On the real car we count them by eye or from the video.

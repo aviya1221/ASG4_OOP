@@ -109,7 +109,7 @@ Every class of the `classDiagram` in [06-control-and-overlay-design.md](06-contr
 - **FastAPI `TestClient`** for the HTTP and WebSocket endpoints.
 - **CSV contract check**: the recorder tests and `check_docs.py` read the `telemetry.csv` header `time,frame,wheel,speed`.
 - **Simulator benchmark** (bypass and full render) with fixed seeds, so system tests are reproducible.
-- **Manual checks** for what cannot run in pytest: the web page in a browser, the offline run, the physical car.
+- **Manual checks** for what cannot run in pytest: the web page in a phone browser (360 px wide) and on the laptop, the offline run, the physical car.
 
 ### Environment and Test Data
 
@@ -121,7 +121,7 @@ Every class of the `classDiagram` in [06-control-and-overlay-design.md](06-contr
 | `data/frames/` (hand-labelled frames of the sample video; PNGs gitignored, `test_detector_gt.py` skips without them) | `NFR-03`, `REQ-52` |
 | `data/newData/4-8.mp4` (5 paper-mat clips, white mat with black lines; clip 8 = hold-out) and `data/frames_paper/labels.json` | paper-mat accuracy |
 | Simulator tracks `video`, `oval`, `s_bend`, `chicane`, `holdout`, `rand<seed>`; randomised cars (training seeds 1000+, hold-out cars 100–139) | Gate 2b, benchmark, `NFR-07` |
-| Web browser on `localhost`, or on another device on the local network | web app manual checks |
+| Phone browser on the same local network as the laptop, or the laptop browser on `localhost` | web app manual checks |
 | Home practice mat and classroom race track (hand-drawn white mat, black lines) | acceptance (after the car arrives) |
 
 ### Entry and Exit Criteria
@@ -145,13 +145,13 @@ A TC "passes" when every automated test it lists passes and every manual step gi
 | Risk | Effect on testing | Mitigation |
 |------|-------------------|------------|
 | Real car broken or not charged (`R-2`) | TC-042, TC-043, TC-044 and the real-car part of TC-035 cannot be repeated | Same `CarInterface` for sim, video and car; `FakeCar` tests the session logic without the car |
-| Gitignored data (videos, frame PNGs) missing on a fresh clone | `test_detector_gt.py` and `NFR-03` checks skip | Tests skip with a reason instead of failing; data kept on the course Drive |
+| Gitignored data (videos, frame PNGs) missing on a fresh clone | `test_detector_gt.py` and `NFR-03` checks skip | Tests skip with a reason instead of failing; data kept on the development laptop |
 | Timing tests on a loaded laptop | Kill / watchdog timing tests can flake | Margins: kill < 200 ms vs ~1 ms measured; watchdog window 450–650 ms |
 | Sim-to-Real gap (`R-14`, `R-15`) | Sim results overstate the real car | Real-video guard and paper-mat labels; physical-track acceptance TCs |
 
 ## Test Cases (STD)
 
-Each test case lists the automated tests (`file::test`, all in `app/tests/`) or the manual steps that run it, and its latest result: 2026-12-02 for the automated and simulation tests, 2026-12-27 where the real car or a newer date is named. The full automated suite was run again on 2026-12-27 and all 909 tests passed. **Result** values: *Pass*; *Pass (sim/video)* when the real-car part is still to run; *Not run* when it needs the physical car.
+Each test case lists the automated tests (`file::test`, all in `app/tests/`) or the manual steps that run it, and its latest result: 2026-12-02 for the automated and simulation tests, 2026-12-27 where the real car or a newer date is named. The full automated suite was run again on 2026-12-28 and all 910 tests passed. **Result** values: *Pass*; *Pass (sim/video)* when the real-car part is still to run; *Not run* when it needs the physical car.
 
 ### TC-001: Yellow lane middle line and wheel/speed overlay on FPV video (Gate 2a)
 
@@ -432,14 +432,14 @@ Each test case lists the automated tests (`file::test`, all in `app/tests/`) or 
 - **Expected result:** 0 lane exits on every run; laps counted; the real `Pipeline` drives through the rendered FPV frames.
 - **Result:** Pass (Gate 2b, S8; S9 gate sweep 0 exits, PP 79.1 m / 24 laps; S9b `races/eval_sim/s9b_ramp2`: 0/50 exits).
 
-### TC-032: Web app served to a web browser, one screen with KILL and Start race
+### TC-032: Web app served to a phone browser, one screen with KILL and Start race
 
 - **Verifies:** REQ-60, REQ-64, NFR-08, UC-01, UC-02
-- **Preconditions:** `python -m app.web.server --source sim`; a web browser on `localhost` or on a device on the local network.
-- **Steps:** (1) run `test_web.py::test_http_and_websocket` (`GET /` returns the page) and `::test_page_has_desktop_layout_keyboard_and_dead_man`; (2) manual: open `http://localhost:8000` in the browser with no app installed; (3) count the clicks from the home screen to a running race.
+- **Preconditions:** `python -m app.web.server --source sim`; a phone on the same local network as the laptop.
+- **Steps:** (1) run `test_web.py::test_http_and_websocket` (`GET /` returns the page) and `::test_page_has_desktop_layout_keyboard_and_dead_man` and `::test_lan_address_is_an_address_a_phone_can_use`; (2) manual: open the phone address that the server prints (`http://<laptop-ip>:8000`) in the phone browser with no app installed, at 360 px width, portrait and landscape; (3) count the taps from the home screen to a running race; (4) press KILL, then ARM.
 - **Input data:** none.
-- **Expected result:** the page loads; the KILL button is visible on the page's only screen; Start race is one click from the home screen (≤ 2 clicks or taps).
-- **Result:** Pass (automated part; headless Edge at 360×740 and 1440×900: no page scroll, KILL in view; S11 live check on the laptop browser).
+- **Expected result:** the page loads with no sideways scroll; KILL is in view in portrait and landscape; Start race is one tap from the home screen (≤ 2 taps); KILL stops the race and ARM releases it.
+- **Result:** Pass on an emulated phone (2026-12-28, headless Edge with touch, 360×740 and 740×360, opened through the laptop's network address): no sideways scroll, KILL, ARM and Race in view, one tap started the race, KILL gave `killed` and ARM gave `idle`. Open: the same steps on a real phone.
 
 ### TC-033: Manual driving with on-screen controls and a dead man
 

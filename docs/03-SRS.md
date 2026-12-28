@@ -47,7 +47,7 @@ Each requirement row cites the SoW deliverable it comes from (D-n) and its MoSCo
 
 **Purpose.** This document states what the Ex4 system shall do, as testable requirements. It is written for the developer, the tester and the lecturer, and it is the source for the design (`docs/06-control-and-overlay-design.md`) and the tests (`docs/08-STP-STD.md`).
 
-**Scope.** The system turns the FPV video of a mini RC car into `wheel` (%) and `speed` (%) commands and drives the car autonomously for a 1-minute race. It also overlays the lane middle line and the commands on the video, records every race, runs the same controller in an FPV simulation, tunes and benchmarks the controller, and offers a website for manual driving and race control. The scope and its limits follow the deliverables `D-1`..`D-7` in [02-SoW.md](02-SoW.md).
+**Scope.** The system turns the FPV video of a mini RC car into `wheel` (%) and `speed` (%) commands and drives the car autonomously for a 1-minute race. It also overlays the lane middle line and the commands on the video, records every race, runs the same controller in an FPV simulation, tunes and benchmarks the controller, and offers a website, for the phone and the laptop, for manual driving and race control. The scope and its limits follow the deliverables `D-1`..`D-7` in [02-SoW.md](02-SoW.md).
 
 **Definitions.**
 
@@ -74,11 +74,11 @@ Each requirement row cites the SoW deliverable it comes from (D-n) and its MoSCo
 
 | User class | Goal | Frequency |
 |------------|------|-----------|
-| Student / race operator | Drives the car from the website, starts and stops autonomous races, records races | Every session |
+| Student / race operator | Drives the car from a phone or the laptop, starts and stops autonomous races, records races | Every session |
 | Lecturer / evaluator | Accepts the Preliminary Gate and watches the class race; reads race bundles | At the Gate and the demo |
 | Developer | Calibrates the camera and car, tunes the controller, runs the benchmark | During development |
 
-**Operating environment.** A Windows laptop with Python 3.12 running the pipeline and the web server; a web browser on the laptop or on another device on the same local network; the FPV receiver and the RC transmitter adapter connected to the laptop (details pending the physical car, see `R-2`).
+**Operating environment.** A Windows laptop with Python 3.12 running the pipeline and the web server; a smartphone browser on the same local network as the laptop, or the laptop's own browser; the FPV receiver and the RC transmitter adapter connected to the laptop (details pending the physical car, see `R-2`).
 
 **Constraints.**
 
@@ -177,7 +177,7 @@ Each requirement row cites the SoW deliverable it comes from (D-n) and its MoSCo
 
 | ID | Deliverable | Priority | Requirement |
 |----|-------------|----------|-------------|
-| REQ-60 | D-6 | Must | The system shall serve the web app to a web browser on the local network without installing an app. |
+| REQ-60 | D-6 | Must | The system shall serve the web app to a smartphone browser on the local network without installing an app. |
 | REQ-61 | D-6 | Must | The system shall let the operator drive the car manually with on-screen `wheel` and `speed` controls. |
 | REQ-62 | D-6 | Must | The system shall start a 1-minute autonomous race when the operator presses Start race. |
 | REQ-63 | D-6 | Must | The system shall stop a running race when the operator presses Stop. |
@@ -190,10 +190,10 @@ Each requirement row cites the SoW deliverable it comes from (D-n) and its MoSCo
 
 ### External Interfaces
 
-- **User interface.** A web page: manual drive controls, Start race, Stop, Record, the emergency stop on every screen, the live overlay view, and the race timer (`F6`). A command-line entry point runs the pipeline on a recorded video (`python -m app.run_video <video> --out races/<id>`).
+- **User interface.** A web page sized for a phone screen and for a laptop: manual drive controls, Start race, Stop, Record, the emergency stop on every screen, the live overlay view, and the race timer (`F6`). A command-line entry point runs the pipeline on a recorded video (`python -m app.run_video <video> --out races/<id>`).
 - **Hardware interfaces.** The FPV video receiver delivers camera frames to the laptop. The RC transmitter adapter (based on `naomital/my-car-control`) receives `<wheel, speed>` in percent. The exact connection (USB capture or phone relay) is open until the car is delivered (`R-2`).
 - **Software interfaces.** The FPV simulation exchanges frames and `<wheel, speed>` commands with the pipeline through the same interface as the real car. Configuration files hold the camera geometry, colour thresholds and controller gains. Race bundles are written to the `races/` folder.
-- **Communication interfaces.** HTTP between the browser and the laptop for pages and commands, with a push channel (WebSocket) for the live video and race state, on the local network only.
+- **Communication interfaces.** HTTP between the phone (or the laptop's browser) and the laptop for pages and commands, with a push channel (WebSocket) for the live video and race state, on the local network only.
 
 ### Non-Functional Requirements
 
@@ -206,7 +206,7 @@ Each requirement row cites the SoW deliverable it comes from (D-n) and its MoSCo
 | NFR-05 | Safety | D-6 | Must | After the emergency stop is pressed, the car shall receive `speed` 0% within 200 ms. |
 | NFR-06 | Recording integrity | D-4 | Must | 100% of source frames of a recorded race shall have exactly one row in `telemetry.csv`, with frame indices in order and no gaps. |
 | NFR-07 | Generalisation | D-5 | Should | In the simulation, at least 90% of 20 or more hold-out tracks shall be completed for 1 loop with 0 lane exits. |
-| NFR-08 | Usability | D-6 | Should | From the web app home screen, an autonomous race shall start in at most 2 clicks or taps. |
+| NFR-08 | Usability | D-6 | Should | From the web app home screen, an autonomous race shall start in at most 2 taps on a phone screen 360 px wide. |
 | NFR-09 | Portability | D-7 | Must | The system shall run a full race with no internet connection, on Windows with Python 3.12. |
 
 ## Appendices
@@ -284,7 +284,7 @@ Design references point to the components (`SDD §2.n`) and detailed designs (`E
 | REQ-54 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TC-028 | Done |
 | REQ-55 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TC-027 | Done |
 | REQ-56 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TC-029 | Done |
-| REQ-60 | D-6 | UC-01, UC-02 | SDD §2.6, EDD-WebApp | TC-032 | Done |
+| REQ-60 | D-6 | UC-01, UC-02 | SDD §2.6, EDD-WebApp | TC-032 | Done (emulated phone); full check on a real phone open |
 | REQ-61 | D-6 | UC-02 | SDD §2.6, EDD-WebApp | TC-033 | Done |
 | REQ-62 | D-6 | UC-01 | SDD §2.6, EDD-WebApp | TC-034 | Done |
 | REQ-63 | D-6 | UC-01 | SDD §2.6, EDD-WebApp | TC-034, TC-040 | Done |
@@ -301,5 +301,5 @@ Design references point to the components (`SDD §2.n`) and detailed designs (`E
 | NFR-05 | D-6 | UC-01, UC-02 | SDD §2.6, EDD-WebApp | TC-035 | Met up to the network link; stop on video not measured |
 | NFR-06 | D-4 | UC-03 | SDD §2.3, EDD-Telemetry | TC-018, TC-044 | Met (712/712 rows; web bundles) |
 | NFR-07 | D-5 | UC-06 | SDD §2.5, EDD-Sim | TC-030 | Met (19 of 20 hold-out tracks, 95 %) |
-| NFR-08 | D-6 | UC-01 | SDD §2.6, EDD-WebApp | TC-032 | Met (Start race = 1 click) |
+| NFR-08 | D-6 | UC-01 | SDD §2.6, EDD-WebApp | TC-032 | Met on an emulated phone (Start race = 1 tap); real phone open |
 | NFR-09 | D-7 | UC-01 | SDD §2.6, EDD-WebApp | TC-043 | Partly run (TC-043) |

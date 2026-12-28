@@ -58,7 +58,7 @@ The system is one Python process on the control laptop. It takes FPV frames from
 
 | Actor / external system | Role | Link to the system |
 |-------------------------|------|--------------------|
-| Race Operator (student in a web browser) | Drives manually, starts / stops a 1-minute race, presses the emergency stop, records a race bundle | Web browser → laptop web server (HTTP + WebSocket) |
+| Race Operator (student with a smartphone or the laptop) | Drives manually, starts / stops a 1-minute race, presses the emergency stop, records a race bundle | Phone or laptop browser → laptop web server (HTTP + WebSocket) |
 | Race Operator at the laptop | Laptop-local kill (k / space / Enter) and arm (a) in the server console | Keyboard |
 | Developer | Runs recorded-video, simulation, benchmark and labelling tools from the command line | CLI (`python -m app....`) |
 | Recorded FPV video (`data/raw/*.mp4`) | Frame source in video mode; commands are computed and recorded but drive nothing | File read by `VideoFileCar` |
@@ -105,7 +105,7 @@ flowchart LR
         SIM["SDD §2.4 Simulation (SimCar)"]
         TRN["SDD §2.5 Benchmark / tools"]
     end
-    PHONE["Web browser"] -- "HTTP GET /, /video.mjpg, /api/*; WebSocket /ws" --> WEB
+    PHONE["Phone or laptop browser"] -- "HTTP GET /, /video.mjpg, /api/*; WebSocket /ws" --> WEB
     WEB -- "get_frame / set_control" --> CI
     CI -.implemented by.-> SIM
     CI -.implemented by.-> VF["VideoFileCar (recorded mp4)"]
@@ -133,7 +133,7 @@ flowchart LR
 
 - **Frames:** BGR `numpy` arrays at the source resolution (1080p / 848×478 recordings, 720p live stream, 640×360 sim). The detector resizes to a 640×360 processing frame; coordinates in `LaneState` are in that frame.
 - **Per frame:** `Detection` (raw points per scan row and line type) → `LaneState` → `Command (wheel, speed)` → `StepResult` (adds stage times and the selector state).
-- **Race bundle** `races/<race_id>/` (one new folder per race; web races are `races/web_*`): `original.mp4`, `overlay.mp4`, `telemetry.csv`, `debug.csv`, `summary.json`. The `.mp4` files are kept out of git and stored on Drive (`ADR-8`); `telemetry.csv` stays in git.
+- **Race bundle** `races/<race_id>/` (one new folder per race; web races are `races/web_*`): `original.mp4`, `overlay.mp4`, `telemetry.csv`, `debug.csv`, `summary.json`. The `.mp4` files are kept out of git, on the laptop (`ADR-8`); `telemetry.csv` stays in git.
 - **Benchmark data:** `data/bench/<config_hash>/<track>_s<seed>.json` and `aggregate.json` (gitignored).
 - **Labels:** `data/frames/labels.json` (hand-labelled lane centre points on extracted frames).
 
@@ -154,7 +154,7 @@ flowchart TB
         RX["Steering + throttle receiver (gyro)"]
         AP["WiFi AP 802.11g, max 1 link"]
     end
-    P -- "USB tethering (preferred) or 5 GHz hotspot; HTTP + WebSocket" --> U
+    P -- "same local network: http://laptop-ip:8000, HTTP + WebSocket" --> U
     U --- S
     S --- D
     S -- "laptop WiFi (the AP's single link): video in, control out (planned S13)" --> AP
@@ -162,7 +162,7 @@ flowchart TB
     AP --- RX
 ```
 
-The car's AP accepts one link, so the laptop owns it and the phone reaches the laptop over USB tethering (fallback: 5 GHz phone hotspot with a USB WiFi dongle, or the laptop browser on `localhost`). The kill path is phone → laptop → car, so the laptop also has a local kill key and a client watchdog. In video and simulation modes no car is involved and the phone (or `localhost`) is the only remote device. No internet connection is used at run time (`NFR-09`).
+The phone and the laptop are on the same local network. The server listens on every network interface and prints the address for the phone when it starts (`lan_address()`); on the laptop itself the page is at `http://localhost:8000`. The car's own WiFi accepts one device only, so in a real race the laptop has to be on the car's WiFi and on the phone's network at the same time (a second WiFi adapter); with one adapter, the page is used in the laptop's browser. The kill path is phone → laptop → car, so the laptop also has a local kill key and a client watchdog. In video and simulation modes no car is involved and the phone (or `localhost`) is the only remote device. No internet connection is used at run time (`NFR-09`).
 
 ## Rationale
 
@@ -606,4 +606,4 @@ The lap count on the phone (`REQ-69`): `DriveSession` takes an optional `lap_cou
 
 **Testing:** pytest unit and integration tests per component (`app/tests/`, 231 tests after the hardening pass): detector golden output and hand-label accuracy (image and BEV), filter and selector rules, controllers, recorder CSV format, simulator (tracks, vehicle, referee, bypass), web session (kill latency, watchdogs, race timer, lap count, reconnect and command storms, corrupt frames, pipeline errors, clean shutdown, page layout and keyboard safety). Test cases `TC-001`..`TC-044` for every REQ and NFR are in [08-STP-STD.md](08-STP-STD.md).
 
-**Rollout:** (1) recorded video → Gate 2a (done, S5); (2) simulator → Gate 2b (done, S8); (3) tuning on the simulator (S9); (4) web app on the simulator (done, S11), then on the real car; (5) `RealCar` with wheels off the ground, kill test first (S13); (6) slow laps on the mat, then speed up with the tuned parameters; (7) race.
+**Rollout:** (1) recorded video → Gate 2a (done, S5); (2) simulator → Gate 2b (done, S8); (3) tuning on the simulator (S9); (4) web app on the simulator (done, S11), then from a phone on the same network; (5) `RealCar` with wheels off the ground, kill test first (S13); (6) slow laps on the mat, then speed up with the tuned parameters; (7) race.

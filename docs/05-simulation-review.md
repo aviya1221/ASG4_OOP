@@ -127,13 +127,13 @@ Scores: ++ strong, + adequate, - weak, -- missing or very costly. DonkeyCar, CAR
 
 **Status.** Accepted (S5, S11).
 
-**Context.** The website must drive the car, start a 60 s race, stop it within 200 ms (`NFR-05`) and download the race bundle, with no app install.
+**Context.** The website must work on a phone: drive the car, start a 60 s race, stop it within 200 ms (`NFR-05`) and download the race bundle, with no app install.
 
 **Decision.** FastAPI on the laptop serves one page for mouse, keyboard and touch; video goes to the browser as MJPEG, joystick and commands come back over a WebSocket. The recorder writes `original.mp4`, `overlay.mp4` and `telemetry.csv` (`time,frame,wheel,speed`, one row per source frame).
 
 **Alternatives rejected.** A native phone app (install and build cost); WebRTC video (more setup for one local link); polling HTTP for commands (higher latency for the kill button).
 
-**Consequences.** Kill reaches the car loop in under 1 ms server-side. The car's WiFi allows one link, so a phone, when one is used, reaches the laptop over USB tethering. There is no authentication; the API is for a local link only.
+**Consequences.** Kill reaches the car loop in under 1 ms server-side. The car's WiFi allows one link, so the laptop uses it, and the phone reaches the laptop over a network that both share. There is no authentication; the API is for a local link only.
 
 ### ADR-4: Controllers: Pure Pursuit with PD Fallback
 
@@ -187,7 +187,7 @@ Scores: ++ strong, + adequate, - weak, -- missing or very costly. DonkeyCar, CAR
 
 **Context.** A race bundle has two videos of about 60 MB each (`R-9`).
 
-**Decision.** `.mp4` files are ignored by git and shared on Drive; `telemetry.csv` and reports stay in `races/`. Extracted frames that show people stay local.
+**Decision.** `.mp4` files are ignored by git and stay on the laptop; compressed one-minute videos are in `docs/assets/videos/`; `telemetry.csv` and reports stay in `races/`. Extracted frames that show people stay local.
 
 **Consequences.** A clone has the telemetry but not the videos; the Drive link is the source for the videos.
 

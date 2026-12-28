@@ -56,7 +56,7 @@ Requirement number ranges per Ex4 feature group:
 | `F3` Video Overlay & Synchronized Race Recording | `REQ-30` to `REQ-39` | Yellow middle-line and `wheel`/`speed` HUD overlay rendering; simultaneous recording of `original.mp4`, `overlay.mp4`, and `telemetry.csv` (`<time, frame, wheel, speed>`) at original video frame rate |
 | `F4` FPV Car Simulation Environment | `REQ-40` to `REQ-49` | FPV camera view matching physical mini RC car, `<wheel, speed>` physics response, configurable tracks, closed-loop execution for Preliminary Gate 2b |
 | `F5` Training Mechanism & Benchmark Suite | `REQ-50` to `REQ-59` | Parameter tuning/training in simulation and calibration on real videos; automated benchmark outputting CTE, FPS, lane-keeping survival, and loops per minute |
-| `F6` KISS Website | `REQ-60` to `REQ-69` | Web UI for manual driving/play from a browser, autonomous 1-minute race start/kill-switch, live FPV overlay display, and triggering/downloading To Do #9 race recordings |
+| `F6` KISS Website | `REQ-60` to `REQ-69` | Web UI for manual driving/play from a phone or laptop browser, autonomous 1-minute race start/kill-switch, live FPV overlay display, and triggering/downloading To Do #9 race recordings |
 
 The **traceability matrix** lives in the SRS appendix and grows with each step:
 
@@ -75,7 +75,7 @@ From lecture 02a, slide 9:
 | Use case | Behaviour | Actors, their goals and the system boundary | [03-SRS.md](03-SRS.md) / [04-use-cases.md](04-use-cases.md) |
 | Activity | Behaviour | Step-by-step flow with decisions and parallel work | [03-SRS.md](03-SRS.md), [04-use-cases.md](04-use-cases.md) |
 | Component | Structure | Deployable parts and the interfaces between them | [06-control-and-overlay-design.md](06-control-and-overlay-design.md) (Part A: SDD) |
-| Deployment | Structure | Devices (PC, browser device, FPV RC Car) and what runs on each | [06-control-and-overlay-design.md](06-control-and-overlay-design.md) (Part A: SDD) |
+| Deployment | Structure | Devices (PC, smartphone, FPV RC Car) and what runs on each | [06-control-and-overlay-design.md](06-control-and-overlay-design.md) (Part A: SDD) |
 | Class | Structure | Classes, attributes, operations and relationships | [06-control-and-overlay-design.md](06-control-and-overlay-design.md) (Part B: EDD) |
 | Sequence | Behaviour | Messages between objects in the real-time frame-to-control loop | [06-control-and-overlay-design.md](06-control-and-overlay-design.md) (Part B: EDD) |
 | State machine | Behaviour | States of the race controller and events that change them | [06-control-and-overlay-design.md](06-control-and-overlay-design.md) (Part B: EDD), [08-STP-STD.md](08-STP-STD.md) |

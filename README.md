@@ -63,11 +63,11 @@ Three facts shape the solution:
 - **The track is not fixed.** The final competition may use a different track or add small obstacles, so nothing may be tuned to the track in the sample video. The race track is a hand-drawn white mat with black lines (confirmed by the lecturer), while the sample videos show light lines on a dark mat, so the detector handles both.
 - **The video is imperfect.** The sample recordings have a variable frame rate (about 25 fps on average, frame gaps of 33–188 ms). Both lane edges are visible in only about half of the frames, and no lines at all in 11–14% of them. The detector must therefore work from a single line and hold its last estimate.
 
-Students also need a simple website to drive the car by hand and to record every race as an original video, an overlay video and a `time,frame,wheel,speed` CSV.
+Students also need a simple website, on their phone, to drive the car by hand and to record every race as an original video, an overlay video and a `time,frame,wheel,speed` CSV.
 
 ## Scope
 
-**In scope:** lane detection and the yellow middle-line overlay with a `wheel` / `speed` display; an FPV car simulation that matches the real camera and the `<wheel, speed>` controls; an autonomous control loop; a calibration, training and benchmark workflow on simulated and real video; a race recorder (`original.mp4`, `overlay.mp4`, `telemetry.csv`); a KISS website for manual driving, starting and stopping 1-minute autonomous races, and recording; and a verification suite, recorded race bundles, a live class demo and a final report.
+**In scope:** lane detection and the yellow middle-line overlay with a `wheel` / `speed` display; an FPV car simulation that matches the real camera and the `<wheel, speed>` controls; an autonomous control loop; a calibration, training and benchmark workflow on simulated and real video; a race recorder (`original.mp4`, `overlay.mp4`, `telemetry.csv`); a KISS website for the phone and the laptop, for manual driving, starting and stopping 1-minute autonomous races, and recording; and a verification suite, recorded race bundles, a live class demo and a final report.
 
 **Out of scope:** racing against or avoiding other cars, native app-store apps, cloud GPUs or any internet service during a live race, tuning to one specific track, and lap memory (stretch goal only).
 
@@ -108,7 +108,8 @@ Open <http://localhost:8000> and press **Race 60s**. The car drives by itself fo
 | I want to... | Do this |
 |---|---|
 | Race for 1 minute in the simulator | Start the app as in Quick Start, press **Race 60s** |
-| Drive by hand | Open the page, press **Manual**, and **Rec** to record. Another device can open `http://<laptop-ip>:8000` |
+| Drive by hand | Open the page, press **Manual**, and **Rec** to record |
+| Use it from a phone | Put the phone and the laptop on the same network, and open the `phone on the same network: http://...` address that the server prints when it starts. No app is needed |
 | Stop the car now | Press **KILL** on the page, or Space in the laptop's console |
 | Drive the real car | Join the car's WiFi on the laptop, then `python -m app.web.server --source real --profile s14y10b` |
 | Draw the overlay on a recorded video | `python -m app.run_video <video.mp4> --out races/<race_id>` |
@@ -121,7 +122,7 @@ Every race folder holds `original.mp4`, `overlay.mp4` and `telemetry.csv` (`time
 - **Dependencies:** all versions are pinned in [requirements.txt](requirements.txt) (OpenCV, NumPy, PyAV, FastAPI, Uvicorn, Optuna, pytest).
 - **Driving profiles:** [app/control/config/profiles.yaml](app/control/config/profiles.yaml). `--profile race_default` is the default race setup; `s14y10` and `s14y10b` are the ones used on the pink boards.
 - **Car connection and calibration:** [app/real/config/real_car.yaml](app/real/config/real_car.yaml) holds the ports, the steering trim and the throttle range.
-- **Network:** the car accepts one WiFi link and the laptop uses it, so another device, such as a phone, reaches the laptop another way, for example over USB tethering. Allow port 8000 in the laptop's firewall.
+- **Network:** the phone and the laptop are on the same network, and the phone opens `http://<laptop-ip>:8000`. If the page does not load, allow Python (port 8000) in the laptop's firewall. The car's own WiFi accepts one device only, so in a real race the laptop has to be on the car's WiFi and on the phone's network at the same time (a second WiFi adapter); with one adapter, the page is used in the laptop's browser.
 - **Environment variables:** the app needs none, and it uses no API keys.
 
 ## Running the Tests
@@ -148,7 +149,7 @@ The first command runs the unit and simulation tests in `app/tests/`. Close heav
 3. Run both commands from [Running the Tests](#running-the-tests). The document check must show 0 errors.
 4. Commit that one change with a clear message, and tick its `TODO.md` box in the same commit.
 
-Raw race videos stay out of git: they are large and show people. Share them through Drive. The short videos in `docs/assets/videos/` are compressed, and the room in the car views is blurred.
+Raw race videos stay out of git: they are large and show people. The short videos in `docs/assets/videos/` are compressed, and the room in the car views is blurred.
 
 ## License and Contact
 

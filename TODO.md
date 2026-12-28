@@ -41,6 +41,7 @@ Track progress across the 11 assignment steps. Tick each checkbox in the **same 
 
 ## Step 10: Live Class Demo
 - [x] Write the 10-minute live class demo script, preliminary gate verification, release checklist, and backup plan in `docs/10-demo-plan.md`
+- [ ] Open the website on a real phone on the same network and run TC-032 (race, KILL, ARM, portrait and landscape)
 - [ ] Create the `demo-v1` tag, hold two timed rehearsals and fill in the rehearsal log in `docs/10-demo-plan.md`
 
 ## Step 11: Conclusion & Framework Results
